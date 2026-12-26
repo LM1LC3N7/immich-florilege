@@ -4,8 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -35,6 +40,7 @@ import co.milcent.immichtri.immich.ConnectionProblem
 import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -260,6 +266,25 @@ class ScreensTest {
         assertEquals(series, accepted)
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
         compose.onNodeWithContentDescription("Photo 1").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w400dp-h860dp-night-420dpi")
+    fun `the colors are the phone's, in the dark too`() {
+        lateinit var shown: ColorScheme
+        lateinit var phone: ColorScheme
+        compose.setContent {
+            TriTheme {
+                shown = MaterialTheme.colorScheme
+                phone = dynamicDarkColorScheme(LocalContext.current)
+                TriApp(UiState(signedIn = true, waiting = series, answered = 30), actions)
+            }
+        }
+        compose.onNodeWithText("Continuer le tri").performClick()
+        save("11-sombre")
+        assertEquals(phone.primary, shown.primary)
+        assertEquals(phone.surface, shown.surface)
+        assertTrue(shown.surface.luminance() < shown.onSurface.luminance())
     }
 
     @Test

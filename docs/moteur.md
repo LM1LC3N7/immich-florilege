@@ -72,4 +72,6 @@ est évitée car elle envoie des statistiques d'usage à Google. ONNX Runtime re
 - Un changement de pose ou d'expression sur un fond identique n'est pas vu comme « autre chose ».
 - Une copie ancienne d'une photo déjà proposée au démarrage n'est plus montrée à côté d'elle : elle est gardée.
 - « Le plus de semblables » se fonde sur les candidates, avant la comparaison des images.
+- La composition compte peu : visage coupé par le bord et regard de face. Ni l'horizon, ni la place du sujet, ni un
+  sujet coupé autre qu'un visage ne sont mesurés.
 - Les vidéos sont ignorées.

@@ -3,41 +3,13 @@ package co.milcent.immichtri
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-
-// Fixed colors with a strong contrast, rather than the wallpaper's: tired eyes come first.
-private val Light =
-    lightColorScheme(
-        primary = Color(0xFF1F5E4B),
-        onPrimary = Color.White,
-        secondaryContainer = Color(0xFFD5EBE2),
-        onSecondaryContainer = Color(0xFF0B2A20),
-        background = Color(0xFFFBFAF6),
-        onBackground = Color(0xFF1A1C1A),
-        surface = Color(0xFFFBFAF6),
-        onSurface = Color(0xFF1A1C1A),
-        onSurfaceVariant = Color(0xFF3A403C),
-        error = Color(0xFFA3140F),
-    )
-private val Dark =
-    darkColorScheme(
-        primary = Color(0xFF9CCFBE),
-        onPrimary = Color(0xFF06251B),
-        secondaryContainer = Color(0xFF24463A),
-        onSecondaryContainer = Color(0xFFDDF3EA),
-        background = Color(0xFF111412),
-        onBackground = Color(0xFFEDF1EE),
-        surface = Color(0xFF111412),
-        onSurface = Color(0xFFEDF1EE),
-        onSurfaceVariant = Color(0xFFD0D7D2),
-        error = Color(0xFFFFB4AB),
-    )
 
 // Larger than the Material scale, and it still follows the text size of the system.
 private val Large =
@@ -49,10 +21,12 @@ private val Large =
         labelLarge = TextStyle(fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
     )
 
+/** The colors of the phone: Android takes them from the wallpaper, and keeps text readable on them. */
 @Composable
 fun TriTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
+        colorScheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
         typography = Large,
         content = content,
     )

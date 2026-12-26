@@ -15,6 +15,7 @@
 - Ordre au choix : les plus récentes puis les groupes les plus fournis, ou « Surprise ».
 
 ### Modifié
+- Couleurs du téléphone (Material You), en clair et en sombre.
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé

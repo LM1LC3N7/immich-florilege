@@ -45,6 +45,8 @@ commands above before pushing.
   "server", "cluster"), a word as well as a color.
 - **As few decisions as possible**: a photo is always chosen beforehand, and one OK validates the whole series on
   screen, never more than what is on screen. Opening a scene is for the exceptions.
+- **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
+  black and white around a full screen photo.
 - User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
   English that explain why.
 - **Logs** (tag `TriPhotos`): error types and status codes only, never an address, a name or a file name.

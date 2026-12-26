@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -128,8 +127,8 @@ private fun SceneCard(
         Modifier.fillMaxWidth().clickable(onClickLabel = change, role = Role.Button, onClick = onOpen),
         colors =
             CardDefaults.cardColors(
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                LocalContentColor.current,
+                MaterialTheme.colorScheme.surfaceContainerHigh,
+                MaterialTheme.colorScheme.onSurface,
             ),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

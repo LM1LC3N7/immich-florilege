@@ -47,7 +47,7 @@ internal fun HomeScreen(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(colors.primary.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
+            .background(colors.surfaceContainerHigh, RoundedCornerShape(20.dp))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
