@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails when the APK can do more than talk to the Immich server: an extra permission, or a library known
+# Fails when the APK can do more than talk to the Immich server and update itself: an extra permission, or a library known
 # to report usage. Dependencies do add this silently in updates (ONNX Runtime 1.29 did).
 set -euo pipefail
 
@@ -11,9 +11,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 status=0
 
-# The second one is AndroidX's own, internal to the app.
+# Installing is for the updates of the app itself. The last one is AndroidX's own, internal to the app.
 extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\(.*\)'.*/\1/p" |
-    grep -vxE 'android\.permission\.INTERNET|co\.milcent\.immichtri(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+    grep -vxE 'android\.permission\.(INTERNET|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION)|co\.milcent\.immichtri(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
 if [ -n "$extra" ]; then
     echo "Unexpected permissions: $extra"
     status=1

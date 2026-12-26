@@ -1,20 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two stacked prints, the front one ticked. -->
+<!-- A pile of photos, the best one on top and ticked. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#9CCFBE"
-        android:pathData="M42,32h32a4,4 0 0 1 4,4v28a4,4 0 0 1 -4,4h-32a4,4 0 0 1 -4,-4v-28a4,4 0 0 1 4,-4z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,40h32a4,4 0 0 1 4,4v28a4,4 0 0 1 -4,4h-32a4,4 0 0 1 -4,-4v-28a4,4 0 0 1 4,-4z" />
-    <path
-        android:pathData="M40,58l7,7l14,-15"
-        android:strokeWidth="5"
-        android:strokeColor="#1F5E4B"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+    <!-- Inside the circle that every launcher keeps. -->
+    <group
+        android:pivotX="56"
+        android:pivotY="55.7"
+        android:scaleX="0.88"
+        android:scaleY="0.88"
+        android:translateX="-2"
+        android:translateY="-1.7">
+        <group
+            android:pivotX="59"
+            android:pivotY="50"
+            android:rotation="9">
+            <path
+                android:fillColor="#8FA6EE"
+                android:pathData="M50,29h18a12,12 0 0 1 12,12v18a12,12 0 0 1 -12,12h-18a12,12 0 0 1 -12,-12v-18a12,12 0 0 1 12,-12z" />
+        </group>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M41.5,33.5h21a13,13 0 0 1 13,13v19a13,13 0 0 1 -13,13h-21a13,13 0 0 1 -13,-13v-19a13,13 0 0 1 13,-13z" />
+        <group>
+            <clip-path android:pathData="M42,37h20a10,10 0 0 1 10,10v18a10,10 0 0 1 -10,10h-20a10,10 0 0 1 -10,-10v-18a10,10 0 0 1 10,-10z" />
+            <path
+                android:fillColor="#CFE3FF"
+                android:pathData="M42,37h20a10,10 0 0 1 10,10v18a10,10 0 0 1 -10,10h-20a10,10 0 0 1 -10,-10v-18a10,10 0 0 1 10,-10z" />
+            <path
+                android:fillColor="#FFC94D"
+                android:pathData="M39.2,49a4.8,4.8 0 1 1 9.6,0a4.8,4.8 0 1 1 -9.6,0z" />
+            <path
+                android:fillColor="#57B894"
+                android:pathData="M30,66.6Q44,53 56.8,67.4T76,75v4H30z" />
+            <path
+                android:fillColor="#2E8B6F"
+                android:pathData="M42,77Q60,51.4 76,60.6V79H42z" />
+        </group>
+        <path
+            android:fillColor="#FFC94D"
+            android:pathData="M60.5,72a11.5,11.5 0 1 1 23,0a11.5,11.5 0 1 1 -23,0z" />
+        <path
+            android:pathData="M67.2,72.3L70.6,75.8L77.2,68.8"
+            android:strokeWidth="2.6"
+            android:strokeColor="#26315E"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
 </vector>

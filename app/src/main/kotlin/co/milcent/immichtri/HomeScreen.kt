@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,8 +32,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +46,7 @@ import co.milcent.immichtri.engine.Photo
 @Composable
 internal fun HomeScreen(
     state: UiState,
-    picture: suspend (String, Boolean) -> Bitmap?,
+    actions: Actions,
     onStart: () -> Unit,
     onResults: () -> Unit,
     onOptions: () -> Unit,
@@ -59,6 +63,7 @@ internal fun HomeScreen(
         } else {
             Title(stringResource(R.string.home_name, state.userName))
         }
+        state.update?.let { UpdateBlock(it.step, actions.update) }
         Progress(state)
         state.library?.let {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -76,7 +81,7 @@ internal fun HomeScreen(
                 )
             }
         }
-        state.memory?.let { Memory(it, picture) }
+        state.memory?.let { Memory(it, actions.picture) }
         Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
     }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -85,6 +90,25 @@ internal fun HomeScreen(
             TextButton(onResults) { Text(stringResource(R.string.results)) }
             TextButton(onOptions) { Text(stringResource(R.string.options)) }
         }
+    }
+}
+
+@Composable
+internal fun UpdateBlock(
+    step: Update.Step,
+    onUpdate: () -> Unit,
+) = Block {
+    val text =
+        when (step) {
+            Update.Step.READY -> R.string.update_ready
+            Update.Step.WORKING -> R.string.update_working
+            Update.Step.FAILED -> R.string.update_failed
+        }
+    Text(stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (step == Update.Step.WORKING) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else {
+        SecondButton(if (step == Update.Step.READY) R.string.update_button else R.string.retry, onUpdate)
     }
 }
 

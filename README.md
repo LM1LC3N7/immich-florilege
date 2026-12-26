@@ -3,7 +3,7 @@
 Application Android pour trier les photos d'un serveur [Immich](https://immich.app) 4, sans effort :
 elle repère les photos qui se ressemblent, propose la meilleure, et la personne n'a qu'à valider.
 
-Tout se passe entre le téléphone et le serveur Immich de la maison. Pas de cloud, pas de service
+Les photos restent entre le téléphone et le serveur Immich de la maison. Pas de cloud, pas de service
 Google, pas de LLM, pas de statistiques d'usage.
 
 > **Étape 1 : simulation.** L'application compare ses choix aux vôtres. Elle ne supprime **rien** et
@@ -54,8 +54,12 @@ chaque critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi
 
 - Aucun SDK Google qui parle à Google : ni Play Services, ni Firebase, ni ML Kit, ni MediaPipe. L'interface
   utilise AndroidX et Compose, des bibliothèques libres de Google qui fonctionnent sans réseau.
-- Une seule permission : Internet, pour joindre Immich. `scripts/ci/check-privacy.sh` bloque la CI si une
+- Permissions : Internet, pour joindre Immich, et l'installation de ses propres mises à jour.
+  `scripts/ci/check-privacy.sh` bloque la CI si une
   mise à jour en ajoute une autre ou embarque du code de suivi connu.
+- À l'ouverture, la version finale demande à GitHub s'il existe une version plus récente, sans rien envoyer d'autre
+  que ce qu'un site reçoit toujours (adresse IP). Cela se coupe dans les options. Une mise à jour n'est installée que
+  si sa signature est celle de l'application : voir [docs/release.md](docs/release.md).
 - La clé Immich est chiffrée par le Keystore du téléphone. Aucune photo n'est écrite sur le téléphone.
 
 ## Version de test

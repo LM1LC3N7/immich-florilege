@@ -159,4 +159,9 @@
         <item quantity="many">photos triées</item>
         <item quantity="other">photos triées</item>
     </plurals>
+    <string name="options_updates">Chercher les nouvelles versions de l’application sur GitHub</string>
+    <string name="update_ready">Une nouvelle version est prête. L’application se fermera : rouvrez-la ensuite.</string>
+    <string name="update_working">Je prépare la nouvelle version…</string>
+    <string name="update_failed">La mise à jour n’a pas pu se faire. Vous pouvez continuer sans elle.</string>
+    <string name="update_button">Mettre à jour</string>
 </resources>

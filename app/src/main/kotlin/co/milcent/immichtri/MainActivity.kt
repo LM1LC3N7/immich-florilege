@@ -31,6 +31,8 @@ class MainActivity : ComponentActivity() {
                             setAlwaysExplain = model::setAlwaysExplain,
                             setSeriesSize = model::setSeriesSize,
                             setOrder = model::setOrder,
+                            update = model::update,
+                            setCheckUpdates = model::setCheckUpdates,
                             picture = { id, large -> model.pictures?.load(id, large) },
                         ),
                 )

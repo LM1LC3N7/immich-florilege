@@ -69,6 +69,8 @@ class Actions(
     val setAlwaysExplain: (Boolean) -> Unit,
     val setSeriesSize: (Int) -> Unit,
     val setOrder: (Order) -> Unit,
+    val update: () -> Unit,
+    val setCheckUpdates: (Boolean) -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -108,7 +110,7 @@ fun TriApp(
             }
 
             !started -> {
-                HomeScreen(state, actions.picture, { started = true }, { showResults = true }) { showOptions = true }
+                HomeScreen(state, actions, { started = true }, { showResults = true }) { showOptions = true }
             }
 
             state.waiting.isNotEmpty() -> {
@@ -199,6 +201,8 @@ private fun LoginScreen(
     val submit = { if (ready) actions.signIn(address, email, password.text.toString()) }
     Page {
         Title(R.string.login_title)
+        // Here too: an update may be what repairs the login.
+        state.update?.let { UpdateBlock(it.step, actions.update) }
         Text(stringResource(R.string.login_text))
         OutlinedTextField(
             value = address,
@@ -308,17 +312,8 @@ private fun OptionsScreen(
     Page {
         Title(R.string.options)
         Block {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .toggleable(state.alwaysExplain, role = Role.Switch, onValueChange = actions.setAlwaysExplain),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.options_explain), Modifier.weight(1f))
-                Switch(state.alwaysExplain, onCheckedChange = null)
-            }
+            Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain)
+            state.checkUpdates?.let { Toggle(R.string.options_updates, it, actions.setCheckUpdates) }
         }
         Block(Modifier.selectableGroup()) {
             Text(stringResource(R.string.options_order))
@@ -350,6 +345,23 @@ private fun OptionsScreen(
             text = { Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge) },
         )
     }
+}
+
+@Composable
+private fun Toggle(
+    text: Int,
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+) = Row(
+    Modifier
+        .fillMaxWidth()
+        .heightIn(min = 64.dp)
+        .toggleable(on, role = Role.Switch, onValueChange = onChange),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(stringResource(text), Modifier.weight(1f))
+    Switch(on, onCheckedChange = null)
 }
 
 @Composable

@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 
@@ -65,6 +66,10 @@ data class UiState(
     val connectionLost: Boolean = false,
     val scores: Map<Confidence, Score> = emptyMap(),
     val order: Order = Order.RECENT,
+    /** A newer version of the app, and what is being done with it. */
+    val update: Update? = null,
+    /** Option: look for updates; null when this build has none. */
+    val checkUpdates: Boolean? = null,
     /** Option: the details of the choice are open from the start. */
     val alwaysExplain: Boolean = false,
 ) {
@@ -76,6 +81,13 @@ data class UiState(
     fun kept(scene: Advice): Set<String> = changes[scene.key] ?: scene.chosen
 }
 
+data class Update(
+    val release: Release,
+    val step: Step = Step.READY,
+) {
+    enum class Step { READY, WORKING, FAILED }
+}
+
 internal val Advice.key: String get() = photos.first().id
 
 class TriViewModel(
@@ -84,6 +96,7 @@ class TriViewModel(
     private val connections = ConnectionStore(application)
     private val answers = AnswerStore(application)
     private val options = application.getSharedPreferences("options", Context.MODE_PRIVATE)
+    private val releases = Releases(BuildConfig.UPDATE_URL)
     private val mutableState = MutableStateFlow(emptyState())
     val state: StateFlow<UiState> = mutableState.asStateFlow()
 
@@ -99,6 +112,12 @@ class TriViewModel(
         private set
 
     init {
+        viewModelScope.launch {
+            InstallReceiver.failures.collect {
+                mutableState.update { it.copy(update = it.update?.copy(step = Update.Step.FAILED)) }
+            }
+        }
+        checkUpdate()
         val connection = connections.load()
         if (connection != null) {
             start(connection)
@@ -135,6 +154,7 @@ class TriViewModel(
         lastSeries = emptyList()
         mutableState.value =
             emptyState().copy(
+                update = state.value.update,
                 signedIn = true,
                 userName = connection.userName,
             )
@@ -146,6 +166,52 @@ class TriViewModel(
                 remember(api, connection.userId)
             }
         analyse(api, pictures, connection.userId)
+    }
+
+    private fun checkUpdate() {
+        if (state.value.checkUpdates != true) return
+        viewModelScope.launch {
+            try {
+                val release = withContext(Dispatchers.IO) { releases.newerThan(BuildConfig.VERSION_NAME) }
+                mutableState.update { it.copy(update = release?.let(::Update)) }
+            } catch (e: IOException) {
+                log("No update found", e)
+            }
+        }
+    }
+
+    /** Downloads, checks and installs; Android then closes the app. */
+    fun update() {
+        val update = state.value.update ?: return
+        if (update.step == Update.Step.WORKING) return
+        mutableState.update { it.copy(update = update.copy(step = Update.Step.WORKING)) }
+        viewModelScope.launch {
+            val done = withContext(Dispatchers.IO) { install(update.release) }
+            if (!done) mutableState.update { it.copy(update = update.copy(step = Update.Step.FAILED)) }
+        }
+    }
+
+    private fun install(release: Release): Boolean {
+        // Private to the app: nobody can swap it between the check and the installation.
+        val file = File(getApplication<Application>().noBackupFilesDir, "update.apk")
+        return try {
+            releases.download(release, file)
+            val installer = ApkInstaller(getApplication())
+            val refusal = installer.refusal(file, release.version)
+            if (refusal == null) installer.install(file) else log("Update refused: $refusal", null)
+            refusal == null
+        } catch (e: IOException) {
+            log("Update failed", e)
+            false
+        } finally {
+            if (!file.delete()) log("Update file not removed", null)
+        }
+    }
+
+    fun setCheckUpdates(on: Boolean) {
+        options.edit { putBoolean(CHECK_UPDATES, on) }
+        mutableState.update { it.copy(checkUpdates = on, update = null) }
+        checkUpdate()
     }
 
     fun retry() {
@@ -170,7 +236,8 @@ class TriViewModel(
                     if (e.status == 401) {
                         // The key was removed in Immich.
                         connections.clear()
-                        mutableState.value = emptyState().copy(problem = ConnectionProblem.REFUSED)
+                        mutableState.value =
+                            emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
                     } else {
                         mutableState.update { it.copy(connectionLost = true) }
                     }
@@ -246,6 +313,7 @@ class TriViewModel(
         UiState(
             alwaysExplain = options.getBoolean(ALWAYS_EXPLAIN, false),
             seriesSize = options.getInt(SERIES_SIZE, SERIES_SIZES[1]),
+            checkUpdates = if (BuildConfig.UPDATE_URL.isEmpty()) null else options.getBoolean(CHECK_UPDATES, true),
             order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.RECENT,
         )
 
@@ -298,7 +366,7 @@ class TriViewModel(
         writer.launch { answers.clear() }
         lastSeries = emptyList()
         pictures = null
-        mutableState.value = emptyState()
+        mutableState.value = emptyState().copy(update = state.value.update)
     }
 
     private fun refresh(change: (UiState) -> UiState) =
@@ -354,6 +422,7 @@ class TriViewModel(
         val SERIES_SIZES = listOf(5, 10, 20)
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"
+        private const val CHECK_UPDATES = "checkUpdates"
         private const val ALWAYS_EXPLAIN = "alwaysExplain"
         private const val TAG = "TriPhotos"
     }

@@ -62,6 +62,8 @@ class ScreensTest {
     private var explain: Boolean? = null
     private var size: Int? = null
     private var order: Order? = null
+    private var updated = false
+    private var checkUpdates: Boolean? = null
 
     private val actions =
         Actions(
@@ -75,6 +77,8 @@ class ScreensTest {
             setAlwaysExplain = { explain = it },
             setSeriesSize = { size = it },
             setOrder = { order = it },
+            update = { updated = true },
+            setCheckUpdates = { checkUpdates = it },
             picture = { id, _ -> landscape(id) },
         )
 
@@ -391,6 +395,27 @@ class ScreensTest {
         compose.onNodeWithText("Continuer le tri").assertIsDisplayed()
         compose.onNodeWithText("Options").assertIsDisplayed()
         compose.onNodeWithContentDescription("photos triées", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an update takes one touch, and can be turned off`() {
+        val release = Release("0.2.0", "https://github.com/app.apk", "")
+        show(one(UiState(userName = "Mamie", update = Update(release), checkUpdates = true)))
+        compose.onNodeWithText("Une nouvelle version est prête", substring = true).assertIsDisplayed()
+        save("13-mise-a-jour")
+        compose.onNodeWithText("Mettre à jour").performClick()
+        assertTrue(updated)
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("GitHub", substring = true).performClick()
+        assertEquals(false, checkUpdates)
+    }
+
+    @Test
+    fun `an update is offered before signing in too`() {
+        show(UiState(update = Update(Release("0.2.0", "", ""), Update.Step.FAILED)))
+        compose.onNodeWithText("Vous pouvez continuer sans elle", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Réessayer").performClick()
+        assertTrue(updated)
     }
 
     @Test

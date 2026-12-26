@@ -11,6 +11,9 @@ val appVersionName: String =
         .apply { rootProject.file("version.properties").inputStream().use { load(it) } }
         .getProperty("versionName")
 
+// Signing comes from the environment (the Release workflow), never from a file of the repository.
+val signingStoreFile: String? = System.getenv("SIGNING_STORE_FILE")
+
 android {
     namespace = "co.milcent.immichtri"
     compileSdk {
@@ -35,17 +38,32 @@ android {
             keyAlias = "dev"
             keyPassword = "android"
         }
+        if (signingStoreFile != null) {
+            create("release") {
+                storeFile = file(signingStoreFile)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         debug {
             // For the emulator.
             ndk { abiFilters += "x86_64" }
+            buildConfigField("String", "UPDATE_URL", "\"\"")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (signingStoreFile != null) signingConfig = signingConfigs.getByName("release")
+            buildConfigField(
+                "String",
+                "UPDATE_URL",
+                "\"https://api.github.com/repos/LM1LC3N7/immich-tri/releases/latest\"",
+            )
         }
         // For testers: built and hardened like the release, installed beside it.
         create("dev") {
@@ -54,12 +72,19 @@ android {
             versionNameSuffix = "-dev"
             signingConfig = signingConfigs.getByName("dev")
             matchingFallbacks += "release"
+            // Its key is public, so a matching signature would prove nothing: no update, except to test
+            // the mechanism against a server of one's own with -PupdateUrl=http://...
+            val testUrl = providers.gradleProperty("updateUrl").getOrElse("")
+            buildConfigField("String", "UPDATE_URL", "\"$testUrl\"")
             // To run it on an emulator: -Pemulator
             if (providers.gradleProperty("emulator").isPresent) ndk { abiFilters += "x86_64" }
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     androidResources { generateLocaleConfig = true }
 

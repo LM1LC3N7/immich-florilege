@@ -15,8 +15,10 @@
 - Ordre au choix : les plus récentes puis les groupes les plus fournis, ou « Surprise ».
 - Composition : horizon penché, sujet coupé et place du visage départagent les photos presque égales.
 - Accueil : un souvenir, photo prise vers la même date une autre année.
+- Mise à jour depuis les releases GitHub, en un toucher, avec vérification de la signature. Désactivable.
 
 ### Modifié
+- Nouvelle icône, avec une vraie version pour les icônes à thème.
 - Habillage « Formes » : grands blocs arrondis, anneau de progression, photos plus grandes, bouton toujours en place.
 - Couleurs du téléphone (Material You), en clair et en sombre.
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.

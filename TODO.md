@@ -25,7 +25,9 @@
 - [ ] Refuser de trier si la corbeille du serveur est désactivée
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi
-- [ ] Clé de signature et workflow de release
+- [x] Workflow de release signée et mise à jour depuis l'application
+- [ ] Avant la première release : fixer les actions GitHub de `release.yml` par leur empreinte (elles côtoient la clé)
+- [ ] Clé de signature, secrets GitHub et releases publiques (docs/release.md)
 
 ## Étape 3 : souvenirs et jeu
 - [x] Souvenir du jour sur l'accueil
