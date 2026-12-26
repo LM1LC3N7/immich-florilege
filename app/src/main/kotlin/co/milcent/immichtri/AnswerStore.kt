@@ -11,6 +11,12 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 
+@Serializable
+data class SavedDetail(
+    val verdict: String,
+    val values: Map<String, Double>,
+)
+
 /** One answered scene: identifiers and figures only, no picture, name or place. */
 @Serializable
 data class SavedAnswer(
@@ -19,17 +25,23 @@ data class SavedAnswer(
     val advisedRemoval: List<String>,
     val best: String,
     val reasons: List<String>,
-    val scores: Map<String, Double>,
+    val details: Map<String, SavedDetail> = emptyMap(),
     val kept: List<String>,
+    /** The advice was on screen: this answer says nothing about the engine. */
+    val adviceSeen: Boolean = false,
 ) {
-    constructor(advice: Advice, kept: Set<String>) : this(
+    constructor(advice: Advice, kept: Set<String>, adviceSeen: Boolean) : this(
         confidence = advice.confidence.name,
         photos = advice.photos.map { it.id },
         advisedRemoval = advice.remove.toList(),
         best = advice.best.id,
         reasons = advice.reasons.map { it.name },
-        scores = advice.scores,
+        details =
+            advice.details.mapValues { (_, detail) ->
+                SavedDetail(detail.verdict.name, detail.values.mapKeys { it.key.name })
+            },
         kept = kept.toList(),
+        adviceSeen = adviceSeen,
     )
 
     fun toAnswer() = Answer(Confidence.valueOf(confidence), photos.toSet(), advisedRemoval.toSet(), best, kept.toSet())

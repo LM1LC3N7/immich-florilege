@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
@@ -51,56 +52,77 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import co.milcent.immichtri.engine.Advice
 
-/** One scene, without a hint of the advice: the answer must be the person's own. */
+/** One scene. The advice stays hidden unless asked for: the answer must be the person's own. */
 @Composable
 internal fun VoteScreen(
     advice: Advice,
     state: UiState,
     actions: Actions,
     onResults: () -> Unit,
+    onOptions: () -> Unit,
 ) = key(advice.photos.first().id) {
     var kept by remember { mutableStateOf(emptySet<String>()) }
+    var explain by remember { mutableStateOf(state.alwaysExplain) }
+    // Once seen, it still counts as seen after being hidden again.
+    var seen by remember { mutableStateOf(explain) }
     var enlarged by remember { mutableStateOf<String?>(null) }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(
-                    R.string.vote_progress,
-                    state.answered + 1,
-                    maxOf(TriViewModel.GOAL, state.answered + 1),
-                ),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            TextButton(onResults) { Text(stringResource(R.string.results)) }
-        }
-        Title(R.string.vote_title)
-        Text(stringResource(R.string.vote_text))
         LazyVerticalGrid(
             GridCells.Adaptive(150.dp),
             Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // Only the two buttons stay in place: with a large text the photos need the room.
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(
+                                R.string.vote_progress,
+                                state.answered + 1,
+                                maxOf(TriViewModel.GOAL, state.answered + 1),
+                            ),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        TextButton(onResults) { Text(stringResource(R.string.results)) }
+                    }
+                    Title(R.string.vote_title)
+                    Text(stringResource(R.string.vote_text))
+                }
+            }
             itemsIndexed(advice.photos, key = { _, photo -> photo.id }) { index, photo ->
-                PhotoTile(
-                    number = index + 1,
-                    id = photo.id,
-                    ratio = if (photo.width > 0 && photo.height > 0) photo.width.toFloat() / photo.height else 1f,
-                    kept = photo.id in kept,
-                    picture = actions.picture,
-                    onToggle = { kept = if (photo.id in kept) kept - photo.id else kept + photo.id },
-                    onEnlarge = { enlarged = photo.id },
-                )
+                Column {
+                    PhotoTile(
+                        number = index + 1,
+                        id = photo.id,
+                        ratio = if (photo.width > 0 && photo.height > 0) photo.width.toFloat() / photo.height else 1f,
+                        kept = photo.id in kept,
+                        picture = actions.picture,
+                        onToggle = { kept = if (photo.id in kept) kept - photo.id else kept + photo.id },
+                        onEnlarge = { enlarged = photo.id },
+                    )
+                    if (explain) PhotoDetail(photo, advice)
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    TextButton({
+                        explain = !explain
+                        seen = true
+                    }) { Text(stringResource(if (explain) R.string.explain_hide else R.string.explain_show)) }
+                    TextButton(onOptions) { Text(stringResource(R.string.options)) }
+                    if (state.canGoBack) TextButton(actions.goBack) { Text(stringResource(R.string.vote_back)) }
+                    Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
-        BigButton(R.string.vote_done, enabled = kept.isNotEmpty()) { actions.answer(kept) }
-        SecondButton(R.string.vote_all) { actions.answer(advice.photos.mapTo(HashSet()) { it.id }) }
-        if (state.canGoBack) TextButton(actions.goBack) { Text(stringResource(R.string.vote_back)) }
-        Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+        BigButton(R.string.vote_done, enabled = kept.isNotEmpty()) { actions.answer(kept, seen) }
+        SecondButton(R.string.vote_all) { actions.answer(advice.photos.mapTo(HashSet()) { it.id }, seen) }
     }
     enlarged?.let { Enlarged(it, actions.picture) { enlarged = null } }
 }

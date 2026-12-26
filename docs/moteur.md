@@ -46,6 +46,9 @@ favoris, les photos notées et les retouches ne sont jamais proposés. Une photo
 | `LIKELY` | une photo nettement meilleure, avec sa raison |
 | `UNSURE` | pas de gagnante : tout reste |
 
+Chaque photo garde son détail (`Detail`) : verdict et points par critère, affichables dans l'application et
+présents dans les résultats envoyés.
+
 ## 4. Lire les visages
 
 Immich dit où sont les visages. Le module `faces` y lit les yeux et le sourire avec deux petits modèles

@@ -5,12 +5,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -23,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,10 +34,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -49,11 +54,12 @@ import co.milcent.immichtri.immich.Progress
 
 class Actions(
     val signIn: (address: String, email: String, password: String) -> Unit,
-    val answer: (kept: Set<String>) -> Unit,
+    val answer: (kept: Set<String>, adviceSeen: Boolean) -> Unit,
     val goBack: () -> Unit,
     val retry: () -> Unit,
     val signOut: () -> Unit,
     val share: () -> Unit,
+    val setAlwaysExplain: (Boolean) -> Unit,
     val picture: suspend (id: String) -> Bitmap?,
 )
 
@@ -63,6 +69,7 @@ fun TriApp(
     actions: Actions,
 ) {
     var showResults by rememberSaveable { mutableStateOf(false) }
+    var showOptions by rememberSaveable { mutableStateOf(false) }
     // At the goal the results open by themselves, once.
     var goalSeen by rememberSaveable { mutableStateOf(false) }
     val goalReached = state.answered >= TriViewModel.GOAL && !goalSeen
@@ -76,13 +83,19 @@ fun TriApp(
                 LoginScreen(state, actions)
             }
 
+            showOptions -> {
+                val leave = { showOptions = false }
+                BackHandler(onBack = leave)
+                OptionsScreen(state, actions, leave)
+            }
+
             showResults || goalReached -> {
                 BackHandler(onBack = leaveResults)
                 ResultsScreen(state, actions, leaveResults)
             }
 
             state.waiting.isNotEmpty() -> {
-                VoteScreen(state.waiting.first(), state, actions) { showResults = true }
+                VoteScreen(state.waiting.first(), state, actions, { showResults = true }) { showOptions = true }
             }
 
             state.connectionLost -> {
@@ -250,7 +263,6 @@ private fun ResultsScreen(
     actions: Actions,
     onLeave: () -> Unit,
 ) {
-    var confirm by remember { mutableStateOf(false) }
     Page {
         Title(R.string.results_title)
         if (state.answered >= TriViewModel.GOAL) Text(stringResource(R.string.goal_text))
@@ -258,12 +270,38 @@ private fun ResultsScreen(
         ScoreBlock(R.string.results_sure, state.scores[Confidence.SURE])
         ScoreBlock(R.string.results_likely, state.scores[Confidence.LIKELY])
         ScoreBlock(R.string.results_unsure, state.scores[Confidence.UNSURE])
+        if (state.guided > 0) Text(stringResource(R.string.results_guided, state.guided))
         BigButton(R.string.results_continue, onClick = onLeave)
         if (state.answered > 0) {
             SecondButton(R.string.results_share, actions.share)
             Text(stringResource(R.string.results_share_note), style = MaterialTheme.typography.bodyMedium)
         }
-        TextButton({ confirm = true }) { Text(stringResource(R.string.sign_out)) }
+    }
+}
+
+@Composable
+private fun OptionsScreen(
+    state: UiState,
+    actions: Actions,
+    onLeave: () -> Unit,
+) {
+    var confirm by remember { mutableStateOf(false) }
+    Page {
+        Title(R.string.options)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .toggleable(state.alwaysExplain, role = Role.Switch, onValueChange = actions.setAlwaysExplain),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.options_explain), Modifier.weight(1f))
+            Switch(state.alwaysExplain, onCheckedChange = null)
+        }
+        Text(stringResource(R.string.options_explain_note), style = MaterialTheme.typography.bodyMedium)
+        BigButton(R.string.results_continue, onClick = onLeave)
+        SecondButton(R.string.sign_out) { confirm = true }
     }
     if (confirm) {
         AlertDialog(

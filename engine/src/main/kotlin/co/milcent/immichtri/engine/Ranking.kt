@@ -14,6 +14,40 @@ enum class Confidence {
 /** Shown to the person, so each one is a plain fact about the kept photo. */
 enum class Reason { EYES_OPEN, SHARPER, SMILE, LIGHT, FRAMING, LARGER, ORIGINAL, PROTECTED }
 
+enum class Criterion { EYES, SHARPNESS, SMILE, FRONTAL, EXPOSURE, FRAMING, SIZE }
+
+/** What happens to one photo, and why. */
+enum class Verdict {
+    BEST,
+    ORIGINAL,
+    REMOVED,
+    REMOVED_COPY,
+
+    /** Not as good, but too close to the best one to decide. */
+    KEPT_CLOSE,
+
+    /** A lower score that no plain reason explains. */
+    KEPT_NO_REASON,
+    KEPT_PROTECTED,
+    KEPT_SERIES,
+}
+
+/** Everything needed to understand, and to dispute, the choice made for one photo. */
+data class Detail(
+    val verdict: Verdict,
+    /** 0..1 for each criterion; empty for copies and series, which are not scored. */
+    val values: Map<Criterion, Double> = emptyMap(),
+    /** The most that each criterion brings, out of 1 in total. */
+    val weights: Map<Criterion, Double> = emptyMap(),
+) {
+    val score: Double get() = values.entries.sumOf { (criterion, value) -> points(criterion, value) }
+
+    private fun points(
+        criterion: Criterion,
+        value: Double,
+    ) = value * (weights[criterion] ?: 0.0)
+}
+
 /** A proposal for one scene. Nothing is ever applied by the engine. */
 data class Advice(
     val photos: List<Photo>,
@@ -21,7 +55,8 @@ data class Advice(
     val remove: Set<String>,
     val confidence: Confidence,
     val reasons: List<Reason>,
-    val scores: Map<String, Double>,
+    /** By photo identifier. */
+    val details: Map<String, Detail>,
 ) {
     val keep: Set<String> get() = photos.mapTo(LinkedHashSet()) { it.id } - remove
 }
@@ -74,12 +109,15 @@ class Ranking(
         return advice.copy(
             photos = scene.map { it.photo },
             remove = advice.remove + extra,
+            details = copies.fold(emptyMap<String, Detail>()) { all, copy -> all + copy.details } + advice.details,
             confidence = if (advice.remove.isEmpty() && extra.isNotEmpty()) Confidence.SURE else advice.confidence,
         )
     }
 
     private fun keepAll(scene: List<Shot>) =
-        Advice(scene.map { it.photo }, scene[0].photo, emptySet(), Confidence.UNSURE, emptyList(), emptyMap())
+        Advice(scene.map { it.photo }, scene[0].photo, emptySet(), Confidence.UNSURE, emptyList(), series(scene))
+
+    private fun series(scene: List<Shot>) = scene.associate { it.photo.id to Detail(Verdict.KEPT_SERIES) }
 
     /** Same picture: the largest file with its camera data is the original. */
     private fun adviseCopies(scene: List<Shot>): Advice {
@@ -98,29 +136,49 @@ class Ranking(
             }
         val remove = others.filter { !it.isProtected }.mapTo(LinkedHashSet()) { it.id }
         val confidence = if (remove.isEmpty()) Confidence.UNSURE else Confidence.SURE
-        return Advice(photos, best, remove, confidence, listOf(reason), emptyMap())
+        val details =
+            photos.associate {
+                it.id to
+                    Detail(
+                        when (it.id) {
+                            best.id -> Verdict.ORIGINAL
+                            in remove -> Verdict.REMOVED_COPY
+                            else -> Verdict.KEPT_PROTECTED
+                        },
+                    )
+            }
+        return Advice(photos, best, remove, confidence, listOf(reason), details)
     }
 
     private fun adviseScene(scene: List<Shot>): Advice {
         val measures = scene.map(::measure)
-        val scores = score(measures)
-        val top = measures.maxBy { scores.getValue(it.shot.photo.id) }
-        val topScore = scores.getValue(top.shot.photo.id)
-        val remove =
-            measures
-                .filter { m ->
-                    m !== top && !m.shot.photo.isProtected &&
-                        topScore - scores.getValue(m.shot.photo.id) >= weights.margin &&
-                        advantages(top, listOf(m)).isNotEmpty()
-                }.mapTo(LinkedHashSet()) { it.shot.photo.id }
-        val beaten = measures.filter { it.shot.photo.id in remove }
+        // Face measures only when every shot has them, otherwise unlike things would be compared.
+        val people = measures.all { it.eyes != null }
+        val limits = limits(people)
+        val values = values(measures, people)
+        val scores = values.map { Detail(Verdict.BEST, it, limits).score }
+        val top = scores.indices.maxBy { scores[it] }
+        val verdicts =
+            measures.mapIndexed { i, m ->
+                when {
+                    i == top -> Verdict.BEST
+                    m.shot.photo.isProtected -> Verdict.KEPT_PROTECTED
+                    scores[top] - scores[i] < weights.margin -> Verdict.KEPT_CLOSE
+                    advantages(measures[top], listOf(m)).isEmpty() -> Verdict.KEPT_NO_REASON
+                    else -> Verdict.REMOVED
+                }
+            }
+        val beaten = measures.filterIndexed { i, _ -> verdicts[i] == Verdict.REMOVED }
         return Advice(
             photos = scene.map { it.photo },
-            best = top.shot.photo,
-            remove = remove,
-            confidence = if (remove.isEmpty()) Confidence.UNSURE else Confidence.LIKELY,
-            reasons = if (beaten.isEmpty()) emptyList() else advantages(top, beaten),
-            scores = scores,
+            best = measures[top].shot.photo,
+            remove = beaten.mapTo(LinkedHashSet()) { it.shot.photo.id },
+            confidence = if (beaten.isEmpty()) Confidence.UNSURE else Confidence.LIKELY,
+            reasons = if (beaten.isEmpty()) emptyList() else advantages(measures[top], beaten),
+            details =
+                measures.indices.associate {
+                    measures[it].shot.photo.id to Detail(verdicts[it], values[it], limits)
+                },
         )
     }
 
@@ -140,35 +198,55 @@ class Ranking(
         )
     }
 
+    /** Without readable faces, their weight goes to the overall sharpness. */
+    private fun limits(people: Boolean): Map<Criterion, Double> {
+        val w = weights
+        val common = mapOf(Criterion.EXPOSURE to w.exposure, Criterion.SIZE to w.size)
+        return if (people) {
+            common +
+                mapOf(
+                    Criterion.EYES to w.eyes,
+                    Criterion.SHARPNESS to w.sharpness,
+                    Criterion.SMILE to w.smile,
+                    Criterion.FRONTAL to w.frontal,
+                    Criterion.FRAMING to w.framing,
+                )
+        } else {
+            common + (Criterion.SHARPNESS to w.eyes + w.sharpness + w.smile + w.frontal + w.framing)
+        }
+    }
+
     /**
      * Everything is relative to the best of the scene: naturally narrow eyes, a baby asleep or a soft
      * lens lower all the shots alike and so change nothing.
      */
-    private fun score(measures: List<Measures>): Map<String, Double> {
-        // Face measures only when every shot has them, otherwise unlike things would be compared.
-        val people = measures.all { it.eyes != null }
+    private fun values(
+        measures: List<Measures>,
+        people: Boolean,
+    ): List<Map<Criterion, Double>> {
         val eyes = measures.maxOf { it.eyes ?: 0.0 }
         val sharpness = sharpnessOf(measures, people)
         val sharpest = sharpness.max()
-        val pixels = measures.maxOf { it.shot.photo.pixels }
-        val w = weights
-        return measures.withIndex().associate { (i, m) ->
-            val common =
-                w.exposure * m.exposure + w.size *
+        val pixels = measures.maxOf { it.shot.photo.pixels }.toDouble()
+        return measures.mapIndexed { i, m ->
+            buildMap {
+                if (people) put(Criterion.EYES, share(m.eyes ?: 0.0, eyes))
+                put(Criterion.SHARPNESS, share(sharpness[i], sharpest))
+                if (people) {
+                    put(Criterion.SMILE, m.smile ?: 0.0)
+                    put(Criterion.FRONTAL, m.frontal ?: 0.0)
+                    put(Criterion.FRAMING, if (m.framed) 1.0 else 0.0)
+                }
+                put(Criterion.EXPOSURE, m.exposure)
+                put(
+                    Criterion.SIZE,
                     share(
                         m.shot.photo.pixels
                             .toDouble(),
-                        pixels.toDouble(),
-                    )
-            val sharp = share(sharpness[i], sharpest)
-            m.shot.photo.id to
-                if (people) {
-                    common + w.eyes * share(m.eyes ?: 0.0, eyes) + w.sharpness * sharp +
-                        w.smile * (m.smile ?: 0.0) + w.frontal * (m.frontal ?: 0.0) +
-                        (if (m.framed) w.framing else 0.0)
-                } else {
-                    common + (w.eyes + w.sharpness + w.smile + w.frontal + w.framing) * sharp
-                }
+                        pixels,
+                    ),
+                )
+            }
         }
     }
 

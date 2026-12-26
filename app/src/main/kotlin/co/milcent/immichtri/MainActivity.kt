@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
                             retry = model::retry,
                             signOut = model::signOut,
                             share = ::share,
+                            setAlwaysExplain = model::setAlwaysExplain,
                             picture = { model.pictures?.load(it) },
                         ),
                 )

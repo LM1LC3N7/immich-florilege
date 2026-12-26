@@ -27,17 +27,24 @@ commands above before pushing.
 
 ## Rules
 
-- **Never lose a photo.** In doubt the engine keeps. Nothing is deleted outside the Immich trash, ever.
+- **Never lose a photo.** In doubt the engine keeps. Removing always means a trash that can be undone: the
+  Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
+- **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
+  is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
 - **Read-only key** during stage 1 (`Connector.PERMISSIONS`): do not widen it.
 - **The password is never stored or logged.** Clear http only to home addresses (`ServerAddress`). No redirect
   is followed: it could carry the key elsewhere.
-- **Nothing leaves the home**: no Google service, telemetry, crash reporter or LLM. Do not add MediaPipe
-  Tasks (it reports usage to Google) nor ONNX Runtime 1.29+ (to Microsoft); `scripts/ci/check-privacy.sh`
+- **Nothing leaves the home**: no Google SDK that talks to Google (Play Services, Firebase, ML Kit),
+  no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime 1.29+ (to Microsoft); `scripts/ci/check-privacy.sh`
   checks the APK. Photos are never written on the phone.
 - **Simple first**: one action per screen, large text and buttons, plain words, no jargon ("API key",
-  "server", "cluster"), a word as well as a color. The vote never shows the engine's advice.
+  "server", "cluster"), a word as well as a color. The vote hides the engine's advice unless
+  asked for; answers given with it on screen are stored but not scored.
 - User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
   English that explain why.
+- **Logs** (tag `TriPhotos`): error types and status codes only, never an address, a name or a file name.
+- `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
+  release with it.
 - `applicationId` `co.milcent.immichtri` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
 - Test pictures: never commit photos of people, never retouch a real face.

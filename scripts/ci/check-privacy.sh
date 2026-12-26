@@ -13,7 +13,7 @@ status=0
 
 # The second one is AndroidX's own, internal to the app.
 extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\(.*\)'.*/\1/p" |
-    grep -vxE 'android\.permission\.INTERNET|co\.milcent\.immichtri\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+    grep -vxE 'android\.permission\.INTERNET|co\.milcent\.immichtri(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
 if [ -n "$extra" ]; then
     echo "Unexpected permissions: $extra"
     status=1

@@ -1,7 +1,10 @@
 package co.milcent.immichtri
 
 import android.app.Application
+import android.content.Context
 import android.os.Build
+import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import co.milcent.immichtri.engine.Advice
@@ -43,6 +46,10 @@ data class UiState(
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
     val scores: Map<Confidence, Score> = emptyMap(),
+    /** Answers given with the advice on screen, left out of [scores]. */
+    val guided: Int = 0,
+    /** Option: the details of the choice are open from the start. */
+    val alwaysExplain: Boolean = false,
 )
 
 class TriViewModel(
@@ -50,7 +57,8 @@ class TriViewModel(
 ) : AndroidViewModel(application) {
     private val connections = ConnectionStore(application)
     private val answers = AnswerStore(application)
-    private val mutableState = MutableStateFlow(UiState())
+    private val options = application.getSharedPreferences("options", Context.MODE_PRIVATE)
+    private val mutableState = MutableStateFlow(emptyState())
     val state: StateFlow<UiState> = mutableState.asStateFlow()
 
     private var session = answers.load()
@@ -80,6 +88,7 @@ class TriViewModel(
                     }
                 start(connection)
             } catch (e: ConnectionFailure) {
+                log("Sign in failed: ${e.problem}", e)
                 mutableState.update { it.copy(signingIn = false, problem = e.problem) }
             }
         }
@@ -89,7 +98,12 @@ class TriViewModel(
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         pictures = Pictures(api)
         mutableState.value =
-            UiState(signedIn = true, answered = session.answers.size, scores = scores())
+            emptyState().copy(
+                signedIn = true,
+                answered = session.answers.size,
+                scores = scores(),
+                guided = guided(),
+            )
         analyse(api)
     }
 
@@ -114,14 +128,16 @@ class TriViewModel(
                     }
                     mutableState.update { it.copy(finished = true) }
                 } catch (e: ImmichException) {
+                    log("Analysis stopped", e)
                     if (e.status == 401) {
                         // The key was removed in Immich.
                         connections.clear()
-                        mutableState.value = UiState(problem = ConnectionProblem.REFUSED)
+                        mutableState.value = emptyState().copy(problem = ConnectionProblem.REFUSED)
                     } else {
                         mutableState.update { it.copy(connectionLost = true) }
                     }
-                } catch (_: IOException) {
+                } catch (e: IOException) {
+                    log("Analysis stopped", e)
                     mutableState.update { it.copy(connectionLost = true) }
                 }
             }
@@ -140,14 +156,25 @@ class TriViewModel(
             }
 
             else -> {
+                if (progress is Progress.Comparing) Log.i(TAG, "Group ${progress.done} of ${progress.total}")
                 mutableState.update { it.copy(progress = progress) }
             }
         }
     }
 
-    fun answer(kept: Set<String>) {
+    private fun emptyState() = UiState(alwaysExplain = options.getBoolean(ALWAYS_EXPLAIN, false))
+
+    fun setAlwaysExplain(on: Boolean) {
+        options.edit { putBoolean(ALWAYS_EXPLAIN, on) }
+        mutableState.update { it.copy(alwaysExplain = on) }
+    }
+
+    fun answer(
+        kept: Set<String>,
+        adviceSeen: Boolean,
+    ) {
         val advice = state.value.waiting.firstOrNull() ?: return
-        save(session.copy(answers = session.answers + SavedAnswer(advice, kept)))
+        save(session.copy(answers = session.answers + SavedAnswer(advice, kept, adviceSeen)))
         lastAdvice = advice
         refresh { it.copy(waiting = it.waiting.drop(1), canGoBack = true) }
     }
@@ -168,13 +195,37 @@ class TriViewModel(
         session = answers.load()
         lastAdvice = null
         pictures = null
-        mutableState.value = UiState()
+        mutableState.value = emptyState()
     }
 
     private fun refresh(change: (UiState) -> UiState) =
-        mutableState.update { change(it).copy(answered = session.answers.size, scores = scores()) }
+        mutableState.update { change(it).copy(answered = session.answers.size, scores = scores(), guided = guided()) }
 
-    private fun scores() = Evaluation.score(session.answers.map { it.toAnswer() })
+    /** Types and status codes only: messages may hold the address of the home server. */
+    private fun log(
+        what: String,
+        cause: Throwable?,
+    ) {
+        fun describe(error: Throwable): String {
+            val status = (error as? ImmichException)?.status?.let { " $it" }.orEmpty()
+            val causes = listOfNotNull(error.cause) + error.suppressed
+            val inside =
+                if (causes.isEmpty()) {
+                    ""
+                } else {
+                    causes.joinToString(
+                        prefix = " (",
+                        postfix = ")",
+                    ) { describe(it) }
+                }
+            return error.javaClass.simpleName + status + inside
+        }
+        Log.w(TAG, what + cause?.let { ": " + describe(it) }.orEmpty())
+    }
+
+    private fun scores() = Evaluation.score(session.answers.filter { !it.adviceSeen }.map { it.toAnswer() })
+
+    private fun guided() = session.answers.count { it.adviceSeen }
 
     private fun save(next: Session) {
         session = next
@@ -184,6 +235,8 @@ class TriViewModel(
     companion object {
         /** Enough answers to judge the engine. */
         const val GOAL = 200
+        private const val ALWAYS_EXPLAIN = "alwaysExplain"
+        private const val TAG = "TriPhotos"
         private const val AHEAD = 8
     }
 }

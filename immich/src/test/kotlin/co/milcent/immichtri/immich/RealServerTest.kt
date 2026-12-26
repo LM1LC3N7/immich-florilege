@@ -38,6 +38,7 @@ class RealServerTest {
         assertEquals(ConnectionProblem.WRONG_PASSWORD, wrong.problem)
         val lost = assertThrows(ConnectionFailure::class.java) { connector.connect("127.0.0.1:9", email, password) }
         assertEquals(ConnectionProblem.NOT_FOUND, lost.problem)
+        assertEquals(2, lost.suppressed.size)
     }
 
     @Test
@@ -80,7 +81,7 @@ class RealServerTest {
         for (a in found) {
             println("${a.confidence} best=${a.best.fileName} ${a.reasons}")
             for (p in a.photos) {
-                println("   ${p.fileName} ${if (p.id in a.remove) "remove" else "keep"} ${a.scores[p.id]}")
+                println("   ${p.fileName} ${if (p.id in a.remove) "remove" else "keep"} ${a.details[p.id]}")
             }
         }
 

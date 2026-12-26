@@ -11,6 +11,13 @@
 ## Étape 2 : application
 - [ ] Un écran par série, « Valider » en un geste, annulation
 - [ ] Corbeille Immich (`duplicates/resolve` reporte albums, favoris et tags ; encore « Alpha » en 4.0.1)
+- [ ] Trier aussi les photos du téléphone, et supprimer des deux côtés en une seule validation :
+  - lire la galerie (`READ_MEDIA_IMAGES`) et relier chaque photo à sa copie Immich par son empreinte SHA-1
+  - mettre à la corbeille Android (`MediaStore.createTrashRequest`, confirmation du système, 30 jours)
+  - montrer simplement où est la photo : téléphone, Immich ou les deux
+  - photo présente seulement sur le téléphone : prévenir qu'elle n'est pas sauvegardée avant de la retirer
+  - annuler doit restaurer des deux côtés, même si l'un des deux a échoué
+  - vérifier que la sauvegarde de l'app Immich ne renvoie pas une photo retirée
 - [ ] Refuser de trier si la corbeille du serveur est désactivée
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi

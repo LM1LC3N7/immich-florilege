@@ -80,7 +80,7 @@ class Connector(
     private fun findServer(address: String): String {
         val candidates = ServerAddress.candidates(address)
         if (candidates.isEmpty()) throw ConnectionFailure(ConnectionProblem.BAD_ADDRESS)
-        var last: IOException? = null
+        val failure = ConnectionFailure(ConnectionProblem.NOT_FOUND)
         for (origin in candidates) {
             val api = ImmichApi(origin)
             try {
@@ -88,10 +88,11 @@ class Connector(
                 if (api.version().major < MIN_VERSION) throw ConnectionFailure(ConnectionProblem.TOO_OLD)
                 return origin
             } catch (e: IOException) {
-                last = e
+                // One per address tried: the last one alone would often hide the real cause.
+                failure.addSuppressed(e)
             }
         }
-        throw ConnectionFailure(ConnectionProblem.NOT_FOUND, last)
+        throw failure
     }
 
     companion object {

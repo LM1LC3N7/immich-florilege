@@ -24,6 +24,31 @@ class RankingTest {
     }
 
     @Test
+    fun `each photo comes with its verdict and its points`() {
+        val shots =
+            listOf(
+                portrait("open", reading()),
+                portrait("shut", reading(eyes = 0.2)),
+                portrait("near", reading(eyes = 0.85)),
+                shot(photo("loved").copy(isFavorite = true), image, listOf(face()), listOf(reading(eyes = 0.1))),
+            )
+        val details = ranking.advise(shots).details
+        assertEquals(
+            mapOf(
+                "open" to Verdict.BEST,
+                "shut" to Verdict.REMOVED,
+                "near" to Verdict.KEPT_CLOSE,
+                "loved" to Verdict.KEPT_PROTECTED,
+            ),
+            details.mapValues { it.value.verdict },
+        )
+        val shut = details.getValue("shut")
+        assertEquals(1.0, shut.weights.values.sum(), 1e-9)
+        assertEquals(0.2 / 0.9, shut.values.getValue(Criterion.EYES), 1e-9)
+        assertTrue(shut.score < details.getValue("open").score)
+    }
+
+    @Test
     fun `one person blinking is enough to lose in a group photo`() {
         fun group(
             id: String,

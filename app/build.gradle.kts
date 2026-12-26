@@ -27,6 +27,16 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    signingConfigs {
+        // Public on purpose: it only lets a test version replace the previous one. Never for a release.
+        create("dev") {
+            storeFile = file("dev.jks")
+            storePassword = "android"
+            keyAlias = "dev"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             // For the emulator.
@@ -36,6 +46,16 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // For testers: built and hardened like the release, installed beside it.
+        create("dev") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            signingConfig = signingConfigs.getByName("dev")
+            matchingFallbacks += "release"
+            // To run it on an emulator: -Pemulator
+            if (providers.gradleProperty("emulator").isPresent) ndk { abiFilters += "x86_64" }
         }
     }
 
@@ -52,6 +72,9 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+
+    // The screens are tested on the JVM, drawn by the real Android code (Robolectric).
+    testOptions { unitTests.isIncludeAndroidResources = true }
 
     lint {
         warningsAsErrors = true
@@ -82,4 +105,9 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.runtime)
+    debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.junit)
 }

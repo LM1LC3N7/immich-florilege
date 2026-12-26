@@ -9,6 +9,9 @@ Google, pas de LLM, pas de statistiques d'usage.
 > **Étape 1 : simulation.** L'application compare ses choix aux vôtres. Elle ne supprime **rien** et
 > n'en a pas le droit : sa clé Immich est en lecture seule.
 
+La suite (étape 2) triera à la fois les photos du téléphone et celles d'Immich, toujours en passant par les
+corbeilles. Voir [TODO.md](TODO.md).
+
 ## Utilisation
 
 1. Installer l'APK, puis saisir l'adresse du serveur, l'e-mail et le mot de passe Immich.
@@ -29,11 +32,34 @@ de passe en clair sur Internet.
 Voir [docs/moteur.md](docs/moteur.md). Les seuils actuels sont des valeurs de départ : la simulation
 sert justement à les régler.
 
+### Comprendre un choix
+
+« Voir le choix de l'application », sous les photos, affiche pour chacune le verdict et les points de chaque
+critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi une photo est gardée ». Ces réponses ne
+comptent pas dans les résultats, car voir le choix influence la réponse.
+
+## Vie privée et sécurité
+
+- Aucun SDK Google qui parle à Google : ni Play Services, ni Firebase, ni ML Kit, ni MediaPipe. L'interface
+  utilise AndroidX et Compose, des bibliothèques libres de Google qui fonctionnent sans réseau.
+- Une seule permission : Internet, pour joindre Immich. `scripts/ci/check-privacy.sh` bloque la CI si une
+  mise à jour en ajoute une autre ou embarque du code de suivi connu.
+- La clé Immich est chiffrée par le Keystore du téléphone. Aucune photo n'est écrite sur le téléphone.
+
+## Version de test
+
+`./gradlew assembleDev` produit `app/build/outputs/apk/dev/app-dev.apk`. Elle s'installe à côté de la version
+finale (`co.milcent.immichtri.dev`). Sa clé de signature est publique (`app/dev.jks`) : elle ne sert qu'aux tests.
+
+En cas de problème sur GrapheneOS : appui long sur l'icône > Infos sur l'appli > Afficher les journaux. Les
+lignes `TriPhotos` donnent le type d'erreur, sans adresse, nom ni photo. Les autres lignes viennent d'Android :
+à relire avant de les partager.
+
 ## Développement
 
 ```bash
 ./gradlew spotlessApply                # met en forme (ktlint)
-./gradlew test                         # tests du moteur, sans téléphone
+./gradlew test                         # tests du moteur et des écrans, sans téléphone
 ./gradlew lintRelease assembleRelease  # Android Lint et APK (non signé)
 ```
 
