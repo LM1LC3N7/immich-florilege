@@ -56,6 +56,8 @@ data class UiState(
     val spare: Int = 0,
     /** Scenes ready to be shown, the current one first. */
     val waiting: List<Advice> = emptyList(),
+    /** Put aside: they come back once there is nothing else. */
+    val later: List<Advice> = emptyList(),
     val answered: Int = 0,
     /** What the person changed, by first photo of the scene; the others keep the proposal. */
     val changes: Map<String, Set<String>> = emptyMap(),
@@ -74,6 +76,12 @@ data class UiState(
     val alwaysExplain: Boolean = false,
 ) {
     val series: List<Advice> get() = waiting.take(seriesSize)
+
+    /** The scenes on screen are put aside, the next ones take their place. */
+    fun renewed() = copy(waiting = waiting.drop(seriesSize), later = later + series)
+
+    /** What was put aside, once there is nothing else. */
+    fun broughtBack() = if (finished && waiting.isEmpty()) copy(waiting = later, later = emptyList()) else this
 
     /** Nothing more will join the series: the OK covers exactly what is on screen. */
     val seriesReady: Boolean get() = waiting.size >= seriesSize || finished || connectionLost
@@ -104,6 +112,7 @@ class TriViewModel(
     private var session = answers.load()
     private var analysis: Job? = null
     private var homeJob: Job? = null
+    private var listedAt = 0L
     private var lastSeries: List<Advice> = emptyList()
 
     /** One write at a time, away from the screen, and not cut short when the app closes. */
@@ -152,7 +161,7 @@ class TriViewModel(
     private fun start(connection: Connection) {
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val pictures = Pictures(api).also { pictures = it }
-        val found = state.value.waiting
+        val found = Found(state.value.waiting, state.value.later)
         lastSeries = emptyList()
         mutableState.value =
             emptyState().copy(
@@ -162,8 +171,10 @@ class TriViewModel(
             )
         val answered = session.answered
         // Found last time: there is something to do at once.
-        val ready = found.ifEmpty(waiting::load).filter { scene -> scene.photos.none { it.id in answered } }
-        refresh { it.copy(waiting = ready) }
+        val ready = if (found == Found()) waiting.load() else found
+
+        fun List<Advice>.left() = filter { scene -> scene.photos.none { it.id in answered } }
+        refresh { it.copy(waiting = ready.next.left(), later = ready.later.left()) }
         homeJob?.cancel()
         homeJob =
             viewModelScope.launch {
@@ -229,6 +240,7 @@ class TriViewModel(
         userId: String,
     ) {
         analysis?.cancel()
+        listedAt = SystemClock.elapsedRealtime()
         val previous = analysis
         analysis =
             viewModelScope.launch {
@@ -236,6 +248,7 @@ class TriViewModel(
                 try {
                     compare(api, pictures, userId)
                     mutableState.update { it.copy(finished = true) }
+                    bringBack()
                 } catch (e: ImmichException) {
                     log("Analysis stopped", e)
                     if (e.status == 401) {
@@ -305,13 +318,17 @@ class TriViewModel(
         }
     }
 
-    private fun waitingPhotos() = state.value.waiting.flatMapTo(HashSet()) { scene -> scene.photos.map { it.id } }
+    private fun waitingPhotos(): Set<String> {
+        val now = state.value
+        return (now.waiting + now.later).flatMapTo(HashSet()) { scene -> scene.photos.map { it.id } }
+    }
 
     /** What waits since the last time may hold photos that were removed in the meantime. */
     private fun onListed(library: Set<String>) {
-        val gone = state.value.waiting.filterTo(HashSet()) { scene -> scene.photos.any { it.id !in library } }
+        val now = state.value
+        val gone = (now.waiting + now.later).filterTo(HashSet()) { scene -> scene.photos.any { it.id !in library } }
         if (gone.isEmpty()) return
-        mutableState.update { it.copy(waiting = it.waiting - gone) }
+        mutableState.update { it.copy(waiting = it.waiting - gone, later = it.later - gone) }
         saveWaiting()
     }
 
@@ -344,7 +361,7 @@ class TriViewModel(
         options.edit { putString(ORDER, order.name) }
         // The next ones must follow the new order.
         waiting.clear()
-        mutableState.update { it.copy(waiting = emptyList()) }
+        mutableState.update { it.copy(waiting = emptyList(), later = emptyList()) }
         saveWaiting()
         retry()
     }
@@ -368,8 +385,23 @@ class TriViewModel(
         save(session.copy(answers = session.answers + given))
         lastSeries = series
         refresh { it.copy(waiting = it.waiting.drop(series.size), canGoBack = true) }
+        bringBack()
         saveWaiting()
     }
+
+    /** Other scenes than those on screen, which are put aside, and the photos added since the last listing. */
+    fun renew() {
+        mutableState.update { it.renewed() }
+        saveWaiting()
+        val now = SystemClock.elapsedRealtime()
+        // Not at each touch: listing a large library takes a while, and would never reach the end.
+        if (state.value.finished || now - listedAt > LISTING_AGE) {
+            mutableState.update { it.copy(finished = false) }
+            retry()
+        }
+    }
+
+    private fun bringBack() = mutableState.update { it.broughtBack() }
 
     fun goBack() {
         val series = lastSeries.ifEmpty { return }
@@ -448,10 +480,10 @@ class TriViewModel(
             .toString()
 
     private fun saveWaiting() {
-        val scenes = state.value.waiting
+        val found = Found(state.value.waiting, state.value.later)
         writer.launch {
             try {
-                waiting.save(scenes)
+                waiting.save(found)
             } catch (e: IOException) {
                 log("Waiting scenes not saved", e)
             }
@@ -464,6 +496,9 @@ class TriViewModel(
 
         /** Few enough to be looked over in a moment. */
         val SERIES_SIZES = listOf(5, 10, 20)
+
+        /** After this long, new photos may have reached the library. */
+        private const val LISTING_AGE = 5 * 60_000L
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"
         private const val CHECK_UPDATES = "checkUpdates"

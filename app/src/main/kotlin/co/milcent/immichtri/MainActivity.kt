@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
                             accept = model::accept,
                             change = model::change,
                             goBack = model::goBack,
+                            renew = model::renew,
                             retry = model::retry,
                             signOut = model::signOut,
                             share = ::share,

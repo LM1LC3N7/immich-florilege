@@ -165,4 +165,6 @@
     <string name="update_working">Je prépare la nouvelle version…</string>
     <string name="update_failed">La mise à jour n’a pas pu se faire. Vous pouvez continuer sans elle.</string>
     <string name="update_button">Mettre à jour</string>
+    <string name="series_renew">D’autres photos</string>
+    <string name="finished_renew">Chercher de nouvelles photos</string>
 </resources>

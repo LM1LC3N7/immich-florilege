@@ -7,15 +7,99 @@ import kotlin.math.sqrt
 class Fingerprint private constructor(
     private val gray: Gray,
     private val color: FloatArray,
+    private val fine: Gray,
 ) {
     /**
      * Resemblance in -1..1: the best correlation of the luminance over small shifts (a hand held
      * phone moves), lowered when the colors differ. Correlation ignores the exposure.
      */
     fun similarity(other: Fingerprint): Double {
-        var best = -1.0
-        for (dy in -SHIFT..SHIFT) for (dx in -SHIFT..SHIFT) best = maxOf(best, correlation(other, dx, dy))
-        return best - colorPenalty(other)
+        val (dx, dy) = shift(other)
+        return correlation(other, dx, dy) - colorPenalty(other)
+    }
+
+    private fun shift(other: Fingerprint): Pair<Int, Int> {
+        var best = Double.NEGATIVE_INFINITY
+        var shift = 0 to 0
+        for (dy in -SHIFT..SHIFT) {
+            for (dx in -SHIFT..SHIFT) {
+                val value = correlation(other, dx, dy)
+                if (value > best) {
+                    best = value
+                    shift = dx to dy
+                }
+            }
+        }
+        return shift
+    }
+
+    /**
+     * How much of the drawing itself is common, 0..1; null when there is too little to compare. Two sheets
+     * on the same table resemble each other as a whole: only piece by piece does another drawing show.
+     */
+    fun commonDetails(other: Fingerprint): Double? {
+        val (dx, dy) = shift(other)
+        val one = found(other, dx * SCALE, dy * SCALE) ?: return null
+        val two = other.found(this, -dx * SCALE, -dy * SCALE) ?: return null
+        return minOf(one, two)
+    }
+
+    /** The share of the tiles that show something and are found again in [other], near the same place. */
+    private fun found(
+        other: Fingerprint,
+        dx: Int,
+        dy: Int,
+    ): Double? {
+        var tiles = 0
+        var same = 0
+        for (y in 0 until FINE step TILE) {
+            for (x in 0 until FINE step TILE) {
+                val tile = Tile(fine, x, y)
+                if (tile.deviation < TILE_DEVIATION) continue
+                val rows = (y + dy - REACH..y + dy + REACH).filter { it in 0..FINE - TILE }
+                val columns = (x + dx - REACH..x + dx + REACH).filter { it in 0..FINE - TILE }
+                // Out of the other picture: nothing to say.
+                if (rows.isEmpty() || columns.isEmpty()) continue
+                tiles++
+                if (rows.any { v -> columns.any { u -> tile.matches(other.fine, u, v) } }) same++
+            }
+        }
+        return if (tiles < MIN_TILES) null else same.toDouble() / tiles
+    }
+
+    /** A small square of the picture, ready to be looked for in another one. */
+    private class Tile(
+        image: Gray,
+        x: Int,
+        y: Int,
+    ) {
+        private val values = DoubleArray(TILE * TILE) { image[x + it % TILE, y + it / TILE].toDouble() }
+        val deviation: Double
+
+        init {
+            val mean = values.average()
+            for (i in values.indices) values[i] -= mean
+            deviation = sqrt(values.sumOf { it * it } / values.size)
+        }
+
+        fun matches(
+            image: Gray,
+            x: Int,
+            y: Int,
+        ): Boolean {
+            var sum = 0.0
+            var squares = 0.0
+            var product = 0.0
+            for (i in values.indices) {
+                val value = image[x + i % TILE, y + i / TILE]
+                sum += value
+                squares += value * value
+                product += value * values[i]
+            }
+            val variance = squares / values.size - (sum / values.size) * (sum / values.size)
+            if (variance < FLAT) return false
+            return product / values.size / (deviation * sqrt(variance)) > TILE_MATCH
+        }
     }
 
     private fun correlation(
@@ -64,6 +148,18 @@ class Fingerprint private constructor(
         private const val SHIFT = 3
         private const val MIN_VARIANCE = 4.0
 
-        fun of(image: Raster) = Fingerprint(image.grayExact(SIZE, SIZE), image.colorGrid(4))
+        private const val SCALE = 4
+        private const val FINE = SIZE * SCALE
+        private const val TILE = 16
+
+        /** How far a tile may have moved, once the whole picture is aligned: the hand turns and leans. */
+        private const val REACH = 6
+        private const val TILE_DEVIATION = 6.0
+        private const val TILE_MATCH = 0.7
+        private const val MIN_TILES = 8
+        private const val FLAT = 2.0
+
+        fun of(image: Raster) =
+            Fingerprint(image.grayExact(SIZE, SIZE), image.colorGrid(4), image.grayExact(FINE, FINE))
     }
 }

@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
+import kotlin.random.Random
 
 class GroupingTest {
     private val image = picture(1)
@@ -69,6 +71,55 @@ class GroupingTest {
         assertFalse(Grouping.isCopy(original, shot(photo("b", 0.2), image)))
         val received = photo("c", 90_000.0, 1600, 1200).copy(camera = null)
         assertTrue(Grouping.isCopy(original, shot(received, picture(1, 320, 240))))
+    }
+
+    /** Thick strokes on a white sheet, laid on a dark table that shows all around. */
+    private fun drawing(
+        seed: Int,
+        shift: Int = 0,
+    ): Raster {
+        val random = Random(seed)
+        val strokes = List(14) { List(4) { random.nextInt(50, 190) } }
+        return Raster(
+            320,
+            240,
+            IntArray(320 * 240) { i ->
+                val x = i % 320 + shift
+                val y = i / 320 + shift
+                val table = x !in 30..290 || y !in 25..215
+                val ink =
+                    strokes.any { (a, b, c, d) ->
+                        // Distance to the segment from (a, b) to (c, d), the sheet being wider than tall.
+                        val dx = (c - a) * 1.4
+                        val dy = (d - b).toDouble()
+                        val px = x - a * 1.4 + 10
+                        val py = y - b.toDouble()
+                        val t = ((px * dx + py * dy) / (dx * dx + dy * dy).coerceAtLeast(1.0)).coerceIn(0.0, 1.0)
+                        hypot(px - t * dx, py - t * dy) < 2.5
+                    }
+                val gray =
+                    if (table) {
+                        60 + y * 7 % 13
+                    } else if (ink) {
+                        110
+                    } else {
+                        235
+                    }
+                gray or (gray shl 8) or (gray shl 16) or (0xFF shl 24)
+            },
+        )
+    }
+
+    @Test
+    fun `two drawings on the same table are not one scene, the same drawing twice is`() {
+        val first = shot(photo("a"), drawing(1))
+        val again = shot(photo("b", 4.0), drawing(1, shift = 5))
+        val other = shot(photo("c", 8.0), drawing(2))
+        assertTrue("they do look alike", first.fingerprint.similarity(other.fingerprint) > 0.85)
+        assertEquals(setOf(setOf("a", "b"), setOf("c")), ids(Grouping.scenes(listOf(first, again, other))))
+        // Received by message, without any camera data: not two copies of one picture either.
+        val received = shot(photo("d", 90_000.0, 1600, 1200).copy(camera = null), drawing(2))
+        assertFalse(Grouping.isCopy(first, received, 0.99))
     }
 
     @Test

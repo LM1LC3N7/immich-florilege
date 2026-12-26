@@ -16,6 +16,7 @@
 - Composition : horizon penché, sujet coupé et place du visage départagent les photos presque égales.
 - Accueil : un souvenir, photo prise vers la même date une autre année.
 - Mise à jour depuis les releases GitHub, en un toucher, avec vérification de la signature. Désactivable.
+- « D'autres photos » : passe aux séries suivantes et cherche les photos ajoutées entre-temps.
 
 ### Modifié
 - Nouvelle icône : la fleur d'Immich et une coche, avec une version sombre et une pour les icônes à thème.
@@ -28,4 +29,5 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Deux dessins ou deux pages différents, photographiés au même endroit, ne sont plus pris pour la même photo.
 - Les photos partagées par un partenaire Immich ne sont plus proposées. Une reconnexion est demandée une fois.

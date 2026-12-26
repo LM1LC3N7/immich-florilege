@@ -79,19 +79,19 @@ internal fun SeriesScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state.answered > 0) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                pluralStringResource(R.plurals.series_total, state.answered, state.answered),
-                                Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            if (state.canGoBack) {
-                                SmallButton(R.drawable.ic_undo, R.string.cancel, onClick = actions.goBack)
-                            }
-                        }
+                        Text(
+                            pluralStringResource(R.plurals.series_total, state.answered, state.answered),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                     Title(R.string.series_title)
                     Text(stringResource(R.string.series_text))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SmallButton(R.drawable.ic_renew, R.string.series_renew, Modifier.weight(1f), actions.renew)
+                        if (state.canGoBack) {
+                            SmallButton(R.drawable.ic_undo, R.string.cancel, Modifier.weight(1f), actions.goBack)
+                        }
+                    }
                 }
             }
             items(series, key = { it.key }) { advice ->

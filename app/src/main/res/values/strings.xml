@@ -155,4 +155,6 @@
     <string name="update_working">Getting the new version ready…</string>
     <string name="update_failed">The update could not be done. You can go on without it.</string>
     <string name="update_button">Update</string>
+    <string name="series_renew">Other photos</string>
+    <string name="finished_renew">Look for new photos</string>
 </resources>

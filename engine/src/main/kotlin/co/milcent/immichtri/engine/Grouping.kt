@@ -33,6 +33,10 @@ object Grouping {
     private const val SAME_FRAME = 0.97
     private const val COPY = 0.985
 
+    /** Measured on drawings laid on one table: at most 0.5 for two drawings, at least 0.6 for one shot twice. */
+    private const val SAME_DETAILS = 0.55
+    private const val COPY_DETAILS = 0.8
+
     fun scenes(shots: List<Shot>): List<List<Shot>> {
         val n = shots.size
         val score = Array(n) { DoubleArray(n) { Double.NEGATIVE_INFINITY } }
@@ -80,6 +84,8 @@ object Grouping {
         // On a tripod a missing face is a detection miss, not somebody who left.
         if (similarity < SAME_FRAME && otherPeople(a, b)) return Difference.PEOPLE
         if (otherFraming(a, b)) return Difference.FRAMING
+        // People move, a drawing or a page does not.
+        if (a.faces.isEmpty() && b.faces.isEmpty() && !sameDetails(a, b, SAME_DETAILS)) return Difference.CONTENT
         return null
     }
 
@@ -99,9 +105,17 @@ object Grouping {
         val resized = pa.pixels != pb.pixels
         val stripped = pa.camera == null || pb.camera == null
         val sameInstant = abs(pa.takenAt - pb.takenAt) < 1_000
-        return (resized && (stripped || sameInstant)) || (stripped && pa.camera != pb.camera) ||
-            (sameInstant && pa.stem == pb.stem)
+        val saved =
+            (resized && (stripped || sameInstant)) || (stripped && pa.camera != pb.camera) ||
+                (sameInstant && pa.stem == pb.stem)
+        return saved && sameDetails(a, b, COPY_DETAILS)
     }
+
+    private fun sameDetails(
+        a: Shot,
+        b: Shot,
+        share: Double,
+    ): Boolean = (a.fingerprint.commonDetails(b.fingerprint) ?: 1.0) >= share
 
     /** An exposure bracket: frames made to be merged, none of them is a duplicate. */
     fun isBracket(scene: List<Shot>): Boolean {

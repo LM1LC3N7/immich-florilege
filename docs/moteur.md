@@ -23,6 +23,10 @@ Sont écartés : les piles déjà faites, les panoramas, les paires RAW + JPEG.
 autres. Deux photos restent séparées si changent : le contenu, le moment (plus de 10 minutes), le format,
 les personnes, le cadrage (taille du visage ou focale × 1,5), le lieu (150 m) ou le texte visible.
 
+Sans visage, les détails sont aussi comparés morceau par morceau : deux dessins posés sur la même table se
+ressemblent dans l'ensemble, pas dans le détail. Il faut 55 % de morceaux communs, et 80 % pour parler de copie.
+Sur des dessins de synthèse, deux dessins différents en ont au plus 48 %, le même repris à main levée au moins 63 %.
+
 Un bracketing d'exposition reste entier.
 
 ## 3. Choisir la meilleure

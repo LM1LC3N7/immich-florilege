@@ -74,6 +74,7 @@ class Actions(
     val accept: (series: List<Advice>) -> Unit,
     val change: (scene: Advice, kept: Set<String>) -> Unit,
     val goBack: () -> Unit,
+    val renew: () -> Unit,
     val retry: () -> Unit,
     val signOut: () -> Unit,
     val share: () -> Unit,
@@ -142,7 +143,8 @@ fun TriApp(
                 Page {
                     Title(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
-                    BigButton(R.string.results) { showResults = true }
+                    BigButton(R.string.finished_renew, onClick = actions.renew)
+                    SecondButton(R.string.results) { showResults = true }
                     if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
                 }
             }

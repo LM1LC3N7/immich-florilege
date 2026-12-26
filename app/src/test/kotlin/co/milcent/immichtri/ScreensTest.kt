@@ -63,6 +63,7 @@ class ScreensTest {
     private var size: Int? = null
     private var order: Order? = null
     private var updated = false
+    private var renewed = false
     private var checkUpdates: Boolean? = null
 
     private val actions =
@@ -71,6 +72,7 @@ class ScreensTest {
             accept = { accepted = it },
             change = { scene, photos -> changed = scene.key to photos },
             goBack = {},
+            renew = { renewed = true },
             retry = {},
             signOut = {},
             share = {},
@@ -189,6 +191,20 @@ class ScreensTest {
         save("2-serie")
         compose.onNodeWithText("OK pour ces 10 séries").performClick()
         assertEquals(series, accepted)
+    }
+
+    @Test
+    fun `other scenes can be asked for, and those put aside come back at the end`() {
+        val state = UiState(signedIn = true, waiting = series + advice)
+        showSeries(state)
+        compose.onNodeWithText("D’autres photos").performClick()
+        assertTrue(renewed)
+        val next = state.renewed()
+        assertEquals(listOf(advice), next.waiting)
+        assertEquals(next, next.broughtBack())
+        val end = next.copy(waiting = emptyList(), finished = true).broughtBack()
+        assertEquals(series, end.waiting)
+        assertTrue(end.later.isEmpty())
     }
 
     @Test

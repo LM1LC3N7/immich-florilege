@@ -19,7 +19,7 @@ corbeilles. Voir [TODO.md](TODO.md).
    Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées. Un souvenir s'y ajoute : une
    photo prise vers la même date une autre année.
 3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler »
-   revient sur le dernier OK.
+   revient sur le dernier OK. « D'autres photos » en montre 10 autres ; les premières reviendront à la fin.
 4. Pour changer une série, la toucher. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
    pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour comparer le même détail.
 5. « Résultats » montre ce que vous avez corrigé ; l'essai devient fiable vers 200 réponses. « Envoyer les

@@ -11,7 +11,6 @@ import co.milcent.immichtri.engine.Reason
 import co.milcent.immichtri.engine.Verdict
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,20 +35,21 @@ class WaitingStoreTest {
 
     @Test
     fun `the scenes come back at the next start`() {
-        WaitingStore(context, "1").save(listOf(advice))
-        assertEquals(listOf(advice), WaitingStore(context, "1").load())
+        val found = Found(listOf(advice), later = listOf(advice.copy(confidence = Confidence.UNSURE)))
+        WaitingStore(context, "1").save(found)
+        assertEquals(found, WaitingStore(context, "1").load())
     }
 
     @Test
     fun `another version of the app compares again`() {
-        WaitingStore(context, "1").save(listOf(advice))
-        assertTrue(WaitingStore(context, "2").load().isEmpty())
+        WaitingStore(context, "1").save(Found(listOf(advice)))
+        assertEquals(Found(), WaitingStore(context, "2").load())
     }
 
     @Test
     fun `the names and places of the photos are not written`() {
         val named = photos.map { it.copy(fileName = "anniversaire.jpg", latitude = 48.85, longitude = 2.35) }
-        WaitingStore(context, "1").save(listOf(advice.copy(photos = named, best = named[0])))
+        WaitingStore(context, "1").save(Found(listOf(advice.copy(photos = named, best = named[0]))))
         val text = File(context.noBackupFilesDir, "waiting.json").readText()
         assertFalse("anniversaire" in text || "48.85" in text)
     }
@@ -57,6 +57,6 @@ class WaitingStoreTest {
     @Test
     fun `a damaged file is as good as none`() {
         File(context.noBackupFilesDir, "waiting.json").writeText("{")
-        assertTrue(WaitingStore(context, "1").load().isEmpty())
+        assertEquals(Found(), WaitingStore(context, "1").load())
     }
 }
