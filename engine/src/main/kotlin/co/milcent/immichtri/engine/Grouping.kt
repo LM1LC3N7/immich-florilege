@@ -16,7 +16,20 @@ class Shot(
     val readings: List<FaceReading?> = emptyList(),
     val text: String = "",
     val composition: Composition = Composition(),
-)
+) {
+    /**
+     * With the eyes and the smiles. They only serve to choose inside a scene, and reading them takes longer
+     * than all the rest: do it once the scenes are known. The faces that do not count are left out.
+     */
+    fun read(
+        image: Raster,
+        reader: FaceReader,
+    ): Shot {
+        val main = mainFaces()
+        val read = faces.mapIndexed { index, face -> if (index in main) reader.read(image, face) else null }
+        return Shot(photo, fingerprint, quality, faces, read, text, composition)
+    }
+}
 
 /** Why two look-alikes do not tell the same thing, so that both stay. */
 enum class Difference { CONTENT, MOMENT, SHAPE, PEOPLE, FRAMING, PLACE, TEXT }

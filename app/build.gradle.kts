@@ -31,7 +31,6 @@ android {
         // 1.2.3 -> 10203
         versionCode = appVersionName.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
         versionName = appVersionName
-        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -54,8 +53,6 @@ android {
 
     buildTypes {
         debug {
-            // For the emulator.
-            ndk { abiFilters += "x86_64" }
             buildConfigField("String", "UPDATE_URL", "\"\"")
         }
         release {
@@ -80,8 +77,6 @@ android {
             // the mechanism against a server of one's own with -PupdateUrl=http://...
             val testUrl = providers.gradleProperty("updateUrl").getOrElse("")
             buildConfigField("String", "UPDATE_URL", "\"$testUrl\"")
-            // To run it on an emulator: -Pemulator
-            if (providers.gradleProperty("emulator").isPresent) ndk { abiFilters += "x86_64" }
         }
     }
 
@@ -90,7 +85,14 @@ android {
         buildConfig = true
     }
 
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        // The libraries bring their words in 80 languages.
+        localeFilters += listOf("en", "fr")
+    }
+
+    // Only for kotlin-reflect and the debugger of coroutines, both absent.
+    packaging { resources.excludes += setOf("**/*.kotlin_builtins", "DebugProbesKt.bin") }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -110,8 +112,6 @@ android {
         checkReleaseBuilds = true
         // Version checks need the network and say nothing about the code.
         disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
-        // Phones only: the second native library would double the download.
-        disable += "ChromeOsAbiSupport"
     }
 }
 
@@ -125,7 +125,6 @@ dependencies {
     implementation(project(":engine"))
     implementation(project(":faces"))
     implementation(project(":immich"))
-    implementation(libs.onnxruntime.android)
     implementation(libs.serialization.json)
     implementation(libs.coroutines.android)
     implementation(platform(libs.compose.bom))

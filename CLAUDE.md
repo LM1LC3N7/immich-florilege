@@ -23,7 +23,7 @@ commands above before pushing.
 ## Modules
 
 - `engine`: pure Kotlin, no I/O: candidates, scenes, ranking, evaluation. Documented in docs/moteur.md.
-- `faces`: eyes and smile with ONNX Runtime; same code on the JVM (tests) and on Android.
+- `faces`: eyes and smile; `Network` runs the two ONNX models in plain Kotlin, checked against ONNX Runtime in the tests.
 - `immich`: API client, login and key creation, `Simulation` that ties everything together.
 - `app`: Compose screens, encrypted key, saved answers.
 
@@ -43,8 +43,12 @@ commands above before pushing.
 - **Updates** (`Releases`, `ApkInstaller`, docs/release.md): from this repository's GitHub releases only, never
   installed unless the signature is the installed app's. No GitHub token in the app. Off in `dev`, whose key is public.
 - **Nothing leaves the home** (the update check aside): no Google SDK that talks to Google (Play Services, Firebase, ML Kit),
-  no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime 1.29+ (to Microsoft); `scripts/ci/check-privacy.sh`
+  no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime (29 MB, and to Microsoft from 1.29); `scripts/ci/check-privacy.sh`
   checks the APK. Photos are never written on the phone.
+- **Battery**: no work out of sight nor long before it is needed (`Pace`), no service, no alarm. The costly work last: faces
+  are read once the scenes are known. What is saved after each group is written at most every 5 s (`saveSoon`).
+- **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.
+- **Stability**: an odd photo or answer is left out, it never stops the app (`Compared.mistake`).
 - **Simple first**: one action per screen, large buttons, plain words, normal text that follows the size set in Android, no jargon ("API key",
   "server", "cluster"), a word as well as a color.
 - **As few decisions as possible**: a photo is always chosen beforehand, and one OK validates the whole series on

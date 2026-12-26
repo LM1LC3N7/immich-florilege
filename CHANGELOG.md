@@ -28,6 +28,10 @@
 - Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
 
 ### Modifié
+- Application cinq fois plus légère : les modèles des visages tournent sans bibliothèque native. Tous les téléphones, pas
+  seulement arm64.
+- Batterie : plus aucun calcul ni téléchargement quand l'application n'est pas à l'écran ou que deux séries d'avance
+  sont prêtes ; visages lus seulement dans les séries ; moins d'écritures.
 - Bouton retour en haut de chaque écran ; flèches plus discrètes que le bouton principal ; anneau qui se remplit.
 - Nouvelle icône : la fleur d'Immich et une coche, avec une version sombre et une pour les icônes à thème.
 - Textes à une taille normale, qui suit celle réglée dans Android ; vrais boutons avec icône à la place des textes à
@@ -39,6 +43,8 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Une photo ou une réponse inattendue du serveur n'arrête plus l'application : elle est laissée de côté.
+- Un coffre-fort Android qui ne répond pas ramène à la connexion au lieu de fermer l'application.
 - Zoom : la photo voisine, agrandie elle aussi, ne recouvre plus celle que l'on regarde.
 - Un double appui sur OK ne valide plus la série suivante sans l'avoir vue.
 - Les changements d'une série en cours survivent à la fermeture de l'application.

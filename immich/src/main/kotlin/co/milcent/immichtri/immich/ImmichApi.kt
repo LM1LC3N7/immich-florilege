@@ -2,13 +2,11 @@ package co.milcent.immichtri.immich
 
 import co.milcent.immichtri.engine.Photo
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
-import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.random.Random
@@ -83,9 +81,9 @@ class ImmichApi(
                 RandomRequest(places * 10),
                 ListSerializer(Asset.serializer()),
             )
-        return picked.filter { it.ownerId == owner }.take(places).mapNotNull { it.fileCreatedAt }.map { date ->
+        return picked.filter { it.ownerId == owner }.take(places).mapNotNull { it.created() }.map { date ->
             // A few hours later than the photo, to have what comes just after it too.
-            val filter = SearchFilter(takenAt = Until(Instant.parse(date).plus(6, ChronoUnit.HOURS).toString()))
+            val filter = SearchFilter(takenAt = Until(date.plus(6, ChronoUnit.HOURS).toString()))
             val request = SearchRequest(cursor = null, size = size, filter = filter)
             send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets.items
         }
@@ -153,7 +151,7 @@ class ImmichApi(
     ): T =
         try {
             JSON.decodeFromString(type, bytes.decodeToString())
-        } catch (e: SerializationException) {
+        } catch (e: IllegalArgumentException) {
             throw IOException("Unexpected answer from the server", e)
         }
 

@@ -18,7 +18,7 @@ class Pictures(
     private val api: ImmichApi,
 ) : PictureReader {
     private val files =
-        object : LruCache<String, ByteArray>(48 * MB) {
+        object : LruCache<String, ByteArray>(minOf(48 * MB, (Runtime.getRuntime().maxMemory() / 6).toInt())) {
             override fun sizeOf(
                 key: String,
                 value: ByteArray,
@@ -45,6 +45,9 @@ class Pictures(
                 null
             }
         }
+
+    /** Out of sight, the app is the first that Android closes if it is large: the files are enough to come back. */
+    fun forgetScreen() = bitmaps.evictAll()
 
     override fun read(photoId: String): Raster? {
         val bitmap = decode(file(photoId)) ?: return null

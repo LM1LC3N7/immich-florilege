@@ -3,7 +3,7 @@ package co.milcent.immichtri.immich
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Raster
-import co.milcent.immichtri.faces.OnnxFaceReader
+import co.milcent.immichtri.faces.ModelFaceReader
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -68,13 +68,11 @@ class RealServerTest {
         val connection = connector.connect(url!!, email, password)
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val found: List<Advice> =
-            OnnxFaceReader().use { faces ->
-                runBlocking {
-                    Simulation(api, connection.userId, { decode(api.preview(it)) }, faces)
-                        .run(Order.RECENT)
-                        .toList()
-                        .flatMap { it.scenes }
-                }
+            runBlocking {
+                Simulation(api, connection.userId, { decode(api.preview(it)) }, ModelFaceReader())
+                    .run(Order.RECENT)
+                    .toList()
+                    .flatMap { it.scenes }
             }
         for (a in found) {
             println("${a.confidence} best=${a.best.fileName} ${a.reasons}")

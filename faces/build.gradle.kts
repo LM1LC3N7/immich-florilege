@@ -16,8 +16,7 @@ java {
 
 dependencies {
     api(project(":engine"))
-    // Same Java API in both artifacts: the app brings the Android one.
-    compileOnly(libs.onnxruntime.jvm)
+    // Only to check the results of Network.
     testImplementation(libs.onnxruntime.jvm)
     testImplementation(libs.junit)
 }

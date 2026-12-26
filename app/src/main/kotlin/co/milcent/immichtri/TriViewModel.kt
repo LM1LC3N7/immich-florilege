@@ -14,7 +14,7 @@ import co.milcent.immichtri.engine.Evaluation
 import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Score
-import co.milcent.immichtri.faces.OnnxFaceReader
+import co.milcent.immichtri.faces.ModelFaceReader
 import co.milcent.immichtri.immich.Compared
 import co.milcent.immichtri.immich.Connection
 import co.milcent.immichtri.immich.ConnectionFailure
@@ -25,12 +25,13 @@ import co.milcent.immichtri.immich.ImmichApi
 import co.milcent.immichtri.immich.ImmichException
 import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
+import co.milcent.immichtri.immich.Pace
 import co.milcent.immichtri.immich.Simulation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -108,11 +109,10 @@ internal val Advice.key: String get() = photos.first().id
 class TriViewModel(
     application: Application,
     private val connections: Connections,
-    /** Closed after use if it can be. */
     private val faces: () -> FaceReader,
 ) : AndroidViewModel(application) {
     /** The one Android calls. */
-    constructor(application: Application) : this(application, ConnectionStore(application), ::OnnxFaceReader)
+    constructor(application: Application) : this(application, ConnectionStore(application), ::ModelFaceReader)
 
     private val answers = AnswerStore(application)
     private val waiting = WaitingStore(application, installedAt(application))
@@ -124,6 +124,8 @@ class TriViewModel(
     private var session = answers.load()
     private var analysis: Job? = null
     private var homeJob: Job? = null
+    private var saving: Job? = null
+    private val visible = MutableStateFlow(true)
     private var listedAt = 0L
     private var lastSeries: List<Advice> = emptyList()
 
@@ -132,6 +134,18 @@ class TriViewModel(
 
     var pictures: Pictures? = null
         private set
+
+    /** Spares the battery: nothing is done behind the back of the person, nor long before it is needed. */
+    private val pace =
+        object : Pace {
+            override suspend fun awake() {
+                visible.first { it }
+            }
+
+            override suspend fun hungry() {
+                state.first { it.waiting.size < it.seriesSize * 2 }
+            }
+        }
 
     init {
         viewModelScope.launch {
@@ -308,26 +322,32 @@ class TriViewModel(
         userId: String,
     ) {
         val start = SystemClock.elapsedRealtime()
-        // Loading the models takes a moment: meanwhile the photos are listed.
-        val reader = lazy(faces)
-        try {
-            coroutineScope {
-                launch(Dispatchers.Default) { reader.value.let { } }
-                Simulation(api, userId, pictures, { image, box -> reader.value.read(image, box) })
-                    .run(state.value.order, session.answered + waitingPhotos(), session.nothing, ::onListed)
-                    .collect {
-                        val time = SystemClock.elapsedRealtime() - start
-                        Log.i(
-                            TAG,
-                            "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed" +
-                                if (it.allRead) "" else ", some unreadable",
-                        )
-                        onCompared(it)
-                    }
+        // Loaded at the first face: most starts need none.
+        val reader by lazy(faces)
+        // For the log, so that a phone where this is slow can be told: read by one thread at a time.
+        var faceCount = 0
+        var faceTime = 0L
+        val timed =
+            FaceReader { image, box ->
+                val before = SystemClock.elapsedRealtime()
+                reader.read(image, box).also {
+                    faceCount++
+                    faceTime += SystemClock.elapsedRealtime() - before
+                }
             }
-        } finally {
-            if (reader.isInitialized()) (reader.value as? AutoCloseable)?.close()
-        }
+        Simulation(api, userId, pictures, timed, pace)
+            .run(state.value.order, session.answered + waitingPhotos(), session.nothing) { photos ->
+                withContext(Dispatchers.Main) { onListed(photos) }
+            }.collect {
+                val time = SystemClock.elapsedRealtime() - start
+                Log.i(
+                    TAG,
+                    "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed, " +
+                        "$faceCount faces in $faceTime ms" + if (it.allRead) "" else ", some unreadable",
+                )
+                it.mistake?.let { mistake -> log("Group left out", mistake) }
+                onCompared(it)
+            }
     }
 
     private fun waitingPhotos(): Set<String> {
@@ -356,15 +376,25 @@ class TriViewModel(
         saveWaiting()
     }
 
-    private suspend fun onCompared(result: Compared) {
+    private fun onCompared(result: Compared) {
         if (result.scenes.isEmpty()) {
-            if (result.allRead) save(session.copy(nothing = session.nothing + result.photoIds))
+            if (result.allRead) saveSoon(session.copy(nothing = session.nothing + result.photoIds))
             return
         }
         mutableState.update { it.copy(waiting = it.waiting + result.scenes) }
         saveWaiting()
-        // The next series is ready too: spare the battery until the person catches up.
-        state.first { it.waiting.size < it.seriesSize * 2 }
+    }
+
+    fun onStart() {
+        visible.value = true
+        // The phone may have been left on the home screen since yesterday.
+        if (LocalDate.now() != state.value.today) refresh { it }
+    }
+
+    fun onStop() {
+        visible.value = false
+        pictures?.forgetScreen()
+        if (saving?.isActive == true) save(session)
     }
 
     private fun emptyState() =
@@ -444,6 +474,7 @@ class TriViewModel(
     fun signOut() {
         analysis?.cancel()
         homeJob?.cancel()
+        saving?.cancel()
         connections.clear()
         session = Session()
         writer.launch {
@@ -453,11 +484,6 @@ class TriViewModel(
         lastSeries = emptyList()
         pictures = null
         mutableState.value = emptyState().copy(update = state.value.update)
-    }
-
-    /** The phone may have been left on the home screen since yesterday. */
-    fun checkDay() {
-        if (LocalDate.now() != state.value.today) refresh { it }
     }
 
     private fun refresh(change: (UiState) -> UiState) {
@@ -500,8 +526,20 @@ class TriViewModel(
 
     private fun scores() = Evaluation.score(session.answers.map { it.toAnswer() })
 
+    /** For what is found while comparing, group after group: the file is not written each time. */
+    private fun saveSoon(next: Session) {
+        session = next
+        if (saving?.isActive == true) return
+        saving =
+            viewModelScope.launch {
+                delay(SAVE_DELAY)
+                save(session)
+            }
+    }
+
     private fun save(next: Session) {
         session = next
+        saving?.cancel()
         writer.launch {
             try {
                 answers.save(next)
@@ -540,6 +578,7 @@ class TriViewModel(
 
         /** After this long, new photos may have reached the library. */
         private const val LISTING_AGE = 5 * 60_000L
+        private const val SAVE_DELAY = 5_000L
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"
         private const val CHECK_UPDATES = "checkUpdates"

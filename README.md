@@ -37,7 +37,7 @@ La clé d'API est créée toute seule. Le mot de passe sert une fois et n'est pa
 visible dans Immich (Paramètres du compte > Clés d'API) sous le nom « Tri photos - … » ; l'y supprimer
 coupe l'accès de l'application.
 
-**Il faut** Android 12 ou plus récent, un téléphone 64 bits (arm64) et Immich 4 avec la connexion par
+**Il faut** Android 12 ou plus récent et Immich 4 avec la connexion par
 mot de passe. Hors de la maison, l'adresse doit être en `https` : l'application refuse d'envoyer un mot
 de passe en clair sur Internet.
 

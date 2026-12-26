@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fails when the APK can do more than talk to the Immich server and update itself: an extra permission, or a library known
-# to report usage. Dependencies do add this silently in updates (ONNX Runtime 1.29 did).
+# to report usage. Dependencies do add this silently in updates (ONNX Runtime 1.29 did). Fails too when native code or
+# weight comes back.
 set -euo pipefail
 
 apk=${1:?usage: check-privacy.sh APK}
@@ -28,6 +29,17 @@ while IFS= read -r -d '' file; do
         status=1
     fi
 done < <(find "$work" \( -name '*.dex' -o -name '*.so' \) -print0)
+
+native=$(find "$work" -name '*.so' ! -name libandroidx.graphics.path.so -printf '%f ' | sort -u)
+if [ -n "$native" ]; then
+    echo "Unexpected native code: $native"
+    status=1
+fi
+size=$(($(stat -c %s "$apk") / 1000))
+if [ "$size" -gt 8000 ]; then
+    echo "The APK weighs $size kB, the limit is 8000"
+    status=1
+fi
 
 [ $status -eq 0 ] && echo "Privacy check passed"
 exit $status

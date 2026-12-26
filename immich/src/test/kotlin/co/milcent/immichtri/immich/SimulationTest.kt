@@ -2,6 +2,10 @@ package co.milcent.immichtri.immich
 
 import co.milcent.immichtri.engine.Raster
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -14,6 +18,7 @@ import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 /** The order of things, on a small pretend server whose second page can be held back. */
@@ -44,6 +49,10 @@ class SimulationTest {
                 when {
                     exchange.requestURI.path.endsWith("search/random") -> {
                         "[${item("owl2", at(3, 4))}]"
+                    }
+
+                    exchange.requestURI.path.endsWith("faces") -> {
+                        FACE
                     }
 
                     !exchange.requestURI.path.endsWith("search/metadata") -> {
@@ -106,14 +115,68 @@ class SimulationTest {
     }
 
     /** Early January is recent on 5 April, except the first 4 days. */
-    private val simulation =
-        Simulation(
-            ImmichApi("http://127.0.0.1:${server.address.port}"),
-            "me",
-            ::picture,
-            { _, _ -> null },
-            now = { Instant.parse("2026-04-05T00:00:00Z").toEpochMilli() },
-        )
+    private val simulation = simulation()
+
+    private fun simulation(
+        pictures: PictureReader = PictureReader(::picture),
+        pace: Pace = object : Pace {},
+        onFace: () -> Unit = {},
+    ) = Simulation(
+        ImmichApi("http://127.0.0.1:${server.address.port}"),
+        "me",
+        pictures,
+        { _, _ ->
+            onFace()
+            null
+        },
+        pace,
+        now = { Instant.parse("2026-04-05T00:00:00Z").toEpochMilli() },
+    )
+
+    @Test
+    fun `only the photos of a scene have their faces read`() =
+        runBlocking {
+            secondPage.countDown()
+            val faces = AtomicInteger()
+            val found = simulation(onFace = { faces.incrementAndGet() }).run(Order.RECENT).toList()
+            assertTrue("some photos have no scene", found.any { it.scenes.isEmpty() })
+            assertEquals(found.flatMap { it.names() }.sumOf { it.size }, faces.get())
+        }
+
+    @Test
+    fun `a mistake on one photo does not stop the others`() =
+        runBlocking {
+            secondPage.countDown()
+            val broken = PictureReader { if (it == "cat1") error("odd photo") else picture(it) }
+            val found = simulation(broken).run(Order.RECENT).toList()
+            val left = found.single { it.mistake != null }
+            assertTrue("cat1" in left.photoIds && !left.allRead && left.scenes.isEmpty())
+            assertTrue(setOf("dog1", "dog2") in found.flatMap { it.names() })
+        }
+
+    @Test
+    fun `out of sight, nothing is read, and the work goes on after`() =
+        runBlocking {
+            secondPage.countDown()
+            val visible = MutableStateFlow(false)
+            val read = AtomicInteger()
+            val pace =
+                object : Pace {
+                    override suspend fun awake() {
+                        visible.first { it }
+                    }
+                }
+            val pictures =
+                PictureReader {
+                    read.incrementAndGet()
+                    picture(it)
+                }
+            val found = async { simulation(pictures, pace).run(Order.RECENT).toList() }
+            delay(300)
+            assertEquals(0, read.get())
+            visible.value = true
+            assertTrue(found.await().any { it.scenes.isNotEmpty() })
+        }
 
     private fun Compared.names() = scenes.map { scene -> scene.photos.map { it.id }.toSet() }
 
@@ -187,6 +250,10 @@ class SimulationTest {
         }
 
     private companion object {
+        const val FACE =
+            """[{"boundingBoxX1":20,"boundingBoxY1":15,"boundingBoxX2":50,"boundingBoxY2":45,""" +
+                """"imageWidth":80,"imageHeight":60}]"""
+
         /** Photos of the first page that are ours. */
         const val MINE = 5
     }

@@ -1,15 +1,11 @@
 package co.milcent.immichtri.faces
 
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
 import co.milcent.immichtri.engine.FaceBox
 import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.engine.FaceReading
 import co.milcent.immichtri.engine.Gray
 import co.milcent.immichtri.engine.Quality
 import co.milcent.immichtri.engine.Raster
-import java.nio.FloatBuffer
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -24,19 +20,16 @@ import kotlin.math.sin
  * Immich already says where the faces are, so there is no detection here: the first model places 478
  * points on the face, the second one turns them into expressions. Not thread safe.
  */
-class OnnxFaceReader :
-    FaceReader,
-    AutoCloseable {
-    private val environment = OrtEnvironment.getEnvironment()
-    private val landmarks = session("face_landmarks_detector.onnx")
-    private val expressions = session("face_blendshapes.onnx")
+class ModelFaceReader : FaceReader {
+    private val landmarks = network("face_landmarks_detector.onnx", 1, INPUT, INPUT, 3)
+    private val expressions = network("face_blendshapes.onnx", 1, SUBSET.size, 2)
 
-    private fun session(name: String): OrtSession {
-        val bytes = checkNotNull(OnnxFaceReader::class.java.getResourceAsStream(name)) { name }.use { it.readBytes() }
-        return OrtSession.SessionOptions().use { options ->
-            options.setIntraOpNumThreads(2)
-            environment.createSession(bytes, options)
-        }
+    private fun network(
+        name: String,
+        vararg inputShape: Int,
+    ): Network {
+        val file = checkNotNull(ModelFaceReader::class.java.getResourceAsStream(name)) { name }.use { it.readBytes() }
+        return Network(Model.parse(file), *inputShape)
     }
 
     /** Square cut out of the picture, turned so that the eyes are level. */
@@ -102,38 +95,27 @@ class OnnxFaceReader :
         image: Raster,
         crop: Crop,
     ): Array<Pair<Double, Double>>? {
-        val input = FloatBuffer.allocate(INPUT * INPUT * 3)
+        var target = 0
         for (y in 0 until INPUT) {
             for (x in 0 until INPUT) {
                 val (ix, iy) = crop.toImage(x + 0.5, y + 0.5)
-                sample(image, ix - 0.5, iy - 0.5, input)
+                sample(image, ix - 0.5, iy - 0.5, landmarks.input, target)
+                target += 3
             }
         }
-        input.rewind()
-        val shape = longArrayOf(1, INPUT.toLong(), INPUT.toLong(), 3)
-        OnnxTensor.createTensor(environment, input, shape).use { tensor ->
-            landmarks.run(mapOf(landmarks.inputNames.first() to tensor)).use { result ->
-                val presence = (result[1] as OnnxTensor).floatBuffer.get(0)
-                if (presence < MIN_PRESENCE) return null
-                val raw = (result[0] as OnnxTensor).floatBuffer
-                return Array(POINTS) { i -> crop.toImage(raw[i * 3].toDouble(), raw[i * 3 + 1].toDouble()) }
-            }
-        }
+        landmarks.run()
+        val (raw, presence) = landmarks.outputs
+        if (presence[0] < MIN_PRESENCE) return null
+        return Array(POINTS) { i -> crop.toImage(raw[i * 3].toDouble(), raw[i * 3 + 1].toDouble()) }
     }
 
     private fun express(points: Array<Pair<Double, Double>>): FloatArray {
-        val input = FloatBuffer.allocate(SUBSET.size * 2)
-        for (i in SUBSET) {
-            input.put(points[i].first.toFloat())
-            input.put(points[i].second.toFloat())
+        SUBSET.forEachIndexed { i, point ->
+            expressions.input[i * 2] = points[point].first.toFloat()
+            expressions.input[i * 2 + 1] = points[point].second.toFloat()
         }
-        input.rewind()
-        OnnxTensor.createTensor(environment, input, longArrayOf(1, SUBSET.size.toLong(), 2)).use { tensor ->
-            expressions.run(mapOf(expressions.inputNames.first() to tensor)).use { result ->
-                val out = (result[0] as OnnxTensor).floatBuffer
-                return FloatArray(out.remaining()).also(out::get)
-            }
-        }
+        expressions.run()
+        return expressions.outputs.single()
     }
 
     /** 1 when the nose is midway between the cheeks, 0 in profile. */
@@ -165,7 +147,8 @@ class OnnxFaceReader :
         image: Raster,
         x: Double,
         y: Double,
-        out: FloatBuffer,
+        out: FloatArray,
+        target: Int,
     ) {
         val x0 = kotlin.math.floor(x).toInt()
         val y0 = kotlin.math.floor(y).toInt()
@@ -186,14 +169,9 @@ class OnnxFaceReader :
                 b += weight * (p and 0xFF)
             }
         }
-        out.put(r / 255f)
-        out.put(g / 255f)
-        out.put(b / 255f)
-    }
-
-    override fun close() {
-        landmarks.close()
-        expressions.close()
+        out[target] = r / 255f
+        out[target + 1] = g / 255f
+        out[target + 2] = b / 255f
     }
 
     private companion object {

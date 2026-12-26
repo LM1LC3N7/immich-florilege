@@ -11,6 +11,7 @@ import co.milcent.immichtri.engine.Quality
 import co.milcent.immichtri.engine.Ranking
 import co.milcent.immichtri.engine.Raster
 import co.milcent.immichtri.engine.Shot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -18,7 +19,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,7 +55,18 @@ class Compared(
     val allRead: Boolean,
     /** Photos known so far. */
     val listed: Int,
+    /** What went wrong, for the log: this group is left for another day. */
+    val mistake: RuntimeException? = null,
 )
+
+/** Lets the phone rest: each call returns once it is time to work. */
+interface Pace {
+    /** The app is on screen. */
+    suspend fun awake() = Unit
+
+    /** More scenes are needed. */
+    suspend fun hungry() = Unit
+}
 
 /**
  * Goes through the library and proposes, scene by scene. Only ever reads.
@@ -69,6 +80,7 @@ class Simulation(
     private val userId: String,
     private val pictures: PictureReader,
     private val faceReader: FaceReader,
+    private val pace: Pace = object : Pace {},
     private val ranking: Ranking = Ranking(),
     private val random: Random = Random.Default,
     private val now: () -> Long = System::currentTimeMillis,
@@ -88,25 +100,22 @@ class Simulation(
     /**
      * The photos in [answered] are left out, and so are the groups made only of
      * photos in [compared]. [onListed] gets the whole library, once.
-     *
-     * While the collector is busy, nothing is computed but the listing and the few groups under way.
      */
     fun run(
         order: Order,
         answered: Set<String> = emptySet(),
         compared: Set<String> = emptySet(),
-        onListed: (List<Photo>) -> Unit = {},
+        onListed: suspend (List<Photo>) -> Unit = {},
     ): Flow<Compared> =
         flow {
             coroutineScope {
                 val library = MutableStateFlow(Library())
-                launch(Dispatchers.IO) { list(library, order) }
+                launch(Dispatchers.IO) { list(library, order, onListed) }
                 val proposed = answered.toHashSet()
                 val done = compared.toHashSet()
                 var known = Library()
                 while (!known.complete) {
                     known = library.first { it.complete || it.size > known.size }
-                    if (known.complete) onListed(known.runs.flatten())
                     val left = withContext(Dispatchers.Default) { left(groups(known, order), proposed, done) }
                     val (small, big) = left.partition { it.size <= QUICK }
                     channelFlow {
@@ -151,6 +160,8 @@ class Simulation(
     ) {
         val pending = ArrayDeque<Deferred<Compared>>()
         for (group in groups) {
+            pace.hungry()
+            pace.awake()
             if (stop()) break
             if (pending.size == ahead) send(pending.removeFirst().await())
             pending += async { compare(group, downloads, library.value.size) }
@@ -161,13 +172,14 @@ class Simulation(
     private suspend fun list(
         library: MutableStateFlow<Library>,
         order: Order,
+        onListed: suspend (List<Photo>) -> Unit,
     ) = coroutineScope {
         if (order == Order.SURPRISE) library.value = Library(api.randomPhotos(userId, DIPS, DIP_SIZE).map(::usable))
         val duplicates = async { api.duplicates() }
         var photos = emptyList<Photo>()
         var cursor: String? = null
         do {
-            ensureActive()
+            pace.awake()
             val page = api.photos(cursor)
             photos = photos + usable(page.items)
             cursor = page.nextCursor
@@ -175,6 +187,7 @@ class Simulation(
         } while (cursor != null)
         val serverGroups =
             duplicates.await().flatMap { group -> group.assets.map { it.id to group.duplicateId } }.toMap()
+        onListed(photos)
         library.value = Library(listOf(photos.map { it.copy(serverGroup = serverGroups[it.id]) }), complete = true)
     }
 
@@ -219,27 +232,46 @@ class Simulation(
         downloads: Semaphore,
         listed: Int,
     ): Compared =
-        withContext(Dispatchers.IO) {
-            val shots =
-                group.map { async { downloads.withPermit { measure(it) } } }.awaitAll().filterNotNull()
-            val scenes = Grouping.scenes(shots).filter { it.size > 1 }
-            Compared(
-                photoIds = group.mapTo(HashSet()) { it.id },
-                scenes = scenes.map(ranking::advise),
-                allRead = shots.size == group.size,
-                listed = listed,
-            )
+        try {
+            withContext(Dispatchers.IO) {
+                val shots =
+                    group.map { async { downloads.withPermit { measure(it) } } }.awaitAll().filterNotNull()
+                val scenes = Grouping.scenes(shots).filter { it.size > 1 }
+                Compared(
+                    photoIds = group.mapTo(HashSet()) { it.id },
+                    scenes = scenes.map { scene -> ranking.advise(scene.map { readFaces(it) }) },
+                    allRead = shots.size == group.size,
+                    listed = listed,
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // A mistake of ours on one odd photo: the others must still be sorted, today and at the next start.
+            Compared(group.mapTo(HashSet()) { it.id }, emptyList(), allRead = false, listed, e)
+        }
+
+    private suspend fun readFaces(shot: Shot): Shot {
+        if (shot.faces.isEmpty()) return shot
+        pace.awake()
+        // Still in memory most of the time. Keeping the pixels of a whole group would take far too much.
+        val image = picture(shot.photo) ?: return shot
+        // The model reads one face at a time.
+        return synchronized(faceReader) { shot.read(image, faceReader) }
+    }
+
+    private fun picture(photo: Photo): Raster? =
+        try {
+            pictures.read(photo.id)
+        } catch (e: ImmichException) {
+            if (e.status == 401 || e.status == 403) throw e
+            null
         }
 
     /** A photo that cannot be read takes no part in the comparison, so nothing is proposed for it. */
-    private fun measure(photo: Photo): Shot? {
-        val image =
-            try {
-                pictures.read(photo.id)
-            } catch (e: ImmichException) {
-                if (e.status == 401 || e.status == 403) throw e
-                null
-            } ?: return null
+    private suspend fun measure(photo: Photo): Shot? {
+        pace.awake()
+        val image = picture(photo) ?: return null
         val faces = optional { api.faces(photo.id) }.mapNotNull { it.toBox() }
         val text = optional { api.text(photo.id) }.joinToString(" ") { it.text }
         return Shot(
@@ -247,8 +279,6 @@ class Simulation(
             fingerprint = Fingerprint.of(image),
             quality = Quality.of(image),
             faces = faces,
-            // The model reads one face at a time.
-            readings = synchronized(faceReader) { faces.map { faceReader.read(image, it) } },
             text = text,
             composition = Composition.of(image),
         )

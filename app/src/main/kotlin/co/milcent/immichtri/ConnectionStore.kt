@@ -5,8 +5,11 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.core.content.edit
 import co.milcent.immichtri.immich.Connection
+import co.milcent.immichtri.immich.ConnectionFailure
+import co.milcent.immichtri.immich.ConnectionProblem
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.Base64
 import java.util.UUID
 import javax.crypto.Cipher
@@ -56,12 +59,22 @@ class ConnectionStore(
             } catch (_: GeneralSecurityException) {
                 // The system key is gone (restored phone): sign in again.
                 return null
+            } catch (_: ProviderException) {
+                // The secure chip does not answer.
+                return null
             }
         return Connection(origin, secret, userId, preferences.getString(NAME, null).orEmpty())
     }
 
     override fun save(connection: Connection) {
-        val sealed = seal(connection.apiKey)
+        val sealed =
+            try {
+                seal(connection.apiKey)
+            } catch (e: GeneralSecurityException) {
+                throw ConnectionFailure(ConnectionProblem.REFUSED, e)
+            } catch (e: ProviderException) {
+                throw ConnectionFailure(ConnectionProblem.REFUSED, e)
+            }
         preferences.edit {
             putString(ORIGIN, connection.origin)
             putString(SECRET, sealed)

@@ -130,6 +130,8 @@ class Asset(
     /** One photo with an unreadable date must not stop all the others. */
     val hasDate: Boolean get() = runCatching { Instant.parse(localDateTime) }.isSuccess
 
+    fun created(): Instant? = runCatching { Instant.parse(fileCreatedAt) }.getOrNull()
+
     fun toPhoto(serverGroup: String? = null): Photo {
         val exif = exifInfo ?: Exif()
         val w = width ?: exif.exifImageWidth ?: 0

@@ -94,9 +94,13 @@ présents dans les résultats envoyés.
 ## 4. Lire les visages
 
 Immich dit où sont les visages. Le module `faces` y lit les yeux et le sourire avec deux petits modèles
-publiés par Google (Apache 2.0), exécutés par ONNX Runtime. MediaPipe Tasks, la bibliothèque habituelle,
-est évitée car elle envoie des statistiques d'usage à Google. ONNX Runtime reste en 1.28.0 : à partir de la
-1.29.0, sa version Android en envoie à Microsoft.
+publiés par Google (Apache 2.0), sans la bibliothèque habituelle, MediaPipe Tasks, qui envoie des statistiques
+d'usage à Google.
+
+`Network.kt` les exécute en Kotlin. Il remplace ONNX Runtime, soit 29 Mo de code natif pour une vingtaine
+d'opérations simples ; les tests comparent leurs résultats. Les poids sont sur 16 bits, comme dans les fichiers de
+Google, sans perte. Une exécution est plus lente (3 à 4 fois sur un PC), mais seules les photos qui forment une série
+sont lues, et seulement leurs visages principaux. Le journal donne le nombre de visages et le temps passé.
 
 ## Limites connues
 

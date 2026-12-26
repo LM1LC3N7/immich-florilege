@@ -5,8 +5,7 @@ spotless = "8.12.0"
 ktlint = "1.8.0"
 serialization = "1.13.0"
 coroutines = "1.11.0"
-# Last version without telemetry: from 1.29.0 the Android library reports to Microsoft.
-# scripts/ci/check-privacy.sh fails on such a version.
+# For the tests only: what the face models must answer.
 onnxruntime = "1.28.0"
 composeBom = "2026.12.00"
 activity = "1.13.1"
@@ -22,7 +21,6 @@ serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-jso
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
-onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui = { module = "androidx.compose.ui:ui" }

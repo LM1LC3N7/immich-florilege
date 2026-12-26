@@ -10,12 +10,11 @@ import org.junit.Test
 import java.io.File
 import javax.imageio.ImageIO
 
-class OnnxFaceReaderTest {
+class ModelFaceReaderTest {
     @Test
     fun `the bundled models load and see no face in a plain picture`() {
-        OnnxFaceReader().use { reader ->
-            assertNull(reader.read(Raster(300, 300, IntArray(90_000) { 0x808080 }), FaceBox(0.2, 0.2, 0.8, 0.8)))
-        }
+        val gray = Raster(300, 300, IntArray(90_000) { 0x808080 })
+        assertNull(ModelFaceReader().read(gray, FaceBox(0.2, 0.2, 0.8, 0.8)))
     }
 
     /**
@@ -27,13 +26,11 @@ class OnnxFaceReaderTest {
         val dir = System.getenv("FACE_TEST_DIR")
         assumeNotNull(dir)
         val box = FaceBox(0.34, 0.08, 0.65, 0.34)
-        OnnxFaceReader().use { reader ->
-            val reading = reader.read(load(File(dir, "portrait.jpg")), box)
-            assertNotNull(reading)
-            println(reading)
-            assertEquals(1 - (0.263 + 0.297) / 2, reading!!.eyesOpen, 0.12)
-            assertEquals((0.927 + 0.906) / 2, reading.smile, 0.12)
-        }
+        val reading = ModelFaceReader().read(load(File(dir, "portrait.jpg")), box)
+        assertNotNull(reading)
+        println(reading)
+        assertEquals(1 - (0.263 + 0.297) / 2, reading!!.eyesOpen, 0.12)
+        assertEquals((0.927 + 0.906) / 2, reading.smile, 0.12)
     }
 
     private fun load(file: File): Raster =

@@ -20,6 +20,5 @@ dependencies {
     api(libs.serialization.json)
     implementation(libs.coroutines.core)
     testImplementation(project(":faces"))
-    testImplementation(libs.onnxruntime.jvm)
     testImplementation(libs.junit)
 }

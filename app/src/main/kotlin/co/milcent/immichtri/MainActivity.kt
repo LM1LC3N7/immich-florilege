@@ -24,7 +24,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        model.checkDay()
+        model.onStart()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        model.onStop()
     }
 
     /** Slow work on the main thread and forgotten files show up in the log of the debug version. */
