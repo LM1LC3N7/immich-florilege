@@ -1,0 +1,106 @@
+package co.milcent.immichtri.immich
+
+import co.milcent.immichtri.engine.Advice
+import co.milcent.immichtri.engine.Confidence
+import co.milcent.immichtri.engine.Raster
+import co.milcent.immichtri.faces.OnnxFaceReader
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNotNull
+import org.junit.Test
+import java.net.HttpURLConnection
+import java.net.URI
+import javax.imageio.ImageIO
+
+/**
+ * Runs against a real Immich filled by scripts/dev/fake-library.py; skipped without IMMICH_TEST_URL.
+ */
+class RealServerTest {
+    private val url: String? = System.getenv("IMMICH_TEST_URL")
+    private val email = System.getenv("IMMICH_TEST_EMAIL").orEmpty()
+    private val password = System.getenv("IMMICH_TEST_PASSWORD").orEmpty()
+    private val connector = Connector("Tri photos (test)")
+
+    private fun decode(bytes: ByteArray): Raster? =
+        ImageIO.read(bytes.inputStream())?.let {
+            Raster(it.width, it.height, it.getRGB(0, 0, it.width, it.height, null, 0, it.width))
+        }
+
+    @Test
+    fun `a wrong password is told apart from a wrong address`() {
+        assumeNotNull(url)
+        val wrong = assertThrows(ConnectionFailure::class.java) { connector.connect(url!!, email, "nope") }
+        assertEquals(ConnectionProblem.WRONG_PASSWORD, wrong.problem)
+        val lost = assertThrows(ConnectionFailure::class.java) { connector.connect("127.0.0.1:9", email, password) }
+        assertEquals(ConnectionProblem.NOT_FOUND, lost.problem)
+    }
+
+    @Test
+    fun `the key is created alone, read only, and replaced at the next login`() {
+        assumeNotNull(url)
+        connector.connect(url!!, email, password)
+        val connection = connector.connect(url, email, password)
+        val key = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey)).currentApiKey()
+        assertEquals(Connector.PERMISSIONS.toSet(), key.permissions.toSet())
+
+        val login = ImmichApi(connection.origin).login(email, password)
+        val session = ImmichApi(connection.origin, Credential.Session(login.accessToken))
+        assertEquals(1, session.apiKeys().count { it.name == key.name })
+        session.logout()
+
+        val delete = URI("${connection.origin}/api/assets").toURL().openConnection() as HttpURLConnection
+        delete.requestMethod = "DELETE"
+        delete.doOutput = true
+        delete.setRequestProperty("Content-Type", "application/json")
+        delete.setRequestProperty("x-api-key", connection.apiKey)
+        delete.outputStream.use { it.write("""{"ids":["${key.id}"]}""".encodeToByteArray()) }
+        assertEquals(403, delete.responseCode)
+    }
+
+    @Test
+    fun `the simulation finds the planted scenes`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        val found: List<Advice> =
+            OnnxFaceReader().use { faces ->
+                runBlocking {
+                    Simulation(api, ::decode, faces)
+                        .run(seed = 1)
+                        .filterIsInstance<Progress.Found>()
+                        .map { it.advice }
+                        .toList()
+                }
+            }
+        for (a in found) {
+            println("${a.confidence} best=${a.best.fileName} ${a.reasons}")
+            for (p in a.photos) {
+                println("   ${p.fileName} ${if (p.id in a.remove) "remove" else "keep"} ${a.scores[p.id]}")
+            }
+        }
+
+        fun scene(prefix: String) = found.filter { a -> a.photos.any { it.fileName.startsWith(prefix) } }
+
+        fun check(
+            prefix: String,
+            confidence: Confidence,
+            best: String,
+        ) {
+            val advice = scene(prefix).single()
+            assertEquals(prefix, confidence, advice.confidence)
+            assertEquals(prefix, best, advice.best.fileName)
+            assertEquals(prefix, advice.photos.size - 1, advice.remove.size)
+        }
+        check("portrait", Confidence.LIKELY, "portrait-open.jpg")
+        check("cat", Confidence.LIKELY, "cat-sharp.jpg")
+        check("burger", Confidence.SURE, "burger-original.jpg")
+        assertTrue(scene("favorite").all { a -> a.photos.none { it.isFavorite && it.id in a.remove } })
+        assertTrue(scene("bracket").all { it.remove.isEmpty() })
+        assertTrue(scene("framing").isEmpty())
+    }
+}

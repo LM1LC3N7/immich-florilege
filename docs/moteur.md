@@ -1,0 +1,61 @@
+# Le moteur de tri
+
+Module `engine`, en Kotlin pur. Il propose, il n'applique jamais rien.
+
+## 1. Repérer les candidates (sans rien télécharger)
+
+`Candidates` lit seulement les métadonnées et le *thumbhash* (aperçu d'environ 25 octets envoyé par Immich) :
+
+- photos prises à moins de 5 minutes d'écart et d'aspect proche ;
+- photos au *thumbhash* presque identique, quelle que soit la date (copies reçues par messagerie) ;
+- groupes de doublons déjà trouvés par Immich.
+
+Sont écartés : les piles déjà faites, les panoramas, les paires RAW + JPEG.
+
+## 2. Séparer ce qui raconte autre chose
+
+`Grouping` compare les aperçus. Une photo n'entre dans une scène que si elle ressemble à **toutes** les
+autres. Deux photos restent séparées si changent : le contenu, le moment (plus de 10 minutes), le format,
+les personnes, le cadrage (taille du visage ou focale × 1,5), le lieu (150 m) ou le texte visible.
+
+Un bracketing d'exposition reste entier.
+
+## 3. Choisir la meilleure
+
+`Ranking` note chaque photo **par rapport aux autres de la scène** : un bébé qui dort ou des yeux
+naturellement plissés ne pénalisent donc personne.
+
+| Critère | Poids |
+|---|---|
+| Yeux ouverts (la personne la moins bien lotie compte) | 0,35 |
+| Netteté des visages | 0,30 |
+| Exposition | 0,12 |
+| Sourire | 0,10 |
+| Regard de face | 0,05 |
+| Visage non coupé | 0,05 |
+| Définition | 0,03 |
+
+Sans visage lisible sur toutes les photos, le poids des visages passe sur la netteté générale.
+
+Une photo n'est proposée au retrait que si l'écart atteint 0,08 **et** qu'une raison claire existe. Les
+favoris, les photos notées et les retouches ne sont jamais proposés. Une photo illisible non plus.
+
+| Confiance | Sens |
+|---|---|
+| `SURE` | copies d'une même image |
+| `LIKELY` | une photo nettement meilleure, avec sa raison |
+| `UNSURE` | pas de gagnante : tout reste |
+
+## 4. Lire les visages
+
+Immich dit où sont les visages. Le module `faces` y lit les yeux et le sourire avec deux petits modèles
+publiés par Google (Apache 2.0), exécutés par ONNX Runtime. MediaPipe Tasks, la bibliothèque habituelle,
+est évitée car elle envoie des statistiques d'usage à Google. ONNX Runtime reste en 1.28.0 : à partir de la
+1.29.0, sa version Android en envoie à Microsoft.
+
+## Limites connues
+
+- Poids et seuils choisis à la main, pas encore réglés sur de vraies photothèques.
+- La lecture des yeux fermés est à confirmer sur de vraies photos.
+- Un changement de pose ou d'expression sur un fond identique n'est pas vu comme « autre chose ».
+- Les vidéos sont ignorées.

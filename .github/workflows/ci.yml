@@ -1,0 +1,34 @@
+# Tests, format, lint and release build. Actions minutes are counted, so it does not run on each push:
+# when a pull request opens or becomes ready, and by hand (gh workflow run CI --ref BRANCH).
+name: CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # A draft waits for the review.
+    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Retried only on HTTP 429 from Maven Central (see the script).
+      - run: scripts/ci/gradle-retry.sh spotlessCheck test lintRelease assembleRelease
+      - run: scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk

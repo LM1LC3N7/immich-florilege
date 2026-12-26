@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Fails when the APK can do more than talk to the Immich server: an extra permission, or a library known
+# to report usage. Dependencies do add this silently in updates (ONNX Runtime 1.29 did).
+set -euo pipefail
+
+apk=${1:?usage: check-privacy.sh APK}
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+[ -n "$sdk" ] || sdk=$(sed -n 's/^sdk.dir=//p' local.properties)
+aapt2=$(find "$sdk/build-tools" -name aapt2 | sort -V | tail -1)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+status=0
+
+# The second one is AndroidX's own, internal to the app.
+extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\(.*\)'.*/\1/p" |
+    grep -vxE 'android\.permission\.INTERNET|co\.milcent\.immichtri\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+if [ -n "$extra" ]; then
+    echo "Unexpected permissions: $extra"
+    status=1
+fi
+
+unzip -q "$apk" -d "$work"
+pattern='onnxruntime[/_]telemetry|android/datatransport|com/google/android/gms|com/google/firebase|com/google/mediapipe'
+pattern+='|events\.data\.microsoft\.com|crashlytics|io/sentry'
+while IFS= read -r -d '' file; do
+    if found=$(grep -aoE "$pattern" "$file" | sort -u) && [ -n "$found" ]; then
+        echo "Tracking code in ${file#"$work"/}: $found"
+        status=1
+    fi
+done < <(find "$work" \( -name '*.dex' -o -name '*.so' \) -print0)
+
+[ $status -eq 0 ] && echo "Privacy check passed"
+exit $status

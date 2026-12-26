@@ -1,0 +1,302 @@
+package co.milcent.immichtri
+
+import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import co.milcent.immichtri.engine.Confidence
+import co.milcent.immichtri.engine.Score
+import co.milcent.immichtri.immich.ConnectionProblem
+import co.milcent.immichtri.immich.Progress
+
+class Actions(
+    val signIn: (address: String, email: String, password: String) -> Unit,
+    val answer: (kept: Set<String>) -> Unit,
+    val goBack: () -> Unit,
+    val retry: () -> Unit,
+    val signOut: () -> Unit,
+    val share: () -> Unit,
+    val picture: suspend (id: String) -> Bitmap?,
+)
+
+@Composable
+fun TriApp(
+    state: UiState,
+    actions: Actions,
+) {
+    var showResults by rememberSaveable { mutableStateOf(false) }
+    // At the goal the results open by themselves, once.
+    var goalSeen by rememberSaveable { mutableStateOf(false) }
+    val goalReached = state.answered >= TriViewModel.GOAL && !goalSeen
+    val leaveResults = {
+        showResults = false
+        goalSeen = state.answered >= TriViewModel.GOAL
+    }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        when {
+            !state.signedIn -> {
+                LoginScreen(state, actions)
+            }
+
+            showResults || goalReached -> {
+                BackHandler(onBack = leaveResults)
+                ResultsScreen(state, actions, leaveResults)
+            }
+
+            state.waiting.isNotEmpty() -> {
+                VoteScreen(state.waiting.first(), state, actions) { showResults = true }
+            }
+
+            state.connectionLost -> {
+                Page {
+                    Title(R.string.lost_title)
+                    Text(stringResource(R.string.lost_text))
+                    BigButton(R.string.retry, onClick = actions.retry)
+                }
+            }
+
+            state.finished -> {
+                Page {
+                    Title(R.string.finished_title)
+                    Text(stringResource(R.string.finished_text))
+                    BigButton(R.string.results) { showResults = true }
+                }
+            }
+
+            else -> {
+                WaitScreen(state.progress)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Page(content: @Composable ColumnScope.() -> Unit) =
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        content = content,
+    )
+
+@Composable
+internal fun Title(text: Int) =
+    Text(
+        stringResource(text),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.headlineMedium,
+    )
+
+@Composable
+internal fun BigButton(
+    text: Int,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp), enabled = enabled) { Text(stringResource(text)) }
+
+@Composable
+internal fun SecondButton(
+    text: Int,
+    onClick: () -> Unit,
+) = OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text(stringResource(text)) }
+
+@Composable
+private fun LoginScreen(
+    state: UiState,
+    actions: Actions,
+) {
+    var address by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    // Not saveable: a password does not belong in the saved state of the system.
+    val password = remember { TextFieldState() }
+    var visible by remember { mutableStateOf(false) }
+    val ready = address.isNotBlank() && email.isNotBlank() && password.text.isNotEmpty() && !state.signingIn
+    val submit = { if (ready) actions.signIn(address, email, password.text.toString()) }
+    Page {
+        Title(R.string.login_title)
+        Text(stringResource(R.string.login_text))
+        OutlinedTextField(
+            value = address,
+            onValueChange = { address = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.login_address)) },
+            placeholder = { Text(stringResource(R.string.login_address_hint)) },
+            singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Next,
+                ),
+        )
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            modifier =
+                Modifier.fillMaxWidth().semantics {
+                    contentType = ContentType.Username + ContentType.EmailAddress
+                },
+            label = { Text(stringResource(R.string.login_email)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        )
+        OutlinedSecureTextField(
+            state = password,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
+            label = { Text(stringResource(R.string.login_password)) },
+            trailingIcon = {
+                TextButton({ visible = !visible }) {
+                    Text(stringResource(if (visible) R.string.login_hide else R.string.login_show))
+                }
+            },
+            textObfuscationMode =
+                if (visible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+            onKeyboardAction = { submit() },
+        )
+        state.problem?.let {
+            Text(
+                stringResource(it.message()),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        BigButton(if (state.signingIn) R.string.login_wait else R.string.login_button, ready) { submit() }
+        Text(stringResource(R.string.login_privacy), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private fun ConnectionProblem.message() =
+    when (this) {
+        ConnectionProblem.BAD_ADDRESS -> R.string.problem_address
+        ConnectionProblem.NOT_FOUND -> R.string.problem_not_found
+        ConnectionProblem.TOO_OLD -> R.string.problem_too_old
+        ConnectionProblem.WRONG_PASSWORD -> R.string.problem_password
+        ConnectionProblem.PASSWORD_LOGIN_OFF -> R.string.problem_password_off
+        ConnectionProblem.REFUSED -> R.string.problem_refused
+    }
+
+@Composable
+private fun WaitScreen(progress: Progress?) =
+    Page {
+        Title(R.string.wait_title)
+        when (progress) {
+            is Progress.Comparing -> {
+                LinearProgressIndicator(
+                    progress = { progress.done.toFloat() / progress.total.coerceAtLeast(1) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.wait_comparing, progress.done + 1, progress.total))
+            }
+
+            is Progress.Listing -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(stringResource(R.string.wait_listing, progress.photos))
+            }
+
+            else -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+        Text(stringResource(R.string.wait_text))
+        Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+    }
+
+@Composable
+private fun ResultsScreen(
+    state: UiState,
+    actions: Actions,
+    onLeave: () -> Unit,
+) {
+    var confirm by remember { mutableStateOf(false) }
+    Page {
+        Title(R.string.results_title)
+        if (state.answered >= TriViewModel.GOAL) Text(stringResource(R.string.goal_text))
+        if (state.answered == 0) Text(stringResource(R.string.results_none))
+        ScoreBlock(R.string.results_sure, state.scores[Confidence.SURE])
+        ScoreBlock(R.string.results_likely, state.scores[Confidence.LIKELY])
+        ScoreBlock(R.string.results_unsure, state.scores[Confidence.UNSURE])
+        BigButton(R.string.results_continue, onClick = onLeave)
+        if (state.answered > 0) {
+            SecondButton(R.string.results_share, actions.share)
+            Text(stringResource(R.string.results_share_note), style = MaterialTheme.typography.bodyMedium)
+        }
+        TextButton({ confirm = true }) { Text(stringResource(R.string.sign_out)) }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            confirmButton = {
+                TextButton({
+                    confirm = false
+                    onLeave()
+                    actions.signOut()
+                }) { Text(stringResource(R.string.sign_out)) }
+            },
+            dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
+            text = { Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge) },
+        )
+    }
+}
+
+@Composable
+private fun ScoreBlock(
+    title: Int,
+    score: Score?,
+) {
+    if (score == null || score.answers == 0) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(title),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        if (score.advisedRemovals > 0) {
+            Text(stringResource(R.string.results_safe, score.safe, score.answers))
+            Text(stringResource(R.string.results_lost, score.lostPhotos, score.advisedRemovals))
+        }
+        Text(stringResource(R.string.results_best, score.sameBest, score.answers))
+    }
+}

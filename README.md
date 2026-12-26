@@ -1,3 +1,47 @@
 # Tri photos
 
-Application Android pour trier simplement les photos d'un serveur Immich.
+Application Android pour trier les photos d'un serveur [Immich](https://immich.app) 4, sans effort :
+elle repère les photos qui se ressemblent, propose la meilleure, et la personne n'a qu'à valider.
+
+Tout se passe entre le téléphone et le serveur Immich de la maison. Pas de cloud, pas de service
+Google, pas de LLM, pas de statistiques d'usage.
+
+> **Étape 1 : simulation.** L'application compare ses choix aux vôtres. Elle ne supprime **rien** et
+> n'en a pas le droit : sa clé Immich est en lecture seule.
+
+## Utilisation
+
+1. Installer l'APK, puis saisir l'adresse du serveur, l'e-mail et le mot de passe Immich.
+2. Pour chaque série, toucher les photos à garder, puis « C'est mon choix ».
+3. Après 200 séries (ou à tout moment via « Résultats »), voir où l'application se trompe.
+   « Envoyer les résultats » partage les choix et les mesures, jamais les photos.
+
+La clé d'API est créée toute seule. Le mot de passe sert une fois et n'est pas conservé. La clé est
+visible dans Immich (Paramètres du compte > Clés d'API) sous le nom « Tri photos - … » ; l'y supprimer
+coupe l'accès de l'application.
+
+**Il faut** Android 12 ou plus récent, un téléphone 64 bits (arm64) et Immich 4 avec la connexion par
+mot de passe. Hors de la maison, l'adresse doit être en `https` : l'application refuse d'envoyer un mot
+de passe en clair sur Internet.
+
+## Comment les photos sont choisies
+
+Voir [docs/moteur.md](docs/moteur.md). Les seuils actuels sont des valeurs de départ : la simulation
+sert justement à les régler.
+
+## Développement
+
+```bash
+./gradlew spotlessApply                # met en forme (ktlint)
+./gradlew test                         # tests du moteur, sans téléphone
+./gradlew lintRelease assembleRelease  # Android Lint et APK (non signé)
+```
+
+Tests sur un vrai Immich (de test) : créer un compte, le remplir avec
+`scripts/dev/fake-library.py URL EMAIL MOT_DE_PASSE`, attendre la fin de l'analyse d'Immich, puis lancer
+`./gradlew :immich:test` avec `IMMICH_TEST_URL`, `IMMICH_TEST_EMAIL` et `IMMICH_TEST_PASSWORD`.
+
+## Licence
+
+GPL-3.0, voir [LICENSE](LICENSE) et [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Projet indépendant,
+sans lien avec l'équipe d'Immich.

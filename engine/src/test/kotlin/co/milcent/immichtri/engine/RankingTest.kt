@@ -1,0 +1,104 @@
+package co.milcent.immichtri.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RankingTest {
+    private val ranking = Ranking()
+    private val image = picture(1)
+
+    private fun portrait(
+        id: String,
+        reading: FaceReading,
+        box: FaceBox = face(),
+    ) = shot(photo(id), image, listOf(box), listOf(reading))
+
+    @Test
+    fun `open eyes win over closed eyes`() {
+        val advice = ranking.advise(listOf(portrait("shut", reading(eyes = 0.2)), portrait("open", reading())))
+        assertEquals("open", advice.best.id)
+        assertEquals(setOf("shut"), advice.remove)
+        assertEquals(Confidence.LIKELY, advice.confidence)
+        assertEquals(listOf(Reason.EYES_OPEN), advice.reasons)
+    }
+
+    @Test
+    fun `one person blinking is enough to lose in a group photo`() {
+        fun group(
+            id: String,
+            second: Double,
+        ) = shot(
+            photo(id),
+            image,
+            listOf(face(0.2, "anna", 0.1), face(0.2, "leo", 0.6)),
+            listOf(reading(), reading(eyes = second)),
+        )
+        assertEquals("both", ranking.advise(listOf(group("one", 0.1), group("both", 0.9))).best.id)
+    }
+
+    @Test
+    fun `a sleeping baby changes nothing`() {
+        val advice = ranking.advise(listOf(portrait("a", reading(eyes = 0.1)), portrait("b", reading(eyes = 0.1))))
+        assertEquals(Confidence.UNSURE, advice.confidence)
+        assertTrue(advice.remove.isEmpty())
+    }
+
+    @Test
+    fun `the blurred shot loses`() {
+        val advice = ranking.advise(listOf(shot(photo("soft", 1.0), image.blurred()), shot(photo("sharp"), image)))
+        assertEquals("sharp", advice.best.id)
+        assertEquals(setOf("soft"), advice.remove)
+        assertEquals(listOf(Reason.SHARPER), advice.reasons)
+    }
+
+    @Test
+    fun `a favorite is never proposed, even blurred`() {
+        val favorite = shot(photo("soft", 1.0).copy(isFavorite = true), image.blurred())
+        assertTrue(ranking.advise(listOf(favorite, shot(photo("sharp"), image))).remove.isEmpty())
+    }
+
+    @Test
+    fun `an unreadable face forbids face comparisons`() {
+        val unread = shot(photo("a"), image, listOf(face()), listOf(null))
+        val advice = ranking.advise(listOf(unread, portrait("b", reading())))
+        assertEquals(Confidence.UNSURE, advice.confidence)
+    }
+
+    @Test
+    fun `the original wins over its messaging copy`() {
+        val copy = shot(photo("wa", 9e4, 1600, 1200).copy(camera = null, fileSize = 200_000), picture(1, 320, 240))
+        val advice = ranking.advise(listOf(copy, shot(photo("original"), image)))
+        assertEquals("original", advice.best.id)
+        assertEquals(setOf("wa"), advice.remove)
+        assertEquals(Confidence.SURE, advice.confidence)
+        assertEquals(listOf(Reason.LARGER), advice.reasons)
+    }
+
+    @Test
+    fun `an exposure bracket stays whole`() {
+        val scene =
+            listOf(0.01, 0.04, 0.0025).mapIndexed { i, t ->
+                shot(photo("f$i").copy(fNumber = 2.0, iso = 100, exposureSeconds = t), image)
+            }
+        assertTrue(ranking.advise(scene).remove.isEmpty())
+    }
+
+    @Test
+    fun `at least one photo always stays`() {
+        val shots = (0..5).map { shot(photo("p$it", it.toDouble()), if (it == 3) image else image.blurred(it + 1)) }
+        val advice = ranking.advise(shots)
+        assertEquals("p3", advice.best.id)
+        assertTrue("p3" in advice.keep)
+    }
+
+    @Test
+    fun `the evaluation counts wanted photos that would be lost`() {
+        val advice = ranking.advise(listOf(portrait("shut", reading(eyes = 0.2)), portrait("open", reading())))
+
+        fun answer(vararg kept: String) =
+            Answer(advice.confidence, setOf("shut", "open"), advice.remove, advice.best.id, kept.toSet())
+        val score = Evaluation.score(listOf(answer("open"), answer("shut", "open"), answer("shut")))
+        assertEquals(Score(3, 1, 2, 3, 2), score[Confidence.LIKELY])
+    }
+}
