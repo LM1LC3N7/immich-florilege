@@ -43,7 +43,7 @@
     <string name="results_lost">Photos que vous avez rattrapées</string>
     <string name="results_ratio">%1$d sur %2$d</string>
     <string name="results_share">Envoyer les résultats</string>
-    <string name="results_share_note">Seuls les choix et les chiffres sont envoyés, jamais les photos.</string>
+    <string name="results_share_note">Un petit fichier, avec seulement les choix et des chiffres : jamais les photos.</string>
     <string name="sign_out">Changer de compte</string>
     <string name="sign_out_text">Vos réponses seront effacées de ce téléphone. Vos photos ne changent pas.</string>
     <string name="cancel">Annuler</string>

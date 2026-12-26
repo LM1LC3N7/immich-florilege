@@ -58,14 +58,15 @@ commands above before pushing.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
 - **Composition only settles close calls**: light weights, never a reason to call a removal safe.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
-  blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never exported.
+  blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
 - **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
 - **Icon**: flower of the Immich logo and a tick; colors in `ic_launcher_foreground`, themed version in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
   black and white around a full screen photo.
 - User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
   English that explain why.
-- **Logs** (tag `TriPhotos`): error types and status codes only, never an address, a name or a file name.
+- **Logs** (tag `TriPhotos`): error types and status codes only, never an address, a name or a file name. They are part of
+  what the person sends (`Report`), so that nobody needs the log of Android.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
 - `applicationId` `co.milcent.immichtri` is forever.

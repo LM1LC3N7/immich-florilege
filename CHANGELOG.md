@@ -21,6 +21,7 @@
 - « N'en garder aucune ».
 - Accueil : date du jour, prochaines séries en images, photos triées sur 7 jours, photos en trop et leur poids, part des
   choix gardés tels quels, et état de la recherche. Les jours restent sur le téléphone, ils ne sont pas envoyés.
+- Résultats : envoyés en un seul petit fichier, avec les dernières mesures de l'application (temps, mémoire, erreurs).
 - Résultats : un chiffre qui résume les autres.
 - Plein écran : bouton « Zoomer », en plus du double appui et du pincement.
 - Téléphone couché : les boutons passent à côté des photos. Sur tablette, les lignes ne traversent plus l'écran.

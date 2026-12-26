@@ -122,18 +122,13 @@ class AnswerStore(
     fun save(session: Session) {
         val out = file.startWrite()
         try {
-            out.write(encode(session).encodeToByteArray())
+            out.write(JSON.encodeToString(Session.serializer(), session).encodeToByteArray())
             file.finishWrite(out)
         } catch (e: IOException) {
             file.failWrite(out)
             throw e
         }
     }
-
-    /** What the person sends: when they sorted is nobody's business. */
-    fun export(session: Session): String = encode(session.copy(answers = session.answers.map { it.copy(day = null) }))
-
-    private fun encode(session: Session) = JSON.encodeToString(Session.serializer(), session)
 
     fun clear() = file.delete()
 

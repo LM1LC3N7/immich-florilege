@@ -2,6 +2,7 @@ package co.milcent.immichtri
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -121,6 +122,7 @@ class TriViewModel(
     private val mutableState = MutableStateFlow(emptyState())
     val state: StateFlow<UiState> = mutableState.asStateFlow()
 
+    private val journal = Journal()
     private var session = answers.load()
     private var analysis: Job? = null
     private var homeJob: Job? = null
@@ -344,10 +346,10 @@ class TriViewModel(
                 withContext(Dispatchers.Main) { onListed(photos) }
             }.collect {
                 val time = SystemClock.elapsedRealtime() - start
-                Log.i(
-                    TAG,
+                note(
                     "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed, " +
-                        "$faceCount faces in $faceTime ms" + if (it.allRead) "" else ", some unreadable",
+                        "$faceCount faces in $faceTime ms, ${memory()} MB" +
+                        if (it.allRead) "" else ", some unreadable",
                 )
                 it.mistake?.let { mistake -> log("Group left out", mistake) }
                 onCompared(it)
@@ -474,7 +476,13 @@ class TriViewModel(
         saveWaiting()
     }
 
-    fun export(): String = answers.export(session)
+    @Throws(IOException::class)
+    suspend fun report(): Intent {
+        val now = session
+        return withContext(Dispatchers.IO) {
+            Report.intent(getApplication(), Report.of(getApplication(), now, journal))
+        }
+    }
 
     fun signOut() {
         analysis?.cancel()
@@ -526,8 +534,17 @@ class TriViewModel(
                 }
             return error.javaClass.simpleName + status + inside
         }
-        Log.w(TAG, what + cause?.let { ": " + describe(it) }.orEmpty())
+        val line = what + cause?.let { ": " + describe(it) }.orEmpty()
+        Log.w(TAG, line)
+        journal.add(line)
     }
+
+    private fun note(line: String) {
+        Log.i(TAG, line)
+        journal.add(line)
+    }
+
+    private fun memory() = Runtime.getRuntime().run { (totalMemory() - freeMemory()) / (1024 * 1024) }
 
     private fun scores() = Evaluation.score(session.answers.map { it.toAnswer() })
 

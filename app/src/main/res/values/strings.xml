@@ -43,7 +43,7 @@
     <string name="results_lost">Photos you rescued</string>
     <string name="results_ratio">%1$d of %2$d</string>
     <string name="results_share">Send the results</string>
-    <string name="results_share_note">Only choices and figures are sent, never the photos.</string>
+    <string name="results_share_note">A small file, with only choices and figures: never the photos.</string>
     <string name="sign_out">Change account</string>
     <string name="sign_out_text">Your answers will be erased from this phone. Your photos are not affected.</string>
     <string name="cancel">Cancel</string>

@@ -39,13 +39,12 @@ class AnswerStoreTest {
     }
 
     @Test
-    fun `the days fill the week, and are not sent`() {
+    fun `the days fill the week`() {
         val session =
             Session(listOf(answer.copy(day = 100), answer.copy(photos = listOf("c"), day = 94), answer.copy(day = 93)))
         assertEquals(listOf(1, 0, 0, 0, 0, 0, 2), session.week(100))
         AnswerStore(context).save(session)
         assertEquals(session, AnswerStore(context).load())
-        assertTrue("day" !in AnswerStore(context).export(session))
     }
 
     @Test
