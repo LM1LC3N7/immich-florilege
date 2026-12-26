@@ -14,14 +14,28 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** Where the connection stays between two starts. */
+interface Connections {
+    /** Tells the keys of two phones apart in the Immich settings. */
+    val installation: String
+
+    /** Filled in for the person who has to sign in again. */
+    val address: String?
+
+    fun load(): Connection?
+
+    fun save(connection: Connection)
+
+    fun clear()
+}
+
 /** Keeps the server address and the Immich key, encrypted by a key that never leaves the phone's secure chip. */
 class ConnectionStore(
     context: Context,
-) {
+) : Connections {
     private val preferences = context.getSharedPreferences("connection", Context.MODE_PRIVATE)
 
-    /** Tells the keys of two phones apart in the Immich settings. */
-    val installation: String
+    override val installation: String
         get() =
             preferences.getString(INSTALLATION, null)
                 ?: UUID
@@ -30,10 +44,9 @@ class ConnectionStore(
                     .take(6)
                     .also { preferences.edit { putString(INSTALLATION, it) } }
 
-    /** Filled in for the person who has to sign in again. */
-    val address: String? get() = preferences.getString(ORIGIN, null)
+    override val address: String? get() = preferences.getString(ORIGIN, null)
 
-    fun load(): Connection? {
+    override fun load(): Connection? {
         val origin = address ?: return null
         val userId = preferences.getString(USER, null) ?: return null
         val sealed = preferences.getString(SECRET, null) ?: return null
@@ -47,7 +60,7 @@ class ConnectionStore(
         return Connection(origin, secret, userId, preferences.getString(NAME, null).orEmpty())
     }
 
-    fun save(connection: Connection) {
+    override fun save(connection: Connection) {
         val sealed = seal(connection.apiKey)
         preferences.edit {
             putString(ORIGIN, connection.origin)
@@ -57,7 +70,7 @@ class ConnectionStore(
         }
     }
 
-    fun clear() {
+    override fun clear() {
         preferences.edit {
             remove(ORIGIN)
             remove(SECRET)

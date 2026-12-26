@@ -76,9 +76,11 @@ lignes `TriPhotos` donnent le type d'erreur, sans adresse, nom ni photo. Les aut
 
 ```bash
 ./gradlew spotlessApply                # met en forme (ktlint)
-./gradlew test                         # tests du moteur et des écrans, sans téléphone
+./gradlew test verifyRoborazziDebug    # tests du moteur, des écrans et de leur aspect, sans téléphone
 ./gradlew lintRelease assembleRelease  # Android Lint et APK (non signé)
 ```
+
+Stratégie de test : [docs/tests.md](docs/tests.md). Choix d'ergonomie : [docs/ergonomie.md](docs/ergonomie.md).
 
 Tests sur un vrai Immich (de test) : créer un compte, le remplir avec
 `scripts/dev/fake-library.py URL EMAIL MOT_DE_PASSE`, attendre la fin de l'analyse d'Immich, puis lancer

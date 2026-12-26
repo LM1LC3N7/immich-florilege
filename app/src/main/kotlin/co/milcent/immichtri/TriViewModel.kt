@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Evaluation
+import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.faces.OnnxFaceReader
@@ -100,8 +101,13 @@ internal val Advice.key: String get() = photos.first().id
 
 class TriViewModel(
     application: Application,
+    private val connections: Connections,
+    /** Closed after use if it can be. */
+    private val faces: () -> FaceReader,
 ) : AndroidViewModel(application) {
-    private val connections = ConnectionStore(application)
+    /** The one Android calls. */
+    constructor(application: Application) : this(application, ConnectionStore(application), ::OnnxFaceReader)
+
     private val answers = AnswerStore(application)
     private val waiting = WaitingStore(application, installedAt(application))
     private val options = application.getSharedPreferences("options", Context.MODE_PRIVATE)
@@ -161,7 +167,7 @@ class TriViewModel(
     private fun start(connection: Connection) {
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val pictures = Pictures(api).also { pictures = it }
-        val found = Found(state.value.waiting, state.value.later)
+        val found = found()
         lastSeries = emptyList()
         mutableState.value =
             emptyState().copy(
@@ -171,10 +177,10 @@ class TriViewModel(
             )
         val answered = session.answered
         // Found last time: there is something to do at once.
-        val ready = if (found == Found()) waiting.load() else found
+        val ready = if (found.next.isEmpty() && found.later.isEmpty()) waiting.load() else found
 
         fun List<Advice>.left() = filter { scene -> scene.photos.none { it.id in answered } }
-        refresh { it.copy(waiting = ready.next.left(), later = ready.later.left()) }
+        refresh { it.copy(waiting = ready.next.left(), later = ready.later.left(), changes = ready.changes) }
         homeJob?.cancel()
         homeJob =
             viewModelScope.launch {
@@ -297,7 +303,7 @@ class TriViewModel(
     ) {
         val start = SystemClock.elapsedRealtime()
         // Loading the models takes a moment: meanwhile the photos are listed.
-        val reader = lazy { OnnxFaceReader() }
+        val reader = lazy(faces)
         try {
             coroutineScope {
                 launch(Dispatchers.Default) { reader.value.let { } }
@@ -314,7 +320,7 @@ class TriViewModel(
                     }
             }
         } finally {
-            if (reader.isInitialized()) reader.value.close()
+            if (reader.isInitialized()) (reader.value as? AutoCloseable)?.close()
         }
     }
 
@@ -328,7 +334,13 @@ class TriViewModel(
         val now = state.value
         val gone = (now.waiting + now.later).filterTo(HashSet()) { scene -> scene.photos.any { it.id !in library } }
         if (gone.isEmpty()) return
-        mutableState.update { it.copy(waiting = it.waiting - gone, later = it.later - gone) }
+        mutableState.update {
+            it.copy(
+                waiting = it.waiting - gone,
+                later = it.later - gone,
+                changes = it.changes - gone.mapTo(HashSet()) { scene -> scene.key },
+            )
+        }
         saveWaiting()
     }
 
@@ -361,7 +373,7 @@ class TriViewModel(
         options.edit { putString(ORDER, order.name) }
         // The next ones must follow the new order.
         waiting.clear()
-        mutableState.update { it.copy(waiting = emptyList(), later = emptyList()) }
+        mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
         saveWaiting()
         retry()
     }
@@ -374,7 +386,10 @@ class TriViewModel(
     fun change(
         scene: Advice,
         kept: Set<String>,
-    ) = mutableState.update { it.copy(changes = it.changes + (scene.key to kept)) }
+    ) {
+        mutableState.update { it.copy(changes = it.changes + (scene.key to kept)) }
+        saveWaiting()
+    }
 
     /** OK for the whole series on screen. */
     fun accept(series: List<Advice>) {
@@ -479,8 +494,10 @@ class TriViewModel(
             .lastUpdateTime
             .toString()
 
+    private fun found() = state.value.let { Found(it.waiting, it.later, it.changes) }
+
     private fun saveWaiting() {
-        val found = Found(state.value.waiting, state.value.later)
+        val found = found()
         writer.launch {
             try {
                 waiting.save(found)

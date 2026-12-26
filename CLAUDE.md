@@ -11,8 +11,10 @@ shows the engine's choices, records the corrections of the person and never chan
 
 ```bash
 ./gradlew spotlessApply                          # ktlint
-./gradlew spotlessCheck test lintRelease assembleRelease   # with the next line, all that the CI runs
+./gradlew spotlessCheck test verifyRoborazziDebug lintRelease assembleRelease   # with the next line, all that the CI runs
 scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
+./gradlew recordRoborazziDebug                   # after a wanted change of look; then look at the pictures
+./gradlew koverHtmlReport                        # coverage
 ```
 
 Kotlin and lint warnings are errors. The CI does not run on each push (counted minutes): run the
@@ -60,4 +62,8 @@ commands above before pushing.
   release with it.
 - `applicationId` `co.milcent.immichtri` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
+- **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed
+  proves nothing: see it fail once (`AccessibilityProbeTest`).
+- **Gestures** always have a button that does the same; what changes by itself is read out (`liveRegion`); the rest in
+  docs/ergonomie.md.
 - Test pictures: never commit photos of people, never retouch a real face.

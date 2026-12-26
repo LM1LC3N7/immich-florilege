@@ -179,7 +179,7 @@ class Simulation(
     }
 
     private fun usable(assets: List<Asset>) =
-        assets.filter { it.ownerId == userId && !it.isTrashed && !it.isOffline }.map { it.toPhoto() }
+        assets.filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate }.map { it.toPhoto() }
 
     private fun groups(
         library: Library,

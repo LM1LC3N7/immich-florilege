@@ -1,0 +1,26 @@
+# Ergonomie
+
+Choix tirés des guides d'Android (Core app quality, accessibilité), d'Apple (Human Interface Guidelines) et de
+Nielsen Norman Group (utilisateurs âgés).
+
+| Principe | Dans l'application |
+|---|---|
+| Chaque geste a un bouton (Android, Apple) | Glisser : flèches. Pincer ou toucher deux fois : « Zoomer » |
+| Double appui : zoom, puis retour à la photo entière (Apple) | Plein écran |
+| Prévenir l'erreur plutôt que la signaler (Nielsen) | Un double appui sur OK ne valide pas la série suivante |
+| Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Revenir en arrière » |
+| Une ou deux actions fortes par écran (Apple) | `BigButton` pour la suite, `SmallButton` pour le reste |
+| Un mot ou un signe en plus de la couleur (les deux) | « ✓ Gardée » |
+| Texte agrandi jusqu'à 200 % (Apple) | Testé en image ; les boutons se mettent l'un sous l'autre |
+| Contraste d'au moins 4,5 (les deux) | Vérifié par les tests |
+| Zones à toucher d'au moins 48 dp (Android) | 48 à 56 dp |
+| Erreur en mots simples, près du champ (Apple, Nielsen) | Connexion : message et champ signalé |
+| Montrer quelque chose tout de suite (Apple) | Séries de la dernière fois, souvenir du jour |
+| Retrouver son travail (Android) | Changements gardés après rotation ou fermeture |
+| Vibration discrète que l'on peut couper (Apple) | Suit le réglage du téléphone |
+| Lecteur d'écran | Titres, numéros des séries et des photos, annonces quand l'écran change seul |
+
+## Pour l'étape 2
+- Annuler plusieurs fois de suite, avec le nom de ce qui revient (Apple, Undo and redo).
+- Mise à la corbeille : pas d'alerte de l'application, puisque cela s'annule ; Android pose déjà sa question.
+- Vider la corbeille ou retirer une photo non sauvegardée : jamais sans une vraie confirmation.

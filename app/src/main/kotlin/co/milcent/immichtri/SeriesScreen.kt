@@ -12,11 +12,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,6 +25,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,14 +35,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.milcent.immichtri.engine.Advice
+import kotlinx.coroutines.delay
 
 /**
  * The next scenes with the choice already made: one OK for all of them. Touching a scene opens it, for the
@@ -54,6 +61,7 @@ internal fun SeriesScreen(
 ) {
     val series = state.series
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val haptics = LocalHapticFeedback.current
     val list = remember(series.first().key) { LazyListState() }
     val scene = series.indexOfFirst { it.key == opened }
     if (scene >= 0) {
@@ -74,7 +82,11 @@ internal fun SeriesScreen(
     }
     BackHandler(onBack = onHome)
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(16.dp)
+            .centered(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LazyColumn(Modifier.weight(1f), list, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -88,16 +100,19 @@ internal fun SeriesScreen(
                     }
                     Title(R.string.series_title)
                     Text(stringResource(R.string.series_text))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallButton(R.drawable.ic_renew, R.string.series_renew, Modifier.weight(1f), actions.renew)
-                        if (state.canGoBack) {
-                            SmallButton(R.drawable.ic_undo, R.string.cancel, Modifier.weight(1f), actions.goBack)
-                        }
+                    val renew: @Composable (Modifier) -> Unit = {
+                        SmallButton(R.drawable.ic_renew, R.string.series_renew, it, actions.renew)
+                    }
+                    if (state.canGoBack) {
+                        Pair(renew) { SmallButton(R.drawable.ic_undo, R.string.vote_back, it, actions.goBack) }
+                    } else {
+                        renew(Modifier.fillMaxWidth())
                     }
                 }
             }
-            items(series, key = { it.key }) { advice ->
-                SceneCard(advice, state.kept(advice), actions.picture) { opened = advice.key }
+            itemsIndexed(series, key = { _, it -> it.key }) { index, advice ->
+                val position = stringResource(R.string.scene_position, index + 1, series.size)
+                SceneCard(advice, position, state.kept(advice), actions.picture) { opened = advice.key }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,10 +122,24 @@ internal fun SeriesScreen(
             }
         }
         if (state.seriesReady) {
-            BigButton(pluralStringResource(R.plurals.series_ok, series.size, series.size)) { actions.accept(series) }
+            // The next series comes at the same place: a hand that taps twice must not accept it unseen.
+            var seen by remember(series.first().key) { mutableStateOf(false) }
+            LaunchedEffect(series.first().key) {
+                delay(LOOK)
+                seen = true
+            }
+            BigButton(pluralStringResource(R.plurals.series_ok, series.size, series.size)) {
+                if (seen) {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    actions.accept(series)
+                }
+            }
         } else {
             LinearProgressIndicator({ series.size.toFloat() / state.seriesSize }, Modifier.fillMaxWidth())
-            BigButton(stringResource(R.string.series_wait, series.size, state.seriesSize), enabled = false) {}
+            // Not a disabled button, too pale to be read.
+            Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.series_wait, series.size, state.seriesSize))
+            }
         }
     }
 }
@@ -118,6 +147,8 @@ internal fun SeriesScreen(
 @Composable
 private fun SceneCard(
     advice: Advice,
+    /** Only read out: two scenes of the same day would sound the same. */
+    position: String,
     kept: Set<String>,
     picture: suspend (String, Boolean) -> Bitmap?,
     onOpen: () -> Unit,
@@ -126,7 +157,10 @@ private fun SceneCard(
     val photos = advice.photos.sortedBy { it.id !in kept }
     val change = stringResource(R.string.series_change)
     Card(
-        Modifier.fillMaxWidth().clickable(onClickLabel = change, role = Role.Button, onClick = onOpen),
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = change, role = Role.Button, onClick = onOpen)
+            .semantics { stateDescription = position },
         shape = RoundedCornerShape(32.dp),
         colors =
             CardDefaults.cardColors(
@@ -190,3 +224,6 @@ private fun Tile(
 
 /** Photos shown for a scene without opening it. */
 private const val TILES = 3
+
+/** Time to see that the photos have changed, in milliseconds. */
+internal const val LOOK = 700L

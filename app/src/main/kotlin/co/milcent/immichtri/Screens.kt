@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -35,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -49,6 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -132,7 +138,7 @@ fun TriApp(
             state.connectionLost -> {
                 BackHandler { started = false }
                 Page {
-                    Title(R.string.lost_title)
+                    News(R.string.lost_title)
                     Text(stringResource(R.string.lost_text))
                     BigButton(R.string.retry, onClick = actions.retry)
                 }
@@ -141,7 +147,7 @@ fun TriApp(
             state.finished -> {
                 BackHandler { started = false }
                 Page {
-                    Title(R.string.finished_title)
+                    News(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
                     BigButton(R.string.finished_renew, onClick = actions.renew)
                     SecondButton(R.string.results) { showResults = true }
@@ -164,13 +170,62 @@ internal fun Page(content: @Composable ColumnScope.() -> Unit) =
             .fillMaxSize()
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(24.dp)
+            .centered(),
         verticalArrangement = Arrangement.spacedBy(20.dp),
         content = content,
     )
 
+/** Lines that cross a whole tablet are hard to follow. */
+internal fun Modifier.centered() = wrapContentWidth().widthIn(max = WIDEST).fillMaxWidth()
+
+internal val WIDEST = 640.dp
+
+/** Width of the buttons beside the photos. */
+internal val SIDE = 280.dp
+
+/** A phone on its side: too low for buttons above and below the photos. */
+@Composable
+internal fun isLow(): Boolean {
+    val size = LocalWindowInfo.current.containerDpSize
+    return size.height < 480.dp && size.width > size.height
+}
+
+/** Side by side, or one above the other when the text is large. */
+@Composable
+internal fun Pair(
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+) {
+    if (LocalDensity.current.fontScale > 1.25f) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f))
+            second(Modifier.weight(1f))
+        }
+    }
+}
+
+internal fun toggleFeedback(on: Boolean) = if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+
 @Composable
 internal fun Title(text: Int) = Title(stringResource(text))
+
+/** For what comes by itself: a screen reader says it at once. */
+@Composable
+private fun News(text: Int) =
+    Text(
+        stringResource(text),
+        Modifier.semantics {
+            heading()
+            liveRegion = LiveRegionMode.Polite
+        },
+        style = MaterialTheme.typography.headlineMedium,
+    )
 
 @Composable
 internal fun Title(text: String) =
@@ -218,7 +273,7 @@ internal fun SmallButton(
     // A word cut in two is harder to read than a slightly smaller one.
     Text(
         stringResource(text),
-        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
         maxLines = 1,
         softWrap = false,
     )
@@ -233,6 +288,8 @@ private fun LoginScreen(
     var email by rememberSaveable { mutableStateOf("") }
     // Not saveable: a password does not belong in the saved state of the system.
     val password = remember { TextFieldState() }
+    // The usual outline is a little pale for old eyes.
+    val colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant)
     var visible by remember { mutableStateOf(false) }
     val ready = address.isNotBlank() && email.isNotBlank() && password.text.isNotEmpty() && !state.signingIn
     val submit = { if (ready) actions.signIn(address, email, password.text.toString()) }
@@ -247,6 +304,8 @@ private fun LoginScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.login_address)) },
             placeholder = { Text(stringResource(R.string.login_address_hint)) },
+            isError = state.problem in ADDRESS_PROBLEMS,
+            colors = colors,
             singleLine = true,
             keyboardOptions =
                 KeyboardOptions(
@@ -263,6 +322,8 @@ private fun LoginScreen(
                     contentType = ContentType.Username + ContentType.EmailAddress
                 },
             label = { Text(stringResource(R.string.login_email)) },
+            isError = state.problem == ConnectionProblem.WRONG_PASSWORD,
+            colors = colors,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
         )
@@ -270,6 +331,8 @@ private fun LoginScreen(
             state = password,
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
             label = { Text(stringResource(R.string.login_password)) },
+            isError = state.problem == ConnectionProblem.WRONG_PASSWORD,
+            colors = colors,
             trailingIcon = {
                 IconButton({ visible = !visible }) {
                     Icon(
@@ -296,6 +359,8 @@ private fun LoginScreen(
     }
 }
 
+private val ADDRESS_PROBLEMS = setOf(ConnectionProblem.BAD_ADDRESS, ConnectionProblem.NOT_FOUND)
+
 private fun ConnectionProblem.message() =
     when (this) {
         ConnectionProblem.BAD_ADDRESS -> R.string.problem_address
@@ -310,7 +375,7 @@ private fun ConnectionProblem.message() =
 @Composable
 private fun WaitScreen(first: Boolean) =
     Page {
-        Title(if (first) R.string.wait_title else R.string.wait_next_title)
+        News(if (first) R.string.wait_title else R.string.wait_next_title)
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(stringResource(R.string.wait_text))
         Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
@@ -348,7 +413,7 @@ private fun OptionsScreen(
     actions: Actions,
     onLeave: () -> Unit,
 ) {
-    var confirm by remember { mutableStateOf(false) }
+    var confirm by rememberSaveable { mutableStateOf(false) }
     Page {
         Title(R.string.options)
         Block {

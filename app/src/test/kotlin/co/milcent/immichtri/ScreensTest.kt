@@ -18,13 +18,16 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +40,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.core.graphics.createBitmap
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Criterion
@@ -75,6 +81,8 @@ class ScreensTest {
     private var order: Order? = null
     private var updated = false
     private var renewed = false
+    private var offline = false
+    private var solid: ((String) -> Bitmap)? = null
     private var checkUpdates: Boolean? = null
 
     private val actions =
@@ -95,7 +103,7 @@ class ScreensTest {
             setOrder = { order = it },
             update = { updated = true },
             setCheckUpdates = { checkUpdates = it },
-            picture = { id, _ -> landscape(id) },
+            picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
     private val advice =
@@ -171,7 +179,91 @@ class ScreensTest {
             ).performClick()
     }
 
+    /** The OK counts once the photos have been on screen for a moment. */
+    private fun look() = compose.mainClock.advanceTimeBy(LOOK + 100)
+
+    /** The state of the screens after the phone is turned: activity and compositions are made again. */
+    private val restoration = StateRestorationTester(compose)
+
+    @Test
+    fun `turning the phone changes nothing on screen`() {
+        shown = UiState(signedIn = true, waiting = series)
+        restoration.setContent { TriTheme { TriApp(shown, actions) } }
+        compose.onNodeWithText("Commencer").performClick()
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
+        compose.onNodeWithContentDescription("Série suivante").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Série 2 sur 10").assertIsDisplayed()
+        onScreen(hasText("Agrandir"), 1).performClick()
+        compose.onNodeWithContentDescription("Photo suivante").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
+        compose.onNodeWithText("Série 2 sur 10").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an enlarged photo hides the next one`() {
+        val colors = listOf(Color.RED, Color.GREEN, Color.BLUE)
+        solid = { id -> createBitmap(400, 300).also { Canvas(it).drawColor(colors[id[0] - 'a']) } }
+        showSeries(one())
+        open()
+        compose.onAllNodesWithText("Agrandir")[1].performClick()
+        compose.onNodeWithContentDescription("Photo 2").performTouchInput { doubleClick() }
+        val screen = compose.onRoot().captureToImage().asAndroidBitmap()
+        val pixels = IntArray(screen.width * screen.height)
+        screen.getPixels(pixels, 0, screen.width, 0, 0, screen.width, screen.height)
+        assertTrue(pixels.count { it == Color.GREEN } > pixels.size / 4)
+        assertEquals("the previous one shows", 0, pixels.count { it == Color.RED })
+        assertEquals("the next one shows", 0, pixels.count { it == Color.BLUE })
+    }
+
+    @Test
+    fun `a double tap on OK does not accept the next series unseen`() {
+        showSeries(UiState(signedIn = true, waiting = series))
+        compose.onNodeWithText("OK pour ces 10 séries").performClick()
+        assertEquals(null, accepted)
+        look()
+        compose.onNodeWithText("OK pour ces 10 séries").performClick()
+        assertEquals(series, accepted)
+    }
+
+    @Test
+    fun `a button zooms too`() {
+        showSeries(one())
+        open()
+        compose.onAllNodesWithText("Agrandir")[0].performClick()
+        compose.onNodeWithText("Zoomer").performClick()
+        compose.onNodeWithText("Photo entière").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Zoomer").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo that cannot be read says so, and comes when the network is back`() {
+        offline = true
+        showSeries(one())
+        compose.onAllNodesWithText("Photo pas encore disponible", useUnmergedTree = true)[0].assertExists()
+        offline = false
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.onAllNodesWithText("Photo pas encore disponible", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")
+    fun `the photos keep the height when the phone is on its side`() {
+        showSeries(one())
+        open()
+        save("14-paysage")
+        compose.onNodeWithText("Garder ce choix").assertIsDisplayed()
+        compose.onNodeWithText("N’en garder aucune").assertIsDisplayed()
+        compose.onAllNodesWithText("Agrandir")[0].performScrollTo().performClick()
+        save("15-paysage-plein-ecran")
+        val photo = compose.onNodeWithContentDescription("Photo 1").getBoundsInRoot()
+        assertTrue("${photo.height}", photo.height > 340.dp)
+        compose.onNodeWithText("Fermer").performScrollTo().assertIsDisplayed()
+    }
+
     private fun save(name: String) {
+        compose.onRoot().checkAccessibility()
         val dir = System.getenv("SCREENSHOT_DIR") ?: return
         val picture = compose.onRoot().captureToImage().asAndroidBitmap()
         File(dir, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -209,6 +301,7 @@ class ScreensTest {
         compose.onNodeWithText("Bravo, 30 séries triées !").assertIsDisplayed()
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].assertIsDisplayed()
         save("2-serie")
+        look()
         compose.onNodeWithText("OK pour ces 10 séries").performClick()
         assertEquals(series, accepted)
     }
@@ -230,7 +323,7 @@ class ScreensTest {
     @Test
     fun `the OK waits until the whole series is on screen`() {
         showSeries(UiState(signedIn = true, waiting = series.take(4)))
-        compose.onNodeWithText("Je prépare : 4 sur 10").assertIsNotEnabled()
+        compose.onNodeWithText("Je prépare : 4 sur 10").assertIsDisplayed()
         compose.onNodeWithText("OK", substring = true).assertDoesNotExist()
         save("8-preparation")
     }
@@ -238,6 +331,7 @@ class ScreensTest {
     @Test
     fun `the last series can be shorter`() {
         showSeries(one())
+        look()
         compose.onNodeWithText("OK pour 1 série").performClick()
         assertEquals(listOf(advice), accepted)
     }
@@ -357,6 +451,7 @@ class ScreensTest {
     fun `it still works on a small phone with large text`() {
         showSeries(UiState(signedIn = true, waiting = series))
         save("4-petit-ecran")
+        look()
         compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed().performClick()
         assertEquals(series, accepted)
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()

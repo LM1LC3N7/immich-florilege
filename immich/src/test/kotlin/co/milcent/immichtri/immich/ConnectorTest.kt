@@ -1,0 +1,92 @@
+package co.milcent.immichtri.immich
+
+import com.sun.net.httpserver.HttpServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** Everything that can go wrong at the sign in has its own words on the screen. */
+class ConnectorTest {
+    private val answers =
+        hashMapOf(
+            "GET server/ping" to (200 to """{"res":"pong"}"""),
+            "GET server/version" to (200 to """{"major":4,"minor":0,"patch":1}"""),
+            "POST auth/login" to (201 to """{"accessToken":"t","userId":"me","new":true}"""),
+            "GET api-keys" to (200 to """[{"id":"old","name":"phone"},{"id":"other","name":"tablet"}]"""),
+            "POST api-keys" to (201 to """{"id":"new","secret":"key"}"""),
+            "DELETE api-keys/old" to (204 to ""),
+            "POST auth/logout" to (200 to "{}"),
+        )
+    private val calls = CopyOnWriteArrayList<String>()
+    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    private val address = "http://127.0.0.1:${server.address.port}"
+
+    init {
+        server.createContext("/") { exchange ->
+            val call = "${exchange.requestMethod} ${exchange.requestURI.path.removePrefix("/api/")}"
+            calls += call
+            check(exchange.requestBody.readBytes().size < 10_000)
+            val (status, body) = answers[call] ?: (404 to "")
+            if (status in 300..399) exchange.responseHeaders.add("Location", "$address/elsewhere")
+            exchange.sendResponseHeaders(status, if (body.isEmpty()) -1 else body.length.toLong())
+            exchange.responseBody.use { it.write(body.encodeToByteArray()) }
+        }
+        server.start()
+    }
+
+    @After
+    fun stop() = server.stop(0)
+
+    private fun connect() = Connector("phone").connect(address, " mamie@exemple.fr ", "secret")
+
+    private fun problem() = assertThrows(ConnectionFailure::class.java) { connect() }.problem
+
+    @Test
+    fun `the key of this phone replaces the previous one, and the session is closed`() {
+        assertEquals(Connection(address, "key", "me", ""), connect())
+        assertTrue("DELETE api-keys/old" in calls)
+        assertTrue("DELETE api-keys/other" !in calls)
+        assertEquals("POST auth/logout", calls.last())
+    }
+
+    @Test
+    fun `each failure is told apart`() {
+        fun check(
+            call: String,
+            status: Int,
+            body: String,
+            expected: ConnectionProblem,
+        ) {
+            val before = answers.put(call, status to body)
+            assertEquals("$call $status", expected, problem())
+            answers[call] = before!!
+        }
+        check("POST auth/login", 401, "", ConnectionProblem.WRONG_PASSWORD)
+        check("POST auth/login", 400, "", ConnectionProblem.WRONG_PASSWORD)
+        check("POST auth/login", 403, "", ConnectionProblem.PASSWORD_LOGIN_OFF)
+        check("POST auth/login", 500, "", ConnectionProblem.REFUSED)
+        check("POST auth/login", 200, "<html>", ConnectionProblem.NOT_FOUND)
+        check("GET server/ping", 200, "<html>router</html>", ConnectionProblem.NOT_FOUND)
+        check("GET server/version", 200, """{"major":3,"minor":9,"patch":9}""", ConnectionProblem.TOO_OLD)
+        check("POST api-keys", 403, "", ConnectionProblem.REFUSED)
+    }
+
+    @Test
+    fun `the password does not follow a redirect`() {
+        answers["POST auth/login"] = 307 to ""
+        assertEquals(ConnectionProblem.REFUSED, problem())
+        assertTrue(calls.none { "elsewhere" in it })
+    }
+
+    @Test
+    fun `an address that is none, or a server that is off`() {
+        val bad = assertThrows(ConnectionFailure::class.java) { Connector("phone").connect("mes photos", "a", "b") }
+        assertEquals(ConnectionProblem.BAD_ADDRESS, bad.problem)
+        server.stop(0)
+        assertEquals(ConnectionProblem.NOT_FOUND, problem())
+    }
+}

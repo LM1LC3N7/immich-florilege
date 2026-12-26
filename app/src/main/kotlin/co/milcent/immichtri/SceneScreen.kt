@@ -10,19 +10,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,12 +36,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,9 +78,9 @@ internal fun SceneScreen(
 ) {
     val pager = rememberPagerState(first) { series.size }
     val scope = rememberCoroutineScope()
-    var explain by remember { mutableStateOf(alwaysExplain) }
-    // The scene and the photo shown full screen.
-    var enlarged by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var explain by rememberSaveable { mutableStateOf(alwaysExplain) }
+    // The scene and the photo shown full screen; still there when the phone is turned.
+    var enlarged by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
     val current = pager.currentPage.coerceAtMost(series.lastIndex)
     BackHandler { onLeave(current) }
     val toggle = { scene: Advice, id: String ->
@@ -94,10 +100,7 @@ internal fun SceneScreen(
         onChange(advice, choice)
         onLeave(current)
     }
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val position: @Composable () -> Unit = {
         if (series.size > 1) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Arrow(R.drawable.ic_previous, R.string.scene_previous, current > 0) {
@@ -113,7 +116,9 @@ internal fun SceneScreen(
                 }
             }
         }
-        HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 16.dp, key = { series[it].key }) { page ->
+    }
+    val photos: @Composable (Modifier) -> Unit = { modifier ->
+        HorizontalPager(pager, modifier, pageSpacing = 16.dp, key = { series[it].key }) { page ->
             SceneGrid(
                 series[page],
                 kept(series[page]),
@@ -124,13 +129,43 @@ internal fun SceneScreen(
                 onExplain = { explain = !explain },
             )
         }
+    }
+    val done: @Composable () -> Unit = {
         val none = kept(advice).isEmpty()
         BigButton(if (none) R.string.vote_done_none else R.string.vote_done) { decide(kept(advice)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton(R.drawable.ic_show, R.string.vote_all, Modifier.weight(1f)) {
-                decide(advice.photos.mapTo(HashSet()) { it.id })
+    }
+    val all: @Composable (Modifier) -> Unit = {
+        SmallButton(R.drawable.ic_show, R.string.vote_all, it) { decide(advice.photos.mapTo(HashSet()) { p -> p.id }) }
+    }
+    val none: @Composable (Modifier) -> Unit = {
+        SmallButton(R.drawable.ic_hide, R.string.vote_none, it) { decide(emptySet()) }
+    }
+    if (isLow()) {
+        // The phone on its side: the buttons go beside the photos, which keep the height.
+        Row(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            photos(Modifier.weight(1f))
+            Column(
+                Modifier.width(SIDE).fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                position()
+                done()
+                all(Modifier.fillMaxWidth())
+                none(Modifier.fillMaxWidth())
             }
-            SmallButton(R.drawable.ic_hide, R.string.vote_none, Modifier.weight(1f)) { decide(emptySet()) }
+        }
+    } else {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            position()
+            photos(Modifier.weight(1f))
+            done()
+            Pair(all, none)
         }
     }
 }
@@ -210,6 +245,7 @@ private fun PhotoTile(
     onToggle: () -> Unit,
     onEnlarge: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(24.dp)
     val name = stringResource(R.string.photo_name, number)
     val state = stringResource(if (kept) R.string.photo_kept else R.string.photo_not_kept)
@@ -221,8 +257,10 @@ private fun PhotoTile(
                 .aspectRatio(ratio.coerceIn(0.6f, 1.8f))
                 .clip(shape)
                 .border(if (kept) 6.dp else 1.dp, if (kept) colors.primary else colors.onSurfaceVariant, shape)
-                .toggleable(kept, role = Role.Checkbox) { onToggle() }
-                .semantics {
+                .toggleable(kept, role = Role.Checkbox) {
+                    haptics.performHapticFeedback(toggleFeedback(it))
+                    onToggle()
+                }.semantics {
                     contentDescription = name
                     stateDescription = state
                 },
@@ -241,7 +279,14 @@ private fun PhotoTile(
                 )
             }
         }
-        SmallButton(R.drawable.ic_enlarge, R.string.photo_zoom, Modifier.fillMaxWidth(), onEnlarge)
+        // Read out with the number: the same word under each photo says nothing without the picture.
+        val enlarge = stringResource(R.string.photo_zoom) + ", " + name
+        SmallButton(
+            R.drawable.ic_enlarge,
+            R.string.photo_zoom,
+            Modifier.fillMaxWidth().semantics { contentDescription = enlarge },
+            onEnlarge,
+        )
     }
 }
 
@@ -253,7 +298,16 @@ internal fun Photo(
     scale: ContentScale,
     modifier: Modifier = Modifier,
 ) {
-    val bitmap by produceState<Bitmap?>(null, id, large) { value = picture(id, large) }
+    var missing by remember(id) { mutableStateOf(false) }
+    val bitmap by produceState<Bitmap?>(null, id, large) {
+        // The network may be back in a moment: tried again as long as the photo is on screen.
+        while (true) {
+            value = picture(id, large) ?: value
+            missing = value == null
+            if (!missing) break
+            delay(RETRY)
+        }
+    }
     // Most photos are ready: a spinner for an instant would only flicker.
     val slow by produceState(false, id) {
         delay(400)
@@ -262,10 +316,16 @@ internal fun Photo(
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val loaded = bitmap
         if (loaded == null) {
-            if (slow) CircularProgressIndicator()
+            if (missing) {
+                Text(stringResource(R.string.photo_missing), Modifier.padding(8.dp), textAlign = TextAlign.Center)
+            } else if (slow) {
+                CircularProgressIndicator()
+            }
         } else {
             val image = remember(loaded) { loaded.asImageBitmap() }
             Image(image, null, Modifier.fillMaxSize(), contentScale = scale)
         }
     }
 }
+
+private const val RETRY = 5_000L

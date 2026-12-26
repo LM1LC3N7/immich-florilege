@@ -2,6 +2,7 @@ package co.milcent.immichtri
 
 import android.content.Context
 import android.util.AtomicFile
+import android.util.Log
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Answer
 import co.milcent.immichtri.engine.Confidence
@@ -70,6 +71,7 @@ class AnswerStore(
     context: Context,
 ) {
     private val file = AtomicFile(File(context.filesDir, "answers.json"))
+    private val damaged = File(context.filesDir, "answers.damaged.json")
 
     fun load(): Session =
         try {
@@ -77,6 +79,8 @@ class AnswerStore(
         } catch (_: IOException) {
             Session()
         } catch (_: SerializationException) {
+            // Hours of work: the next save must not erase what could still be repaired.
+            if (!file.baseFile.renameTo(damaged)) Log.w("TriPhotos", "Damaged answers not put aside")
             Session()
         }
 

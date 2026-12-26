@@ -54,7 +54,8 @@ internal fun HomeScreen(
         Modifier
             .weight(1f)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .centered(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.userName.isBlank()) {
@@ -83,7 +84,7 @@ internal fun HomeScreen(
         state.memory?.let { Memory(it, actions.picture) }
         Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
     }
-    Column(Modifier.padding(20.dp, 8.dp, 20.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(20.dp, 8.dp, 20.dp, 16.dp).centered(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton(R.drawable.ic_results, R.string.results, Modifier.weight(1f), onResults)

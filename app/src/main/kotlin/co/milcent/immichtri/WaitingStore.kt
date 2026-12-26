@@ -68,12 +68,15 @@ private data class Waiting(
     val version: String,
     val scenes: List<WaitingScene>,
     val later: List<WaitingScene> = emptyList(),
+    val changes: Map<String, Set<String>> = emptyMap(),
 )
 
 /** The scenes to show next, and those the person put aside for later. */
 data class Found(
     val next: List<Advice> = emptyList(),
     val later: List<Advice> = emptyList(),
+    /** What the person already changed in them, by [Advice.key]. */
+    val changes: Map<String, Set<String>> = emptyMap(),
 )
 
 /** The scenes found and not answered yet, so that the next start has something to show at once. */
@@ -87,7 +90,7 @@ class WaitingStore(
         try {
             val saved = Json.decodeFromString(Waiting.serializer(), file.readFully().decodeToString())
             if (saved.version == version) {
-                Found(saved.scenes.map { it.toAdvice() }, saved.later.map { it.toAdvice() })
+                Found(saved.scenes.map { it.toAdvice() }, saved.later.map { it.toAdvice() }, saved.changes)
             } else {
                 Found()
             }
@@ -101,7 +104,14 @@ class WaitingStore(
 
     @Throws(IOException::class)
     fun save(found: Found) {
-        val waiting = Waiting(version, found.next.map(::WaitingScene), found.later.map(::WaitingScene))
+        val keys = (found.next + found.later).mapTo(HashSet()) { it.key }
+        val waiting =
+            Waiting(
+                version,
+                found.next.map(::WaitingScene),
+                found.later.map(::WaitingScene),
+                found.changes.filterKeys { it in keys },
+            )
         val out = file.startWrite()
         try {
             out.write(Json.encodeToString(Waiting.serializer(), waiting).encodeToByteArray())

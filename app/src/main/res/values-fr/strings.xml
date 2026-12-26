@@ -173,4 +173,7 @@
     <string name="scene_position">Série %1$d sur %2$d</string>
     <string name="scene_previous">Série précédente</string>
     <string name="scene_next">Série suivante</string>
+    <string name="viewer_zoom">Zoomer</string>
+    <string name="viewer_whole">Photo entière</string>
+    <string name="photo_missing">Photo pas encore disponible</string>
 </resources>

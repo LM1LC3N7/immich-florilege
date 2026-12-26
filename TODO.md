@@ -14,6 +14,7 @@
 
 ## Étape 2 : application
 - [ ] Relier le OK (déjà en place) aux corbeilles
+- [ ] Annuler plusieurs OK de suite, pas seulement le dernier
 - [ ] Corbeille Immich (`duplicates/resolve` reporte albums, favoris et tags ; encore « Alpha » en 4.0.1)
 - [ ] Trier aussi les photos du téléphone, et supprimer des deux côtés en une seule validation :
   - lire la galerie (`READ_MEDIA_IMAGES`) et relier chaque photo à sa copie Immich par son empreinte SHA-1
@@ -33,6 +34,10 @@
 - [x] Souvenir du jour sur l'accueil
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
+
+## Tests
+- [ ] Parcours complet de la version minifiée sur un émulateur, avant chaque release (docs/tests.md)
+- [ ] TalkBack et très gros texte essayés sur un vrai téléphone
 
 ## À voir
 - [ ] Connexion OAuth et passkey

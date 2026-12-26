@@ -1,0 +1,238 @@
+package co.milcent.immichtri
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.viewModelScope
+import androidx.test.core.app.ApplicationProvider
+import co.milcent.immichtri.engine.FaceReader
+import co.milcent.immichtri.immich.Connection
+import kotlinx.coroutines.cancel
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.random.Random
+
+/** The whole app, from the sign in to the saved answers, against a pretend Immich: only the faces are left out. */
+@RunWith(RobolectricTestRunner::class)
+// The oldest Android and the latest one that the tests can run.
+@Config(qualifiers = "fr-w400dp-h860dp-420dpi", sdk = [31, 36])
+class JourneyTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val calls = CopyOnWriteArrayList<String>()
+    private val server = MockWebServer()
+
+    @Volatile
+    private var keyRefused = false
+
+    @Volatile
+    private var broken = false
+
+    private object Memory : Connections {
+        var kept: Connection? = null
+        override val installation = "test"
+        override val address get() = kept?.origin
+
+        override fun load() = kept
+
+        override fun save(connection: Connection) {
+            kept = connection
+        }
+
+        override fun clear() {
+            kept = null
+        }
+    }
+
+    private lateinit var model: TriViewModel
+    private var start by mutableStateOf(0)
+
+    @Before
+    fun prepare() {
+        Memory.kept = null
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = answer(request)
+            }
+        server.start()
+        model = TriViewModel(context, Memory) { FaceReader { _, _ -> null } }
+        compose.setContent { TriTheme { key(start) { TriRoot(model) {} } } }
+    }
+
+    @After
+    fun stop() {
+        model.viewModelScope.cancel()
+        server.close()
+    }
+
+    private fun answer(request: RecordedRequest): MockResponse {
+        val path = request.url.encodedPath.removePrefix("/api/")
+        calls += "${request.method} $path"
+        val key = request.headers["x-api-key"]
+        if (key != null && keyRefused) return MockResponse(code = 401)
+        if (broken && path == "search/metadata") return MockResponse(body = "<html>Bad gateway</html>")
+        val body =
+            when (path) {
+                "server/ping" -> """{"res":"pong"}"""
+                "server/version" -> """{"major":4,"minor":0,"patch":1}"""
+                "auth/login" -> return login(request)
+                "auth/logout" -> "{}"
+                "api-keys" -> if (request.method == "GET") "[]" else """{"id":"k","secret":"$KEY"}"""
+                "assets/statistics" -> """{"images":6,"videos":1}"""
+                "search/metadata" -> """{"assets":{"items":[${PHOTOS.joinToString(",", transform = ::item)}]}}"""
+                else -> if (path.endsWith("/thumbnail")) return picture(path.split("/")[1]) else "[]"
+            }
+        return MockResponse(body = body)
+    }
+
+    private fun login(request: RecordedRequest): MockResponse {
+        val right = "\"secret\"" in request.body!!.utf8()
+        return if (right) MockResponse(body = LOGIN) else MockResponse(code = 401)
+    }
+
+    /** Two photos a second apart for each subject; one has a date that nobody can read. */
+    private fun item(name: String): String {
+        val day = Instant.parse("2020-01-01T10:00:00Z").plusSeconds(86_400L * name[0].code + name[1].digitToInt())
+        val date = if (name == "x1") "yesterday" else day.toString()
+        return """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$date",""" +
+            """"fileCreatedAt":"$day","width":4000,"height":3000,"exifInfo":{"make":"Pixel"}}"""
+    }
+
+    private fun picture(name: String): MockResponse {
+        val bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val random = Random(name[0].code)
+        val paint = Paint()
+        for (i in 0 until 48) {
+            paint.color = Color.rgb(random.nextInt(256), random.nextInt(256), random.nextInt(256))
+            canvas.drawRect(i % 8 * 40f, i / 8 * 40f, i % 8 * 40f + 40, i / 8 * 40f + 40, paint)
+        }
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        return MockResponse.Builder().body(Buffer().write(out.toByteArray())).build()
+    }
+
+    private fun waitFor(text: String) =
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(text, true).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun signIn(password: String = "secret") {
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.port}")
+        compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
+        compose.onNodeWithText("Mot de passe").performTextInput(password)
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+    }
+
+    /** Android closed the app in the background; the person opens it again. */
+    private fun restart() {
+        model.viewModelScope.cancel()
+        model = TriViewModel(context, Memory) { FaceReader { _, _ -> null } }
+        compose.runOnIdle { start++ }
+    }
+
+    private fun waitForFile(
+        file: File,
+        text: String,
+    ) = compose.waitUntil(10_000) { file.exists() && text in file.readText() }
+
+    @Test
+    fun `from the sign in to the saved answers, with a restart in the middle`() {
+        signIn()
+        waitFor("Commencer")
+        compose.onNodeWithText("Commencer").performClick()
+        waitFor("OK pour ces 3 séries")
+        compose.onAllNodesWithText("1 gardée sur 2", true)[0].performClick()
+        compose.onNodeWithText("N’en garder aucune").performClick()
+        waitFor("Aucune gardée sur 2")
+        waitForFile(File(context.noBackupFilesDir, "waiting.json"), "\"changes\":{\"")
+
+        restart()
+        waitFor("Commencer")
+        compose.onNodeWithText("Commencer").performClick()
+        waitFor("Aucune gardée sur 2")
+        waitFor("OK pour ces 3 séries")
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("OK pour ces 3 séries").performClick()
+        waitForFile(File(context.filesDir, "answers.json"), "\"kept\":[]")
+        val session = AnswerStore(context).load()
+        assertEquals(3, session.answers.size)
+        assertEquals("the photo without a date is left out", PHOTOS.toSet() - "x1", session.answered)
+
+        // A simulation: nothing but reading, apart from the login itself.
+        val writes = calls.filter { !it.startsWith("GET") && "search/" !in it }.toSet()
+        assertEquals(setOf("POST auth/login", "POST api-keys", "POST auth/logout"), writes)
+        // Neither the key nor the password in what the app writes in clear.
+        val files =
+            context.dataDir
+                .walk()
+                .filter { it.isFile }
+                .map { it.readText() }
+        assertTrue(files.none { KEY in it || "\"secret\"" in it })
+    }
+
+    @Test
+    fun `a wrong password can be typed again`() {
+        signIn("wrong")
+        waitFor("mot de passe est incorrect")
+        compose.onNodeWithText("Adresse e-mail").assertExists()
+        assertEquals(null, Memory.kept)
+    }
+
+    @Test
+    fun `a key removed on the server asks to sign in again`() {
+        keyRefused = true
+        signIn()
+        waitFor("Me connecter")
+        compose.waitUntil(20_000) { model.state.value.problem != null }
+        assertEquals(null, Memory.kept)
+    }
+
+    @Test
+    fun `an answer that makes no sense stops without a crash, and can be tried again`() {
+        broken = true
+        signIn()
+        waitFor("Commencer")
+        compose.onNodeWithText("Commencer").performClick()
+        waitFor("Réessayer")
+        broken = false
+        compose.onNodeWithText("Réessayer").performClick()
+        waitFor("OK pour ces 3 séries")
+    }
+
+    private companion object {
+        const val KEY = "api-key-of-the-test"
+        const val LOGIN = """{"accessToken":"t","userId":"me","name":"Mamie"}"""
+        val PHOTOS = listOf("c2", "c1", "b2", "b1", "a2", "a1", "x1")
+    }
+}

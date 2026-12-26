@@ -19,6 +19,10 @@
 - « D'autres photos » : passe aux séries suivantes et cherche les photos ajoutées entre-temps.
 - Comparaison : glisser passe d'une série à la suivante, aussi en plein écran après la dernière photo.
 - « N'en garder aucune ».
+- Plein écran : bouton « Zoomer », en plus du double appui et du pincement.
+- Téléphone couché : les boutons passent à côté des photos. Sur tablette, les lignes ne traversent plus l'écran.
+- Légère vibration quand une photo est gardée ou retirée du choix, et sur OK (suit le réglage d'Android).
+- Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
 
 ### Modifié
 - Nouvelle icône : la fleur d'Immich et une coche, avec une version sombre et une pour les icônes à thème.
@@ -31,6 +35,12 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Zoom : la photo voisine, agrandie elle aussi, ne recouvre plus celle que l'on regarde.
+- Un double appui sur OK ne valide plus la série suivante sans l'avoir vue.
+- Les changements d'une série en cours survivent à la fermeture de l'application.
+- Un fichier de réponses abîmé est mis de côté au lieu d'être écrasé.
+- Une photo dont la date est illisible n'arrête plus toute l'analyse.
+- Lecteur d'écran : chaque série et chaque bouton « Agrandir » a son numéro ; textes pâles corrigés.
 - Un changement n'est plus perdu en revenant en arrière.
 - Une version réduite n'est plus préférée à son original, et ne coupe plus une série en deux.
 - Deux captures d'écran différentes (un tableau et sa suite) ne sont plus comparées.

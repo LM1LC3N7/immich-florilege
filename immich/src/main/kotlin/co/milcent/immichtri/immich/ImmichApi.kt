@@ -101,7 +101,7 @@ class ImmichApi(
         random: Random = Random.Default,
     ): Photo? {
         fun List<Asset>.memories(until: LocalDate) =
-            filter { it.ownerId == owner && !it.isTrashed && !it.isOffline }
+            filter { it.ownerId == owner && !it.isTrashed && !it.isOffline && it.hasDate }
                 .map { it.toPhoto() }
                 .filter { it.camera != null && it.takenAt < until.plusDays(1).toEpochDay() * DAY }
         for (years in (1..MEMORY_YEARS).shuffled(random)) {

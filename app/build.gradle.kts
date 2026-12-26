@@ -4,7 +4,11 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
+
+// The reference pictures belong to the tests: recordRoborazziDebug writes them, verifyRoborazziDebug compares.
+roborazzi { outputDir.set(file("src/test/screenshots")) }
 
 val appVersionName: String =
     Properties()
@@ -134,5 +138,9 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.robolectric)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.accessibility)
+    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.junit)
 }

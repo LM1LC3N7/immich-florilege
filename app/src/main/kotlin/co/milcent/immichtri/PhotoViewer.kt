@@ -11,13 +11,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -39,6 +45,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -75,12 +83,14 @@ private class Zoom {
         offset = Offset.Zero
     }
 
+    val isClose: Boolean get() = scale > 1f
+
     /** Twice on the photo: closer to that point, or back to the whole photo. */
     fun toggle(
         point: Offset,
         size: IntSize,
     ) {
-        if (scale > 1f) {
+        if (isClose) {
             change(0f, Offset.Zero, size)
         } else {
             val center = Offset(size.width / 2f, size.height / 2f)
@@ -120,54 +130,93 @@ internal fun PhotoViewer(
     // Another scene is another place: the zoomed detail means nothing there.
     LaunchedEffect(scene) { zoom.reset() }
     BackHandler { onClose(scene) }
-    Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    val haptics = LocalHapticFeedback.current
+    var room by remember { mutableStateOf(IntSize.Zero) }
+    val photos: @Composable (Modifier) -> Unit = { modifier ->
+        HorizontalPager(
+            pager,
+            modifier.clipToBounds().onSizeChanged { room = it },
+            beyondViewportPageCount = 1,
+            // Zoomed in, a finger moves inside the photo.
+            userScrollEnabled = !zoom.isClose,
+            key = { pages[it].let { (s, p) -> series[s].photos[p].id } },
+        ) { page ->
+            val (s, p) = pages[page]
+            ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture)
+        }
+    }
+    val position: @Composable () -> Unit = {
+        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (series.size > 1) Text(stringResource(R.string.scene_position, scene + 1, series.size))
+            Text(stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
+        }
+    }
+    val low = isLow()
+    val keep: @Composable (Modifier) -> Unit = { modifier ->
+        val isKept = id in kept(advice)
+        Button(
+            {
+                haptics.performHapticFeedback(toggleFeedback(!isKept))
+                onToggle(advice, id)
+            },
+            modifier.heightIn(min = 56.dp),
         ) {
-            Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (series.size > 1) Text(stringResource(R.string.scene_position, scene + 1, series.size))
-                Text(stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
-            }
-            HorizontalPager(
-                pager,
-                Modifier.weight(1f).clipToBounds(),
-                beyondViewportPageCount = 1,
-                // Zoomed in, a finger moves inside the photo.
-                userScrollEnabled = zoom.scale == 1f,
-                key = { pages[it].let { (s, p) -> series[s].photos[p].id } },
-            ) { page ->
-                val (s, p) = pages[page]
-                ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture)
-            }
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Arrow(R.drawable.ic_previous, R.string.viewer_previous, pager.currentPage > 0) {
-                        go(pager.currentPage - 1)
-                    }
-                    Button({ onToggle(advice, id) }, Modifier.weight(1f).heightIn(min = 56.dp)) {
-                        val mark = if (id in kept(advice)) "✓ " else ""
-                        Text(
-                            mark +
-                                stringResource(
-                                    if (id in
-                                        kept(advice)
-                                    ) {
-                                        R.string.photo_kept
-                                    } else {
-                                        R.string.viewer_keep
-                                    },
-                                ),
-                        )
-                    }
-                    Arrow(R.drawable.ic_next, R.string.viewer_next, pager.currentPage < pages.lastIndex) {
-                        go(pager.currentPage + 1)
-                    }
+            Text((if (isKept) "✓ " else "") + stringResource(if (isKept) R.string.photo_kept else R.string.viewer_keep))
+        }
+    }
+    val controls: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (low) keep(Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                Arrow(R.drawable.ic_previous, R.string.viewer_previous, pager.currentPage > 0) {
+                    go(pager.currentPage - 1)
                 }
-                Button(
-                    { onClose(scene) },
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) { Text(stringResource(R.string.close)) }
+                if (low) Spacer(Modifier.weight(1f)) else keep(Modifier.weight(1f))
+                Arrow(R.drawable.ic_next, R.string.viewer_next, pager.currentPage < pages.lastIndex) {
+                    go(pager.currentPage + 1)
+                }
+            }
+            // For who does not know that a photo can be tapped twice or pinched.
+            val closer: @Composable (Modifier) -> Unit = {
+                SmallButton(
+                    R.drawable.ic_enlarge,
+                    if (zoom.isClose) R.string.viewer_whole else R.string.viewer_zoom,
+                    it,
+                ) {
+                    zoom.toggle(Offset(room.width / 2f, room.height / 2f), room)
+                }
+            }
+            val close: @Composable (Modifier) -> Unit = {
+                SmallButton(R.drawable.ic_close, R.string.close, it) { onClose(scene) }
+            }
+            if (low) {
+                closer(Modifier.fillMaxWidth())
+                close(Modifier.fillMaxWidth())
+            } else {
+                Pair(closer, close)
+            }
+        }
+    }
+    Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
+        if (low) {
+            Row(Modifier.fillMaxSize().safeDrawingPadding(), verticalAlignment = Alignment.CenterVertically) {
+                photos(Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.width(SIDE).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    position()
+                    controls(Modifier)
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().safeDrawingPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                position()
+                photos(Modifier.weight(1f))
+                controls(Modifier.widthIn(max = WIDEST))
             }
         }
     }
@@ -199,6 +248,8 @@ private fun ZoomablePhoto(
     Box(
         Modifier
             .fillMaxSize()
+            // The zoom is common to all the photos: without this the next one, enlarged too, covers this one.
+            .clipToBounds()
             .semantics { contentDescription = name }
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom.toggle(it, size) }) }
             .pointerInput(Unit) {
@@ -207,7 +258,7 @@ private fun ZoomablePhoto(
                     do {
                         val event = awaitPointerEvent()
                         // One finger on a whole photo is left to the pager: it slides to the next one.
-                        if (zoom.scale > 1f || event.changes.count { it.pressed } > 1) {
+                        if (zoom.isClose || event.changes.count { it.pressed } > 1) {
                             zoom.change(event.calculateZoom(), event.calculatePan(), size)
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
                         }

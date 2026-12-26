@@ -163,4 +163,7 @@
     <string name="scene_position">Set %1$d of %2$d</string>
     <string name="scene_previous">Previous set</string>
     <string name="scene_next">Next set</string>
+    <string name="viewer_zoom">Zoom in</string>
+    <string name="viewer_whole">Whole photo</string>
+    <string name="photo_missing">Photo not available yet</string>
 </resources>

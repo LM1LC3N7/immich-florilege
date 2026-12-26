@@ -41,6 +41,12 @@ class WaitingStoreTest {
     }
 
     @Test
+    fun `the changes come back too, not those of scenes already answered`() {
+        WaitingStore(context, "1").save(Found(listOf(advice), changes = mapOf("a" to emptySet(), "gone" to setOf("x"))))
+        assertEquals(mapOf("a" to emptySet<String>()), WaitingStore(context, "1").load().changes)
+    }
+
+    @Test
     fun `another version of the app compares again`() {
         WaitingStore(context, "1").save(Found(listOf(advice)))
         assertEquals(Found(), WaitingStore(context, "2").load())
