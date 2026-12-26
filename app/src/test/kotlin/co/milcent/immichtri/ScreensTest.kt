@@ -50,20 +50,17 @@ class ScreensTest {
     val compose = createComposeRule()
 
     private var signedIn: List<String>? = null
-    private var kept: Set<String>? = null
-    private var seen: Boolean? = null
+    private var accepted: List<Advice>? = null
+    private var changed: Pair<String, Set<String>>? = null
     private var explain: Boolean? = null
     private var size: Int? = null
     private var order: Order? = null
-    private var continued = false
 
     private val actions =
         Actions(
             signIn = { address, email, password -> signedIn = listOf(address, email, password) },
-            answer = { photos, adviceSeen ->
-                kept = photos
-                seen = adviceSeen
-            },
+            accept = { accepted = it },
+            change = { scene, photos -> changed = scene.key to photos },
             goBack = {},
             retry = {},
             signOut = {},
@@ -71,8 +68,6 @@ class ScreensTest {
             setAlwaysExplain = { explain = it },
             setSeriesSize = { size = it },
             setOrder = { order = it },
-            nextSeries = { continued = true },
-            leave = {},
             picture = { id, _ -> landscape(id) },
         )
 
@@ -90,6 +85,18 @@ class ScreensTest {
                     "c" to detail(Verdict.REMOVED, 0.61),
                 ),
         )
+
+    /** Ten scenes, as many as a series. */
+    private val series =
+        List(10) { n ->
+            val ids = advice.photos.associate { it.id to "${it.id}$n" }
+            advice.copy(
+                photos = advice.photos.map { it.copy(id = ids.getValue(it.id)) },
+                best = advice.best.copy(id = ids.getValue("b")),
+                remove = advice.remove.mapTo(HashSet()) { ids.getValue(it) },
+                details = advice.details.mapKeys { ids.getValue(it.key) },
+            )
+        }
 
     private fun detail(
         verdict: Verdict,
@@ -144,43 +151,76 @@ class ScreensTest {
         compose.onNodeWithText("L’adresse e-mail ou le mot de passe est incorrect.").assertIsDisplayed()
     }
 
+    private fun one(state: UiState = UiState()) = state.copy(signedIn = true, waiting = listOf(advice), finished = true)
+
+    private fun open() = compose.onNodeWithText("1 gardée sur 3", substring = true).performClick()
+
     @Test
-    fun `the vote returns the touched photos and nothing hints at the advice`() {
-        show(UiState(signedIn = true, waiting = listOf(advice), answered = 11, seriesDone = 3, canGoBack = true))
-        compose.onNodeWithText("C’est mon choix").assertIsNotEnabled()
-        compose.onNodeWithText("Gardée", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Photo 1").performClick()
-        compose.onNodeWithContentDescription("Photo 2").performClick()
-        compose.onNodeWithContentDescription("Photo 1").performClick()
-        save("2-vote")
-        compose.onNodeWithText("C’est mon choix").performClick()
-        assertEquals(setOf("b"), kept)
-        assertEquals(false, seen)
+    fun `one OK is enough for the ten next scenes`() {
+        show(UiState(signedIn = true, waiting = series + advice, answered = 30, canGoBack = true))
+        compose.onNodeWithText("Bravo, 30 séries triées !").assertIsDisplayed()
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].assertIsDisplayed()
+        save("2-serie")
+        compose.onNodeWithText("OK pour ces 10 séries").performClick()
+        assertEquals(series, accepted)
     }
 
     @Test
-    fun `the choice can be explained, and the answer remembers it`() {
-        show(UiState(signedIn = true, waiting = listOf(advice)))
+    fun `the OK waits until the whole series is on screen`() {
+        show(UiState(signedIn = true, waiting = series.take(4)))
+        compose.onNodeWithText("Je prépare : 4 sur 10").assertIsNotEnabled()
+        compose.onNodeWithText("OK", substring = true).assertDoesNotExist()
+        save("8-preparation")
+    }
+
+    @Test
+    fun `the last series can be shorter`() {
+        show(one())
+        compose.onNodeWithText("OK pour 1 série").performClick()
+        assertEquals(listOf(advice), accepted)
+    }
+
+    @Test
+    fun `a scene can be opened to keep another photo`() {
+        show(one())
+        open()
+        // The proposal is already ticked.
+        compose.onNodeWithText("Garder ce choix").assertIsEnabled()
+        compose.onNodeWithContentDescription("Photo 2").performClick()
+        compose.onNodeWithText("Garder ce choix").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Photo 1").performClick()
+        save("5-changer")
+        compose.onNodeWithText("Garder ce choix").performClick()
+        assertEquals("a" to setOf("a"), changed)
+        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a change is shown in the series`() {
+        show(one(UiState(changes = mapOf("a" to setOf("a", "b")))))
+        compose.onNodeWithText("2 gardées sur 3", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the choice can be explained`() {
+        show(one())
+        open()
         compose.onNodeWithText("Choisie", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir le choix de l’application").performClick()
         compose.onNodeWithText("Choisie : meilleure note").assertIsDisplayed()
-        save("5-detail")
-        compose.onNodeWithText("Les garder toutes").performClick()
-        assertEquals(true, seen)
     }
 
     @Test
     fun `the option opens the explanation from the start`() {
-        show(UiState(signedIn = true, waiting = listOf(advice), alwaysExplain = true))
+        show(one(UiState(alwaysExplain = true)))
+        open()
         compose.onNodeWithText("Choisie : meilleure note").assertIsDisplayed()
-        compose.onNodeWithText("Les garder toutes").performClick()
-        assertEquals(true, seen)
     }
 
     @Test
     fun `the option is a switch in the options`() {
-        show(UiState(signedIn = true, waiting = listOf(advice)))
-        compose.onNodeWithText("Options").performClick()
+        show(one())
+        compose.onNodeWithText("Options").performScrollTo().performClick()
         save("6-options")
         compose.onNodeWithText("Toujours afficher pourquoi une photo est gardée").performClick()
         assertEquals(true, explain)
@@ -188,42 +228,46 @@ class ScreensTest {
 
     @Test
     fun `everything can be kept in one touch`() {
-        show(UiState(signedIn = true, waiting = listOf(advice)))
+        show(one())
+        open()
         compose.onNodeWithText("Les garder toutes").performClick()
-        assertEquals(setOf("a", "b", "c"), kept)
+        assertEquals("a" to setOf("a", "b", "c"), changed)
     }
 
     @Test
     @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 1.5f)
-    fun `the vote still works on a small phone with large text`() {
-        show(UiState(signedIn = true, waiting = listOf(advice), canGoBack = true))
+    fun `it still works on a small phone with large text`() {
+        show(UiState(signedIn = true, waiting = series))
         save("4-petit-ecran")
-        compose.onNodeWithContentDescription("Photo 1").assertIsDisplayed().performClick()
-        compose.onNodeWithText("C’est mon choix").assertIsDisplayed().performClick()
-        assertEquals(setOf("a"), kept)
+        compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed().performClick()
+        assertEquals(series, accepted)
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
+        compose.onNodeWithContentDescription("Photo 1").assertIsDisplayed()
     }
 
     @Test
     fun `sliding goes through the photos full screen, and one can be kept from there`() {
-        show(UiState(signedIn = true, waiting = listOf(advice)))
+        show(one())
+        open()
         compose.onAllNodesWithText("Agrandir")[0].performClick()
         compose.onNodeWithText("Photo 1 sur 3").assertIsDisplayed()
         compose.onNodeWithContentDescription("Photo 1").performTouchInput { swipeLeft() }
         compose.onNodeWithText("Photo 2 sur 3").assertIsDisplayed()
-        compose.onNodeWithText("La garder").performClick()
         compose.onNodeWithText("✓ Gardée").assertIsDisplayed()
         save("7-plein-ecran")
         compose.onNodeWithContentDescription("Photo suivante").performClick()
         compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
         compose.onNodeWithContentDescription("Photo suivante").assertIsNotEnabled()
+        compose.onNodeWithText("La garder").performClick()
         compose.onNodeWithText("Fermer").performClick()
-        compose.onNodeWithText("C’est mon choix").performClick()
-        assertEquals(setOf("b"), kept)
+        compose.onNodeWithText("Garder ce choix").performClick()
+        assertEquals("a" to setOf("b", "c"), changed)
     }
 
     @Test
     fun `zoomed in, a finger moves inside the photo and the arrows still change it`() {
-        show(UiState(signedIn = true, waiting = listOf(advice)))
+        show(one())
+        open()
         compose.onAllNodesWithText("Agrandir")[0].performClick()
         compose.onNodeWithContentDescription("Photo 1").performTouchInput {
             pinch(
@@ -244,18 +288,8 @@ class ScreensTest {
     }
 
     @Test
-    fun `a short series ends with a pause`() {
-        show(UiState(signedIn = true, waiting = listOf(advice), answered = 43, seriesDone = 10, canGoBack = true))
-        compose.onNodeWithText("10 séries de photos regardées", substring = true).assertIsDisplayed()
-        save("8-pause")
-        compose.onNodeWithText("Continuer").performClick()
-        assertEquals(true, continued)
-    }
-
-    @Test
     fun `the length of a series is an option`() {
-        show(UiState(signedIn = true, waiting = listOf(advice)))
-        compose.onNodeWithText("1 sur 10").assertIsDisplayed()
+        show(one())
         compose.onNodeWithText("Options").performScrollTo().performClick()
         compose.onNodeWithText("5 séries").performScrollTo().performClick()
         assertEquals(5, size)
@@ -268,7 +302,7 @@ class ScreensTest {
     fun `the date of the photos is shown, with the years gone by`() {
         val date = LocalDate.now().minusYears(7).minusDays(3)
         val old = advice.photos.map { it.copy(takenAt = date.toEpochDay() * 86_400_000L) }
-        show(UiState(signedIn = true, waiting = listOf(advice.copy(photos = old))))
+        show(UiState(signedIn = true, waiting = listOf(advice.copy(photos = old)), finished = true))
         compose.onNodeWithText("${date.year}, il y a 7 ans", substring = true).assertIsDisplayed()
         save("10-souvenir")
     }
@@ -282,10 +316,10 @@ class ScreensTest {
                 Confidence.UNSURE to Score(50, 50, 31, 0, 0),
             )
         show(UiState(signedIn = true, waiting = listOf(advice), answered = TriViewModel.GOAL, scores = scores))
-        compose.onNodeWithText("Résultats").performClick()
+        compose.onNodeWithText("Résultats").performScrollTo().performClick()
         compose.onNodeWithText("Vous avez assez répondu pour l’essai.").assertIsDisplayed()
         save("3-resultats")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
-        compose.onNodeWithText("Lesquelles gardez-vous ?").assertIsDisplayed()
+        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
     }
 }

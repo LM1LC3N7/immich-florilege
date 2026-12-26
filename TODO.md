@@ -3,15 +3,15 @@
 ## Étape 1 : simulation
 - [x] Connexion simple, clé d'API en lecture seule créée automatiquement
 - [x] Moteur : candidates, scènes, classement, confiance
-- [x] Vote à l'aveugle et résultats
-- [x] Démarrage rapide, séries courtes, plein écran à glisser, ordre récent ou « Surprise »
+- [x] Choix déjà faits, un seul OK pour 10 séries, corrections et résultats
+- [x] Démarrage rapide, plein écran à glisser, ordre récent ou « Surprise »
 - [ ] Proposer aussi la copie ancienne d'une photo vue au démarrage
 - [ ] Répondre à environ 200 séries sur une vraie photothèque
 - [ ] Régler les poids. Cible avant l'étape 2 : aucune photo voulue perdue dans 99 % des `SURE` et 90 % des `LIKELY`
 - [ ] Vérifier la détection des yeux fermés sur de vraies photos
 
 ## Étape 2 : application
-- [ ] Un écran par série, « Valider » en un geste, annulation
+- [ ] Relier le OK (déjà en place) aux corbeilles
 - [ ] Corbeille Immich (`duplicates/resolve` reporte albums, favoris et tags ; encore « Alpha » en 4.0.1)
 - [ ] Trier aussi les photos du téléphone, et supprimer des deux côtés en une seule validation :
   - lire la galerie (`READ_MEDIA_IMAGES`) et relier chaque photo à sa copie Immich par son empreinte SHA-1

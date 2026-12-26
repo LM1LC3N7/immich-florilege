@@ -7,9 +7,10 @@
 - Moteur de tri local : copies, rafales, scènes distinctes, meilleure photo et raison.
 - Détail du choix pour chaque photo, caché par défaut, avec une option pour l'afficher d'office.
 - Version `dev` pour les testeurs, à côté de la version finale, avec des journaux sans donnée personnelle.
-- Simulation : vote à l'aveugle, résultats et partage sans photo.
+- Simulation : choix déjà faits, validés 10 séries à la fois par un seul OK ; corrections, résultats et partage
+  sans photo.
 - Photos en plein écran : glisser de l'une à l'autre, zoom commun pour comparer un détail.
-- Séries courtes (10 par défaut) suivies d'une pause ; date des photos et années écoulées.
+- Annulation du dernier OK ; date des photos et années écoulées.
 - Ordre au choix : les plus récentes puis les groupes les plus fournis, ou « Surprise ».
 
 ### Modifié

@@ -22,7 +22,8 @@ class MainActivity : ComponentActivity() {
                     actions =
                         Actions(
                             signIn = model::signIn,
-                            answer = model::answer,
+                            accept = model::accept,
+                            change = model::change,
                             goBack = model::goBack,
                             retry = model::retry,
                             signOut = model::signOut,
@@ -30,8 +31,6 @@ class MainActivity : ComponentActivity() {
                             setAlwaysExplain = model::setAlwaysExplain,
                             setSeriesSize = model::setSeriesSize,
                             setOrder = model::setOrder,
-                            nextSeries = model::nextSeries,
-                            leave = ::finish,
                             picture = { id, large -> model.pictures?.load(id, large) },
                         ),
                 )

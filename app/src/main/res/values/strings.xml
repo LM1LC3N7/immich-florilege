@@ -22,10 +22,9 @@
     <string name="wait_title">I am preparing your first photos</string>
     <string name="wait_next_title">I am preparing the next ones</string>
     <string name="wait_text">Just a moment…</string>
-    <string name="vote_title">Which ones do you keep?</string>
+    <string name="vote_title">What do you keep?</string>
     <string name="vote_text">Tap the photos you want to keep. “Enlarge”: slide to compare.</string>
-    <string name="vote_progress">%1$d of %2$d</string>
-    <string name="vote_done">That is my choice</string>
+    <string name="vote_done">Keep this choice</string>
     <string name="vote_all">Keep them all</string>
     <string name="vote_back">Go back</string>
     <string name="photo_kept">Kept</string>
@@ -38,10 +37,10 @@
     <string name="results_none">No answer yet.</string>
     <string name="results_sure">Same photo twice</string>
     <string name="results_likely">One photo clearly better</string>
-    <string name="results_unsure">No clear winner: everything is kept</string>
-    <string name="results_safe">No wanted photo lost: %1$d of %2$d</string>
-    <string name="results_best">Same favorite as you: %1$d of %2$d</string>
-    <string name="results_lost">Photos you wanted that it would have removed: %1$d of %2$d</string>
+    <string name="results_unsure">Close call</string>
+    <string name="results_safe">Sets with no photo to rescue: %1$d of %2$d</string>
+    <string name="results_best">Chosen photo kept by you: %1$d of %2$d</string>
+    <string name="results_lost">Photos you rescued: %1$d of %2$d</string>
     <string name="results_share">Send the results</string>
     <string name="results_share_note">Only choices and figures are sent, never the photos.</string>
     <string name="results_continue">Continue</string>
@@ -56,8 +55,6 @@
     <string name="retry">Try again</string>
     <string name="options">Options</string>
     <string name="options_explain">Always show why a photo is kept</string>
-    <string name="options_explain_note">Answers given with this shown are not counted in the results.</string>
-    <string name="results_guided">Answers given with the app’s choice shown, not counted: %1$d</string>
     <string name="explain_show">Show the app’s choice</string>
     <string name="explain_hide">Hide the app’s choice</string>
     <string name="detail_score">Score</string>
@@ -66,8 +63,8 @@
     <string name="verdict_original">Chosen: the original</string>
     <string name="verdict_removed">Would be removed</string>
     <string name="verdict_removed_copy">Would be removed: a copy</string>
-    <string name="verdict_close">Kept: too close to the best</string>
-    <string name="verdict_no_reason">Kept: no clear reason to remove it</string>
+    <string name="verdict_close">Very close to the best</string>
+    <string name="verdict_no_reason">A slightly lower score</string>
     <string name="verdict_protected">Kept: favorite, rated or edited</string>
     <string name="verdict_series">Kept: exposure series</string>
     <string name="reason_eyes">eyes open</string>
@@ -89,18 +86,12 @@
     <string name="viewer_keep">Keep it</string>
     <string name="viewer_previous">Previous photo</string>
     <string name="viewer_next">Next photo</string>
-    <string name="series_title">Well done!</string>
-    <plurals name="series_text">
-        <item quantity="one">%1$d set of photos done. The next ones are ready, but there is no hurry.</item>
-        <item quantity="other">%1$d sets of photos done. The next ones are ready, but there is no hurry.</item>
-    </plurals>
-    <string name="series_next">Continue</string>
-    <string name="series_stop">Stop for today</string>
+    <string name="series_title">Here is my choice</string>
     <plurals name="results_count">
         <item quantity="one">%1$d answer. The trial becomes reliable at around %2$d.</item>
         <item quantity="other">%1$d answers. The trial becomes reliable at around %2$d.</item>
     </plurals>
-    <string name="options_series">Take a break every</string>
+    <string name="options_series">Sets to approve in one go</string>
     <plurals name="options_series_size">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
@@ -111,5 +102,21 @@
     <plurals name="years_ago">
         <item quantity="one">, %1$d year ago</item>
         <item quantity="other">, %1$d years ago</item>
+    </plurals>
+    <string name="series_text">I keep the photos marked ✓. Tap a set to change it.</string>
+    <string name="series_wait">Getting ready: %1$d of %2$d</string>
+    <string name="series_change">Change</string>
+    <string name="series_narrow">. Close call</string>
+    <plurals name="series_ok">
+        <item quantity="one">OK for %1$d set</item>
+        <item quantity="other">OK for these %1$d sets</item>
+    </plurals>
+    <plurals name="series_kept">
+        <item quantity="one">%1$d kept out of %2$d</item>
+        <item quantity="other">%1$d kept out of %2$d</item>
+    </plurals>
+    <plurals name="series_total">
+        <item quantity="one">Well done, %1$d set sorted!</item>
+        <item quantity="other">Well done, %1$d sets sorted!</item>
     </plurals>
 </resources>

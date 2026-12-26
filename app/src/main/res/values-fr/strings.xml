@@ -22,10 +22,9 @@
     <string name="wait_title">Je prépare vos premières photos</string>
     <string name="wait_next_title">Je prépare la suite</string>
     <string name="wait_text">Encore un petit instant…</string>
-    <string name="vote_title">Lesquelles gardez-vous ?</string>
+    <string name="vote_title">Que gardez-vous ?</string>
     <string name="vote_text">Touchez les photos à garder. « Agrandir » : glissez pour comparer.</string>
-    <string name="vote_progress">%1$d sur %2$d</string>
-    <string name="vote_done">C’est mon choix</string>
+    <string name="vote_done">Garder ce choix</string>
     <string name="vote_all">Les garder toutes</string>
     <string name="vote_back">Revenir en arrière</string>
     <string name="photo_kept">Gardée</string>
@@ -38,10 +37,10 @@
     <string name="results_none">Pas encore de réponse.</string>
     <string name="results_sure">Même photo en double</string>
     <string name="results_likely">Une photo nettement meilleure</string>
-    <string name="results_unsure">Pas de gagnante nette : tout est gardé</string>
-    <string name="results_safe">Aucune photo voulue perdue : %1$d sur %2$d</string>
-    <string name="results_best">Même préférée que vous : %1$d sur %2$d</string>
-    <string name="results_lost">Photos voulues qu’elle aurait retirées : %1$d sur %2$d</string>
+    <string name="results_unsure">Choix serré</string>
+    <string name="results_safe">Séries sans photo à rattraper : %1$d sur %2$d</string>
+    <string name="results_best">Photo choisie gardée par vous : %1$d sur %2$d</string>
+    <string name="results_lost">Photos que vous avez rattrapées : %1$d sur %2$d</string>
     <string name="results_share">Envoyer les résultats</string>
     <string name="results_share_note">Seuls les choix et les chiffres sont envoyés, jamais les photos.</string>
     <string name="results_continue">Continuer</string>
@@ -56,8 +55,6 @@
     <string name="retry">Réessayer</string>
     <string name="options">Options</string>
     <string name="options_explain">Toujours afficher pourquoi une photo est gardée</string>
-    <string name="options_explain_note">Les réponses données avec ce détail ne comptent pas dans les résultats.</string>
-    <string name="results_guided">Réponses données en voyant le choix de l’application, non comptées : %1$d</string>
     <string name="explain_show">Voir le choix de l’application</string>
     <string name="explain_hide">Cacher le choix de l’application</string>
     <string name="detail_score">Note</string>
@@ -66,8 +63,8 @@
     <string name="verdict_original">Choisie : l’originale</string>
     <string name="verdict_removed">Serait retirée</string>
     <string name="verdict_removed_copy">Serait retirée : copie</string>
-    <string name="verdict_close">Gardée : trop proche de la meilleure</string>
-    <string name="verdict_no_reason">Gardée : pas de raison claire de la retirer</string>
+    <string name="verdict_close">Très proche de la meilleure</string>
+    <string name="verdict_no_reason">Un peu moins bonne note</string>
     <string name="verdict_protected">Gardée : favorite, notée ou retouchée</string>
     <string name="verdict_series">Gardée : série d’expositions</string>
     <string name="reason_eyes">yeux ouverts</string>
@@ -89,20 +86,13 @@
     <string name="viewer_keep">La garder</string>
     <string name="viewer_previous">Photo précédente</string>
     <string name="viewer_next">Photo suivante</string>
-    <string name="series_title">Bravo !</string>
-    <plurals name="series_text">
-        <item quantity="one">%1$d série de photos regardée. La suite est prête, mais rien ne presse.</item>
-        <item quantity="many">%1$d séries de photos regardées. La suite est prête, mais rien ne presse.</item>
-        <item quantity="other">%1$d séries de photos regardées. La suite est prête, mais rien ne presse.</item>
-    </plurals>
-    <string name="series_next">Continuer</string>
-    <string name="series_stop">Arrêter pour aujourd’hui</string>
+    <string name="series_title">Voici mon choix</string>
     <plurals name="results_count">
         <item quantity="one">%1$d réponse. L’essai devient fiable vers %2$d.</item>
         <item quantity="many">%1$d réponses. L’essai devient fiable vers %2$d.</item>
         <item quantity="other">%1$d réponses. L’essai devient fiable vers %2$d.</item>
     </plurals>
-    <string name="options_series">Faire une pause toutes les</string>
+    <string name="options_series">Nombre de séries à valider d’un coup</string>
     <plurals name="options_series_size">
         <item quantity="one">%1$d série</item>
         <item quantity="many">%1$d séries</item>
@@ -115,5 +105,24 @@
         <item quantity="one">, il y a %1$d an</item>
         <item quantity="many">, il y a %1$d ans</item>
         <item quantity="other">, il y a %1$d ans</item>
+    </plurals>
+    <string name="series_text">Je garde les photos marquées ✓. Touchez une série pour changer.</string>
+    <string name="series_wait">Je prépare : %1$d sur %2$d</string>
+    <string name="series_change">Changer</string>
+    <string name="series_narrow">. Choix serré</string>
+    <plurals name="series_ok">
+        <item quantity="one">OK pour %1$d série</item>
+        <item quantity="many">OK pour ces %1$d séries</item>
+        <item quantity="other">OK pour ces %1$d séries</item>
+    </plurals>
+    <plurals name="series_kept">
+        <item quantity="one">%1$d gardée sur %2$d</item>
+        <item quantity="many">%1$d gardées sur %2$d</item>
+        <item quantity="other">%1$d gardées sur %2$d</item>
+    </plurals>
+    <plurals name="series_total">
+        <item quantity="one">Bravo, %1$d série triée !</item>
+        <item quantity="many">Bravo, %1$d séries triées !</item>
+        <item quantity="other">Bravo, %1$d séries triées !</item>
     </plurals>
 </resources>

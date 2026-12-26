@@ -1,6 +1,6 @@
 package co.milcent.immichtri.engine
 
-/** What the person kept in a scene, given without seeing the advice. */
+/** What the person kept in a scene, after seeing the proposal. */
 data class Answer(
     val confidence: Confidence,
     val photos: Set<String>,
@@ -8,7 +8,7 @@ data class Answer(
     val best: String,
     val kept: Set<String>,
 ) {
-    /** The mistake that matters: the engine would have thrown away a photo the person wants. */
+    /** The mistake that matters: the engine proposed to throw away a photo the person wants. */
     val lost: Set<String> get() = advisedRemoval intersect kept
 }
 

@@ -15,17 +15,19 @@ corbeilles. Voir [TODO.md](TODO.md).
 ## Utilisation
 
 1. Installer l'APK, puis saisir l'adresse du serveur, l'e-mail et le mot de passe Immich.
-2. Pour chaque série, toucher les photos à garder, puis « C'est mon choix ». « Agrandir » les montre en plein
-   écran : glisser de l'une à l'autre, pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour
-   comparer le même détail.
-3. Une pause est proposée toutes les 10 séries (5 ou 20 au choix dans les Options).
-4. « Résultats » montre à tout moment où l'application se trompe ; l'essai devient fiable vers 200 réponses.
-   « Envoyer les résultats » partage les choix et les mesures, jamais les photos.
+2. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler »
+   revient sur le dernier OK.
+3. Pour changer une série, la toucher. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
+   pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour comparer le même détail.
+4. « Résultats » montre ce que vous avez corrigé ; l'essai devient fiable vers 200 réponses. « Envoyer les
+   résultats » partage les choix et les mesures, jamais les photos.
 
 Options > « Quelles photos d'abord ? » :
 
 - **Les plus récentes** (par défaut) : les trois derniers mois, puis les groupes qui ont le plus de semblables ;
 - **Surprise** : des souvenirs de toutes les années, dans un ordre différent à chaque fois.
+
+On peut aussi y choisir de valider 5 ou 20 séries d'un coup.
 
 La clé d'API est créée toute seule. Le mot de passe sert une fois et n'est pas conservé. La clé est
 visible dans Immich (Paramètres du compte > Clés d'API) sous le nom « Tri photos - … » ; l'y supprimer
@@ -42,9 +44,8 @@ sert justement à les régler.
 
 ### Comprendre un choix
 
-« Voir le choix de l'application », sous les photos, affiche pour chacune le verdict et les points de chaque
-critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi une photo est gardée ». Ces réponses ne
-comptent pas dans les résultats, car voir le choix influence la réponse.
+Dans une série ouverte, « Voir le choix de l'application » affiche pour chaque photo le verdict et les points de
+chaque critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi une photo est gardée ».
 
 ## Vie privée et sécurité
 

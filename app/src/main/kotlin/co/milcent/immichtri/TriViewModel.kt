@@ -44,19 +44,27 @@ data class UiState(
     /** Scenes ready to be shown, the current one first. */
     val waiting: List<Advice> = emptyList(),
     val answered: Int = 0,
-    /** Scenes answered in the current series, and how many make a series. */
-    val seriesDone: Int = 0,
+    /** What the person changed, by first photo of the scene; the others keep the proposal. */
+    val changes: Map<String, Set<String>> = emptyMap(),
+    /** Scenes validated in one go. */
     val seriesSize: Int = TriViewModel.SERIES_SIZES[1],
     val canGoBack: Boolean = false,
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
     val scores: Map<Confidence, Score> = emptyMap(),
     val order: Order = Order.RECENT,
-    /** Answers given with the advice on screen, left out of [scores]. */
-    val guided: Int = 0,
     /** Option: the details of the choice are open from the start. */
     val alwaysExplain: Boolean = false,
-)
+) {
+    val series: List<Advice> get() = waiting.take(seriesSize)
+
+    /** Nothing more will join the series: the OK covers exactly what is on screen. */
+    val seriesReady: Boolean get() = waiting.size >= seriesSize || finished || connectionLost
+
+    fun kept(scene: Advice): Set<String> = changes[scene.key] ?: scene.chosen
+}
+
+internal val Advice.key: String get() = photos.first().id
 
 class TriViewModel(
     application: Application,
@@ -69,8 +77,7 @@ class TriViewModel(
 
     private var session = answers.load()
     private var analysis: Job? = null
-    private var lastAdvice: Advice? = null
-    private var seriesStart = session.answers.size
+    private var lastSeries: List<Advice> = emptyList()
 
     /** One write at a time, away from the screen, and not cut short when the app closes. */
     private val writer = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
@@ -107,13 +114,12 @@ class TriViewModel(
     private fun start(connection: Connection) {
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val pictures = Pictures(api).also { pictures = it }
-        seriesStart = session.answers.size
+        lastSeries = emptyList()
         mutableState.value =
             emptyState().copy(
                 signedIn = true,
                 answered = session.answers.size,
                 scores = scores(),
-                guided = guided(),
             )
         analyse(api, pictures)
     }
@@ -182,8 +188,8 @@ class TriViewModel(
             return
         }
         mutableState.update { it.copy(waiting = it.waiting + result.scenes) }
-        // Enough ahead: spare the battery until the person catches up.
-        state.first { it.waiting.size < AHEAD }
+        // The next series is ready too: spare the battery until the person catches up.
+        state.first { it.waiting.size < it.seriesSize * 2 }
     }
 
     private fun emptyState() =
@@ -204,32 +210,32 @@ class TriViewModel(
         retry()
     }
 
-    fun nextSeries() {
-        seriesStart = session.answers.size
-        lastAdvice = null
-        refresh { it.copy(canGoBack = false) }
-    }
-
     fun setAlwaysExplain(on: Boolean) {
         options.edit { putBoolean(ALWAYS_EXPLAIN, on) }
         mutableState.update { it.copy(alwaysExplain = on) }
     }
 
-    fun answer(
+    fun change(
+        scene: Advice,
         kept: Set<String>,
-        adviceSeen: Boolean,
-    ) {
-        val advice = state.value.waiting.firstOrNull() ?: return
-        save(session.copy(answers = session.answers + SavedAnswer(advice, kept, adviceSeen)))
-        lastAdvice = advice
-        refresh { it.copy(waiting = it.waiting.drop(1), canGoBack = true) }
+    ) = mutableState.update { it.copy(changes = it.changes + (scene.key to kept)) }
+
+    /** OK for the whole series on screen. */
+    fun accept(series: List<Advice>) {
+        val now = state.value
+        // A second touch on the button must not validate scenes nobody saw.
+        if (series.isEmpty() || now.waiting.take(series.size) != series) return
+        val given = series.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes) }
+        save(session.copy(answers = session.answers + given))
+        lastSeries = series
+        refresh { it.copy(waiting = it.waiting.drop(series.size), canGoBack = true) }
     }
 
     fun goBack() {
-        val advice = lastAdvice ?: return
-        lastAdvice = null
-        save(session.copy(answers = session.answers.dropLast(1)))
-        refresh { it.copy(waiting = listOf(advice) + it.waiting, canGoBack = false) }
+        val series = lastSeries.ifEmpty { return }
+        lastSeries = emptyList()
+        save(session.copy(answers = session.answers.dropLast(series.size)))
+        refresh { it.copy(waiting = series + it.waiting, canGoBack = false) }
     }
 
     fun export(): String = answers.export(session)
@@ -239,7 +245,7 @@ class TriViewModel(
         connections.clear()
         session = Session()
         writer.launch { answers.clear() }
-        lastAdvice = null
+        lastSeries = emptyList()
         pictures = null
         mutableState.value = emptyState()
     }
@@ -248,9 +254,7 @@ class TriViewModel(
         mutableState.update {
             change(it).copy(
                 answered = session.answers.size,
-                seriesDone = session.answers.size - seriesStart,
                 scores = scores(),
-                guided = guided(),
             )
         }
 
@@ -276,9 +280,7 @@ class TriViewModel(
         Log.w(TAG, what + cause?.let { ": " + describe(it) }.orEmpty())
     }
 
-    private fun scores() = Evaluation.score(session.answers.filter { !it.adviceSeen }.map { it.toAnswer() })
-
-    private fun guided() = session.answers.count { it.adviceSeen }
+    private fun scores() = Evaluation.score(session.answers.map { it.toAnswer() })
 
     private fun save(next: Session) {
         session = next
@@ -295,12 +297,11 @@ class TriViewModel(
         /** Enough answers to judge the engine. */
         const val GOAL = 200
 
-        /** Short series: the end must always be in sight. */
+        /** Few enough to be looked over in a moment. */
         val SERIES_SIZES = listOf(5, 10, 20)
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"
         private const val ALWAYS_EXPLAIN = "alwaysExplain"
         private const val TAG = "TriPhotos"
-        private const val AHEAD = 8
     }
 }

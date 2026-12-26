@@ -1,0 +1,191 @@
+package co.milcent.immichtri
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import co.milcent.immichtri.engine.Advice
+
+/**
+ * The next scenes with the choice already made: one OK for all of them. Touching a scene opens it, for the
+ * few times the person would rather keep another photo.
+ */
+@Composable
+internal fun SeriesScreen(
+    state: UiState,
+    actions: Actions,
+    onResults: () -> Unit,
+    onOptions: () -> Unit,
+) {
+    val series = state.series
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val list = remember(series.first().key) { LazyListState() }
+    val scene = series.firstOrNull { it.key == opened }
+    if (scene != null) {
+        SceneScreen(
+            scene,
+            state.kept(scene),
+            state.alwaysExplain,
+            actions.picture,
+            onDone = {
+                actions.change(scene, it)
+                opened = null
+            },
+            onLeave = { opened = null },
+        )
+        return
+    }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        LazyColumn(Modifier.weight(1f), list, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.answered > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                pluralStringResource(R.plurals.series_total, state.answered, state.answered),
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            if (state.canGoBack) {
+                                TextButton(actions.goBack) { Text(stringResource(R.string.cancel)) }
+                            }
+                        }
+                    }
+                    Title(R.string.series_title)
+                    Text(stringResource(R.string.series_text))
+                }
+            }
+            items(series, key = { it.key }) { advice ->
+                SceneCard(advice, state.kept(advice), actions.picture) { opened = advice.key }
+            }
+            item {
+                Column {
+                    Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onResults) { Text(stringResource(R.string.results)) }
+                    TextButton(onOptions) { Text(stringResource(R.string.options)) }
+                }
+            }
+        }
+        if (state.seriesReady) {
+            BigButton(pluralStringResource(R.plurals.series_ok, series.size, series.size)) { actions.accept(series) }
+        } else {
+            LinearProgressIndicator({ series.size.toFloat() / state.seriesSize }, Modifier.fillMaxWidth())
+            BigButton(stringResource(R.string.series_wait, series.size, state.seriesSize), enabled = false) {}
+        }
+    }
+}
+
+@Composable
+private fun SceneCard(
+    advice: Advice,
+    kept: Set<String>,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onOpen: () -> Unit,
+) {
+    // The kept ones first: they are what the person has to look at.
+    val photos = advice.photos.sortedBy { it.id !in kept }
+    val change = stringResource(R.string.series_change)
+    Card(
+        Modifier.fillMaxWidth().clickable(onClickLabel = change, role = Role.Button, onClick = onOpen),
+        colors =
+            CardDefaults.cardColors(
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                LocalContentColor.current,
+            ),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(moment(advice.photos.first().takenAt), fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                photos.take(TILES).forEachIndexed { index, photo ->
+                    val more = if (index == TILES - 1) photos.size - TILES else 0
+                    // The first one is larger, so that it can be judged without opening the scene.
+                    Tile(photo.id, photo.id in kept, more, picture, Modifier.weight(if (index == 0) 2f else 1f))
+                }
+            }
+            Text(
+                pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size) +
+                    if (advice.isNarrow) stringResource(R.string.series_narrow) else "",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Tile(
+    id: String,
+    kept: Boolean,
+    more: Int,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    modifier: Modifier,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .clip(shape)
+            .then(if (kept) Modifier.border(4.dp, colors.primary, shape) else Modifier),
+    ) {
+        Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (kept) 1f else 0.4f))
+        val mark =
+            if (more > 0) {
+                "+$more"
+            } else if (kept) {
+                "✓"
+            } else {
+                return@Box
+            }
+        Text(
+            mark,
+            Modifier
+                .align(Alignment.BottomEnd)
+                .background(if (kept) colors.primary else colors.surface, RoundedCornerShape(topStart = 12.dp))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            color = if (kept) colors.onPrimary else colors.onSurface,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+/** Photos shown for a scene without opening it. */
+private const val TILES = 3

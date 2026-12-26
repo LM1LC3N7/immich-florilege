@@ -67,6 +67,9 @@ class RankingTest {
         val advice = ranking.advise(listOf(portrait("a", reading(eyes = 0.1)), portrait("b", reading(eyes = 0.1))))
         assertEquals(Confidence.UNSURE, advice.confidence)
         assertTrue(advice.remove.isEmpty())
+        // One is chosen all the same, and it says that it was close.
+        assertEquals(setOf(advice.best.id), advice.chosen)
+        assertTrue(advice.isNarrow)
     }
 
     @Test
@@ -80,7 +83,9 @@ class RankingTest {
     @Test
     fun `a favorite is never proposed, even blurred`() {
         val favorite = shot(photo("soft", 1.0).copy(isFavorite = true), image.blurred())
-        assertTrue(ranking.advise(listOf(favorite, shot(photo("sharp"), image))).remove.isEmpty())
+        val advice = ranking.advise(listOf(favorite, shot(photo("sharp"), image)))
+        assertTrue(advice.remove.isEmpty())
+        assertEquals(setOf("soft", "sharp"), advice.chosen)
     }
 
     @Test
@@ -106,7 +111,9 @@ class RankingTest {
             listOf(0.01, 0.04, 0.0025).mapIndexed { i, t ->
                 shot(photo("f$i").copy(fNumber = 2.0, iso = 100, exposureSeconds = t), image)
             }
-        assertTrue(ranking.advise(scene).remove.isEmpty())
+        val advice = ranking.advise(scene)
+        assertTrue(advice.remove.isEmpty())
+        assertEquals(3, advice.chosen.size)
     }
 
     @Test

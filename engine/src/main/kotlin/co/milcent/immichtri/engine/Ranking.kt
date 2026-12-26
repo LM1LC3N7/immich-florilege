@@ -7,7 +7,7 @@ enum class Confidence {
     /** One shot is clearly better, and the engine can say why. */
     LIKELY,
 
-    /** Nothing stands out: everything stays. */
+    /** Nothing stands out: one is chosen all the same, see [Advice.chosen]. */
     UNSURE,
 }
 
@@ -59,6 +59,19 @@ data class Advice(
     val details: Map<String, Detail>,
 ) {
     val keep: Set<String> get() = photos.mapTo(LinkedHashSet()) { it.id } - remove
+
+    /**
+     * What is kept when the person only says OK: the best photo, even when others are very close. The
+     * photos they marked and the exposure series stay too, they are not for the engine to thin out.
+     */
+    val chosen: Set<String> get() = keep.filterTo(LinkedHashSet()) { details.getValue(it).verdict !in CLOSE }
+
+    /** The choice was a narrow one: [chosen] leaves out photos that [remove] does not. */
+    val isNarrow: Boolean get() = chosen.size < keep.size
+
+    private companion object {
+        val CLOSE = setOf(Verdict.KEPT_CLOSE, Verdict.KEPT_NO_REASON)
+    }
 }
 
 /** Starting values, to be corrected with the answers collected by the simulation. */

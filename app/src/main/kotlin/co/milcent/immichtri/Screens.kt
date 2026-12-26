@@ -60,7 +60,8 @@ import co.milcent.immichtri.immich.Order
 
 class Actions(
     val signIn: (address: String, email: String, password: String) -> Unit,
-    val answer: (kept: Set<String>, adviceSeen: Boolean) -> Unit,
+    val accept: (series: List<Advice>) -> Unit,
+    val change: (scene: Advice, kept: Set<String>) -> Unit,
     val goBack: () -> Unit,
     val retry: () -> Unit,
     val signOut: () -> Unit,
@@ -68,9 +69,6 @@ class Actions(
     val setAlwaysExplain: (Boolean) -> Unit,
     val setSeriesSize: (Int) -> Unit,
     val setOrder: (Order) -> Unit,
-    val nextSeries: () -> Unit,
-    /** Closes the app. */
-    val leave: () -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -86,9 +84,9 @@ fun TriApp(
 ) {
     var showResults by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
-    // The photos of the next scene are ready before it shows up.
-    val next = state.waiting.getOrNull(1)
-    LaunchedEffect(next) { next?.let { actions.prepare(it) } }
+    // The top of the next series is ready before it shows up.
+    val next = state.waiting.drop(state.seriesSize).take(3)
+    LaunchedEffect(next) { next.forEach { actions.prepare(it) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
             !state.signedIn -> {
@@ -107,12 +105,8 @@ fun TriApp(
                 ResultsScreen(state, actions, leave)
             }
 
-            state.seriesDone >= state.seriesSize && !(state.finished && state.waiting.isEmpty()) -> {
-                SeriesDoneScreen(state, actions) { showResults = true }
-            }
-
             state.waiting.isNotEmpty() -> {
-                VoteScreen(state.waiting.first(), state, actions, { showResults = true }) { showOptions = true }
+                SeriesScreen(state, actions, { showResults = true }) { showOptions = true }
             }
 
             state.connectionLost -> {
@@ -128,6 +122,7 @@ fun TriApp(
                     Title(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
                     BigButton(R.string.results) { showResults = true }
+                    if (state.canGoBack) TextButton(actions.goBack) { Text(stringResource(R.string.vote_back)) }
                 }
             }
 
@@ -163,7 +158,14 @@ internal fun BigButton(
     text: Int,
     enabled: Boolean = true,
     onClick: () -> Unit,
-) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp), enabled = enabled) { Text(stringResource(text)) }
+) = BigButton(stringResource(text), enabled, onClick)
+
+@Composable
+internal fun BigButton(
+    text: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp), enabled = enabled) { Text(text) }
 
 @Composable
 internal fun SecondButton(
@@ -258,20 +260,6 @@ private fun WaitScreen(first: Boolean) =
     }
 
 @Composable
-private fun SeriesDoneScreen(
-    state: UiState,
-    actions: Actions,
-    onResults: () -> Unit,
-) = Page {
-    Title(R.string.series_title)
-    Text(pluralStringResource(R.plurals.series_text, state.seriesDone, state.seriesDone))
-    BigButton(R.string.series_next, onClick = actions.nextSeries)
-    SecondButton(R.string.series_stop, actions.leave)
-    if (state.canGoBack) TextButton(actions.goBack) { Text(stringResource(R.string.vote_back)) }
-    TextButton(onResults) { Text(stringResource(R.string.results)) }
-}
-
-@Composable
 private fun ResultsScreen(
     state: UiState,
     actions: Actions,
@@ -289,7 +277,6 @@ private fun ResultsScreen(
         ScoreBlock(R.string.results_sure, state.scores[Confidence.SURE])
         ScoreBlock(R.string.results_likely, state.scores[Confidence.LIKELY])
         ScoreBlock(R.string.results_unsure, state.scores[Confidence.UNSURE])
-        if (state.guided > 0) Text(stringResource(R.string.results_guided, state.guided))
         BigButton(R.string.results_continue, onClick = onLeave)
         if (state.answered > 0) {
             SecondButton(R.string.results_share, actions.share)
@@ -318,7 +305,6 @@ private fun OptionsScreen(
             Text(stringResource(R.string.options_explain), Modifier.weight(1f))
             Switch(state.alwaysExplain, onCheckedChange = null)
         }
-        Text(stringResource(R.string.options_explain_note), style = MaterialTheme.typography.bodyMedium)
         Column(Modifier.selectableGroup()) {
             Text(stringResource(R.string.options_order))
             Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }

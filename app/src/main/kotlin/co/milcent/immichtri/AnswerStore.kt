@@ -26,11 +26,13 @@ data class SavedAnswer(
     val best: String,
     val reasons: List<String>,
     val details: Map<String, SavedDetail> = emptyMap(),
+    /** Kept if the person only says OK; null in the answers of the first test version. */
+    val proposed: List<String>? = null,
     val kept: List<String>,
-    /** The advice was on screen: this answer says nothing about the engine. */
-    val adviceSeen: Boolean = false,
+    /** The person looked at this scene on its own, not only among the others of the series. */
+    val opened: Boolean = false,
 ) {
-    constructor(advice: Advice, kept: Set<String>, adviceSeen: Boolean) : this(
+    constructor(advice: Advice, kept: Set<String>, opened: Boolean) : this(
         confidence = advice.confidence.name,
         photos = advice.photos.map { it.id },
         advisedRemoval = advice.remove.toList(),
@@ -40,11 +42,19 @@ data class SavedAnswer(
             advice.details.mapValues { (_, detail) ->
                 SavedDetail(detail.verdict.name, detail.values.mapKeys { it.key.name })
             },
+        proposed = advice.chosen.toList(),
         kept = kept.toList(),
-        adviceSeen = adviceSeen,
+        opened = opened,
     )
 
-    fun toAnswer() = Answer(Confidence.valueOf(confidence), photos.toSet(), advisedRemoval.toSet(), best, kept.toSet())
+    fun toAnswer() =
+        Answer(
+            confidence = Confidence.valueOf(confidence),
+            photos = photos.toSet(),
+            advisedRemoval = proposed?.let { photos.toSet() - it.toSet() } ?: advisedRemoval.toSet(),
+            best = best,
+            kept = kept.toSet(),
+        )
 }
 
 @Serializable

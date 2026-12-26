@@ -1,6 +1,7 @@
 package co.milcent.immichtri
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,25 +53,25 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 
-/** One scene. The advice stays hidden unless asked for: the answer must be the person's own. */
+/** One scene on its own, opened to change what is kept. */
 @Composable
-internal fun VoteScreen(
+internal fun SceneScreen(
     advice: Advice,
-    state: UiState,
-    actions: Actions,
-    onResults: () -> Unit,
-    onOptions: () -> Unit,
-) = key(advice.photos.first().id) {
-    var kept by remember { mutableStateOf(emptySet<String>()) }
-    var explain by remember { mutableStateOf(state.alwaysExplain) }
-    // Once seen, it still counts as seen after being hidden again.
-    var seen by remember { mutableStateOf(explain) }
+    initial: Set<String>,
+    alwaysExplain: Boolean,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onDone: (Set<String>) -> Unit,
+    onLeave: () -> Unit,
+) {
+    var kept by remember { mutableStateOf(initial) }
+    var explain by remember { mutableStateOf(alwaysExplain) }
+    BackHandler(onBack = onLeave)
     var enlarged by remember { mutableStateOf<Int?>(null) }
     val grid = rememberLazyGridState()
     val toggle = { id: String -> kept = if (id in kept) kept - id else kept + id }
     val first = enlarged
     if (first != null) {
-        PhotoViewer(advice.photos.map { it.id }, first, kept, actions.picture, toggle) { enlarged = null }
+        PhotoViewer(advice.photos.map { it.id }, first, kept, picture, toggle) { enlarged = null }
     } else {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -87,18 +87,6 @@ internal fun VoteScreen(
                 // Only the two buttons stay in place: with a large text the photos need the room.
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(
-                                    R.string.vote_progress,
-                                    state.seriesDone + 1,
-                                    state.seriesSize,
-                                ),
-                                Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            TextButton(onResults) { Text(stringResource(R.string.results)) }
-                        }
                         Title(R.string.vote_title)
                         Text(moment(advice.photos.first().takenAt), style = MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.vote_text))
@@ -118,7 +106,7 @@ internal fun VoteScreen(
                                     1f
                                 },
                             kept = photo.id in kept,
-                            picture = actions.picture,
+                            picture = picture,
                             onToggle = { toggle(photo.id) },
                             onEnlarge = { enlarged = index },
                         )
@@ -127,25 +115,21 @@ internal fun VoteScreen(
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column {
-                        TextButton({
-                            explain = !explain
-                            seen = true
-                        }) { Text(stringResource(if (explain) R.string.explain_hide else R.string.explain_show)) }
-                        TextButton(onOptions) { Text(stringResource(R.string.options)) }
-                        if (state.canGoBack) TextButton(actions.goBack) { Text(stringResource(R.string.vote_back)) }
-                        Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+                        TextButton({ explain = !explain }) {
+                            Text(stringResource(if (explain) R.string.explain_hide else R.string.explain_show))
+                        }
                     }
                 }
             }
-            BigButton(R.string.vote_done, enabled = kept.isNotEmpty()) { actions.answer(kept, seen) }
-            SecondButton(R.string.vote_all) { actions.answer(advice.photos.mapTo(HashSet()) { it.id }, seen) }
+            BigButton(R.string.vote_done, enabled = kept.isNotEmpty()) { onDone(kept) }
+            SecondButton(R.string.vote_all) { onDone(advice.photos.mapTo(HashSet()) { it.id }) }
         }
     }
 }
 
 /** "14 July 2019, 7 years ago": the date is what brings the memory back. */
 @Composable
-private fun moment(takenAt: Long): String {
+internal fun moment(takenAt: Long): String {
     // The library gives the local time of the photo as if it were UTC.
     val date = Instant.ofEpochMilli(takenAt).atZone(ZoneOffset.UTC).toLocalDate()
     val text = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(date)

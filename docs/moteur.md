@@ -42,14 +42,18 @@ naturellement plissés ne pénalisent donc personne.
 
 Sans visage lisible sur toutes les photos, le poids des visages passe sur la netteté générale.
 
-Une photo n'est proposée au retrait que si l'écart atteint 0,08 **et** qu'une raison claire existe. Les
+Un retrait n'est dit sûr que si l'écart atteint 0,08 **et** qu'une raison claire existe. Les
 favoris, les photos notées et les retouches ne sont jamais proposés. Une photo illisible non plus.
 
 | Confiance | Sens |
 |---|---|
 | `SURE` | copies d'une même image |
 | `LIKELY` | une photo nettement meilleure, avec sa raison |
-| `UNSURE` | pas de gagnante : tout reste |
+| `UNSURE` | pas de gagnante nette |
+
+**Une photo est toujours choisie** (`Advice.chosen`), même quand les autres sont très proches : c'est ce que garde
+un simple OK. L'écran signale alors « Choix serré ». Restent en plus les favoris, les photos notées ou retouchées
+et les séries d'expositions. Les retraits sûrs (`remove`) restent distingués dans les résultats.
 
 Chaque photo garde son détail (`Detail`) : verdict et points par critère, affichables dans l'application et
 présents dans les résultats envoyés.
