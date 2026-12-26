@@ -1,5 +1,7 @@
 package co.milcent.immichtri.engine
 
+import kotlin.math.abs
+
 enum class Confidence {
     /** Copies of one picture. */
     SURE,
@@ -12,9 +14,9 @@ enum class Confidence {
 }
 
 /** Shown to the person, so each one is a plain fact about the kept photo. */
-enum class Reason { EYES_OPEN, SHARPER, SMILE, LIGHT, FRAMING, LARGER, ORIGINAL, PROTECTED }
+enum class Reason { EYES_OPEN, SHARPER, SMILE, LIGHT, FRAMING, SUBJECT, PLACEMENT, LEVEL, LARGER, ORIGINAL, PROTECTED }
 
-enum class Criterion { EYES, SHARPNESS, SMILE, FRONTAL, EXPOSURE, FRAMING, SIZE }
+enum class Criterion { EYES, SHARPNESS, SMILE, FRONTAL, EXPOSURE, FRAMING, PLACEMENT, LEVEL, SIZE }
 
 /** What happens to one photo, and why. */
 enum class Verdict {
@@ -76,13 +78,16 @@ data class Advice(
 
 /** Starting values, to be corrected with the answers collected by the simulation. */
 data class Weights(
-    val eyes: Double = 0.35,
-    val sharpness: Double = 0.30,
-    val smile: Double = 0.10,
-    val frontal: Double = 0.05,
+    val eyes: Double = 0.33,
+    val sharpness: Double = 0.29,
+    val smile: Double = 0.09,
+    val frontal: Double = 0.04,
     val exposure: Double = 0.12,
+    /** Composition, light on purpose: it settles close calls and never outweighs closed eyes or a blur. */
     val framing: Double = 0.05,
-    val size: Double = 0.03,
+    val placement: Double = 0.03,
+    val level: Double = 0.03,
+    val size: Double = 0.02,
     /** Smallest score gap that allows a removal. */
     val margin: Double = 0.08,
 )
@@ -98,6 +103,7 @@ class Ranking(
         val sharpness: Double,
         val exposure: Double,
         val framed: Boolean,
+        val placement: Double,
     )
 
     fun advise(scene: List<Shot>): Advice {
@@ -167,8 +173,8 @@ class Ranking(
         val measures = scene.map(::measure)
         // Face measures only when every shot has them, otherwise unlike things would be compared.
         val people = measures.all { it.eyes != null }
-        val limits = limits(people)
         val values = values(measures, people)
+        val limits = limits(values[0].keys)
         val scores = values.map { Detail(Verdict.BEST, it, limits).score }
         val top = scores.indices.maxBy { scores[it] }
         val verdicts =
@@ -187,7 +193,13 @@ class Ranking(
             best = measures[top].shot.photo,
             remove = beaten.mapTo(LinkedHashSet()) { it.shot.photo.id },
             confidence = if (beaten.isEmpty()) Confidence.UNSURE else Confidence.LIKELY,
-            reasons = if (beaten.isEmpty()) emptyList() else advantages(measures[top], beaten),
+            reasons =
+                if (beaten.isEmpty()) {
+                    emptyList()
+                } else {
+                    advantages(measures[top], beaten) +
+                        composed(values[top], values.filterIndexed { i, _ -> verdicts[i] == Verdict.REMOVED }, people)
+                },
             details =
                 measures.indices.associate {
                     measures[it].shot.photo.id to Detail(verdicts[it], values[it], limits)
@@ -208,25 +220,26 @@ class Ranking(
             sharpness = read.map { it.sharpness }.averageOrNull() ?: shot.quality.sharpness,
             exposure = shot.quality.exposure,
             framed = main.none { shot.faces[it].isCut },
+            placement = if (main.isEmpty()) 1.0 else placement(main.map { shot.faces[it] }),
         )
     }
 
-    /** Without readable faces, their weight goes to the overall sharpness. */
-    private fun limits(people: Boolean): Map<Criterion, Double> {
+    /** What cannot be read on every shot is left out, and its weight goes to the sharpness. */
+    private fun limits(readable: Set<Criterion>): Map<Criterion, Double> {
         val w = weights
-        val common = mapOf(Criterion.EXPOSURE to w.exposure, Criterion.SIZE to w.size)
-        return if (people) {
-            common +
-                mapOf(
-                    Criterion.EYES to w.eyes,
-                    Criterion.SHARPNESS to w.sharpness,
-                    Criterion.SMILE to w.smile,
-                    Criterion.FRONTAL to w.frontal,
-                    Criterion.FRAMING to w.framing,
-                )
-        } else {
-            common + (Criterion.SHARPNESS to w.eyes + w.sharpness + w.smile + w.frontal + w.framing)
-        }
+        val all =
+            mapOf(
+                Criterion.EYES to w.eyes,
+                Criterion.SMILE to w.smile,
+                Criterion.FRONTAL to w.frontal,
+                Criterion.EXPOSURE to w.exposure,
+                Criterion.FRAMING to w.framing,
+                Criterion.PLACEMENT to w.placement,
+                Criterion.LEVEL to w.level,
+                Criterion.SIZE to w.size,
+            )
+        val used = all.filterKeys { it in readable }
+        return used + (Criterion.SHARPNESS to w.sharpness + all.values.sum() - used.values.sum())
     }
 
     /**
@@ -241,6 +254,14 @@ class Ranking(
         val sharpness = sharpnessOf(measures, people)
         val sharpest = sharpness.max()
         val pixels = measures.maxOf { it.shot.photo.pixels }.toDouble()
+        // Against the straightest shot: a slope or a wall seen at an angle leans in all of them.
+        val tilts = onAll(measures) { it.composition.tilt?.let(::abs) }
+        val straightest = tilts?.min() ?: 0.0
+        val subjects =
+            onAll(measures) { it.composition.subject }?.takeIf { all ->
+                // Cut in every shot, it is more likely a piece of the background than the subject.
+                all.any { it.room == 1.0 } && all.all { a -> all.all(a::isSameAs) }
+            }
         return measures.mapIndexed { i, m ->
             buildMap {
                 if (people) put(Criterion.EYES, share(m.eyes ?: 0.0, eyes))
@@ -249,7 +270,11 @@ class Ranking(
                     put(Criterion.SMILE, m.smile ?: 0.0)
                     put(Criterion.FRONTAL, m.frontal ?: 0.0)
                     put(Criterion.FRAMING, if (m.framed) 1.0 else 0.0)
+                    put(Criterion.PLACEMENT, m.placement)
+                } else if (subjects != null) {
+                    put(Criterion.FRAMING, subjects[i].room)
                 }
+                if (tilts != null) put(Criterion.LEVEL, 1 - ((tilts[i] - straightest - 1) / 5).coerceIn(0.0, 1.0))
                 put(Criterion.EXPOSURE, m.exposure)
                 put(
                     Criterion.SIZE,
@@ -262,6 +287,12 @@ class Ranking(
             }
         }
     }
+
+    /** Null unless every shot has it, otherwise unlike things would be compared. */
+    private fun <T : Any> onAll(
+        measures: List<Measures>,
+        read: (Shot) -> T?,
+    ): List<T>? = measures.mapNotNull { read(it.shot) }.takeIf { it.size == measures.size }
 
     private fun sharpnessOf(
         measures: List<Measures>,
@@ -282,6 +313,24 @@ class Ranking(
             if (people && beaten.all { (top.smile ?: 0.0) - (it.smile ?: 0.0) >= 0.3 }) add(Reason.SMILE)
             if (beaten.all { top.exposure - it.exposure >= 0.25 }) add(Reason.LIGHT)
             if (people && top.framed && beaten.all { !it.framed }) add(Reason.FRAMING)
+        }
+    }
+
+    /** Said to explain a choice, but never enough to call a photo clearly worse: see [advantages]. */
+    private fun composed(
+        top: Map<Criterion, Double>,
+        beaten: List<Map<Criterion, Double>>,
+        people: Boolean,
+    ): List<Reason> {
+        fun better(criterion: Criterion): Boolean {
+            val value = top[criterion] ?: return false
+            return beaten.all { value - it.getValue(criterion) >= 0.4 }
+        }
+        return buildList {
+            // With people, a cut face is already among the advantages.
+            if (!people && better(Criterion.FRAMING)) add(Reason.SUBJECT)
+            if (better(Criterion.PLACEMENT)) add(Reason.PLACEMENT)
+            if (better(Criterion.LEVEL)) add(Reason.LEVEL)
         }
     }
 

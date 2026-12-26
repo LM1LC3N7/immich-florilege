@@ -142,8 +142,7 @@ class ScreensTest {
                 } else {
                     "Continuer le tri"
                 },
-            ).performScrollTo()
-            .performClick()
+            ).performClick()
     }
 
     private fun save(name: String) {
@@ -243,7 +242,7 @@ class ScreensTest {
     @Test
     fun `the option is a switch in the options`() {
         show(one())
-        compose.onNodeWithText("Options").performScrollTo().performClick()
+        compose.onNodeWithText("Options").performClick()
         save("6-options")
         compose.onNodeWithText("Toujours afficher pourquoi une photo est gardée").performClick()
         assertEquals(true, explain)
@@ -332,7 +331,7 @@ class ScreensTest {
     @Test
     fun `the length of a series is an option`() {
         show(one())
-        compose.onNodeWithText("Options").performScrollTo().performClick()
+        compose.onNodeWithText("Options").performClick()
         compose.onNodeWithText("5 séries").performScrollTo().performClick()
         assertEquals(5, size)
         compose.onNodeWithText("Surprise", substring = true).performScrollTo().performClick()
@@ -358,7 +357,7 @@ class ScreensTest {
                 Confidence.UNSURE to Score(50, 50, 31, 0, 0),
             )
         show(UiState(signedIn = true, waiting = listOf(advice), answered = TriViewModel.GOAL, scores = scores))
-        compose.onNodeWithText("Résultats").performScrollTo().performClick()
+        compose.onNodeWithText("Résultats").performClick()
         compose.onNodeWithText("Vous avez assez répondu pour l’essai.").assertIsDisplayed()
         save("3-resultats")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
@@ -368,16 +367,30 @@ class ScreensTest {
     @Test
     fun `the home screen counts the library and the work done`() {
         val count = LibraryCount(images = 12_345, videos = 321)
-        show(one(UiState(userName = "Mamie", library = count, answered = 30, sorted = 87, spare = 54)))
+        val memory = Photo("d", "d.jpg", LocalDate.now().minusYears(7).toEpochDay() * 86_400_000L, 4000, 3000)
+        val state = UiState(userName = "Mamie", library = count, answered = 30, sorted = 87, spare = 54)
+        show(one(state.copy(memory = memory)))
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
-        compose.onNodeWithText("345 photos", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("321 vidéos").assertIsDisplayed()
-        compose.onNodeWithText("87 photos triées").assertIsDisplayed()
-        compose.onNodeWithText("Encore 13 pour arriver à 100").assertIsDisplayed()
+        compose.onNodeWithContentDescription("345 photos", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("321 vidéos").assertIsDisplayed()
+        compose.onNodeWithContentDescription("87 photos triées").assertIsDisplayed()
+        compose.onNodeWithText("Encore 13 avant 100").assertIsDisplayed()
+        compose.onNodeWithText("il y a 7 ans", substring = true).performScrollTo().assertIsDisplayed()
         save("0-accueil")
         compose.onNodeWithText("Continuer le tri").performClick()
         compose.onNodeWithText("Accueil").performScrollTo().performClick()
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 1.5f)
+    fun `the home screen fits a small phone with large text`() {
+        val count = LibraryCount(images = 123_456, videos = 4_321)
+        show(one(UiState(userName = "Mamie", library = count, answered = 30, sorted = 12_345, spare = 5_432)))
+        save("12-accueil-petit")
+        compose.onNodeWithText("Continuer le tri").assertIsDisplayed()
+        compose.onNodeWithText("Options").assertIsDisplayed()
+        compose.onNodeWithContentDescription("photos triées", substring = true).assertIsDisplayed()
     }
 
     @Test

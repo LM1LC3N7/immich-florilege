@@ -2,6 +2,7 @@ package co.milcent.immichtri.immich
 
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Candidates
+import co.milcent.immichtri.engine.Composition
 import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.engine.Fingerprint
 import co.milcent.immichtri.engine.Grouping
@@ -204,6 +205,7 @@ class Simulation(
             // The model reads one face at a time.
             readings = synchronized(faceReader) { faces.map { faceReader.read(image, it) } },
             text = text,
+            composition = Composition.of(image),
         )
     }
 

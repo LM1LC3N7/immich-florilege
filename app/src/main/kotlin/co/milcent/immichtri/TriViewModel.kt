@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Evaluation
+import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.faces.OnnxFaceReader
 import co.milcent.immichtri.immich.Compared
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.LocalDate
 
 data class UiState(
     val signedIn: Boolean = false,
@@ -46,6 +48,8 @@ data class UiState(
     val address: String? = null,
     val userName: String = "",
     val library: LibraryCount? = null,
+    /** An old photo for the home screen. */
+    val memory: Photo? = null,
     /** Photos of the validated scenes, and those among them that were not kept. */
     val sorted: Int = 0,
     val spare: Int = 0,
@@ -85,6 +89,7 @@ class TriViewModel(
 
     private var session = answers.load()
     private var analysis: Job? = null
+    private var homeJob: Job? = null
     private var lastSeries: List<Advice> = emptyList()
 
     /** One write at a time, away from the screen, and not cut short when the app closes. */
@@ -134,7 +139,12 @@ class TriViewModel(
                 userName = connection.userName,
             )
         refresh { it }
-        viewModelScope.launch { count(api) }
+        homeJob?.cancel()
+        homeJob =
+            viewModelScope.launch {
+                count(api)
+                remember(api, connection.userId)
+            }
         analyse(api, pictures, connection.userId)
     }
 
@@ -178,6 +188,20 @@ class TriViewModel(
             mutableState.update { it.copy(library = count) }
         } catch (e: IOException) {
             log("Library not counted", e)
+        }
+    }
+
+    /** The scenes to sort come first: the memory waits until some are ready. */
+    private suspend fun remember(
+        api: ImmichApi,
+        userId: String,
+    ) {
+        state.first { it.waiting.isNotEmpty() || it.finished || it.connectionLost }
+        try {
+            val photo = withContext(Dispatchers.IO) { api.memory(userId, LocalDate.now()) }
+            mutableState.update { it.copy(memory = photo) }
+        } catch (e: IOException) {
+            log("No memory", e)
         }
     }
 
@@ -268,6 +292,7 @@ class TriViewModel(
 
     fun signOut() {
         analysis?.cancel()
+        homeJob?.cancel()
         connections.clear()
         session = Session()
         writer.launch { answers.clear() }

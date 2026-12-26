@@ -90,6 +90,9 @@ private fun Reason.text() =
         Reason.SMILE -> R.string.reason_smile
         Reason.LIGHT -> R.string.reason_light
         Reason.FRAMING -> R.string.reason_framing
+        Reason.SUBJECT -> R.string.reason_subject
+        Reason.PLACEMENT -> R.string.reason_placement
+        Reason.LEVEL -> R.string.reason_level
         Reason.LARGER -> R.string.reason_larger
         Reason.ORIGINAL -> R.string.reason_original
         Reason.PROTECTED -> R.string.reason_protected
@@ -103,5 +106,7 @@ private fun Criterion.text() =
         Criterion.FRONTAL -> R.string.criterion_frontal
         Criterion.EXPOSURE -> R.string.criterion_exposure
         Criterion.FRAMING -> R.string.criterion_framing
+        Criterion.PLACEMENT -> R.string.criterion_placement
+        Criterion.LEVEL -> R.string.criterion_level
         Criterion.SIZE -> R.string.criterion_size
     }

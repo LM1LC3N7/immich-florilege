@@ -6,8 +6,8 @@
 - [x] Choix déjà faits, un seul OK pour 10 séries, corrections et résultats
 - [x] Démarrage rapide, plein écran à glisser, ordre récent ou « Surprise »
 - [ ] Proposer aussi la copie ancienne d'une photo vue au démarrage
-- [ ] Composition : horizon penché, sujet coupé ou collé au bord, sans juger le style (voir docs/moteur.md)
-- [ ] Habillage : choisir une des trois pistes (Album, Galerie, Formes)
+- [x] Composition : horizon penché, sujet coupé, place du visage
+- [x] Habillage « Formes », couleurs du téléphone
 - [ ] Répondre à environ 200 séries sur une vraie photothèque
 - [ ] Régler les poids. Cible avant l'étape 2 : aucune photo voulue perdue dans 99 % des `SURE` et 90 % des `LIKELY`
 - [ ] Vérifier la détection des yeux fermés sur de vraies photos
@@ -28,7 +28,8 @@
 - [ ] Clé de signature et workflow de release
 
 ## Étape 3 : souvenirs et jeu
-- [ ] Souvenir du jour, mois terminés, photo du mois
+- [x] Souvenir du jour sur l'accueil
+- [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
 
 ## À voir

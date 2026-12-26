@@ -147,7 +147,7 @@ private fun PhotoTile(
     onToggle: () -> Unit,
     onEnlarge: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(24.dp)
     val name = stringResource(R.string.photo_name, number)
     val state = stringResource(if (kept) R.string.photo_kept else R.string.photo_not_kept)
     val colors = MaterialTheme.colorScheme

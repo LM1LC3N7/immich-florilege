@@ -108,7 +108,7 @@ fun TriApp(
             }
 
             !started -> {
-                HomeScreen(state, { started = true }, { showResults = true }) { showOptions = true }
+                HomeScreen(state, actions.picture, { started = true }, { showResults = true }) { showOptions = true }
             }
 
             state.waiting.isNotEmpty() -> {
@@ -307,23 +307,25 @@ private fun OptionsScreen(
     var confirm by remember { mutableStateOf(false) }
     Page {
         Title(R.string.options)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .toggleable(state.alwaysExplain, role = Role.Switch, onValueChange = actions.setAlwaysExplain),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.options_explain), Modifier.weight(1f))
-            Switch(state.alwaysExplain, onCheckedChange = null)
+        Block {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .toggleable(state.alwaysExplain, role = Role.Switch, onValueChange = actions.setAlwaysExplain),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.options_explain), Modifier.weight(1f))
+                Switch(state.alwaysExplain, onCheckedChange = null)
+            }
         }
-        Column(Modifier.selectableGroup()) {
+        Block(Modifier.selectableGroup()) {
             Text(stringResource(R.string.options_order))
             Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
             Choice(R.string.options_surprise, state.order == Order.SURPRISE) { actions.setOrder(Order.SURPRISE) }
         }
-        Column(Modifier.selectableGroup()) {
+        Block(Modifier.selectableGroup()) {
             Text(stringResource(R.string.options_series))
             TriViewModel.SERIES_SIZES.forEach { size ->
                 Choice(pluralStringResource(R.plurals.options_series_size, size, size), size == state.seriesSize) {
@@ -380,7 +382,7 @@ private fun ScoreBlock(
     score: Score?,
 ) {
     if (score == null || score.answers == 0) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Block {
         Text(
             stringResource(title),
             Modifier.semantics { heading() },

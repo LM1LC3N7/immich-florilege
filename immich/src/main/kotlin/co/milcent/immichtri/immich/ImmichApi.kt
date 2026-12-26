@@ -1,5 +1,6 @@
 package co.milcent.immichtri.immich
 
+import co.milcent.immichtri.engine.Photo
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -8,7 +9,9 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.random.Random
 
 /** Proves who is asking: the temporary session of the login, then the stored key. */
 sealed class Credential(
@@ -88,6 +91,39 @@ class ImmichApi(
         }
     }
 
+    /**
+     * A photo of [owner] taken around this day of an earlier year, else any old one, else null. Only what
+     * comes from a camera: a received image or a screenshot is no memory.
+     */
+    fun memory(
+        owner: String,
+        today: LocalDate,
+        random: Random = Random.Default,
+    ): Photo? {
+        fun List<Asset>.memories(until: LocalDate) =
+            filter { it.ownerId == owner && !it.isTrashed && !it.isOffline }
+                .map { it.toPhoto() }
+                .filter { it.camera != null && it.takenAt < until.plusDays(1).toEpochDay() * DAY }
+        for (years in (1..MEMORY_YEARS).shuffled(random)) {
+            val day = today.minusYears(years.toLong())
+            val filter = SearchFilter(takenAt = Until("${day.plusDays(1)}T00:00:00Z"))
+            val request = SearchRequest(cursor = null, size = 50, filter = filter)
+            val found =
+                send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer())
+                    .assets.items
+                    .memories(day)
+            val near = found.filter { it.takenAt >= day.minusDays(3).toEpochDay() * DAY }
+            if (near.isNotEmpty()) return near.filter { it.isFavorite }.ifEmpty { near }.random(random)
+        }
+        return send(
+            "POST",
+            "search/random",
+            RandomRequest.serializer(),
+            RandomRequest(50),
+            ListSerializer(Asset.serializer()),
+        ).memories(today.minusYears(1)).firstOrNull()
+    }
+
     fun count(): LibraryCount = get("assets/statistics?visibility=timeline&isTrashed=false", LibraryCount.serializer())
 
     fun duplicates(): List<DuplicateGroup> = get("duplicates", ListSerializer(DuplicateGroup.serializer()))
@@ -151,6 +187,9 @@ class ImmichApi(
     }
 
     private companion object {
+        const val MEMORY_YEARS = 12
+        const val DAY = 24 * 3_600_000L
+
         val JSON =
             Json {
                 ignoreUnknownKeys = true

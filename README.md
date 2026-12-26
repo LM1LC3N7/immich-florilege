@@ -16,7 +16,8 @@ corbeilles. Voir [TODO.md](TODO.md).
 
 1. Installer l'APK, puis saisir l'adresse du serveur, l'e-mail et le mot de passe Immich.
 2. L'accueil affiche le nombre de vos photos et vidéos, et tout ce qui a été trié depuis le début.
-   Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées.
+   Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées. Un souvenir s'y ajoute : une
+   photo prise vers la même date une autre année.
 3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler »
    revient sur le dernier OK.
 4. Pour changer une série, la toucher. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,

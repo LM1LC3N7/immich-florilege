@@ -1,7 +1,9 @@
 package co.milcent.immichtri.engine
 
 import kotlin.math.PI
+import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.tan
 import kotlin.random.Random
 
 /** Made-up pictures: a few textured blocks whose place depends on [seed]. */
@@ -72,7 +74,8 @@ internal fun shot(
     faces: List<FaceBox> = emptyList(),
     readings: List<FaceReading?> = emptyList(),
     text: String = "",
-) = Shot(photo, Fingerprint.of(image), Quality.of(image), faces, readings, text)
+    composition: Composition = Composition.of(image),
+) = Shot(photo, Fingerprint.of(image), Quality.of(image), faces, readings, text, composition)
 
 internal fun face(
     size: Double = 0.3,
@@ -85,3 +88,36 @@ internal fun reading(
     sharpness: Double = 10.0,
     smile: Double = 0.5,
 ) = FaceReading(eyes, smile, 0.9, sharpness)
+
+/** A red ball in front of the sea; the horizon leans by [tilt] degrees, the right side going down. */
+internal fun seaside(
+    tilt: Double = 0.0,
+    ball: Int = 320,
+    width: Int = 640,
+    height: Int = 480,
+): Raster {
+    val noise = Random(7)
+    return Raster(
+        width,
+        height,
+        IntArray(width * height) { i ->
+            val x = i % width
+            val y = i / width
+            val n = noise.nextInt(-6, 6)
+            val sky = y < height * 0.4 + (x - width / 2) * tan(Math.toRadians(tilt))
+            if (hypot(x - ball.toDouble(), y - 330.0) < 70) {
+                rgb(215 + n, 45 + n, 40 + n)
+            } else if (sky) {
+                rgb(150 + n, 180 + n, 205 + n)
+            } else {
+                rgb(95 + n, 130 + n, 150 + n)
+            }
+        },
+    )
+}
+
+private fun rgb(
+    r: Int,
+    g: Int,
+    b: Int,
+) = r shl 16 or (g shl 8) or b

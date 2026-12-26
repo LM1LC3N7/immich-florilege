@@ -32,15 +32,33 @@ naturellement plissés ne pénalisent donc personne.
 
 | Critère | Poids |
 |---|---|
-| Yeux ouverts (la personne la moins bien lotie compte) | 0,35 |
-| Netteté des visages | 0,30 |
+| Yeux ouverts (la personne la moins bien lotie compte) | 0,33 |
+| Netteté des visages | 0,29 |
 | Exposition | 0,12 |
-| Sourire | 0,10 |
-| Regard de face | 0,05 |
-| Visage non coupé | 0,05 |
-| Définition | 0,03 |
+| Sourire | 0,09 |
+| Cadrage : visage, ou sujet, non coupé | 0,05 |
+| Regard de face | 0,04 |
+| Place du visage | 0,03 |
+| Horizon | 0,03 |
+| Définition | 0,02 |
 
-Sans visage lisible sur toutes les photos, le poids des visages passe sur la netteté générale.
+Un critère illisible sur une seule photo de la scène est ignoré pour toutes, et son poids passe sur la netteté.
+C'est le cas des visages, de l'horizon et du sujet.
+
+### Composition
+
+`Composition` mesure trois choses sur l'aperçu, sans modèle ni réseau :
+
+- **Horizon** : angle de la plus longue ligne presque horizontale (transformée de Hough, ±12°), si elle couvre au
+  moins un tiers de l'image. Il est comparé à la photo la plus droite de la scène : un mur vu de biais penche
+  partout et ne coûte rien. En dessous d'un degré d'écart, rien n'est compté.
+- **Sujet** : la plus grande zone dont la couleur tranche. Elle ne compte que si elle est la même sur toutes les
+  photos et entière sur au moins une ; sinon c'est sans doute un morceau de décor.
+- **Place du visage** : trop bas, collé en haut ou sur un côté. Au centre ou sur un tiers, c'est pareil : le style
+  n'est pas jugé.
+
+Son poids est faible exprès (0,11 avec des visages). Elle départage des photos presque égales, ne rattrape pas des
+yeux fermés, et ne suffit jamais à elle seule à dire un retrait sûr.
 
 Un retrait n'est dit sûr que si l'écart atteint 0,08 **et** qu'une raison claire existe. Les
 favoris, les photos notées et les retouches ne sont jamais proposés. Une photo illisible non plus.
@@ -72,6 +90,6 @@ est évitée car elle envoie des statistiques d'usage à Google. ONNX Runtime re
 - Un changement de pose ou d'expression sur un fond identique n'est pas vu comme « autre chose ».
 - Une copie ancienne d'une photo déjà proposée au démarrage n'est plus montrée à côté d'elle : elle est gardée.
 - « Le plus de semblables » se fonde sur les candidates, avant la comparaison des images.
-- La composition compte peu : visage coupé par le bord et regard de face. Ni l'horizon, ni la place du sujet, ni un
-  sujet coupé autre qu'un visage ne sont mesurés.
+- Composition : un horizon flou ou caché n'est pas trouvé, un sujet de la couleur du décor non plus. Seule l'image
+  entière est jugée, pas l'équilibre ni l'arrière-plan.
 - Les vidéos sont ignorées.

@@ -13,6 +13,7 @@ import org.junit.Assume.assumeNotNull
 import org.junit.Test
 import java.net.HttpURLConnection
 import java.net.URI
+import java.time.LocalDate
 import javax.imageio.ImageIO
 
 /**
@@ -101,5 +102,18 @@ class RealServerTest {
         assertTrue(scene("bracket").all { it.remove.isEmpty() })
         assertTrue(scene("framing").isEmpty())
         assertEquals(LibraryCount(images = 13, videos = 0), api.count())
+    }
+
+    @Test
+    fun `a memory is an old photo of the person`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        // As if a year had gone by since the first photo of the library.
+        val pages = generateSequence(api.photos(null)) { page -> page.nextCursor?.let(api::photos) }
+        val own = pages.flatMap { it.items }.filter { it.ownerId == connection.userId }
+        val first = own.minOf { it.localDateTime }
+        val day = LocalDate.parse(first.take(10))
+        assertEquals(day, LocalDate.ofEpochDay(api.memory(connection.userId, day.plusYears(1))!!.takenAt / 86_400_000L))
     }
 }

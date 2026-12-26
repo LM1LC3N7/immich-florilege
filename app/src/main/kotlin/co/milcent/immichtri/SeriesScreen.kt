@@ -3,13 +3,13 @@ package co.milcent.immichtri
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +39,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.milcent.immichtri.engine.Advice
 
@@ -125,26 +126,32 @@ private fun SceneCard(
     val change = stringResource(R.string.series_change)
     Card(
         Modifier.fillMaxWidth().clickable(onClickLabel = change, role = Role.Button, onClick = onOpen),
+        shape = RoundedCornerShape(32.dp),
         colors =
             CardDefaults.cardColors(
                 MaterialTheme.colorScheme.surfaceContainerHigh,
                 MaterialTheme.colorScheme.onSurface,
             ),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(moment(advice.photos.first().takenAt), fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                photos.take(TILES).forEachIndexed { index, photo ->
-                    val more = if (index == TILES - 1) photos.size - TILES else 0
-                    // The first one is larger, so that it can be judged without opening the scene.
-                    Tile(photo.id, photo.id in kept, more, picture, Modifier.weight(if (index == 0) 2f else 1f))
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // The first one is larger, so that it can be judged without opening the scene.
+            Row(Modifier.fillMaxWidth().aspectRatio(1.6f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tile(photos[0].id, photos[0].id in kept, 0, picture, Modifier.weight(2.1f).fillMaxHeight(), 24.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    photos.subList(1, minOf(TILES, photos.size)).forEachIndexed { index, photo ->
+                        val more = if (index == TILES - 2) photos.size - TILES else 0
+                        Tile(photo.id, photo.id in kept, more, picture, Modifier.weight(1f).fillMaxWidth(), 16.dp)
+                    }
                 }
             }
-            Text(
-                pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size) +
-                    if (advice.isNarrow) stringResource(R.string.series_narrow) else "",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Column(Modifier.padding(horizontal = 6.dp)) {
+                Text(moment(advice.photos.first().takenAt), fontWeight = FontWeight.SemiBold)
+                Text(
+                    pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size) +
+                        if (advice.isNarrow) stringResource(R.string.series_narrow) else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
@@ -156,33 +163,23 @@ private fun Tile(
     more: Int,
     picture: suspend (String, Boolean) -> Bitmap?,
     modifier: Modifier,
+    corner: Dp,
 ) {
-    val shape = RoundedCornerShape(12.dp)
     val colors = MaterialTheme.colorScheme
-    Box(
-        modifier
-            .aspectRatio(1f)
-            .clip(shape)
-            .then(if (kept) Modifier.border(4.dp, colors.primary, shape) else Modifier),
-    ) {
+    Box(modifier.clip(RoundedCornerShape(corner))) {
         Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (kept) 1f else 0.4f))
-        val mark =
-            if (more > 0) {
-                "+$more"
-            } else if (kept) {
-                "✓"
-            } else {
-                return@Box
-            }
-        Text(
-            mark,
-            Modifier
-                .align(Alignment.BottomEnd)
-                .background(if (kept) colors.primary else colors.surface, RoundedCornerShape(topStart = 12.dp))
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            color = if (kept) colors.onPrimary else colors.onSurface,
-            fontWeight = FontWeight.Bold,
-        )
+        if (kept) Tick(if (corner > 20.dp) 44.dp else 28.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        if (more > 0) {
+            Text(
+                "+$more",
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .background(colors.surface, RoundedCornerShape(bottomStart = 12.dp))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                color = colors.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 

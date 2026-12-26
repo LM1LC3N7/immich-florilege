@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Tri photos</string>
     <string name="login_title">Bienvenue</string>
     <string name="login_text">Utilisez la même adresse e-mail et le même mot de passe que dans Immich.</string>
@@ -72,6 +72,9 @@
     <string name="reason_smile">meilleur sourire</string>
     <string name="reason_light">meilleure lumière</string>
     <string name="reason_framing">visage non coupé</string>
+    <string name="reason_subject">sujet entier</string>
+    <string name="reason_placement">visage bien placé</string>
+    <string name="reason_level">horizon droit</string>
     <string name="reason_larger">plus grande</string>
     <string name="reason_original">fichier d’origine</string>
     <string name="reason_protected">favorite, notée ou retouchée</string>
@@ -81,6 +84,8 @@
     <string name="criterion_frontal">De face</string>
     <string name="criterion_exposure">Lumière</string>
     <string name="criterion_framing">Cadrage</string>
+    <string name="criterion_placement">Place du visage</string>
+    <string name="criterion_level">Horizon</string>
     <string name="criterion_size">Taille</string>
     <string name="viewer_position">Photo %1$d sur %2$d</string>
     <string name="viewer_keep">La garder</string>
@@ -131,29 +136,27 @@
     <string name="home_name">Bonjour %1$s</string>
     <string name="home_start">Commencer</string>
     <string name="home_go_on">Continuer le tri</string>
-    <plurals name="home_photos">
-        <item quantity="one">%1$,d photo</item>
-        <item quantity="many">%1$,d photos</item>
-        <item quantity="other">%1$,d photos</item>
-    </plurals>
-    <plurals name="home_videos">
-        <item quantity="one">%1$,d vidéo</item>
-        <item quantity="many">%1$,d vidéos</item>
-        <item quantity="other">%1$,d vidéos</item>
-    </plurals>
-    <plurals name="home_sorted">
-        <item quantity="one">%1$,d photo triée</item>
-        <item quantity="many">%1$,d photos triées</item>
-        <item quantity="other">%1$,d photos triées</item>
-    </plurals>
     <plurals name="home_spare">
         <item quantity="one">dont %1$,d en trop</item>
         <item quantity="many">dont %1$,d en trop</item>
         <item quantity="other">dont %1$,d en trop</item>
     </plurals>
-    <plurals name="home_goal">
-        <item quantity="one">Encore %1$,d pour arriver à %2$,d</item>
-        <item quantity="many">Encore %1$,d pour arriver à %2$,d</item>
-        <item quantity="other">Encore %1$,d pour arriver à %2$,d</item>
+    <string name="home_goal">Encore %1$,d avant %2$,d</string>
+    <string name="number">%1$,d</string>
+    <!-- The number is shown just above, larger. -->
+    <plurals name="home_photos_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo</item>
+        <item quantity="many">photos</item>
+        <item quantity="other">photos</item>
+    </plurals>
+    <plurals name="home_videos_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">vidéo</item>
+        <item quantity="many">vidéos</item>
+        <item quantity="other">vidéos</item>
+    </plurals>
+    <plurals name="home_sorted_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo triée</item>
+        <item quantity="many">photos triées</item>
+        <item quantity="other">photos triées</item>
     </plurals>
 </resources>

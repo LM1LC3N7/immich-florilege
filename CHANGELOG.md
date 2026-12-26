@@ -13,8 +13,11 @@
 - Accueil : nombre de photos et de vidéos, photos triées depuis le début, prochain palier.
 - Annulation du dernier OK ; date des photos et années écoulées.
 - Ordre au choix : les plus récentes puis les groupes les plus fournis, ou « Surprise ».
+- Composition : horizon penché, sujet coupé et place du visage départagent les photos presque égales.
+- Accueil : un souvenir, photo prise vers la même date une autre année.
 
 ### Modifié
+- Habillage « Formes » : grands blocs arrondis, anneau de progression, photos plus grandes, bouton toujours en place.
 - Couleurs du téléphone (Material You), en clair et en sombre.
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 

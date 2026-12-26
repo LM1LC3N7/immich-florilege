@@ -15,6 +15,7 @@ class Shot(
     /** Same order as [faces]; null when the model could not read that face. */
     val readings: List<FaceReading?> = emptyList(),
     val text: String = "",
+    val composition: Composition = Composition(),
 )
 
 /** Why two look-alikes do not tell the same thing, so that both stay. */
