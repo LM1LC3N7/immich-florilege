@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -84,11 +83,11 @@ internal fun HomeScreen(
         state.memory?.let { Memory(it, actions.picture) }
         Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
     }
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(20.dp, 8.dp, 20.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onResults) { Text(stringResource(R.string.results)) }
-            TextButton(onOptions) { Text(stringResource(R.string.options)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton(R.drawable.ic_results, R.string.results, Modifier.weight(1f), onResults)
+            SmallButton(R.drawable.ic_options, R.string.options, Modifier.weight(1f), onOptions)
         }
     }
 }
@@ -136,7 +135,7 @@ private fun Progress(state: UiState) {
                 Text(it, color = colors.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        ProgressRing(state.sorted.toFloat() / goal, Modifier.size(108.dp))
+        ProgressRing(state.sorted.toFloat() / goal, Modifier.size(88.dp))
     }
 }
 

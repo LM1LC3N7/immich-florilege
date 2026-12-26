@@ -42,12 +42,12 @@ class SimulationTest {
             val body = exchange.requestBody.readBytes().decodeToString()
             val answer =
                 when {
-                    !exchange.requestURI.path.endsWith("search/metadata") -> {
-                        "[]"
-                    }
-
                     exchange.requestURI.path.endsWith("search/random") -> {
                         "[${item("owl2", at(3, 4))}]"
+                    }
+
+                    !exchange.requestURI.path.endsWith("search/metadata") -> {
+                        "[]"
                     }
 
                     "takenAt" in body -> {
@@ -165,14 +165,25 @@ class SimulationTest {
     @Test
     fun `a surprise starts anywhere, before the library is listed`() =
         runBlocking {
-            val scenes =
+            val found =
                 simulation
                     .run(Order.SURPRISE)
                     .onEach { if (it.scenes.isNotEmpty()) secondPage.countDown() }
                     .toList()
-                    .flatMap { it.names() }
+            assertEquals("found around the random photo", setOf("owl1", "owl2", "owl3"), found.first().names().single())
+            assertTrue("found before the end of the listing", found.first().listed < MINE + second.size)
+            val scenes = found.flatMap { it.names() }
             assertEquals(5, scenes.size)
             assertEquals(5, scenes.toSet().size)
+        }
+
+    @Test
+    fun `the whole library is given once, without the partner`() =
+        runBlocking {
+            secondPage.countDown()
+            val listed = mutableListOf<Set<String>>()
+            simulation.run(Order.RECENT, onListed = { listed += it }).toList()
+            assertEquals((first + second).map { it.first }.filter { !it.startsWith("her") }.toSet(), listed.single())
         }
 
     private companion object {

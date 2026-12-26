@@ -95,6 +95,7 @@ class TriViewModel(
 ) : AndroidViewModel(application) {
     private val connections = ConnectionStore(application)
     private val answers = AnswerStore(application)
+    private val waiting = WaitingStore(application, installedAt(application))
     private val options = application.getSharedPreferences("options", Context.MODE_PRIVATE)
     private val releases = Releases(BuildConfig.UPDATE_URL)
     private val mutableState = MutableStateFlow(emptyState())
@@ -151,6 +152,7 @@ class TriViewModel(
     private fun start(connection: Connection) {
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val pictures = Pictures(api).also { pictures = it }
+        val found = state.value.waiting
         lastSeries = emptyList()
         mutableState.value =
             emptyState().copy(
@@ -158,7 +160,10 @@ class TriViewModel(
                 signedIn = true,
                 userName = connection.userName,
             )
-        refresh { it }
+        val answered = session.answered
+        // Found last time: there is something to do at once.
+        val ready = found.ifEmpty(waiting::load).filter { scene -> scene.photos.none { it.id in answered } }
+        refresh { it.copy(waiting = ready) }
         homeJob?.cancel()
         homeJob =
             viewModelScope.launch {
@@ -284,12 +289,13 @@ class TriViewModel(
             coroutineScope {
                 launch(Dispatchers.Default) { reader.value.let { } }
                 Simulation(api, userId, pictures, { image, box -> reader.value.read(image, box) })
-                    .run(state.value.order, session.answered, session.nothing)
+                    .run(state.value.order, session.answered + waitingPhotos(), session.nothing, ::onListed)
                     .collect {
                         val time = SystemClock.elapsedRealtime() - start
                         Log.i(
                             TAG,
-                            "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed",
+                            "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed" +
+                                if (it.allRead) "" else ", some unreadable",
                         )
                         onCompared(it)
                     }
@@ -299,12 +305,23 @@ class TriViewModel(
         }
     }
 
+    private fun waitingPhotos() = state.value.waiting.flatMapTo(HashSet()) { scene -> scene.photos.map { it.id } }
+
+    /** What waits since the last time may hold photos that were removed in the meantime. */
+    private fun onListed(library: Set<String>) {
+        val gone = state.value.waiting.filterTo(HashSet()) { scene -> scene.photos.any { it.id !in library } }
+        if (gone.isEmpty()) return
+        mutableState.update { it.copy(waiting = it.waiting - gone) }
+        saveWaiting()
+    }
+
     private suspend fun onCompared(result: Compared) {
         if (result.scenes.isEmpty()) {
             if (result.allRead) save(session.copy(nothing = session.nothing + result.photoIds))
             return
         }
         mutableState.update { it.copy(waiting = it.waiting + result.scenes) }
+        saveWaiting()
         // The next series is ready too: spare the battery until the person catches up.
         state.first { it.waiting.size < it.seriesSize * 2 }
     }
@@ -325,6 +342,10 @@ class TriViewModel(
     fun setOrder(order: Order) {
         if (order == state.value.order) return
         options.edit { putString(ORDER, order.name) }
+        // The next ones must follow the new order.
+        waiting.clear()
+        mutableState.update { it.copy(waiting = emptyList()) }
+        saveWaiting()
         retry()
     }
 
@@ -347,6 +368,7 @@ class TriViewModel(
         save(session.copy(answers = session.answers + given))
         lastSeries = series
         refresh { it.copy(waiting = it.waiting.drop(series.size), canGoBack = true) }
+        saveWaiting()
     }
 
     fun goBack() {
@@ -354,6 +376,7 @@ class TriViewModel(
         lastSeries = emptyList()
         save(session.copy(answers = session.answers.dropLast(series.size)))
         refresh { it.copy(waiting = series + it.waiting, canGoBack = false) }
+        saveWaiting()
     }
 
     fun export(): String = answers.export(session)
@@ -363,7 +386,10 @@ class TriViewModel(
         homeJob?.cancel()
         connections.clear()
         session = Session()
-        writer.launch { answers.clear() }
+        writer.launch {
+            answers.clear()
+            waiting.clear()
+        }
         lastSeries = emptyList()
         pictures = null
         mutableState.value = emptyState().copy(update = state.value.update)
@@ -410,6 +436,24 @@ class TriViewModel(
                 answers.save(next)
             } catch (e: IOException) {
                 log("Answers not saved", e)
+            }
+        }
+    }
+
+    /** Changes with each update, even between test versions that share a number. */
+    private fun installedAt(application: Application) =
+        application.packageManager
+            .getPackageInfo(application.packageName, 0)
+            .lastUpdateTime
+            .toString()
+
+    private fun saveWaiting() {
+        val scenes = state.value.waiting
+        writer.launch {
+            try {
+                waiting.save(scenes)
+            } catch (e: IOException) {
+                log("Waiting scenes not saved", e)
             }
         }
     }

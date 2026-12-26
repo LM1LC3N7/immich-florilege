@@ -23,7 +23,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,7 +86,7 @@ internal fun SeriesScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             if (state.canGoBack) {
-                                TextButton(actions.goBack) { Text(stringResource(R.string.cancel)) }
+                                SmallButton(R.drawable.ic_undo, R.string.cancel, onClick = actions.goBack)
                             }
                         }
                     }
@@ -99,9 +98,9 @@ internal fun SeriesScreen(
                 SceneCard(advice, state.kept(advice), actions.picture) { opened = advice.key }
             }
             item {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onHome) { Text(stringResource(R.string.home)) }
+                    SmallButton(R.drawable.ic_home, R.string.home, onClick = onHome)
                 }
             }
         }

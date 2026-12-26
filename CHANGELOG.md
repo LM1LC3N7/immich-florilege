@@ -18,7 +18,11 @@
 - Mise à jour depuis les releases GitHub, en un toucher, avec vérification de la signature. Désactivable.
 
 ### Modifié
-- Nouvelle icône, avec une vraie version pour les icônes à thème.
+- Nouvelle icône : la fleur d'Immich et une coche, avec une version sombre et une pour les icônes à thème.
+- Textes à une taille normale, qui suit celle réglée dans Android ; vrais boutons avec icône à la place des textes à
+  toucher ; résultats alignés.
+- Recherche plus rapide : plusieurs groupes à la fois, et les très gros groupes ne bloquent plus les autres.
+- Les séries déjà trouvées sont gardées (sans nom ni lieu) : elles s'affichent dès la réouverture.
 - Habillage « Formes » : grands blocs arrondis, anneau de progression, photos plus grandes, bouton toujours en place.
 - Couleurs du téléphone (Material You), en clair et en sombre.
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.

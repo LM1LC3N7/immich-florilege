@@ -11,13 +11,19 @@ import co.milcent.immichtri.engine.Quality
 import co.milcent.immichtri.engine.Ranking
 import co.milcent.immichtri.engine.Raster
 import co.milcent.immichtri.engine.Shot
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -75,18 +81,21 @@ class Simulation(
         val size = runs.sumOf { it.size }
     }
 
-    private val downloads = Semaphore(DOWNLOADS)
+    /** The groups that are quick to compare do not queue behind the large ones. */
+    private val quick = Semaphore(QUICK_DOWNLOADS)
+    private val large = Semaphore(LARGE_DOWNLOADS)
 
     /**
      * The photos in [answered] are left out, and so are the groups made only of
-     * photos in [compared].
+     * photos in [compared]. [onListed] gets the identifiers of the whole library, once.
      *
-     * Nothing is computed while the collector is busy, except the listing.
+     * While the collector is busy, nothing is computed but the listing and the few groups under way.
      */
     fun run(
         order: Order,
         answered: Set<String> = emptySet(),
         compared: Set<String> = emptySet(),
+        onListed: (Set<String>) -> Unit = {},
     ): Flow<Compared> =
         flow {
             coroutineScope {
@@ -97,13 +106,16 @@ class Simulation(
                 var known = Library()
                 while (!known.complete) {
                     known = library.first { it.complete || it.size > known.size }
-                    val groups = withContext(Dispatchers.Default) { groups(known, order) }
-                    for (group in groups) {
+                    if (known.complete) onListed(known.runs.flatten().mapTo(HashSet()) { it.id })
+                    val left = withContext(Dispatchers.Default) { left(groups(known, order), proposed, done) }
+                    val (small, big) = left.partition { it.size <= QUICK }
+                    channelFlow {
                         // Now that the rest is known, there may be better to show.
-                        if (!known.complete && library.value.complete) break
-                        val left = group.filter { it.id !in proposed }
-                        if (left.size < 2 || left.all { it.id in done }) continue
-                        val result = compare(left, library.value.size)
+                        val stop = { !known.complete && library.value.complete }
+                        launch { lane(small, QUICK_AHEAD, quick, library, stop) }
+                        // The large groups take many seconds: not before all the quick ones can be seen.
+                        if (known.complete) launch { lane(big, 1, large, library, stop) }
+                    }.buffer(Channel.RENDEZVOUS).collect { result ->
                         done += result.photoIds
                         result.scenes.forEach { scene -> proposed += scene.photos.map { it.id } }
                         emit(result)
@@ -111,6 +123,40 @@ class Simulation(
                 }
             }
         }
+
+    /** What remains to compare. Two places of the library may overlap: a photo is only taken once. */
+    private fun left(
+        groups: List<List<Photo>>,
+        proposed: Set<String>,
+        done: Set<String>,
+    ): List<List<Photo>> {
+        val taken = HashSet<String>()
+        return groups.mapNotNull { group ->
+            val left = group.filter { it.id !in proposed }
+            if (left.size < 2 || left.all { it.id in done } || left.any { it.id in taken }) {
+                null
+            } else {
+                left.also { photos -> photos.forEach { taken += it.id } }
+            }
+        }
+    }
+
+    /** Compares [ahead] groups at a time, and gives them in their order. */
+    private suspend fun ProducerScope<Compared>.lane(
+        groups: List<List<Photo>>,
+        ahead: Int,
+        downloads: Semaphore,
+        library: StateFlow<Library>,
+        stop: () -> Boolean,
+    ) {
+        val pending = ArrayDeque<Deferred<Compared>>()
+        for (group in groups) {
+            if (stop()) break
+            if (pending.size == ahead) send(pending.removeFirst().await())
+            pending += async { compare(group, downloads, library.value.size) }
+        }
+        pending.forEach { send(it.await()) }
+    }
 
     private suspend fun list(
         library: MutableStateFlow<Library>,
@@ -152,26 +198,25 @@ class Simulation(
                     }
                 Candidates.find(run).filter { group -> group.all { it.takenAt in from..to } }
             }
-        val sorted =
-            when (order) {
-                Order.SURPRISE -> {
-                    groups.shuffled(random)
-                }
-
-                Order.RECENT -> {
-                    val recent = now() - RECENT
-                    val (latest, older) = groups.sortedByDescending(::date).partition { date(it) >= recent }
-                    // While listing, the older ones are not all there: the largest come once they are.
-                    latest + if (library.complete) older.sortedByDescending { it.size } else older
-                }
+        return when (order) {
+            Order.SURPRISE -> {
+                groups.shuffled(random)
             }
-        return if (library.complete) sorted else sorted.sortedBy { it.size > QUICK }
+
+            Order.RECENT -> {
+                val recent = now() - RECENT
+                val (latest, older) = groups.sortedByDescending(::date).partition { date(it) >= recent }
+                // While listing, the older ones are not all there: the largest come once they are.
+                latest + if (library.complete) older.sortedByDescending { it.size } else older
+            }
+        }
     }
 
     private fun date(group: List<Photo>) = group.maxOf { it.takenAt }
 
     private suspend fun compare(
         group: List<Photo>,
+        downloads: Semaphore,
         listed: Int,
     ): Compared =
         withContext(Dispatchers.IO) {
@@ -220,11 +265,13 @@ class Simulation(
         }
 
     private companion object {
-        /** With the listing, as many connections as Android keeps open for reuse. */
-        const val DOWNLOADS = 4
+        /** Photos read at the same time. With the listing, no more than [ImmichApi] keeps open. */
+        const val QUICK_DOWNLOADS = 4
+        const val LARGE_DOWNLOADS = 2
 
-        /** While listing, the groups that are quick to compare come first. */
+        /** Photos of a group that is quick to compare, and how many such groups at the same time. */
         const val QUICK = 5
+        const val QUICK_AHEAD = 3
 
         /** Places of the library to start from in a random order, and photos read around each. */
         const val DIPS = 5

@@ -38,9 +38,10 @@
     <string name="results_sure">Même photo en double</string>
     <string name="results_likely">Une photo nettement meilleure</string>
     <string name="results_unsure">Choix serré</string>
-    <string name="results_safe">Séries sans photo à rattraper : %1$d sur %2$d</string>
-    <string name="results_best">Photo choisie gardée par vous : %1$d sur %2$d</string>
-    <string name="results_lost">Photos que vous avez rattrapées : %1$d sur %2$d</string>
+    <string name="results_safe">Séries sans photo à rattraper</string>
+    <string name="results_best">Photo choisie gardée par vous</string>
+    <string name="results_lost">Photos que vous avez rattrapées</string>
+    <string name="results_ratio">%1$d sur %2$d</string>
     <string name="results_share">Envoyer les résultats</string>
     <string name="results_share_note">Seuls les choix et les chiffres sont envoyés, jamais les photos.</string>
     <string name="results_continue">Continuer</string>

@@ -6,22 +6,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
@@ -30,7 +39,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,9 +58,11 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Score
@@ -132,7 +143,7 @@ fun TriApp(
                     Title(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
                     BigButton(R.string.results) { showResults = true }
-                    if (state.canGoBack) TextButton(actions.goBack) { Text(stringResource(R.string.vote_back)) }
+                    if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
                 }
             }
 
@@ -179,13 +190,37 @@ internal fun BigButton(
     text: String,
     enabled: Boolean = true,
     onClick: () -> Unit,
-) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp), enabled = enabled) { Text(text) }
+) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled) { Text(text) }
 
 @Composable
 internal fun SecondButton(
     text: Int,
     onClick: () -> Unit,
-) = OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text(stringResource(text)) }
+) = OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(text)) }
+
+/** For what is not the next step: smaller and paler, but clearly a button. */
+@Composable
+internal fun SmallButton(
+    icon: Int,
+    text: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) = FilledTonalButton(
+    onClick,
+    modifier.heightIn(min = 48.dp),
+    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+) {
+    Icon(painterResource(icon), null, Modifier.size(20.dp))
+    Spacer(Modifier.width(8.dp))
+    val style = LocalTextStyle.current
+    // A word cut in two is harder to read than a slightly smaller one.
+    Text(
+        stringResource(text),
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+        maxLines = 1,
+        softWrap = false,
+    )
+}
 
 @Composable
 private fun LoginScreen(
@@ -234,8 +269,11 @@ private fun LoginScreen(
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
             label = { Text(stringResource(R.string.login_password)) },
             trailingIcon = {
-                TextButton({ visible = !visible }) {
-                    Text(stringResource(if (visible) R.string.login_hide else R.string.login_show))
+                IconButton({ visible = !visible }) {
+                    Icon(
+                        painterResource(if (visible) R.drawable.ic_hide else R.drawable.ic_show),
+                        stringResource(if (visible) R.string.login_hide else R.string.login_show),
+                    )
                 }
             },
             textObfuscationMode =
@@ -335,13 +373,13 @@ private fun OptionsScreen(
         AlertDialog(
             onDismissRequest = { confirm = false },
             confirmButton = {
-                TextButton({
+                Button({
                     confirm = false
                     onLeave()
                     actions.signOut()
                 }) { Text(stringResource(R.string.sign_out)) }
             },
-            dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
             text = { Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge) },
         )
     }
@@ -355,7 +393,7 @@ private fun Toggle(
 ) = Row(
     Modifier
         .fillMaxWidth()
-        .heightIn(min = 64.dp)
+        .heightIn(min = 56.dp)
         .toggleable(on, role = Role.Switch, onValueChange = onChange),
     horizontalArrangement = Arrangement.spacedBy(16.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -401,9 +439,22 @@ private fun ScoreBlock(
             style = MaterialTheme.typography.titleLarge,
         )
         if (score.advisedRemovals > 0) {
-            Text(stringResource(R.string.results_safe, score.safe, score.answers))
-            Text(stringResource(R.string.results_lost, score.lostPhotos, score.advisedRemovals))
+            ScoreLine(R.string.results_safe, score.safe, score.answers)
+            ScoreLine(R.string.results_lost, score.lostPhotos, score.advisedRemovals)
         }
-        Text(stringResource(R.string.results_best, score.sameBest, score.answers))
+        ScoreLine(R.string.results_best, score.sameBest, score.answers)
     }
+}
+
+@Composable
+private fun ScoreLine(
+    label: Int,
+    count: Int,
+    total: Int,
+) = Row(
+    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Text(stringResource(label), Modifier.weight(1f))
+    Text(stringResource(R.string.results_ratio, count, total), fontWeight = FontWeight.SemiBold)
 }

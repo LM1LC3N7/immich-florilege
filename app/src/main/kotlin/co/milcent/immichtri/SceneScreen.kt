@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -114,11 +113,10 @@ internal fun SceneScreen(
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column {
-                        TextButton({ explain = !explain }) {
-                            Text(stringResource(if (explain) R.string.explain_hide else R.string.explain_show))
-                        }
-                    }
+                    SmallButton(
+                        R.drawable.ic_info,
+                        if (explain) R.string.explain_hide else R.string.explain_show,
+                    ) { explain = !explain }
                 }
             }
             BigButton(R.string.vote_done, enabled = kept.isNotEmpty()) { onDone(kept) }
@@ -151,7 +149,7 @@ private fun PhotoTile(
     val name = stringResource(R.string.photo_name, number)
     val state = stringResource(if (kept) R.string.photo_kept else R.string.photo_not_kept)
     val colors = MaterialTheme.colorScheme
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -178,9 +176,7 @@ private fun PhotoTile(
                 )
             }
         }
-        TextButton(onEnlarge, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.photo_zoom), style = MaterialTheme.typography.bodyMedium)
-        }
+        SmallButton(R.drawable.ic_enlarge, R.string.photo_zoom, Modifier.fillMaxWidth(), onEnlarge)
     }
 }
 

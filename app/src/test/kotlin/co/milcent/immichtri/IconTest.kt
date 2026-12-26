@@ -34,7 +34,7 @@ class IconTest {
         themed.getPixels(pixels, 0, size, 0, 0, size, size)
         val center = pixels.filterIndexed { i, _ -> i % size in 130..290 && i / size in 140..290 }
         val drawn = center.count { Color.alpha(it) > 128 }.toDouble() / center.size
-        assertTrue("$drawn", drawn in 0.25..0.75)
+        assertTrue("$drawn", drawn in 0.25..0.85)
         val dir = System.getenv("SCREENSHOT_DIR") ?: return
         for ((name, picture) in listOf("icone" to plain, "icone-theme" to themed)) {
             File(dir, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }

@@ -187,6 +187,11 @@ class ImmichApi(
     }
 
     private companion object {
+        init {
+            // Kept open for reuse; the default of 5 would mean a new handshake for many of the previews.
+            System.setProperty("http.maxConnections", "8")
+        }
+
         const val MEMORY_YEARS = 12
         const val DAY = 24 * 3_600_000L
 

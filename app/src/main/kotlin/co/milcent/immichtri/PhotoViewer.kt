@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -122,14 +123,18 @@ internal fun PhotoViewer(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val id = ids[pager.currentPage]
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Arrow("‹", R.string.viewer_previous, pager.currentPage > 0) { go(pager.currentPage - 1) }
-                    Button({ onToggle(id) }, Modifier.weight(1f).heightIn(min = 64.dp)) {
+                    Arrow(R.drawable.ic_previous, R.string.viewer_previous, pager.currentPage > 0) {
+                        go(pager.currentPage - 1)
+                    }
+                    Button({ onToggle(id) }, Modifier.weight(1f).heightIn(min = 56.dp)) {
                         val mark = if (id in kept) "✓ " else ""
                         Text(mark + stringResource(if (id in kept) R.string.photo_kept else R.string.viewer_keep))
                     }
-                    Arrow("›", R.string.viewer_next, pager.currentPage < ids.lastIndex) { go(pager.currentPage + 1) }
+                    Arrow(R.drawable.ic_next, R.string.viewer_next, pager.currentPage < ids.lastIndex) {
+                        go(pager.currentPage + 1)
+                    }
                 }
-                Button(onClose, Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text(stringResource(R.string.close)) }
+                Button(onClose, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.close)) }
             }
         }
     }
@@ -137,7 +142,7 @@ internal fun PhotoViewer(
 
 @Composable
 private fun Arrow(
-    sign: String,
+    icon: Int,
     name: Int,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -145,9 +150,9 @@ private fun Arrow(
     val description = stringResource(name)
     Button(
         onClick,
-        Modifier.heightIn(min = 64.dp).semantics { contentDescription = description },
+        Modifier.heightIn(min = 56.dp).semantics { contentDescription = description },
         enabled = enabled,
-    ) { Text(sign, style = MaterialTheme.typography.headlineMedium) }
+    ) { Icon(painterResource(icon), null) }
 }
 
 @Composable

@@ -7,3 +7,5 @@
 | AndroidX, Jetpack Compose (Google) | Apache 2.0 | Interface |
 | Kotlin, kotlinx.serialization, kotlinx.coroutines (JetBrains) | Apache 2.0 | Langage |
 | ThumbHash (Evan Wallace) | MIT | Format des aperçus, lecture réécrite |
+| Logo d'Immich (projet Immich) | AGPL 3.0 | Fleur reprise dans l'icône, pour montrer le lien. Application indépendante, non approuvée par Immich |
+| Material Icons (Google) | Apache 2.0 | Icônes des boutons |

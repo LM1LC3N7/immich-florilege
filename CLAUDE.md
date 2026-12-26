@@ -43,13 +43,14 @@ commands above before pushing.
 - **Nothing leaves the home** (the update check aside): no Google SDK that talks to Google (Play Services, Firebase, ML Kit),
   no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime 1.29+ (to Microsoft); `scripts/ci/check-privacy.sh`
   checks the APK. Photos are never written on the phone.
-- **Simple first**: one action per screen, large text and buttons, plain words, no jargon ("API key",
+- **Simple first**: one action per screen, large buttons, plain words, normal text that follows the size set in Android, no jargon ("API key",
   "server", "cluster"), a word as well as a color.
 - **As few decisions as possible**: a photo is always chosen beforehand, and one OK validates the whole series on
   screen, never more than what is on screen. Opening a scene is for the exceptions.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
 - **Composition only settles close calls**: light weights, never a reason to call a removal safe.
-- **Icon**: colors in `ic_launcher_foreground`, themed version in `ic_launcher_monochrome` (cut out shapes).
+- **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
+- **Icon**: flower of the Immich logo and a tick; colors in `ic_launcher_foreground`, themed version in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
   black and white around a full screen photo.
 - User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in

@@ -38,9 +38,10 @@
     <string name="results_sure">Same photo twice</string>
     <string name="results_likely">One photo clearly better</string>
     <string name="results_unsure">Close call</string>
-    <string name="results_safe">Sets with no photo to rescue: %1$d of %2$d</string>
-    <string name="results_best">Chosen photo kept by you: %1$d of %2$d</string>
-    <string name="results_lost">Photos you rescued: %1$d of %2$d</string>
+    <string name="results_safe">Sets with no photo to rescue</string>
+    <string name="results_best">Chosen photo kept by you</string>
+    <string name="results_lost">Photos you rescued</string>
+    <string name="results_ratio">%1$d of %2$d</string>
     <string name="results_share">Send the results</string>
     <string name="results_share_note">Only choices and figures are sent, never the photos.</string>
     <string name="results_continue">Continue</string>
