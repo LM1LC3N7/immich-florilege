@@ -40,7 +40,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +65,13 @@ internal fun SeriesScreen(
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val haptics = LocalHapticFeedback.current
     val list = remember(series.first().key) { LazyListState() }
+    // The next series comes at the same place: a hand that taps twice must not accept it unseen. Coming back from a
+    // scene is not another series: there the OK counts at once.
+    var seen by remember(series.first().key) { mutableStateOf(false) }
+    LaunchedEffect(series.first().key) {
+        delay(LOOK)
+        seen = true
+    }
     val scene = series.indexOfFirst { it.key == opened }
     if (scene >= 0) {
         SceneScreen(
@@ -100,6 +109,8 @@ internal fun SeriesScreen(
                         )
                     }
                     Text(stringResource(R.string.series_text))
+                    if (state.notSaved) Trouble(R.string.not_saved)
+                    if (state.connectionLost) Trouble(R.string.series_lost)
                     val renew: @Composable (Modifier) -> Unit = {
                         SmallButton(R.drawable.ic_renew, R.string.series_renew, it, actions.renew)
                     }
@@ -118,13 +129,10 @@ internal fun SeriesScreen(
                 Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (state.seriesReady) {
-            // The next series comes at the same place: a hand that taps twice must not accept it unseen.
-            var seen by remember(series.first().key) { mutableStateOf(false) }
-            LaunchedEffect(series.first().key) {
-                delay(LOOK)
-                seen = true
-            }
+        if (!state.seriesReady) {
+            LinearProgressIndicator({ series.size.toFloat() / state.seriesSize }, Modifier.fillMaxWidth())
+        }
+        if (state.canAccept) {
             BigButton(pluralStringResource(R.plurals.series_ok, series.size, series.size)) {
                 if (seen) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -132,7 +140,6 @@ internal fun SeriesScreen(
                 }
             }
         } else {
-            LinearProgressIndicator({ series.size.toFloat() / state.seriesSize }, Modifier.fillMaxWidth())
             // Not a disabled button, too pale to be read.
             Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.series_wait, series.size, state.seriesSize))
@@ -140,6 +147,19 @@ internal fun SeriesScreen(
         }
     }
 }
+
+/** What goes wrong, without stopping anything. */
+@Composable
+private fun Trouble(text: Int) =
+    Text(
+        stringResource(text),
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(20.dp))
+            .padding(16.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+    )
 
 @Composable
 private fun SceneCard(
@@ -184,7 +204,7 @@ private fun SceneCard(
                     } else {
                         pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size)
                     } +
-                        if (advice.isNarrow) stringResource(R.string.series_narrow) else "",
+                        if (advice.isNarrow) stringResource(R.string.series_narrow) + tipping(advice) else "",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -204,7 +224,7 @@ private fun Tile(
     val colors = MaterialTheme.colorScheme
     Box(modifier.clip(RoundedCornerShape(corner))) {
         Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (kept) 1f else 0.4f))
-        if (kept) Tick(if (corner > 20.dp) 44.dp else 28.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        if (kept) Tick(if (corner > 20.dp) 32.dp else 24.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp))
         if (more > 0) {
             Text(
                 "+$more",
@@ -223,4 +243,4 @@ private fun Tile(
 private const val TILES = 3
 
 /** Time to see that the photos have changed, in milliseconds. */
-internal const val LOOK = 700L
+internal const val LOOK = 400L

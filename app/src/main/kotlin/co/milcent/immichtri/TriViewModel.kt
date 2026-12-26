@@ -61,6 +61,11 @@ data class UiState(
     val today: LocalDate = LocalDate.now(),
     /** Photos sorted on each of the last seven days, [today] at the end. */
     val week: List<Int> = emptyList(),
+    /** Days in a row with some sorting. */
+    val run: Int = 0,
+    val trophies: Set<Trophy> = emptySet(),
+    /** What the last OK brought, until it was seen. */
+    val reward: Reward? = null,
     /** Scenes where the proposal was kept as it is. */
     val agreed: Int = 0,
     /** Scenes ready to be shown, the current one first. */
@@ -75,6 +80,8 @@ data class UiState(
     val canGoBack: Boolean = false,
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
+    /** The phone refused to keep the last answers. */
+    val notSaved: Boolean = false,
     val scores: Map<Confidence, Score> = emptyMap(),
     val order: Order = Order.RECENT,
     /** A newer version of the app, and what is being done with it. */
@@ -92,8 +99,11 @@ data class UiState(
     /** What was put aside, once there is nothing else. */
     fun broughtBack() = if (finished && waiting.isEmpty()) copy(waiting = later, later = emptyList()) else this
 
-    /** Nothing more will join the series: the OK covers exactly what is on screen. */
+    /** Nothing more will join the series. */
     val seriesReady: Boolean get() = waiting.size >= seriesSize || finished || connectionLost
+
+    /** A few scenes are enough to go on: a fast hand does not wait for the others. */
+    val canAccept: Boolean get() = seriesReady || waiting.size >= TriViewModel.ENOUGH
 
     fun kept(scene: Advice): Set<String> = changes[scene.key] ?: scene.chosen
 }
@@ -130,6 +140,7 @@ class TriViewModel(
     private val visible = MutableStateFlow(true)
     private var listedAt = 0L
     private var lastSeries: List<Advice> = emptyList()
+    private var seriesInARow = 0
 
     /** One write at a time, away from the screen, and not cut short when the app closes. */
     private val writer = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
@@ -273,25 +284,42 @@ class TriViewModel(
         analysis =
             viewModelScope.launch {
                 previous?.cancelAndJoin()
-                try {
-                    compare(api, pictures, userId)
-                    mutableState.update { it.copy(finished = true) }
-                    bringBack()
-                } catch (e: ImmichException) {
-                    log("Analysis stopped", e)
-                    if (e.status == 401) {
-                        // The key was removed in Immich.
-                        connections.clear()
-                        mutableState.value =
-                            emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
-                    } else {
-                        mutableState.update { it.copy(connectionLost = true) }
-                    }
-                } catch (e: IOException) {
-                    log("Analysis stopped", e)
-                    mutableState.update { it.copy(connectionLost = true) }
+                var rest = FIRST_REST
+                // The network comes and goes: nobody should have to press a button for that.
+                while (!analysed(api, pictures, userId)) {
+                    delay(rest)
+                    pace.awake()
+                    rest = minOf(rest * 2, LONGEST_REST)
                 }
             }
+    }
+
+    /** False when it is worth another try. */
+    private suspend fun analysed(
+        api: ImmichApi,
+        pictures: Pictures,
+        userId: String,
+    ): Boolean {
+        try {
+            compare(api, pictures, userId)
+            mutableState.update { it.copy(finished = true, connectionLost = false) }
+            bringBack()
+            return true
+        } catch (e: ImmichException) {
+            log("Analysis stopped", e)
+            if (e.status == 401) {
+                // The key was removed in Immich.
+                connections.clear()
+                mutableState.value =
+                    emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
+                return true
+            }
+            mutableState.update { it.copy(connectionLost = true) }
+        } catch (e: IOException) {
+            log("Analysis stopped", e)
+            mutableState.update { it.copy(connectionLost = true) }
+        }
+        return false
     }
 
     /** Only for the home screen, which does without when the network is down. */
@@ -349,7 +377,8 @@ class TriViewModel(
                 note(
                     "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed, " +
                         "$faceCount faces in $faceTime ms, ${memory()} MB" +
-                        if (it.allRead) "" else ", some unreadable",
+                        (if (it.allRead) "" else ", some unreadable") +
+                        it.apart.entries.joinToString("") { (why, count) -> ", $count apart: $why" },
                 )
                 it.mistake?.let { mistake -> log("Group left out", mistake) }
                 onCompared(it)
@@ -384,6 +413,7 @@ class TriViewModel(
     }
 
     private fun onCompared(result: Compared) {
+        if (state.value.connectionLost) mutableState.update { it.copy(connectionLost = false) }
         if (result.scenes.isEmpty()) {
             if (result.allRead) saveSoon(session.copy(nothing = session.nothing + result.photoIds))
             return
@@ -443,16 +473,46 @@ class TriViewModel(
     /** OK for the whole series on screen. */
     fun accept(series: List<Advice>) {
         val now = state.value
-        // A second touch on the button must not validate scenes nobody saw.
-        if (series.isEmpty() || now.waiting.take(series.size) != series) return
+        // Those still there: a second touch counts for nothing, and a scene removed meanwhile does not block the others.
+        val waitingKeys = now.waiting.mapTo(HashSet()) { it.key }
+        val shown = series.filter { it.key in waitingKeys }
+        note("OK for ${series.size}, ${shown.size} there, ${now.waiting.size} waiting")
+        if (shown.isEmpty()) return
         val today = LocalDate.now().toEpochDay()
-        val given = series.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today) }
+        val given = shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today) }
         save(session.copy(answers = session.answers + given))
-        lastSeries = series
-        refresh { it.copy(waiting = it.waiting.drop(series.size), canGoBack = true) }
+        lastSeries = shown
+        val keys = shown.mapTo(HashSet()) { it.key }
+        refresh { it.copy(waiting = it.waiting.filter { scene -> scene.key !in keys }, canGoBack = true) }
+        mutableState.update { it.copy(reward = reward(now, it, shown)) }
         bringBack()
         saveWaiting()
     }
+
+    private fun reward(
+        before: UiState,
+        after: UiState,
+        series: List<Advice>,
+    ): Reward {
+        seriesInARow++
+        // Among the best of each scene, the one with the highest score.
+        val best =
+            series
+                .filter { it.best.id in before.kept(it) }
+                .maxByOrNull { it.details[it.best.id]?.score ?: 0.0 }
+                ?.best
+        return Reward(
+            run = seriesInARow,
+            photos = after.sorted - before.sorted,
+            spareBytes = after.spareBytes - before.spareBytes,
+            best = best,
+            sorted = after.sorted,
+            goal = reached(before.sorted, after.sorted),
+            trophies = after.trophies - before.trophies,
+        )
+    }
+
+    fun rewardSeen() = mutableState.update { it.copy(reward = null) }
 
     /** Other scenes than those on screen, which are put aside, and the photos added since the last listing. */
     fun renew() {
@@ -472,7 +532,7 @@ class TriViewModel(
         val series = lastSeries.ifEmpty { return }
         lastSeries = emptyList()
         save(session.copy(answers = session.answers.dropLast(series.size)))
-        refresh { it.copy(waiting = series + it.waiting, canGoBack = false) }
+        refresh { it.copy(waiting = series + it.waiting, canGoBack = false, reward = null) }
         saveWaiting()
     }
 
@@ -489,7 +549,8 @@ class TriViewModel(
         homeJob?.cancel()
         saving?.cancel()
         connections.clear()
-        session = Session()
+        session = Session(rules = AnswerStore.RULES)
+        seriesInARow = 0
         writer.launch {
             answers.clear()
             waiting.clear()
@@ -506,9 +567,11 @@ class TriViewModel(
                 answered = session.answers.size,
                 sorted = session.answered.size,
                 spare = session.answers.flatMapTo(HashSet()) { answer -> answer.spare }.size,
-                spareBytes = session.answers.sumOf { answer -> answer.spareBytes ?: 0 },
+                spareBytes = session.spareBytes,
                 today = today,
                 week = session.week(today.toEpochDay()),
+                run = session.run(today.toEpochDay()),
+                trophies = Trophy.of(session),
                 agreed = session.agreed,
                 scores = scores(),
             )
@@ -565,8 +628,10 @@ class TriViewModel(
         writer.launch {
             try {
                 answers.save(next)
+                if (state.value.notSaved) mutableState.update { it.copy(notSaved = false) }
             } catch (e: IOException) {
                 log("Answers not saved", e)
+                mutableState.update { it.copy(notSaved = true) }
             }
         }
     }
@@ -597,6 +662,12 @@ class TriViewModel(
 
         /** Few enough to be looked over in a moment. */
         val SERIES_SIZES = listOf(5, 10, 20)
+
+        /** Scenes that can be validated while the others are being looked for. */
+        const val ENOUGH = 3
+
+        private const val FIRST_REST = 5_000L
+        private const val LONGEST_REST = 60_000L
 
         /** After this long, new photos may have reached the library. */
         private const val LISTING_AGE = 5 * 60_000L

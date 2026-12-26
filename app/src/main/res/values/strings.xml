@@ -51,14 +51,12 @@
     <string name="finished_text">There are no more look-alikes to compare.</string>
     <string name="goal_text">You have answered enough for the trial.</string>
     <string name="lost_title">The connection was lost</string>
-    <string name="lost_text">Your answers are kept. Check the Wi-Fi, then try again.</string>
+    <string name="lost_text">Your answers are kept. I keep trying on my own: check the Wi-Fi.</string>
     <string name="retry">Try again</string>
     <string name="options">Options</string>
     <string name="options_explain">Always show why a photo is kept</string>
     <string name="explain_show">Show the app’s choice</string>
     <string name="explain_hide">Hide the app’s choice</string>
-    <string name="detail_score">Score</string>
-    <string name="detail_points">%1$d / %2$d</string>
     <string name="verdict_best">Chosen: best score</string>
     <string name="verdict_original">Chosen: the original</string>
     <string name="verdict_removed">Would be removed</string>
@@ -83,9 +81,6 @@
     <string name="criterion_smile">Smile</string>
     <string name="criterion_frontal">Facing</string>
     <string name="criterion_exposure">Light</string>
-    <string name="criterion_framing">Framing</string>
-    <string name="criterion_placement">Place of the face</string>
-    <string name="criterion_level">Horizon</string>
     <string name="criterion_size">Size</string>
     <string name="viewer_position">Photo %1$d of %2$d</string>
     <string name="viewer_keep">Keep it</string>
@@ -182,4 +177,57 @@
     <string name="home_first_goal">First goal: %1$,d</string>
     <string name="results_agreed">sets where you kept my choice</string>
     <string name="back">Back</string>
+    <string name="criterion_composition">Composition</string>
+    <string name="reason_balance">better balanced picture</string>
+    <string name="series_tipping">: %1$s</string>
+    <string name="series_lost">The connection was lost. I keep trying: you can go on with these sets.</string>
+    <string name="not_saved">The phone is full: your last answers may be lost. Free some space, then go on.</string>
+    <string name="reward_next">Go on</string>
+    <string name="reward_stop">That is enough for now</string>
+    <plurals name="reward_photos">
+        <item quantity="one">+%1$d photo sorted</item>
+        <item quantity="other">+%1$d photos sorted</item>
+    </plurals>
+    <string name="reward_size">%1$s of spare photos found</string>
+    <string name="reward_goal">Goal reached: %1$,d! New level:</string>
+    <string name="reward_trophy">New trophy:</string>
+    <plurals name="reward_run">
+        <item quantity="one">%1$d round in a row</item>
+        <item quantity="other">%1$d rounds in a row</item>
+    </plurals>
+    <string-array name="praises">
+        <item>Well done!</item>
+        <item>What a good eye!</item>
+        <item>Great choice!</item>
+        <item>Splendid!</item>
+        <item>Lovely memories!</item>
+    </string-array>
+    <string-array name="levels">
+        <item>First steps</item>
+        <item>Curious eye</item>
+        <item>Keen eye</item>
+        <item>Eagle eye</item>
+        <item>Memory of an elephant</item>
+        <item>Family treasure</item>
+        <item>Album legend</item>
+    </string-array>
+    <plurals name="home_run">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <string name="trophies">Trophies: %1$d of %2$d</string>
+    <string name="trophy_won">won</string>
+    <string name="trophy_to_win">to win</string>
+    <string name="trophy_first">First round</string>
+    <string name="trophy_day">100 photos in a day</string>
+    <string name="trophy_light">100 MB to spare</string>
+    <string name="trophy_three_days">3 days in a row</string>
+    <string name="trophy_week">7 days in a row</string>
+    <string name="trophy_gigabyte">1 GB to spare</string>
+    <string name="detail_note">%1$d / 100</string>
+    <string name="detail_out_of">/ 100</string>
+    <string name="flaw_framing">something is cut by the edge</string>
+    <string name="flaw_placement">face too low or too far aside</string>
+    <string name="flaw_level">leaning horizon</string>
+    <string name="flaw_balance">unbalanced picture</string>
 </resources>

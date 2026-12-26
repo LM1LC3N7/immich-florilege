@@ -61,6 +61,7 @@ class ReferenceTest {
             change = { _, _ -> },
             goBack = {},
             renew = {},
+            rewardSeen = {},
             retry = {},
             signOut = {},
             share = {},
@@ -96,6 +97,8 @@ class ReferenceTest {
                 spare = 47,
                 spareBytes = 312_000_000,
                 today = LocalDate.of(2100, 1, 1),
+                run = 3,
+                trophies = setOf(Trophy.FIRST, Trophy.LIGHT),
                 week = listOf(12, 0, 24, 8, 0, 31, 12),
             )
         compose.setContent { TriTheme { TriApp(state, actions) } }

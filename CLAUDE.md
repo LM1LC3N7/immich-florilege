@@ -56,7 +56,11 @@ commands above before pushing.
 - **As few decisions as possible**: a photo is always chosen beforehand, and one OK validates the whole series on
   screen, never more than what is on screen. Opening a scene is for the exceptions.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
-- **Composition only settles close calls**: light weights, never a reason to call a removal safe.
+- **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe.
+- **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.
+- **A touch always shows something**: never ignore one silently, except the second of a double tap (`LOOK`).
+- **Game** (`Play.kt`, `RewardScreen`): rewards real work, takes nothing back, always lets the person stop. No notification.
+- **Weak network**: reads are tried again (`ImmichApi.request`), the analysis restarts alone; the scenes already found stay usable.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
   blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
 - **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.

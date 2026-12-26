@@ -85,6 +85,44 @@ class CompositionTest {
         assertEquals("a close-up", 1.0, placement(listOf(FaceBox(0.1, 0.0, 0.9, 0.95))), 0.0)
     }
 
+    /** Details in a disc, on a plain wall. */
+    private fun disc(
+        x: Int,
+        y: Int,
+    ) = Raster(
+        640,
+        480,
+        IntArray(640 * 480) { i ->
+            val inside = (i % 640 - x) * (i % 640 - x) + (i / 640 - y) * (i / 640 - y) < 100 * 100
+            val v = if (inside && (i % 640 / 8 + i / 640 / 8) % 2 == 0) 90 else 200
+            v shl 16 or (v shl 8) or v
+        },
+    )
+
+    @Test
+    fun `the weight in the middle is better than against an edge`() {
+        fun balance(image: Raster) = Composition.of(image).balance
+        assertTrue(balance(disc(320, 240)) > 0.9)
+        assertTrue(balance(disc(250, 240)) > balance(disc(60, 240)))
+        assertTrue(balance(disc(320, 20)) < 0.7)
+        assertEquals("a plain wall", 1.0, balance(Raster(64, 64, IntArray(64 * 64))), 0.0)
+    }
+
+    @Test
+    fun `between two sharp photos the composition decides, not between a sharp one and a blur`() {
+        fun photo(
+            id: String,
+            sharpness: Double,
+            box: FaceBox,
+        ) = shot(photo(id), image, listOf(box), listOf(reading(sharpness = sharpness)), composition = Composition())
+        val middle = FaceBox(0.4, 0.3, 0.6, 0.5)
+        val aside = FaceBox(0.02, 0.3, 0.22, 0.5)
+        val sharp = photo("aside", 10.0, aside)
+        assertEquals("middle", ranking.advise(listOf(sharp, photo("middle", 9.0, middle))).best.id)
+        assertEquals("aside", ranking.advise(listOf(sharp, photo("middle", 4.0, middle))).best.id)
+        assertEquals("a tie", "aside", ranking.advise(listOf(sharp, photo("middle", 9.0, aside))).best.id)
+    }
+
     @Test
     fun `the best composition never makes up for closed eyes`() {
         val open = portrait("open", FaceBox(0.0, 0.7, 0.2, 1.0), composition = Composition(tilt = 9.0))

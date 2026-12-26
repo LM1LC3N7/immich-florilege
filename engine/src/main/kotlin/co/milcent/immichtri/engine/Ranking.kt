@@ -14,9 +14,37 @@ enum class Confidence {
 }
 
 /** Shown to the person, so each one is a plain fact about the kept photo. */
-enum class Reason { EYES_OPEN, SHARPER, SMILE, LIGHT, FRAMING, SUBJECT, PLACEMENT, LEVEL, LARGER, ORIGINAL, PROTECTED }
+enum class Reason {
+    EYES_OPEN,
+    SHARPER,
+    SMILE,
+    LIGHT,
+    FRAMING,
+    SUBJECT,
+    PLACEMENT,
+    LEVEL,
+    BALANCE,
+    LARGER,
+    ORIGINAL,
+    PROTECTED,
+}
 
-enum class Criterion { EYES, SHARPNESS, SMILE, FRONTAL, EXPOSURE, FRAMING, PLACEMENT, LEVEL, SIZE }
+enum class Criterion {
+    EYES,
+    SHARPNESS,
+    SMILE,
+    FRONTAL,
+    EXPOSURE,
+    FRAMING,
+    PLACEMENT,
+    LEVEL,
+    BALANCE,
+    SIZE,
+    ;
+
+    /** How the picture is framed, whatever is on it. */
+    val isComposition: Boolean get() = this in setOf(FRAMING, PLACEMENT, LEVEL, BALANCE)
+}
 
 /** What happens to one photo, and why. */
 enum class Verdict {
@@ -78,15 +106,16 @@ data class Advice(
 
 /** Starting values, to be corrected with the answers collected by the simulation. */
 data class Weights(
-    val eyes: Double = 0.33,
-    val sharpness: Double = 0.29,
+    val eyes: Double = 0.31,
+    val sharpness: Double = 0.24,
     val smile: Double = 0.09,
     val frontal: Double = 0.04,
-    val exposure: Double = 0.12,
-    /** Composition, light on purpose: it settles close calls and never outweighs closed eyes or a blur. */
-    val framing: Double = 0.05,
-    val placement: Double = 0.03,
-    val level: Double = 0.03,
+    val exposure: Double = 0.1,
+    /** Composition: it decides between two sharp photos, and never outweighs closed eyes or a blur. */
+    val framing: Double = 0.06,
+    val placement: Double = 0.05,
+    val level: Double = 0.04,
+    val balance: Double = 0.05,
     val size: Double = 0.02,
     /** Instead of [size] when a photo is much smaller than another: a print would show it. */
     val unlikeSize: Double = 0.15,
@@ -251,6 +280,7 @@ class Ranking(
                 Criterion.FRAMING to w.framing,
                 Criterion.PLACEMENT to w.placement,
                 Criterion.LEVEL to w.level,
+                Criterion.BALANCE to w.balance,
                 Criterion.SIZE to size,
             )
         val used = all.filterKeys { it in readable }
@@ -276,6 +306,7 @@ class Ranking(
         // Against the straightest shot: a slope or a wall seen at an angle leans in all of them.
         val tilts = onAll(measures) { it.composition.tilt?.let(::abs) }
         val straightest = tilts?.min() ?: 0.0
+        val balances = measures.map { it.shot.composition.balance }
         val subjects =
             onAll(measures) { it.composition.subject }?.takeIf { all ->
                 // Cut in every shot, it is more likely a piece of the background than the subject.
@@ -284,7 +315,7 @@ class Ranking(
         return measures.mapIndexed { i, m ->
             buildMap {
                 if (people) put(Criterion.EYES, share(m.eyes ?: 0.0, eyes))
-                put(Criterion.SHARPNESS, share(sharpness[i], sharpest))
+                put(Criterion.SHARPNESS, sharpEnough(share(sharpness[i], sharpest)))
                 if (people) {
                     put(Criterion.SMILE, m.smile ?: 0.0)
                     put(Criterion.FRONTAL, m.frontal ?: 0.0)
@@ -294,6 +325,8 @@ class Ranking(
                     put(Criterion.FRAMING, subjects[i].room)
                 }
                 if (tilts != null) put(Criterion.LEVEL, 1 - ((tilts[i] - straightest - 1) / 5).coerceIn(0.0, 1.0))
+                // The gap to the best one, twice: the measure itself moves little from one shot to the next.
+                put(Criterion.BALANCE, 1 - (2 * (balances.max() - balances[i])).coerceIn(0.0, 1.0))
                 put(Criterion.EXPOSURE, m.exposure)
                 // Some files do not tell their size.
                 if (sizes.min() > 0) put(Criterion.SIZE, share(sizes[i], sizes.max()))
@@ -344,8 +377,17 @@ class Ranking(
             if (!people && better(Criterion.FRAMING)) add(Reason.SUBJECT)
             if (better(Criterion.PLACEMENT)) add(Reason.PLACEMENT)
             if (better(Criterion.LEVEL)) add(Reason.LEVEL)
+            if (better(Criterion.BALANCE)) add(Reason.BALANCE)
         }
     }
+
+    /** Two sharp photos are both sharp: what is left of the gap only settles a tie. */
+    private fun sharpEnough(share: Double) =
+        if (share < SHARP) {
+            share / SHARP * (1 - TIE)
+        } else {
+            1 - TIE * (1 - share) / (1 - SHARP)
+        }
 
     private fun share(
         value: Double,
@@ -353,4 +395,9 @@ class Ranking(
     ) = if (best <= 0) 1.0 else (value / best).coerceIn(0.0, 1.0)
 
     private fun List<Double>.averageOrNull() = if (isEmpty()) null else average()
+
+    private companion object {
+        const val SHARP = 0.85
+        const val TIE = 0.03
+    }
 }

@@ -18,6 +18,8 @@ data class Composition(
     /** Angle of the longest nearly horizontal line, in degrees: the horizon, a table, a wall. */
     val tilt: Double? = null,
     val subject: Subject? = null,
+    /** 0..1: the weight is in the middle, and little is cut by the edges. */
+    val balance: Double = 1.0,
 ) {
     /** The one thing that stands out by its color. */
     data class Subject(
@@ -42,7 +44,44 @@ data class Composition(
         private const val STEP = 0.5
         private const val GRID = 32
 
-        fun of(image: Raster) = Composition(tilt(image.gray(SIDE)), subject(image.colorGrid(GRID)))
+        fun of(image: Raster): Composition {
+            val gray = image.gray(SIDE)
+            return Composition(tilt(gray), subject(image.colorGrid(GRID)), balance(gray))
+        }
+
+        /**
+         * Where the details are. All on one side, the picture leans; many along the edges, something is cut there
+         * and draws the eye out of the picture.
+         */
+        internal fun balance(gray: Gray): Double {
+            val w = gray.width
+            val h = gray.height
+            val border = minOf(w, h) / 16
+            if (border < 1) return 1.0
+            var all = 0.0
+            var aside = 0.0
+            var edge = 0.0
+            var edgeCells = 0
+            for (y in 0 until h - 1) {
+                for (x in 0 until w - 1) {
+                    // Limited, so that one strong contrast does not count for a whole face.
+                    val detail =
+                        min(40f, abs(gray[x + 1, y] - gray[x, y]) + abs(gray[x, y + 1] - gray[x, y])).toDouble()
+                    all += detail
+                    aside += detail * (x + 0.5 - w / 2.0) / w
+                    if (x < border || y < border || x >= w - 1 - border || y >= h - 1 - border) {
+                        edge += detail
+                        edgeCells++
+                    }
+                }
+            }
+            if (all < (w - 1) * (h - 1)) return 1.0
+            val density = edge / edgeCells / (all / ((w - 1) * (h - 1)))
+            // Even details everywhere give 1: neither good nor bad.
+            val quiet = (1.6 - density).coerceIn(0.0, 1.0)
+            val centered = 1 - (abs(aside / all) / 0.2).coerceIn(0.0, 1.0)
+            return (quiet + centered) / 2
+        }
 
         /** Hough transform kept to the nearly horizontal lines; null unless one crosses a third of the picture. */
         internal fun tilt(gray: Gray): Double? {
@@ -174,9 +213,9 @@ internal fun placement(faces: List<FaceBox>): Double {
     val bottom = faces.maxOf { it.bottom }
     // A close-up fills the picture: there is no place to choose.
     if (bottom - top > 0.5 || right - left > 0.7) return 1.0
-    val low = ((top + bottom) / 2 - 0.55) / 0.3
-    val high = (0.04 - top) / 0.04
+    val low = ((top + bottom) / 2 - 0.5) / 0.35
+    val high = (0.06 - top) / 0.06
     // Centered or on a third are both fine.
-    val aside = (abs((left + right) / 2 - 0.5) - 0.25) / 0.2
+    val aside = (abs((left + right) / 2 - 0.5) - 0.18) / 0.25
     return 1 - maxOf(low, high, aside).coerceIn(0.0, 1.0)
 }

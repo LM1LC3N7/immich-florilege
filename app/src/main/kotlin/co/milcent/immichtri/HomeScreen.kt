@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +44,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -51,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.milcent.immichtri.engine.Photo
@@ -84,7 +87,8 @@ internal fun HomeScreen(
         state.update?.let { UpdateBlock(it.step, actions.update) }
         Progress(state)
         Ready(state, actions.picture, onStart)
-        if (state.week.any { it > 0 }) Week(state.week, state.today)
+        if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
+        Trophies(state.trophies)
         Figures(state)
         state.memory?.let { Memory(it, actions.picture) }
         Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
@@ -132,6 +136,9 @@ private fun Progress(state: UiState) {
         Column(Modifier.weight(1f)) {
             val label = pluralStringResource(R.plurals.home_sorted_label, state.sorted)
             Number(number(state.sorted), label, large = true)
+            if (state.sorted > 0) {
+                Text(levelName(state.sorted), color = colors.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+            }
             Text(
                 if (state.sorted == 0) {
                     stringResource(R.string.home_first_goal, goal)
@@ -209,12 +216,15 @@ private fun Ready(
 private fun Week(
     days: List<Int>,
     today: LocalDate,
+    run: Int,
 ) = Block {
     val colors = MaterialTheme.colorScheme
     val total = days.sum()
     val locale = LocalConfiguration.current.locales[0]
     val highest = days.max()
     Text(pluralStringResource(R.plurals.home_week, total, total), fontWeight = FontWeight.SemiBold)
+    // Nothing is said of a day without sorting.
+    if (run > 1) Text(pluralStringResource(R.plurals.home_run, run, run))
     Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         days.forEachIndexed { index, count ->
             val isToday = index == days.lastIndex
@@ -252,6 +262,56 @@ private fun Week(
             }
         }
     }
+}
+
+/** The ones to come are shown too: they say what there is to win. */
+@Composable
+private fun Trophies(won: Set<Trophy>) =
+    Block {
+        Text(stringResource(R.string.trophies, won.size, Trophy.entries.size), fontWeight = FontWeight.SemiBold)
+        Trophy.entries.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { TrophyTile(it, it in won, Modifier.weight(1f)) }
+            }
+        }
+    }
+
+@Composable
+private fun TrophyTile(
+    trophy: Trophy,
+    isWon: Boolean,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val title = stringResource(trophy.title)
+    val state = stringResource(if (isWon) R.string.trophy_won else R.string.trophy_to_win)
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = "$title, $state" },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(56.dp)
+                .background(if (isWon) colors.primaryContainer else colors.surfaceContainerHighest, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The picture is a surprise.
+            Text(if (isWon) trophy.picture else "?", fontSize = 24.sp, color = colors.onSurfaceVariant)
+        }
+        Text(
+            title,
+            color = if (isWon) colors.onSurface else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+internal fun levelName(sorted: Int): String {
+    val names = stringArrayResource(R.array.levels)
+    return names[level(sorted).coerceAtMost(names.lastIndex)]
 }
 
 /** Two by two; what is not known yet takes no room. */
@@ -367,14 +427,3 @@ private const val READY = 3
 private const val ENOUGH = 10
 
 private val BARS = 56.dp
-
-/** 50, 100, 250, 500, 1000, 2500, and so on: near at first, always one ahead. */
-internal fun nextGoal(sorted: Int): Int {
-    var goal = 50
-    var step = 0
-    while (goal <= sorted) {
-        goal = if (step % 3 == 1) goal / 2 * 5 else goal * 2
-        step++
-    }
-    return goal
-}

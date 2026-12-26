@@ -85,6 +85,7 @@ class Actions(
     val change: (scene: Advice, kept: Set<String>) -> Unit,
     val goBack: () -> Unit,
     val renew: () -> Unit,
+    val rewardSeen: () -> Unit,
     val retry: () -> Unit,
     val signOut: () -> Unit,
     val share: () -> Unit,
@@ -133,6 +134,13 @@ fun TriApp(
 
             !started -> {
                 HomeScreen(state, actions, { started = true }, { showResults = true }) { showOptions = true }
+            }
+
+            state.reward != null -> {
+                RewardScreen(state.reward, actions.picture, actions.rewardSeen) {
+                    actions.rewardSeen()
+                    started = false
+                }
             }
 
             state.waiting.isNotEmpty() -> {
@@ -235,9 +243,12 @@ internal fun Header(
 
 /** For what comes by itself: a screen reader says it at once. */
 @Composable
-private fun News(text: Int) =
+internal fun News(text: Int) = News(stringResource(text))
+
+@Composable
+internal fun News(text: String) =
     Text(
-        stringResource(text),
+        text,
         Modifier.semantics {
             heading()
             liveRegion = LiveRegionMode.Polite

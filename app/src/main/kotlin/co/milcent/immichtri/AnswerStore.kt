@@ -72,6 +72,8 @@ data class Session(
     val answers: List<SavedAnswer> = emptyList(),
     /** Photos already compared without finding a scene. */
     val nothing: Set<String> = emptySet(),
+    /** Rules of the engine that found [nothing]: others may see a scene there. */
+    val rules: Int = 0,
 ) {
     val answered: Set<String> get() = answers.flatMapTo(HashSet()) { it.photos }
 
@@ -80,6 +82,29 @@ data class Session(
         List(7) { n ->
             answers.filter { it.day == today - 6 + n }.flatMapTo(HashSet()) { it.photos }.size
         }
+
+    private val byDay: Map<Long, Int> get() =
+        answers.filter { it.day != null }.groupBy { it.day!! }.mapValues { (_, day) -> day.sumOf { it.photos.size } }
+
+    /** The most photos sorted in one day. */
+    val bestDay: Int get() = byDay.values.maxOrNull() ?: 0
+
+    val spareBytes: Long get() = answers.sumOf { it.spareBytes ?: 0 }
+
+    /** The most days in a row. */
+    val longestRun: Int get() {
+        val days = byDay.keys
+        return days.filter { it - 1 !in days }.maxOfOrNull { runFrom(it, days, 1) } ?: 0
+    }
+
+    /** Days in a row up to [today], or to yesterday: today is not over. */
+    fun run(today: Long): Int = byDay.keys.let { days -> runFrom(if (today in days) today else today - 1, days, -1) }
+
+    private fun runFrom(
+        day: Long,
+        days: Set<Long>,
+        step: Int,
+    ) = generateSequence(day) { it + step }.takeWhile { it in days }.count()
 
     /** Scenes where the person kept exactly what was proposed. */
     val agreed: Int get() = answers.count { it.kept.toSet() == (it.proposed ?: listOf(it.best)).toSet() }
@@ -110,13 +135,14 @@ class AnswerStore(
 
     fun load(): Session =
         try {
-            JSON.decodeFromString(Session.serializer(), file.readFully().decodeToString())
+            val saved = JSON.decodeFromString(Session.serializer(), file.readFully().decodeToString())
+            if (saved.rules == RULES) saved else saved.copy(nothing = emptySet(), rules = RULES)
         } catch (_: IOException) {
-            Session()
+            Session(rules = RULES)
         } catch (_: SerializationException) {
             // Hours of work: the next save must not erase what could still be repaired.
             if (!file.baseFile.renameTo(damaged)) Log.w("TriPhotos", "Damaged answers not put aside")
-            Session()
+            Session(rules = RULES)
         }
 
     fun save(session: Session) {
@@ -132,7 +158,9 @@ class AnswerStore(
 
     fun clear() = file.delete()
 
-    private companion object {
-        val JSON = Json { ignoreUnknownKeys = true }
+    companion object {
+        /** To raise when the engine puts photos together that it left apart before. */
+        const val RULES = 2
+        private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

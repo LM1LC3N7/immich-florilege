@@ -6,7 +6,7 @@ Module `engine`, en Kotlin pur. Il propose, il n'applique jamais rien.
 
 `Candidates` lit seulement les métadonnées et le *thumbhash* (aperçu d'environ 25 octets envoyé par Immich) :
 
-- photos prises à moins de 5 minutes d'écart et d'aspect proche ;
+- photos prises à moins de 5 minutes d'écart et d'aspect proche (critère plus large sous 2 minutes) ;
 - photos au *thumbhash* presque identique, quelle que soit la date (copies reçues par messagerie) ;
 - groupes de doublons déjà trouvés par Immich.
 
@@ -15,13 +15,26 @@ récentes, ou 100 photos autour de 5 dates au hasard en mode « Surprise ». Un 
 liste attend la suite, pour ne pas couper une rafale. Une fois la liste complète, les groupes sont recalculés
 (copies à d'autres dates, doublons d'Immich) et remis dans l'ordre choisi.
 
+Un groupe de plus de 40 photos est coupé là où il s'est passé le plus de temps, jamais au milieu d'une rafale.
+
 Sont écartés : les piles déjà faites, les panoramas, les paires RAW + JPEG.
 
 ## 2. Séparer ce qui raconte autre chose
 
-`Grouping` compare les aperçus. Une photo n'entre dans une scène que si elle ressemble à **toutes** les
-autres. Deux photos restent séparées si changent : le contenu, le moment (plus de 10 minutes), le format,
+`Grouping` compare les aperçus. Une photo entre dans une scène si elle ressemble **en moyenne** assez à ses photos et
+ne raconte autre chose qu'aucune d'elles : une seule paire un peu faible ne coupe plus la scène en deux. Deux photos restent séparées si changent : le contenu, le moment (plus de 10 minutes), le format,
 les personnes, le cadrage (taille du visage ou focale × 1,5), le lieu (150 m) ou le texte visible.
+
+Ressemblance demandée : 0,6 jusqu'à 10 secondes d'écart, 0,65 jusqu'à 2 minutes, 0,75 ensuite ; 0,1 de moins si Immich
+reconnaît les mêmes personnes. Une paire peut être 0,15 en dessous si l'ensemble tient. Mesuré sur 6 images libres
+reprises « à main levée » par calcul (décalage, angle, rapprochement, déformation), 4 fois chacune, à 40 secondes
+d'écart et avec un visage reconnu : 19 groupes avec les anciens seuils (0,72 puis 0,85, toutes les paires), 6 avec les
+nouveaux. Deux images sans rapport ne dépassent pas 0,21. À confirmer sur de vraies photos : le journal compte ce qui
+sépare des photos qui se suivent (`apart`).
+
+Personnes : un visage sans nom peut être celui qui manque, et autour d'une table (4 personnes ou plus) une absence sur
+quatre est admise, car une tête tournée n'est pas toujours vue. Une personne à la place d'une autre sépare toujours,
+sauf sur deux images presque identiques.
 
 Sans visage, les détails sont aussi comparés morceau par morceau : deux dessins posés sur la même table se
 ressemblent dans l'ensemble, pas dans le détail. Il faut 55 % de morceaux communs, et 80 % pour parler de copie.
@@ -44,15 +57,21 @@ naturellement plissés ne pénalisent donc personne.
 
 | Critère | Poids |
 |---|---|
-| Yeux ouverts (la personne la moins bien lotie compte) | 0,33 |
-| Netteté des visages | 0,29 |
-| Exposition | 0,12 |
+| Yeux ouverts (la personne la moins bien lotie compte) | 0,31 |
+| Netteté des visages | 0,24 |
+| Exposition | 0,10 |
 | Sourire | 0,09 |
-| Cadrage : visage, ou sujet, non coupé | 0,05 |
+| Cadrage : visage, ou sujet, non coupé | 0,06 |
 | Regard de face | 0,04 |
-| Place du visage | 0,03 |
-| Horizon | 0,03 |
+| Place du visage | 0,05 |
+| Équilibre | 0,05 |
+| Horizon | 0,04 |
 | Définition | 0,02 |
+
+À partir de 85 % de la netteté de la meilleure, une photo est tenue pour nette : l'écart restant ne compte plus que pour
+3 % de ce critère. Entre deux photos nettes, c'est donc la composition qui décide. Rejoué sur 77 réponses réelles, un
+écart totalement ignoré faisait passer l'accord de 70 à 61, d'où ces 3 %, qui départagent les ex æquo. L'équilibre n'a pas
+pu être rejoué : il n'était pas mesuré.
 
 Un critère illisible sur une seule photo de la scène est ignoré pour toutes, et son poids passe sur la netteté.
 C'est le cas des visages, de l'horizon et du sujet.
@@ -62,7 +81,7 @@ mesurée sur des versions de même taille : une image réduite paraît plus nett
 
 ### Composition
 
-`Composition` mesure trois choses sur l'aperçu, sans modèle ni réseau :
+`Composition` mesure quatre choses sur l'aperçu, sans modèle ni réseau :
 
 - **Horizon** : angle de la plus longue ligne presque horizontale (transformée de Hough, ±12°), si elle couvre au
   moins un tiers de l'image. Il est comparé à la photo la plus droite de la scène : un mur vu de biais penche
@@ -71,8 +90,10 @@ mesurée sur des versions de même taille : une image réduite paraît plus nett
   photos et entière sur au moins une ; sinon c'est sans doute un morceau de décor.
 - **Place du visage** : trop bas, collé en haut ou sur un côté. Au centre ou sur un tiers, c'est pareil : le style
   n'est pas jugé.
+- **Équilibre** : où sont les détails. Tous d'un côté, ou nombreux le long des bords (donc coupés), la note baisse. Toujours
+  mesurable, il est comparé à la photo la mieux équilibrée de la scène.
 
-Son poids est faible exprès (0,11 avec des visages). Elle départage des photos presque égales, ne rattrape pas des
+Son poids est de 0,20 avec des visages. Elle départage des photos nettes, ne rattrape pas des
 yeux fermés, et ne suffit jamais à elle seule à dire un retrait sûr.
 
 Un retrait n'est dit sûr que si l'écart atteint 0,08 **et** qu'une raison claire existe. Les
@@ -111,5 +132,5 @@ visages principaux. Le journal donne le nombre de visages et le temps passé.
 - Une copie ancienne d'une photo déjà proposée au démarrage n'est plus montrée à côté d'elle : elle est gardée.
 - « Le plus de semblables » se fonde sur les candidates, avant la comparaison des images.
 - Composition : un horizon flou ou caché n'est pas trouvé, un sujet de la couleur du décor non plus. Seule l'image
-  entière est jugée, pas l'équilibre ni l'arrière-plan.
+  entière est jugée, pas l'arrière-plan.
 - Les vidéos sont ignorées.

@@ -3,6 +3,7 @@ package co.milcent.immichtri.immich
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Candidates
 import co.milcent.immichtri.engine.Composition
+import co.milcent.immichtri.engine.Difference
 import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.engine.Fingerprint
 import co.milcent.immichtri.engine.Grouping
@@ -61,6 +62,8 @@ class Compared(
     val listed: Int,
     /** What went wrong, for the log: this group is left for another day. */
     val mistake: Throwable? = null,
+    /** Why photos taken one after the other were not put together, for the log. */
+    val apart: Map<Difference, Int> = emptyMap(),
 )
 
 /** Lets the phone rest: each call returns once it is time to work. */
@@ -257,6 +260,7 @@ class Simulation(
                     scenes = scenes.map { scene -> ranking.advise(scene.map { readFaces(it) }) },
                     allRead = shots.size == group.size,
                     listed = listed,
+                    apart = Grouping.apart(shots),
                 )
             }
         } catch (e: CancellationException) {

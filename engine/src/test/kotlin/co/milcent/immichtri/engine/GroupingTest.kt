@@ -65,6 +65,59 @@ class GroupingTest {
         assertNull(Grouping.difference(shot(photo("a"), image, listOf(face())), shot(photo("b", 1.0), image), 0.99))
     }
 
+    private fun table(
+        id: String,
+        seconds: Double,
+        people: List<String?>,
+        shift: Int = 0,
+    ) = shot(
+        photo(id, seconds),
+        picture(1, shift = shift),
+        people.mapIndexed { n, person -> face(0.12, person, 0.02 + 0.16 * n) },
+    )
+
+    @Test
+    fun `around a table, a head turned away or without a name does not split the scene`() {
+        val all = listOf("anna", "leo", "zoe", "max", "eva")
+        val shots =
+            listOf(
+                table("a", 0.0, all),
+                table("b", 20.0, all - "zoe", 20),
+                table("c", 45.0, listOf("anna", null, "zoe", "max", "eva"), 35),
+                table("d", 90.0, all, 50),
+            )
+        assertEquals(setOf(setOf("a", "b", "c", "d")), ids(Grouping.scenes(shots)))
+        // Who joins two others, or takes the place of somebody, is worth a photo.
+        val two = table("e", 0.0, listOf("anna", "leo"))
+        assertEquals(Difference.PEOPLE, Grouping.difference(two, table("f", 9.0, listOf("anna", "leo", "zoe")), 0.9))
+        assertEquals(Difference.PEOPLE, Grouping.difference(two, table("f", 9.0, listOf("anna", "zoe")), 0.95))
+    }
+
+    @Test
+    fun `one weak pair does not cut a scene, unless it shows something else`() {
+        // Each step is close to the next one; the ends are a little below the limit.
+        val shots =
+            (0..3).map {
+                shot(
+                    photo("p$it", it * 4.0),
+                    picture(1, shift = it * 41),
+                    listOf(face(person = null)),
+                )
+            }
+        val ends = shots.first().fingerprint.similarity(shots.last().fingerprint)
+        assertTrue("$ends", ends < 0.6)
+        assertEquals(1, Grouping.scenes(shots).size)
+    }
+
+    @Test
+    fun `a long party is cut where time passes, not in the middle of a scene`() {
+        // Bursts of 7 photos every 100 seconds.
+        val library = (0 until 70).map { photo("p$it", it / 7 * 100.0 + it % 7) }
+        val groups = Candidates.find(library)
+        assertTrue(groups.size > 1)
+        assertTrue(groups.all { it.size <= 40 && it.size % 7 == 0 })
+    }
+
     @Test
     fun `burst frames are not copies, a messaging version is`() {
         val original = shot(photo("a"), image)

@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -96,9 +96,16 @@ internal fun SceneScreen(
         return
     }
     val advice = series[current]
-    val decide = { choice: Set<String> ->
+    val haptics = LocalHapticFeedback.current
+    // On to the next scene, as a slide does; after the last one, the series is ready for its OK.
+    val decide: (Set<String>) -> Unit = { choice ->
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onChange(advice, choice)
-        onLeave(current)
+        if (current < series.lastIndex) {
+            scope.launch { pager.animateScrollToPage(current + 1) }
+        } else {
+            onLeave(current)
+        }
     }
     val position: @Composable () -> Unit = {
         if (series.size > 1) {
@@ -246,38 +253,36 @@ private fun PhotoTile(
     onEnlarge: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(24.dp)
     val name = stringResource(R.string.photo_name, number)
     val state = stringResource(if (kept) R.string.photo_kept else R.string.photo_not_kept)
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(
+        // The mark goes around and below: the photo itself is seen whole.
+        Column(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(ratio.coerceIn(0.6f, 1.8f))
-                .clip(shape)
-                .border(if (kept) 6.dp else 1.dp, if (kept) colors.primary else colors.onSurfaceVariant, shape)
+                .clip(RoundedCornerShape(22.dp))
+                .background(if (kept) colors.primary else colors.surfaceContainerHigh)
                 .toggleable(kept, role = Role.Checkbox) {
                     haptics.performHapticFeedback(toggleFeedback(it))
                     onToggle()
                 }.semantics {
                     contentDescription = name
                     stateDescription = state
-                },
+                }.padding(6.dp),
         ) {
-            Photo(id, false, picture, ContentScale.Crop)
-            if (kept) {
-                // A word as well as a color.
-                Text(
-                    "✓ " + stringResource(R.string.photo_kept),
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(colors.primary)
-                        .padding(8.dp),
-                    color = colors.onPrimary,
-                )
-            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(ratio.coerceIn(0.5f, 2f))
+                    .clip(RoundedCornerShape(16.dp)),
+            ) { Photo(id, false, picture, ContentScale.Crop) }
+            // A word as well as a color.
+            Text(
+                if (kept) "✓ $state" else state,
+                Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                color = if (kept) colors.onPrimary else colors.onSurfaceVariant,
+            )
         }
         // Read out with the number: the same word under each photo says nothing without the picture.
         val enlarge = stringResource(R.string.photo_zoom) + ", " + name

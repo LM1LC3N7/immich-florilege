@@ -95,6 +95,7 @@ class ScreensTest {
             },
             goBack = {},
             renew = { renewed = true },
+            rewardSeen = { shown = shown.copy(reward = null) },
             retry = {},
             signOut = {},
             share = {},
@@ -322,10 +323,69 @@ class ScreensTest {
 
     @Test
     fun `the OK waits until the whole series is on screen`() {
-        showSeries(UiState(signedIn = true, waiting = series.take(4)))
-        compose.onNodeWithText("Je prépare : 4 sur 10").assertIsDisplayed()
+        showSeries(UiState(signedIn = true, waiting = series.take(2)))
+        compose.onNodeWithText("Je prépare : 2 sur 10").assertIsDisplayed()
         compose.onNodeWithText("OK", substring = true).assertDoesNotExist()
         save("8-preparation")
+        shown = shown.copy(waiting = series.take(4))
+        look()
+        compose.onNodeWithText("OK pour ces 4 séries").performClick()
+        assertEquals("a fast hand goes on", series.take(4), accepted)
+    }
+
+    @Test
+    fun `keeping a choice goes on to the next scene, and the series is ready after the last one`() {
+        showSeries(UiState(signedIn = true, waiting = series.take(2), finished = true))
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
+        compose.onNodeWithText("Garder ce choix").performClick()
+        compose.onNodeWithText("Série 2 sur 2").assertIsDisplayed()
+        assertEquals("a0", changed?.first)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Garder ce choix").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("a1", changed?.first)
+        // At once: a touch that does nothing makes one think that the app is stuck.
+        compose.onNodeWithText("OK pour ces 2 séries").performClick()
+        assertEquals(series.take(2), accepted)
+    }
+
+    @Test
+    fun `each OK is rewarded, then the next series comes by itself`() {
+        val reward = Reward(2, 24, 85_000_000, advice.best, 87)
+        showSeries(UiState(signedIn = true, waiting = series, answered = 30))
+        compose.mainClock.autoAdvance = false
+        shown = shown.copy(reward = reward)
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
+        compose.onNodeWithText("2 lots d’affilée").assertExists()
+        save("16-recompense")
+        compose.mainClock.advanceTimeBy(10_000)
+        assertEquals(null, shown.reward)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a goal or a trophy waits for the person`() {
+        val reward = Reward(1, 24, 0, advice.best, 104, 100, setOf(Trophy.LIGHT))
+        showSeries(UiState(signedIn = true, waiting = series, answered = 30, reward = reward))
+        compose.mainClock.advanceTimeBy(20_000)
+        compose.onNodeWithText("Œil vif").assertExists()
+        compose.onNodeWithText("100 Mo en trop").assertExists()
+        save("17-palier")
+        compose.onNodeWithText("Continuer").performClick()
+        compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a lost connection is told without stopping the work`() {
+        showSeries(UiState(signedIn = true, waiting = series.take(2), connectionLost = true, notSaved = true))
+        compose.onNodeWithText("La connexion est perdue", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Le téléphone est plein", substring = true).assertIsDisplayed()
+        look()
+        compose.onNodeWithText("OK pour ces 2 séries").performClick()
+        assertEquals(series.take(2), accepted)
     }
 
     @Test
@@ -420,6 +480,45 @@ class ScreensTest {
         compose.onNodeWithText("Choisie", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir le choix de l’application").performClick()
         compose.onNodeWithText("Choisie : meilleure note").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the explanation is seen at a glance`() {
+        val weights =
+            mapOf(
+                Criterion.EYES to 0.31,
+                Criterion.SHARPNESS to 0.26,
+                Criterion.SMILE to 0.09,
+                Criterion.FRONTAL to 0.04,
+                Criterion.EXPOSURE to 0.1,
+                Criterion.FRAMING to 0.06,
+                Criterion.PLACEMENT to 0.05,
+                Criterion.LEVEL to 0.04,
+                Criterion.BALANCE to 0.05,
+            )
+
+        fun scored(
+            verdict: Verdict,
+            vararg values: Double,
+        ) = Detail(verdict, weights.keys.zip(values.toList()).toMap(), weights)
+        val close =
+            advice.copy(
+                remove = emptySet(),
+                reasons = emptyList(),
+                details =
+                    mapOf(
+                        "a" to scored(Verdict.KEPT_CLOSE, 0.97, 1.0, 0.7, 0.9, 0.95, 1.0, 0.4, 0.5, 0.9),
+                        "b" to scored(Verdict.BEST, 1.0, 0.98, 0.76, 0.88, 0.96, 1.0, 1.0, 1.0, 1.0),
+                        "c" to scored(Verdict.KEPT_CLOSE, 0.8, 0.9, 0.3, 0.9, 0.96, 1.0, 1.0, 1.0, 0.7),
+                    ),
+            )
+        showSeries(UiState(signedIn = true, waiting = listOf(close), finished = true, alwaysExplain = true))
+        compose.onNodeWithText("Choix serré : composition", substring = true).performClick()
+        compose.onNodeWithText("✓ Composition").assertExists()
+        compose.onNodeWithText("• horizon penché").assertExists()
+        compose.onNodeWithContentDescription("Composition, 100 sur 100").assertExists()
+        compose.onNodeWithContentDescription("Regard", substring = true).assertDoesNotExist()
+        save("18-detail")
     }
 
     @Test
@@ -574,10 +673,10 @@ class ScreensTest {
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
         compose.onNodeWithContentDescription("345 photos", substring = true).performScrollTo()
         compose.onNodeWithContentDescription("321 vidéos").performScrollTo()
-        compose.onNodeWithContentDescription("87 photos triées").assertIsDisplayed()
+        compose.onNodeWithContentDescription("87 photos triées").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Encore 13 avant 100").assertIsDisplayed()
-        compose.onNodeWithText("1 série prête à trier").assertIsDisplayed()
-        compose.onNodeWithText("87 photos triées en 7 jours").assertIsDisplayed()
+        compose.onNodeWithText("1 série prête à trier").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("87 photos triées en 7 jours").performScrollTo().assertIsDisplayed()
         save("0-accueil-haut")
         compose.onNodeWithContentDescription("54 photos en trop, 312", substring = true).performScrollTo()
         compose.onNodeWithContentDescription("86\u00a0% de mes choix gardés").assertIsDisplayed()
@@ -637,6 +736,9 @@ class ScreensTest {
     fun `there is always a next goal`() {
         val goals = generateSequence(nextGoal(0)) { nextGoal(it) }.take(8).toList()
         assertEquals(listOf(50, 100, 250, 500, 1000, 2500, 5000, 10_000), goals)
+        assertEquals(null, reached(50, 99))
+        assertEquals(250, reached(99, 260))
+        assertEquals(listOf(0, 1, 2, 3), listOf(49, 50, 249, 250).map(::level))
     }
 
     @Test

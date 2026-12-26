@@ -84,6 +84,7 @@ internal fun TriRoot(
                     change = model::change,
                     goBack = model::goBack,
                     renew = model::renew,
+                    rewardSeen = model::rewardSeen,
                     retry = model::retry,
                     signOut = model::signOut,
                     share = onShare,

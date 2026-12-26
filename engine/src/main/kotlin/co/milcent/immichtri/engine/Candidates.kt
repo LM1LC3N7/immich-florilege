@@ -9,14 +9,15 @@ import kotlin.math.roundToInt
  * It is generous on purpose, the pixels decide in [Grouping].
  */
 object Candidates {
-    private const val BURST_GAP = 30_000L
+    /** The same moment: people move, the phone too. */
+    private const val BURST_GAP = 2 * 60_000L
 
     /** Beyond this, two photos are linked only as copies. */
     const val SCENE_GAP = 5 * 60_000L
 
     // Distances between thumbhashes. Beyond the first one, two shots seconds apart show another scene.
     private const val BURST_HASH = 1.2
-    private const val SCENE_HASH = 0.6
+    private const val SCENE_HASH = 0.9
     private const val COPY_HASH = 0.12
     private const val BRIGHTNESS_STEPS = 63
 
@@ -36,8 +37,15 @@ object Candidates {
             .groupBy(links::find)
             .values
             .filter { it.size > 1 }
-            .flatMap { group -> group.map(photos::get).chunked(MAX_SIZE) }
+            .flatMap { group -> cut(group.map(photos::get)) }
             .filter { it.size > 1 }
+    }
+
+    /** Where the most time passes: cut after a fixed number of photos, a scene of a party would end up in two groups. */
+    private fun cut(photos: List<Photo>): List<List<Photo>> {
+        if (photos.size <= MAX_SIZE) return listOf(photos)
+        val at = (1..photos.lastIndex).maxBy { photos[it].takenAt - photos[it - 1].takenAt }
+        return cut(photos.subList(0, at)) + cut(photos.subList(at, photos.size))
     }
 
     /** Leaves out what must stay whole or was already sorted by the person. */

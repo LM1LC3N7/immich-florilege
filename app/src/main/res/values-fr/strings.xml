@@ -51,14 +51,12 @@
     <string name="finished_text">Il n’y a plus de photos semblables à comparer.</string>
     <string name="goal_text">Vous avez assez répondu pour l’essai.</string>
     <string name="lost_title">La connexion est perdue</string>
-    <string name="lost_text">Vos réponses sont gardées. Vérifiez le Wi-Fi, puis réessayez.</string>
+    <string name="lost_text">Vos réponses sont gardées. Je réessaie tout seul : vérifiez le Wi-Fi.</string>
     <string name="retry">Réessayer</string>
     <string name="options">Options</string>
     <string name="options_explain">Toujours afficher pourquoi une photo est gardée</string>
     <string name="explain_show">Voir le choix de l’application</string>
     <string name="explain_hide">Cacher le choix de l’application</string>
-    <string name="detail_score">Note</string>
-    <string name="detail_points">%1$d / %2$d</string>
     <string name="verdict_best">Choisie : meilleure note</string>
     <string name="verdict_original">Choisie : l’originale</string>
     <string name="verdict_removed">Serait retirée</string>
@@ -83,9 +81,6 @@
     <string name="criterion_smile">Sourire</string>
     <string name="criterion_frontal">De face</string>
     <string name="criterion_exposure">Lumière</string>
-    <string name="criterion_framing">Cadrage</string>
-    <string name="criterion_placement">Place du visage</string>
-    <string name="criterion_level">Horizon</string>
     <string name="criterion_size">Taille</string>
     <string name="viewer_position">Photo %1$d sur %2$d</string>
     <string name="viewer_keep">La garder</string>
@@ -194,4 +189,60 @@
     <string name="home_first_goal">Premier palier : %1$,d</string>
     <string name="results_agreed">séries où vous avez gardé mon choix</string>
     <string name="back">Retour</string>
+    <string name="criterion_composition">Composition</string>
+    <string name="reason_balance">image mieux équilibrée</string>
+    <string name="series_tipping">" : %1$s"</string>
+    <string name="series_lost">La connexion est perdue. Je réessaie tout seul : vous pouvez continuer avec ces séries.</string>
+    <string name="not_saved">Le téléphone est plein : vos dernières réponses risquent d’être perdues. Faites un peu de place, puis continuez.</string>
+    <string name="reward_next">Continuer</string>
+    <string name="reward_stop">Ça suffit pour l’instant</string>
+    <plurals name="reward_photos">
+        <item quantity="one">+%1$d photo triée</item>
+        <item quantity="many">+%1$d photos triées</item>
+        <item quantity="other">+%1$d photos triées</item>
+    </plurals>
+    <string name="reward_size">%1$s de photos en trop trouvés</string>
+    <string name="reward_goal">Palier atteint : %1$,d ! Nouveau niveau :</string>
+    <string name="reward_trophy">Nouveau trophée :</string>
+    <plurals name="reward_run">
+        <item quantity="one">%1$d lot d’affilée</item>
+        <item quantity="many">%1$d lots d’affilée</item>
+        <item quantity="other">%1$d lots d’affilée</item>
+    </plurals>
+    <string-array name="praises">
+        <item>Bravo !</item>
+        <item>Quel œil !</item>
+        <item>Très bon choix !</item>
+        <item>Magnifique !</item>
+        <item>Que de beaux souvenirs !</item>
+    </string-array>
+    <string-array name="levels">
+        <item>Premiers pas</item>
+        <item>Œil curieux</item>
+        <item>Œil vif</item>
+        <item>Œil de lynx</item>
+        <item>Mémoire d’éléphant</item>
+        <item>Trésor de famille</item>
+        <item>Légende des albums</item>
+    </string-array>
+    <plurals name="home_run">
+        <item quantity="one">%1$d jour de suite</item>
+        <item quantity="many">%1$d jours de suite</item>
+        <item quantity="other">%1$d jours de suite</item>
+    </plurals>
+    <string name="trophies">Trophées : %1$d sur %2$d</string>
+    <string name="trophy_won">gagné</string>
+    <string name="trophy_to_win">à gagner</string>
+    <string name="trophy_first">Premier lot</string>
+    <string name="trophy_day">100 photos en un jour</string>
+    <string name="trophy_light">100 Mo en trop</string>
+    <string name="trophy_three_days">3 jours de suite</string>
+    <string name="trophy_week">7 jours de suite</string>
+    <string name="trophy_gigabyte">1 Go en trop</string>
+    <string name="detail_note">%1$d sur 100</string>
+    <string name="detail_out_of">/ 100</string>
+    <string name="flaw_framing">coupé par le bord</string>
+    <string name="flaw_placement">visage trop bas ou trop sur le côté</string>
+    <string name="flaw_level">horizon penché</string>
+    <string name="flaw_balance">image déséquilibrée</string>
 </resources>

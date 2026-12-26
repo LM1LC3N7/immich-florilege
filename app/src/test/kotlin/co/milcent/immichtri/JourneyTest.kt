@@ -174,6 +174,8 @@ class JourneyTest {
         waitFor("OK pour ces 3 séries")
         compose.onAllNodesWithText("1 gardée sur 2", true)[0].performClick()
         compose.onNodeWithText("N’en garder aucune").performClick()
+        // The next scenes follow, then the series comes back.
+        repeat(2) { compose.onNodeWithText("Garder ce choix").performClick() }
         waitFor("Aucune gardée sur 2")
         waitForFile(File(context.noBackupFilesDir, "waiting.json"), "\"changes\":{\"")
 
@@ -185,6 +187,7 @@ class JourneyTest {
         compose.mainClock.advanceTimeBy(LOOK + 100)
         compose.onNodeWithText("OK pour ces 3 séries").performClick()
         waitForFile(File(context.filesDir, "answers.json"), "\"kept\":[]")
+        waitFor("photos triées")
         val session = AnswerStore(context).load()
         assertEquals(3, session.answers.size)
         assertEquals("the photo without a date is left out", PHOTOS.toSet() - "x1", session.answered)
@@ -227,6 +230,17 @@ class JourneyTest {
         waitFor("Réessayer")
         broken = false
         compose.onNodeWithText("Réessayer").performClick()
+        waitFor("OK pour ces 3 séries")
+    }
+
+    @Test
+    fun `the work starts again by itself when the network is back`() {
+        broken = true
+        signIn()
+        waitFor("Commencer")
+        compose.onNodeWithText("Commencer").performClick()
+        waitFor("Je réessaie tout seul")
+        broken = false
         waitFor("OK pour ces 3 séries")
     }
 

@@ -21,6 +21,11 @@
 - « N'en garder aucune ».
 - Accueil : date du jour, prochaines séries en images, photos triées sur 7 jours, photos en trop et leur poids, part des
   choix gardés tels quels, et état de la recherche. Les jours restent sur le téléphone, ils ne sont pas envoyés.
+- Après chaque OK : un bravo avec la plus belle photo gardée et ce qui a été fait. Niveaux, trophées, jours de suite.
+- « Garder ce choix » passe à la série suivante.
+- Composition : équilibre de l'image, note d'ensemble toujours affichée, et ce qui a fait la différence.
+- Détail du choix en fiche : note sur 100, barres en couleur pour la meilleure photo, défauts en mots simples.
+- Réseau instable : nouveaux essais automatiques, et le tri continue avec les séries déjà prêtes.
 - Résultats : envoyés en un seul petit fichier, avec les dernières mesures de l'application (temps, mémoire, erreurs).
 - Résultats : un chiffre qui résume les autres.
 - Plein écran : bouton « Zoomer », en plus du double appui et du pincement.
@@ -44,6 +49,9 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Photos d'un même moment éparpillées dans plusieurs séries : regroupement plus souple, surtout entre mêmes personnes.
+- « OK » sans effet juste après le retour d'une série ; chaque appui a maintenant une réponse visible.
+- La mention « Gardée » ne cache plus le bas de la photo.
 - Mémoire : trois photos décodées au plus à la fois ; un manque de mémoire laisse le groupe pour plus tard au lieu de
   risquer de fermer l'application.
 - Très grandes photothèques : recherche des copies environ cinq fois plus rapide, et liste complète relue au plus toutes

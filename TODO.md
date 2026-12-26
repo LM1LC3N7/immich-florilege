@@ -9,6 +9,7 @@
 - [x] Composition : horizon penché, sujet coupé, place du visage
 - [x] Habillage « Formes », couleurs du téléphone
 - [ ] Répondre à environ 200 séries sur une vraie photothèque
+- [ ] Vérifier le regroupement sur de vraies photos de famille (ligne `apart` du journal)
 - [ ] Régler les poids. Cible avant l'étape 2 : aucune photo voulue perdue dans 99 % des `SURE` et 90 % des `LIKELY`
 - [ ] Vérifier la détection des yeux fermés sur de vraies photos
 - [x] Temps de lecture des visages sur un vrai téléphone : 68 ms par visage (Pixel 8 Pro)
@@ -33,6 +34,7 @@
 
 ## Étape 3 : souvenirs et jeu
 - [x] Souvenir du jour sur l'accueil
+- [x] Récompense après chaque OK, niveaux, trophées, jours de suite
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
 

@@ -155,10 +155,28 @@ class ImmichApi(
             throw IOException("Unexpected answer from the server", e)
         }
 
+    /** Reading again changes nothing: a weak Wi-Fi or a busy server gets two more chances. */
     private fun request(
         method: String,
         path: String,
         body: ByteArray? = null,
+    ): ByteArray {
+        val tries = if (method == "GET" || path.startsWith("search/")) RESTS.size else 0
+        for (n in 0 until tries) {
+            try {
+                return once(method, path, body)
+            } catch (e: IOException) {
+                if (e is ImmichException && e.status !in BUSY) throw e
+                Thread.sleep(RESTS[n])
+            }
+        }
+        return once(method, path, body)
+    }
+
+    private fun once(
+        method: String,
+        path: String,
+        body: ByteArray?,
     ): ByteArray {
         val connection = URI("$origin/api/$path").toURL().openConnection() as HttpURLConnection
         try {
@@ -189,6 +207,12 @@ class ImmichApi(
             // Kept open for reuse; the default of 5 would mean a new handshake for many of the previews.
             System.setProperty("http.maxConnections", "8")
         }
+
+        /** Before each new try, in milliseconds. */
+        val RESTS = listOf(500L, 2_000L)
+
+        /** Too many requests, or a proxy that waits for Immich. */
+        val BUSY = setOf(429, 502, 503, 504)
 
         const val MEMORY_YEARS = 12
         const val DAY = 24 * 3_600_000L

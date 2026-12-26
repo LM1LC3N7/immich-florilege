@@ -37,13 +37,24 @@ enum class Difference { CONTENT, MOMENT, SHAPE, PEOPLE, FRAMING, PLACE, TEXT }
 /**
  * Splits candidates into scenes: inside a scene one photo can stand for all the others.
  *
- * Complete linkage: a photo joins a scene only if it matches every photo of it. This avoids the
- * chains where each shot looks like the next one but the first and the last have nothing in common.
+ * Average linkage: a photo joins a scene if it is close enough to its photos on the whole, and tells nothing
+ * else than any of them. One weak pair does not cut a scene in two, and there are no chains where each shot
+ * looks like the next one but the first and the last have nothing in common.
  */
 object Grouping {
     private const val BURST_GAP = 10_000L
     private const val SCENE_GAP = 10 * 60_000L
+    private const val SAME_MOMENT = 2 * 60_000L
     private const val SAME_FRAME = 0.97
+
+    /** One person less in so similar a picture: a head that turned, which the server did not see. */
+    private const val MISSED_FACE = 0.93
+
+    /** The same people, recognized by the server, count as much as the picture. */
+    private const val SAME_PEOPLE = 0.1
+
+    /** How far below the limit one pair may be, inside a scene that holds together. */
+    private const val SLACK = 0.15
     private const val COPY = 0.985
 
     /** Measured on drawings laid on one table: at most 0.5 for two drawings, at least 0.6 for one shot twice. */
@@ -80,22 +91,21 @@ object Grouping {
         val score = Array(n) { DoubleArray(n) { Double.NEGATIVE_INFINITY } }
         for (i in 0 until n) {
             for (j in i + 1 until n) {
-                val similarity = shots[i].fingerprint.similarity(shots[j].fingerprint)
-                if (difference(shots[i], shots[j], similarity) == null) {
-                    score[i][j] = similarity
-                    score[j][i] = similarity
-                }
+                score[i][j] = closeness(shots[i], shots[j])
+                score[j][i] = score[i][j]
             }
         }
         val scenes = MutableList(n) { mutableListOf(it) }
         while (true) {
-            var best = Double.NEGATIVE_INFINITY
+            var best = 0.0
             var pair: Pair<Int, Int>? = null
             for (a in scenes.indices) {
                 for (b in a + 1 until scenes.size) {
-                    val worst = scenes[a].minOf { i -> scenes[b].minOf { j -> score[i][j] } }
-                    if (worst > best) {
-                        best = worst
+                    // Never when one pair tells something else: its score is infinitely low.
+                    val mean = scenes[a].sumOf { i -> scenes[b].sumOf { j -> score[i][j] } }
+                    val all = mean / (scenes[a].size * scenes[b].size)
+                    if (all >= best) {
+                        best = all
                         pair = a to b
                     }
                 }
@@ -106,22 +116,60 @@ object Grouping {
         return scenes.map { scene -> scene.map(shots::get) }
     }
 
+    /** What separates the photos taken less than two minutes one after the other: tells which rule is too strict. */
+    fun apart(shots: List<Shot>): Map<Difference, Int> =
+        shots
+            .sortedBy { it.photo.takenAt }
+            .zipWithNext()
+            .filter { (a, b) -> b.photo.takenAt - a.photo.takenAt <= SAME_MOMENT }
+            .mapNotNull { (a, b) -> difference(a, b) }
+            .groupingBy { it }
+            .eachCount()
+
+    /** Above 0 when both tell the same thing, a little below in doubt. */
+    private fun closeness(
+        a: Shot,
+        b: Shot,
+    ): Double {
+        val similarity = a.fingerprint.similarity(b.fingerprint)
+        if (difference(a, b, similarity, SLACK) != null) return Double.NEGATIVE_INFINITY
+        return if (isCopy(a, b, similarity)) 1.0 else similarity - limit(a, b)
+    }
+
+    /**
+     * The resemblance needed. Measured on photos taken again by hand (moved, leaning, closer, people moving):
+     * most are above 0.6, when two unrelated pictures stay below 0.25. The more time, the less proof.
+     */
+    private fun limit(
+        a: Shot,
+        b: Shot,
+    ): Double {
+        val gap = abs(a.photo.takenAt - b.photo.takenAt)
+        val people = mainPeople(a)
+        return when {
+            gap <= BURST_GAP -> 0.6
+            gap <= SAME_MOMENT -> 0.65
+            else -> 0.75
+        } - if (people.isNotEmpty() && people == mainPeople(b)) SAME_PEOPLE else 0.0
+    }
+
     /** Null when both tell the same thing. In doubt it answers a difference: keeping is the safe side. */
     fun difference(
         a: Shot,
         b: Shot,
         similarity: Double = a.fingerprint.similarity(b.fingerprint),
+        slack: Double = 0.0,
     ): Difference? {
         if (isCopy(a, b, similarity)) return null
         if (otherScreen(a, b)) return Difference.CONTENT
         val gap = abs(a.photo.takenAt - b.photo.takenAt)
         if (gap > SCENE_GAP) return Difference.MOMENT
         if (!sameShape(a.photo, b.photo)) return Difference.SHAPE
-        if (similarity < if (gap <= BURST_GAP) 0.72 else 0.85) return Difference.CONTENT
+        if (similarity < limit(a, b) - slack) return Difference.CONTENT
         if (farApart(a.photo, b.photo)) return Difference.PLACE
         if (otherText(a.text, b.text)) return Difference.TEXT
         // On a tripod a missing face is a detection miss, not somebody who left.
-        if (similarity < SAME_FRAME && otherPeople(a, b)) return Difference.PEOPLE
+        if (otherPeople(a, b, similarity)) return Difference.PEOPLE
         if (otherFraming(a, b)) return Difference.FRAMING
         // People move, a drawing or a page does not.
         if (a.faces.isEmpty() && b.faces.isEmpty() && !sameDetails(a, b, SAME_DETAILS)) return Difference.CONTENT
@@ -220,7 +268,26 @@ object Grouping {
     private fun otherPeople(
         a: Shot,
         b: Shot,
-    ): Boolean = mainPeople(a) != mainPeople(b)
+        similarity: Double,
+    ): Boolean {
+        if (similarity >= SAME_FRAME) return false
+        val left = missing(a, b)
+        val came = missing(b, a)
+        // Somebody instead of somebody else is never a mistake of the server.
+        return if (left > 0 && came > 0) true else left + came > 0 && similarity < MISSED_FACE
+    }
+
+    /** People of [a] who are not in [b], where a face without a name may be theirs. */
+    private fun missing(
+        a: Shot,
+        b: Shot,
+    ): Int {
+        val people = mainPeople(a)
+        val unnamed = b.faces.count { it.personId == null }
+        val gone = people.count { person -> b.faces.none { it.personId == person } } - unnamed
+        // Around a table, there is always a head turned away.
+        return (gone - people.size / 4).coerceAtLeast(0)
+    }
 
     private fun mainPeople(shot: Shot): Set<String> =
         shot.mainFaces().mapNotNullTo(HashSet()) { shot.faces[it].personId }
@@ -232,12 +299,18 @@ object Grouping {
         val fa = a.photo.focalLength
         val fb = b.photo.focalLength
         if (fa != null && fb != null && fa > 0 && fb > 0 && ratio(fa, fb) > 1.5) return true
-        val ha = faceSize(a) ?: return false
-        val hb = faceSize(b) ?: return false
-        return ratio(ha, hb) > 1.5
+        if (a.faces.isEmpty() || b.faces.isEmpty()) return false
+        // The same person in both when there is one: the largest face may be of whoever leaned forward.
+        val common =
+            a.mainFaces().mapNotNull { index ->
+                val face = a.faces[index]
+                val other = b.faces.firstOrNull { it.personId != null && it.personId == face.personId }
+                other?.let { ratio(size(face), size(it)) }
+            }
+        return (common.minOrNull() ?: ratio(a.faces.maxOf(::size), b.faces.maxOf(::size))) > 1.5
     }
 
-    private fun faceSize(shot: Shot): Double? = shot.faces.maxOfOrNull { sqrt(it.width * it.height) }
+    private fun size(face: FaceBox) = sqrt(face.width * face.height)
 
     private fun ratio(
         a: Double,

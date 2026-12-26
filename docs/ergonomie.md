@@ -17,11 +17,22 @@ Nielsen Norman Group (utilisateurs âgés).
 | Erreur en mots simples, près du champ (Apple, Nielsen) | Connexion : message et champ signalé |
 | Retour visible en haut à gauche (Apple, Android) | `Header`, sur chaque écran que l'on peut quitter |
 | Dire où en est l'application (Nielsen) | Accueil : séries prêtes, recherche en cours, connexion perdue |
-| Animations courtes et facultatives (Apple) | L'anneau seul ; suit le réglage d'Android |
+| Répondre à chaque geste (Nielsen) | Après OK : écran « Bravo » avec ce qui vient d'être fait, puis la suite |
+| Une panne se répare seule si possible (Nielsen) | Réseau : nouveaux essais automatiques, le tri continue avec les séries prêtes |
+| Animations courtes et facultatives (Apple) | L'anneau et les confettis ; suit le réglage d'Android |
 | Montrer quelque chose tout de suite (Apple) | Séries de la dernière fois, souvenir du jour |
 | Retrouver son travail (Android) | Changements gardés après rotation ou fermeture |
 | Vibration discrète que l'on peut couper (Apple) | Suit le réglage du téléphone |
 | Lecteur d'écran | Titres, numéros des séries et des photos, annonces quand l'écran change seul |
+
+## Donner envie
+Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :
+- après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place en trop, le chemin vers le palier ;
+- niveaux (`levels`) à chaque palier et six trophées (`Trophy`), dont l'image reste une surprise ;
+- jours de suite et lots d'affilée, affichés seulement à partir de deux.
+
+Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, notification, bouton d'arrêt caché. « Ça
+suffit pour l'instant » est toujours là.
 
 ## Pour l'étape 2
 - Annuler plusieurs fois de suite, avec le nom de ce qui revient (Apple, Undo and redo).
