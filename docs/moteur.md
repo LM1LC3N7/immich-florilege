@@ -10,6 +10,11 @@ Module `engine`, en Kotlin pur. Il propose, il n'applique jamais rien.
 - photos au *thumbhash* presque identique, quelle que soit la date (copies reçues par messagerie) ;
 - groupes de doublons déjà trouvés par Immich.
 
+La comparaison commence dès les premières photos connues, pendant que la liste complète se charge : les 250 plus
+récentes, ou 100 photos autour de 5 dates au hasard en mode « Surprise ». Un groupe au bord de cette première
+liste attend la suite, pour ne pas couper une rafale. Une fois la liste complète, les groupes sont recalculés
+(copies à d'autres dates, doublons d'Immich) et remis dans l'ordre choisi.
+
 Sont écartés : les piles déjà faites, les panoramas, les paires RAW + JPEG.
 
 ## 2. Séparer ce qui raconte autre chose
@@ -61,4 +66,6 @@ est évitée car elle envoie des statistiques d'usage à Google. ONNX Runtime re
 - Poids et seuils choisis à la main, pas encore réglés sur de vraies photothèques.
 - La lecture des yeux fermés est à confirmer sur de vraies photos.
 - Un changement de pose ou d'expression sur un fond identique n'est pas vu comme « autre chose ».
+- Une copie ancienne d'une photo déjà proposée au démarrage n'est plus montrée à côté d'elle : elle est gardée.
+- « Le plus de semblables » se fonde sur les candidates, avant la comparaison des images.
 - Les vidéos sont ignorées.

@@ -50,7 +50,7 @@ class NewApiKey(
 @Serializable
 internal class SearchRequest(
     val cursor: String?,
-    val size: Int = 1000,
+    val size: Int,
     val withExif: Boolean = true,
     val filter: SearchFilter = SearchFilter(),
 )
@@ -59,6 +59,18 @@ internal class SearchRequest(
 internal class SearchFilter(
     val type: Equals = Equals("IMAGE"),
     val visibility: Equals = Equals("timeline"),
+    val takenAt: Until? = null,
+)
+
+@Serializable
+internal class Until(
+    val lte: String,
+)
+
+@Serializable
+internal class RandomRequest(
+    val size: Int,
+    val filter: SearchFilter = SearchFilter(),
 )
 
 @Serializable
@@ -95,6 +107,7 @@ class Asset(
     val originalFileName: String,
     val originalMimeType: String? = null,
     val localDateTime: String,
+    val fileCreatedAt: String? = null,
     val checksum: String? = null,
     val width: Int? = null,
     val height: Int? = null,

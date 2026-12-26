@@ -19,12 +19,11 @@
     <string name="problem_password_off">Cet Immich n’autorise pas la connexion par mot de passe.</string>
     <string name="problem_refused">Immich a refusé. Réessayez dans un instant.</string>
     <string name="trial_note">C’est un essai : aucune photo n’est supprimée.</string>
-    <string name="wait_title">Je regarde vos photos</string>
-    <string name="wait_listing">Photos trouvées : %1$d</string>
-    <string name="wait_comparing">Groupe %1$d sur %2$d</string>
-    <string name="wait_text">Les premières photos qui se ressemblent vont s’afficher ici.</string>
+    <string name="wait_title">Je prépare vos premières photos</string>
+    <string name="wait_next_title">Je prépare la suite</string>
+    <string name="wait_text">Encore un petit instant…</string>
     <string name="vote_title">Lesquelles gardez-vous ?</string>
-    <string name="vote_text">Touchez les photos à garder.</string>
+    <string name="vote_text">Touchez les photos à garder. « Agrandir » : glissez pour comparer.</string>
     <string name="vote_progress">%1$d sur %2$d</string>
     <string name="vote_done">C’est mon choix</string>
     <string name="vote_all">Les garder toutes</string>
@@ -86,4 +85,35 @@
     <string name="criterion_exposure">Lumière</string>
     <string name="criterion_framing">Cadrage</string>
     <string name="criterion_size">Taille</string>
+    <string name="viewer_position">Photo %1$d sur %2$d</string>
+    <string name="viewer_keep">La garder</string>
+    <string name="viewer_previous">Photo précédente</string>
+    <string name="viewer_next">Photo suivante</string>
+    <string name="series_title">Bravo !</string>
+    <plurals name="series_text">
+        <item quantity="one">%1$d série de photos regardée. La suite est prête, mais rien ne presse.</item>
+        <item quantity="many">%1$d séries de photos regardées. La suite est prête, mais rien ne presse.</item>
+        <item quantity="other">%1$d séries de photos regardées. La suite est prête, mais rien ne presse.</item>
+    </plurals>
+    <string name="series_next">Continuer</string>
+    <string name="series_stop">Arrêter pour aujourd’hui</string>
+    <plurals name="results_count">
+        <item quantity="one">%1$d réponse. L’essai devient fiable vers %2$d.</item>
+        <item quantity="many">%1$d réponses. L’essai devient fiable vers %2$d.</item>
+        <item quantity="other">%1$d réponses. L’essai devient fiable vers %2$d.</item>
+    </plurals>
+    <string name="options_series">Faire une pause toutes les</string>
+    <plurals name="options_series_size">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <string name="options_order">Quelles photos d’abord ?</string>
+    <string name="options_recent">Les plus récentes, puis celles qui ont le plus de semblables</string>
+    <string name="options_surprise">Surprise : des souvenirs de toutes les années</string>
+    <plurals name="years_ago">
+        <item quantity="one">, il y a %1$d an</item>
+        <item quantity="many">, il y a %1$d ans</item>
+        <item quantity="other">, il y a %1$d ans</item>
+    </plurals>
 </resources>

@@ -19,12 +19,11 @@
     <string name="problem_password_off">This Immich does not allow signing in with a password.</string>
     <string name="problem_refused">Immich refused. Try again in a moment.</string>
     <string name="trial_note">This is a trial: no photo is deleted.</string>
-    <string name="wait_title">I am looking at your photos</string>
-    <string name="wait_listing">Photos found: %1$d</string>
-    <string name="wait_comparing">Group %1$d of %2$d</string>
-    <string name="wait_text">The first look-alikes will show up here.</string>
+    <string name="wait_title">I am preparing your first photos</string>
+    <string name="wait_next_title">I am preparing the next ones</string>
+    <string name="wait_text">Just a moment…</string>
     <string name="vote_title">Which ones do you keep?</string>
-    <string name="vote_text">Tap the photos you want to keep.</string>
+    <string name="vote_text">Tap the photos you want to keep. “Enlarge”: slide to compare.</string>
     <string name="vote_progress">%1$d of %2$d</string>
     <string name="vote_done">That is my choice</string>
     <string name="vote_all">Keep them all</string>
@@ -86,4 +85,31 @@
     <string name="criterion_exposure">Light</string>
     <string name="criterion_framing">Framing</string>
     <string name="criterion_size">Size</string>
+    <string name="viewer_position">Photo %1$d of %2$d</string>
+    <string name="viewer_keep">Keep it</string>
+    <string name="viewer_previous">Previous photo</string>
+    <string name="viewer_next">Next photo</string>
+    <string name="series_title">Well done!</string>
+    <plurals name="series_text">
+        <item quantity="one">%1$d set of photos done. The next ones are ready, but there is no hurry.</item>
+        <item quantity="other">%1$d sets of photos done. The next ones are ready, but there is no hurry.</item>
+    </plurals>
+    <string name="series_next">Continue</string>
+    <string name="series_stop">Stop for today</string>
+    <plurals name="results_count">
+        <item quantity="one">%1$d answer. The trial becomes reliable at around %2$d.</item>
+        <item quantity="other">%1$d answers. The trial becomes reliable at around %2$d.</item>
+    </plurals>
+    <string name="options_series">Take a break every</string>
+    <plurals name="options_series_size">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <string name="options_order">Which photos first?</string>
+    <string name="options_recent">The latest, then those with the most look-alikes</string>
+    <string name="options_surprise">Surprise: memories from any year</string>
+    <plurals name="years_ago">
+        <item quantity="one">, %1$d year ago</item>
+        <item quantity="other">, %1$d years ago</item>
+    </plurals>
 </resources>

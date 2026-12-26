@@ -10,93 +10,183 @@ import co.milcent.immichtri.engine.Quality
 import co.milcent.immichtri.engine.Ranking
 import co.milcent.immichtri.engine.Raster
 import co.milcent.immichtri.engine.Shot
-import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.random.Random
 
-/** Decodes a preview; null for a format the device does not read. */
-fun interface PictureDecoder {
-    fun decode(bytes: ByteArray): Raster?
+/** Gives the pixels of a preview; null for a format the device does not read. */
+fun interface PictureReader {
+    @Throws(IOException::class)
+    fun read(photoId: String): Raster?
 }
 
-sealed interface Progress {
-    data class Listing(
-        val photos: Int,
-    ) : Progress
+enum class Order {
+    /** The last months first, the latest at the top, then the scenes with the most look-alikes. */
+    RECENT,
 
-    data class Comparing(
-        val done: Int,
-        val total: Int,
-    ) : Progress
-
-    data class Found(
-        val advice: Advice,
-    ) : Progress
-
-    /** These photos have nothing in common after all: no need to look at them again. */
-    data class Nothing(
-        val photoIds: Set<String>,
-    ) : Progress
+    /** Any year, in another order each time: old memories come back. */
+    SURPRISE,
 }
 
-/** Goes through the library and proposes, scene by scene. Only ever reads. */
+/** One group of candidates was looked at. */
+class Compared(
+    val photoIds: Set<String>,
+    val scenes: List<Advice>,
+    /** False when a photo could not be read: it may be readable next time. */
+    val allRead: Boolean,
+    /** Photos known so far. */
+    val listed: Int,
+)
+
+/**
+ * Goes through the library and proposes, scene by scene. Only ever reads.
+ *
+ * The person must not wait for thousands of photos to be listed: the first page is enough to start, the
+ * others arrive in the meantime.
+ */
 class Simulation(
     private val api: ImmichApi,
-    private val decoder: PictureDecoder,
+    private val pictures: PictureReader,
     private val faceReader: FaceReader,
     private val ranking: Ranking = Ranking(),
+    private val random: Random = Random.Default,
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** What is known of the library: runs of consecutive photos, then a single one with everything. */
+    private class Library(
+        val runs: List<List<Photo>> = emptyList(),
+        val complete: Boolean = false,
+    ) {
+        val size = runs.sumOf { it.size }
+    }
+
+    private val downloads = Semaphore(DOWNLOADS)
+
     /**
-     * [seed] fixes the order: scenes of all years come mixed, and in the same order after a restart.
-     * Groups with a photo in [seen] are left out.
+     * The photos in [answered] are left out, and so are the groups made only of
+     * photos in [compared].
+     *
+     * Nothing is computed while the collector is busy, except the listing.
      */
     fun run(
-        seed: Long,
-        seen: Set<String> = emptySet(),
-    ): Flow<Progress> =
+        order: Order,
+        answered: Set<String> = emptySet(),
+        compared: Set<String> = emptySet(),
+    ): Flow<Compared> =
         flow {
-            val library = ArrayList<Asset>()
-            var cursor: String? = null
-            do {
-                currentCoroutineContext().ensureActive()
-                val page = api.photos(cursor)
-                library += page.items.filter { !it.isTrashed && !it.isOffline }
-                cursor = page.nextCursor
-                emit(Progress.Listing(library.size))
-            } while (cursor != null)
-
-            val serverGroups = api.duplicates().flatMap { g -> g.assets.map { it.id to g.duplicateId } }.toMap()
-            val photos = library.map { it.toPhoto(serverGroups[it.id]) }
-            val groups =
-                Candidates
-                    .find(photos)
-                    .shuffled(Random(seed))
-                    .filter { group -> group.none { it.id in seen } }
-            groups.forEachIndexed { i, group ->
-                emit(Progress.Comparing(i, groups.size))
-                val shots =
-                    group.mapNotNull { photo ->
-                        currentCoroutineContext().ensureActive()
-                        measure(photo)
+            coroutineScope {
+                val library = MutableStateFlow(Library())
+                launch(Dispatchers.IO) { list(library, order) }
+                val proposed = answered.toHashSet()
+                val done = compared.toHashSet()
+                var known = Library()
+                while (!known.complete) {
+                    known = library.first { it.complete || it.size > known.size }
+                    val groups = withContext(Dispatchers.Default) { groups(known, order) }
+                    for (group in groups) {
+                        // Now that the rest is known, there may be better to show.
+                        if (!known.complete && library.value.complete) break
+                        val left = group.filter { it.id !in proposed }
+                        if (left.size < 2 || left.all { it.id in done }) continue
+                        val result = compare(left, library.value.size)
+                        done += result.photoIds
+                        result.scenes.forEach { scene -> proposed += scene.photos.map { it.id } }
+                        emit(result)
                     }
-                val scenes = Grouping.scenes(shots).filter { it.size > 1 }
-                scenes.forEach { emit(Progress.Found(ranking.advise(it))) }
-                // An unread photo may be readable next time.
-                if (scenes.isEmpty() && shots.size == group.size) {
-                    emit(Progress.Nothing(group.mapTo(HashSet()) { it.id }))
                 }
             }
-            emit(Progress.Comparing(groups.size, groups.size))
+        }
+
+    private suspend fun list(
+        library: MutableStateFlow<Library>,
+        order: Order,
+    ) = coroutineScope {
+        if (order == Order.SURPRISE) library.value = Library(api.randomPhotos(DIPS, DIP_SIZE).map(::usable))
+        val duplicates = async { api.duplicates() }
+        var photos = emptyList<Photo>()
+        var cursor: String? = null
+        do {
+            ensureActive()
+            val page = api.photos(cursor)
+            photos = photos + usable(page.items)
+            cursor = page.nextCursor
+            if (cursor != null && order == Order.RECENT) library.value = Library(listOf(photos))
+        } while (cursor != null)
+        val serverGroups =
+            duplicates.await().flatMap { group -> group.assets.map { it.id to group.duplicateId } }.toMap()
+        library.value = Library(listOf(photos.map { it.copy(serverGroup = serverGroups[it.id]) }), complete = true)
+    }
+
+    private fun usable(assets: List<Asset>) = assets.filter { !it.isTrashed && !it.isOffline }.map { it.toPhoto() }
+
+    private fun groups(
+        library: Library,
+        order: Order,
+    ): List<List<Photo>> {
+        val groups =
+            library.runs.filter { it.isNotEmpty() }.flatMap { run ->
+                // A run may stop in the middle of a burst: a group at its end waits for the full list. The
+                // latest photo is a real end when the listing starts from there.
+                val from = if (library.complete) Long.MIN_VALUE else run.minOf { it.takenAt } + Candidates.SCENE_GAP
+                val to =
+                    if (library.complete || order == Order.RECENT) {
+                        Long.MAX_VALUE
+                    } else {
+                        run.maxOf { it.takenAt } - Candidates.SCENE_GAP
+                    }
+                Candidates.find(run).filter { group -> group.all { it.takenAt in from..to } }
+            }
+        val sorted =
+            when (order) {
+                Order.SURPRISE -> {
+                    groups.shuffled(random)
+                }
+
+                Order.RECENT -> {
+                    val recent = now() - RECENT
+                    val (latest, older) = groups.sortedByDescending(::date).partition { date(it) >= recent }
+                    // While listing, the older ones are not all there: the largest come once they are.
+                    latest + if (library.complete) older.sortedByDescending { it.size } else older
+                }
+            }
+        return if (library.complete) sorted else sorted.sortedBy { it.size > QUICK }
+    }
+
+    private fun date(group: List<Photo>) = group.maxOf { it.takenAt }
+
+    private suspend fun compare(
+        group: List<Photo>,
+        listed: Int,
+    ): Compared =
+        withContext(Dispatchers.IO) {
+            val shots =
+                group.map { async { downloads.withPermit { measure(it) } } }.awaitAll().filterNotNull()
+            val scenes = Grouping.scenes(shots).filter { it.size > 1 }
+            Compared(
+                photoIds = group.mapTo(HashSet()) { it.id },
+                scenes = scenes.map(ranking::advise),
+                allRead = shots.size == group.size,
+                listed = listed,
+            )
         }
 
     /** A photo that cannot be read takes no part in the comparison, so nothing is proposed for it. */
     private fun measure(photo: Photo): Shot? {
         val image =
             try {
-                decoder.decode(api.preview(photo.id))
+                pictures.read(photo.id)
             } catch (e: ImmichException) {
                 if (e.status == 401 || e.status == 403) throw e
                 null
@@ -108,7 +198,8 @@ class Simulation(
             fingerprint = Fingerprint.of(image),
             quality = Quality.of(image),
             faces = faces,
-            readings = faces.map { faceReader.read(image, it) },
+            // The model reads one face at a time.
+            readings = synchronized(faceReader) { faces.map { faceReader.read(image, it) } },
             text = text,
         )
     }
@@ -122,4 +213,19 @@ class Simulation(
             if (e.status == 401) throw e
             emptyList()
         }
+
+    private companion object {
+        /** With the listing, as many connections as Android keeps open for reuse. */
+        const val DOWNLOADS = 4
+
+        /** While listing, the groups that are quick to compare come first. */
+        const val QUICK = 5
+
+        /** Places of the library to start from in a random order, and photos read around each. */
+        const val DIPS = 5
+        const val DIP_SIZE = 100
+
+        /** Three months. */
+        const val RECENT = 90 * 24 * 3_600_000L
+    }
 }

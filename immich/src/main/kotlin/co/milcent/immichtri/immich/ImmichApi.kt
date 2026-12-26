@@ -7,6 +7,8 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /** Proves who is asking: the temporary session of the login, then the stored key. */
 sealed class Credential(
@@ -58,10 +60,32 @@ class ImmichApi(
         request("DELETE", "api-keys/$id")
     }
 
-    /** One page of the photos of the timeline. */
-    fun photos(cursor: String?): AssetPage =
-        send("POST", "search/metadata", SearchRequest.serializer(), SearchRequest(cursor), SearchResult.serializer())
-            .assets
+    /** One page of the photos of the timeline, the latest first. The first page is short: it comes fast. */
+    fun photos(cursor: String?): AssetPage {
+        val request = SearchRequest(cursor, size = if (cursor == null) 250 else 1000)
+        return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
+    }
+
+    /** The photos taken around a few random ones: a dip into the whole library without listing it. */
+    fun randomPhotos(
+        places: Int,
+        size: Int,
+    ): List<List<Asset>> {
+        val picked =
+            send(
+                "POST",
+                "search/random",
+                RandomRequest.serializer(),
+                RandomRequest(places),
+                ListSerializer(Asset.serializer()),
+            )
+        return picked.mapNotNull { it.fileCreatedAt }.map { date ->
+            // A few hours later than the photo, to have what comes just after it too.
+            val filter = SearchFilter(takenAt = Until(Instant.parse(date).plus(6, ChronoUnit.HOURS).toString()))
+            val request = SearchRequest(cursor = null, size = size, filter = filter)
+            send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets.items
+        }
+    }
 
     fun duplicates(): List<DuplicateGroup> = get("duplicates", ListSerializer(DuplicateGroup.serializer()))
 

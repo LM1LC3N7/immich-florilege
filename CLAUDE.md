@@ -31,6 +31,8 @@ commands above before pushing.
   Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
 - **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
   is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
+- **Never make the person wait**: propose from the first page while the rest is listed, download ahead, no file
+  write or network on the main thread. Short series with a pause, never a large total on screen.
 - **Read-only key** during stage 1 (`Connector.PERMISSIONS`): do not widen it.
 - **The password is never stored or logged.** Clear http only to home addresses (`ServerAddress`). No redirect
   is followed: it could carry the key elsewhere.

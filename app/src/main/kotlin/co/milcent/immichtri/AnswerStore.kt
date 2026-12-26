@@ -49,12 +49,11 @@ data class SavedAnswer(
 
 @Serializable
 data class Session(
-    val seed: Long,
     val answers: List<SavedAnswer> = emptyList(),
     /** Photos already compared without finding a scene. */
     val nothing: Set<String> = emptySet(),
 ) {
-    val seen: Set<String> get() = nothing + answers.flatMap { it.photos }
+    val answered: Set<String> get() = answers.flatMapTo(HashSet()) { it.photos }
 }
 
 class AnswerStore(
@@ -66,9 +65,9 @@ class AnswerStore(
         try {
             JSON.decodeFromString(Session.serializer(), file.readFully().decodeToString())
         } catch (_: IOException) {
-            Session(System.currentTimeMillis())
+            Session()
         } catch (_: SerializationException) {
-            Session(System.currentTimeMillis())
+            Session()
         }
 
     fun save(session: Session) {

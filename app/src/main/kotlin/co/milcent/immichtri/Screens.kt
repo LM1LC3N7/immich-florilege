@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -24,11 +26,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -47,10 +52,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.immich.ConnectionProblem
-import co.milcent.immichtri.immich.Progress
+import co.milcent.immichtri.immich.Order
 
 class Actions(
     val signIn: (address: String, email: String, password: String) -> Unit,
@@ -60,8 +66,18 @@ class Actions(
     val signOut: () -> Unit,
     val share: () -> Unit,
     val setAlwaysExplain: (Boolean) -> Unit,
-    val picture: suspend (id: String) -> Bitmap?,
-)
+    val setSeriesSize: (Int) -> Unit,
+    val setOrder: (Order) -> Unit,
+    val nextSeries: () -> Unit,
+    /** Closes the app. */
+    val leave: () -> Unit,
+    val picture: suspend (id: String, large: Boolean) -> Bitmap?,
+) {
+    /** Loads the tiles in the cache behind [picture]. */
+    suspend fun prepare(scene: Advice) {
+        for (photo in scene.photos) if (picture(photo.id, false) == null) return
+    }
+}
 
 @Composable
 fun TriApp(
@@ -70,13 +86,9 @@ fun TriApp(
 ) {
     var showResults by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
-    // At the goal the results open by themselves, once.
-    var goalSeen by rememberSaveable { mutableStateOf(false) }
-    val goalReached = state.answered >= TriViewModel.GOAL && !goalSeen
-    val leaveResults = {
-        showResults = false
-        goalSeen = state.answered >= TriViewModel.GOAL
-    }
+    // The photos of the next scene are ready before it shows up.
+    val next = state.waiting.getOrNull(1)
+    LaunchedEffect(next) { next?.let { actions.prepare(it) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
             !state.signedIn -> {
@@ -89,9 +101,14 @@ fun TriApp(
                 OptionsScreen(state, actions, leave)
             }
 
-            showResults || goalReached -> {
-                BackHandler(onBack = leaveResults)
-                ResultsScreen(state, actions, leaveResults)
+            showResults -> {
+                val leave = { showResults = false }
+                BackHandler(onBack = leave)
+                ResultsScreen(state, actions, leave)
+            }
+
+            state.seriesDone >= state.seriesSize && !(state.finished && state.waiting.isEmpty()) -> {
+                SeriesDoneScreen(state, actions) { showResults = true }
             }
 
             state.waiting.isNotEmpty() -> {
@@ -115,7 +132,7 @@ fun TriApp(
             }
 
             else -> {
-                WaitScreen(state.progress)
+                WaitScreen(first = state.answered == 0)
             }
         }
     }
@@ -232,30 +249,27 @@ private fun ConnectionProblem.message() =
     }
 
 @Composable
-private fun WaitScreen(progress: Progress?) =
+private fun WaitScreen(first: Boolean) =
     Page {
-        Title(R.string.wait_title)
-        when (progress) {
-            is Progress.Comparing -> {
-                LinearProgressIndicator(
-                    progress = { progress.done.toFloat() / progress.total.coerceAtLeast(1) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(stringResource(R.string.wait_comparing, progress.done + 1, progress.total))
-            }
-
-            is Progress.Listing -> {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(stringResource(R.string.wait_listing, progress.photos))
-            }
-
-            else -> {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-        }
+        Title(if (first) R.string.wait_title else R.string.wait_next_title)
+        LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(stringResource(R.string.wait_text))
         Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
     }
+
+@Composable
+private fun SeriesDoneScreen(
+    state: UiState,
+    actions: Actions,
+    onResults: () -> Unit,
+) = Page {
+    Title(R.string.series_title)
+    Text(pluralStringResource(R.plurals.series_text, state.seriesDone, state.seriesDone))
+    BigButton(R.string.series_next, onClick = actions.nextSeries)
+    SecondButton(R.string.series_stop, actions.leave)
+    if (state.canGoBack) TextButton(actions.goBack) { Text(stringResource(R.string.vote_back)) }
+    TextButton(onResults) { Text(stringResource(R.string.results)) }
+}
 
 @Composable
 private fun ResultsScreen(
@@ -265,8 +279,13 @@ private fun ResultsScreen(
 ) {
     Page {
         Title(R.string.results_title)
-        if (state.answered >= TriViewModel.GOAL) Text(stringResource(R.string.goal_text))
-        if (state.answered == 0) Text(stringResource(R.string.results_none))
+        Text(
+            when {
+                state.answered == 0 -> stringResource(R.string.results_none)
+                state.answered >= TriViewModel.GOAL -> stringResource(R.string.goal_text)
+                else -> pluralStringResource(R.plurals.results_count, state.answered, state.answered, TriViewModel.GOAL)
+            },
+        )
         ScoreBlock(R.string.results_sure, state.scores[Confidence.SURE])
         ScoreBlock(R.string.results_likely, state.scores[Confidence.LIKELY])
         ScoreBlock(R.string.results_unsure, state.scores[Confidence.UNSURE])
@@ -300,6 +319,19 @@ private fun OptionsScreen(
             Switch(state.alwaysExplain, onCheckedChange = null)
         }
         Text(stringResource(R.string.options_explain_note), style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.selectableGroup()) {
+            Text(stringResource(R.string.options_order))
+            Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
+            Choice(R.string.options_surprise, state.order == Order.SURPRISE) { actions.setOrder(Order.SURPRISE) }
+        }
+        Column(Modifier.selectableGroup()) {
+            Text(stringResource(R.string.options_series))
+            TriViewModel.SERIES_SIZES.forEach { size ->
+                Choice(pluralStringResource(R.plurals.options_series_size, size, size), size == state.seriesSize) {
+                    actions.setSeriesSize(size)
+                }
+            }
+        }
         BigButton(R.string.results_continue, onClick = onLeave)
         SecondButton(R.string.sign_out) { confirm = true }
     }
@@ -317,6 +349,30 @@ private fun OptionsScreen(
             text = { Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge) },
         )
     }
+}
+
+@Composable
+private fun Choice(
+    text: Int,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) = Choice(stringResource(text), selected, onSelect)
+
+@Composable
+private fun Choice(
+    text: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) = Row(
+    Modifier
+        .fillMaxWidth()
+        .heightIn(min = 56.dp)
+        .selectable(selected, role = Role.RadioButton, onClick = onSelect),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    RadioButton(selected, onClick = null)
+    Text(text)
 }
 
 @Composable

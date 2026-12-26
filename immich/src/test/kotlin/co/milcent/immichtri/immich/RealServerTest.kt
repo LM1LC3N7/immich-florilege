@@ -4,8 +4,6 @@ import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Raster
 import co.milcent.immichtri.faces.OnnxFaceReader
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -71,11 +69,10 @@ class RealServerTest {
         val found: List<Advice> =
             OnnxFaceReader().use { faces ->
                 runBlocking {
-                    Simulation(api, ::decode, faces)
-                        .run(seed = 1)
-                        .filterIsInstance<Progress.Found>()
-                        .map { it.advice }
+                    Simulation(api, { decode(api.preview(it)) }, faces)
+                        .run(Order.RECENT)
                         .toList()
+                        .flatMap { it.scenes }
                 }
             }
         for (a in found) {

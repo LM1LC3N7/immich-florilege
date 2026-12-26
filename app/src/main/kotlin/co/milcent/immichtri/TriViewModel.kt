@@ -3,6 +3,7 @@ package co.milcent.immichtri
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
@@ -12,6 +13,7 @@ import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Evaluation
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.faces.OnnxFaceReader
+import co.milcent.immichtri.immich.Compared
 import co.milcent.immichtri.immich.Connection
 import co.milcent.immichtri.immich.ConnectionFailure
 import co.milcent.immichtri.immich.ConnectionProblem
@@ -19,16 +21,17 @@ import co.milcent.immichtri.immich.Connector
 import co.milcent.immichtri.immich.Credential
 import co.milcent.immichtri.immich.ImmichApi
 import co.milcent.immichtri.immich.ImmichException
-import co.milcent.immichtri.immich.Progress
+import co.milcent.immichtri.immich.Order
 import co.milcent.immichtri.immich.Simulation
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,14 +41,17 @@ data class UiState(
     val signedIn: Boolean = false,
     val signingIn: Boolean = false,
     val problem: ConnectionProblem? = null,
-    val progress: Progress? = null,
     /** Scenes ready to be shown, the current one first. */
     val waiting: List<Advice> = emptyList(),
     val answered: Int = 0,
+    /** Scenes answered in the current series, and how many make a series. */
+    val seriesDone: Int = 0,
+    val seriesSize: Int = TriViewModel.SERIES_SIZES[1],
     val canGoBack: Boolean = false,
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
     val scores: Map<Confidence, Score> = emptyMap(),
+    val order: Order = Order.RECENT,
     /** Answers given with the advice on screen, left out of [scores]. */
     val guided: Int = 0,
     /** Option: the details of the choice are open from the start. */
@@ -64,6 +70,10 @@ class TriViewModel(
     private var session = answers.load()
     private var analysis: Job? = null
     private var lastAdvice: Advice? = null
+    private var seriesStart = session.answers.size
+
+    /** One write at a time, away from the screen, and not cut short when the app closes. */
+    private val writer = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
 
     var pictures: Pictures? = null
         private set
@@ -96,7 +106,8 @@ class TriViewModel(
 
     private fun start(connection: Connection) {
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
-        pictures = Pictures(api)
+        val pictures = Pictures(api).also { pictures = it }
+        seriesStart = session.answers.size
         mutableState.value =
             emptyState().copy(
                 signedIn = true,
@@ -104,28 +115,24 @@ class TriViewModel(
                 scores = scores(),
                 guided = guided(),
             )
-        analyse(api)
+        analyse(api, pictures)
     }
 
     fun retry() {
         connections.load()?.let(::start)
     }
 
-    private fun analyse(api: ImmichApi) {
+    private fun analyse(
+        api: ImmichApi,
+        pictures: Pictures,
+    ) {
         analysis?.cancel()
         val previous = analysis
         analysis =
             viewModelScope.launch {
                 previous?.cancelAndJoin()
                 try {
-                    // Loading the models takes a moment too: not on the main thread.
-                    val reader = withContext(Dispatchers.Default) { OnnxFaceReader() }
-                    reader.use {
-                        Simulation(api, Pictures::raster, it)
-                            .run(session.seed, session.seen)
-                            .flowOn(Dispatchers.Default)
-                            .collect(::onProgress)
-                    }
+                    compare(api, pictures)
                     mutableState.update { it.copy(finished = true) }
                 } catch (e: ImmichException) {
                     log("Analysis stopped", e)
@@ -143,26 +150,65 @@ class TriViewModel(
             }
     }
 
-    private suspend fun onProgress(progress: Progress) {
-        when (progress) {
-            is Progress.Found -> {
-                mutableState.update { it.copy(waiting = it.waiting + progress.advice) }
-                // Enough ahead: spare the battery until the person catches up.
-                state.first { it.waiting.size < AHEAD }
+    private suspend fun compare(
+        api: ImmichApi,
+        pictures: Pictures,
+    ) {
+        val start = SystemClock.elapsedRealtime()
+        // Loading the models takes a moment: meanwhile the photos are listed.
+        val reader = lazy { OnnxFaceReader() }
+        try {
+            coroutineScope {
+                launch(Dispatchers.Default) { reader.value.let { } }
+                Simulation(api, pictures, { image, box -> reader.value.read(image, box) })
+                    .run(state.value.order, session.answered, session.nothing)
+                    .collect {
+                        val time = SystemClock.elapsedRealtime() - start
+                        Log.i(
+                            TAG,
+                            "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed",
+                        )
+                        onCompared(it)
+                    }
             }
-
-            is Progress.Nothing -> {
-                save(session.copy(nothing = session.nothing + progress.photoIds))
-            }
-
-            else -> {
-                if (progress is Progress.Comparing) Log.i(TAG, "Group ${progress.done} of ${progress.total}")
-                mutableState.update { it.copy(progress = progress) }
-            }
+        } finally {
+            if (reader.isInitialized()) reader.value.close()
         }
     }
 
-    private fun emptyState() = UiState(alwaysExplain = options.getBoolean(ALWAYS_EXPLAIN, false))
+    private suspend fun onCompared(result: Compared) {
+        if (result.scenes.isEmpty()) {
+            if (result.allRead) save(session.copy(nothing = session.nothing + result.photoIds))
+            return
+        }
+        mutableState.update { it.copy(waiting = it.waiting + result.scenes) }
+        // Enough ahead: spare the battery until the person catches up.
+        state.first { it.waiting.size < AHEAD }
+    }
+
+    private fun emptyState() =
+        UiState(
+            alwaysExplain = options.getBoolean(ALWAYS_EXPLAIN, false),
+            seriesSize = options.getInt(SERIES_SIZE, SERIES_SIZES[1]),
+            order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.RECENT,
+        )
+
+    fun setSeriesSize(size: Int) {
+        options.edit { putInt(SERIES_SIZE, size) }
+        mutableState.update { it.copy(seriesSize = size) }
+    }
+
+    fun setOrder(order: Order) {
+        if (order == state.value.order) return
+        options.edit { putString(ORDER, order.name) }
+        retry()
+    }
+
+    fun nextSeries() {
+        seriesStart = session.answers.size
+        lastAdvice = null
+        refresh { it.copy(canGoBack = false) }
+    }
 
     fun setAlwaysExplain(on: Boolean) {
         options.edit { putBoolean(ALWAYS_EXPLAIN, on) }
@@ -191,15 +237,22 @@ class TriViewModel(
     fun signOut() {
         analysis?.cancel()
         connections.clear()
-        answers.clear()
-        session = answers.load()
+        session = Session()
+        writer.launch { answers.clear() }
         lastAdvice = null
         pictures = null
         mutableState.value = emptyState()
     }
 
     private fun refresh(change: (UiState) -> UiState) =
-        mutableState.update { change(it).copy(answered = session.answers.size, scores = scores(), guided = guided()) }
+        mutableState.update {
+            change(it).copy(
+                answered = session.answers.size,
+                seriesDone = session.answers.size - seriesStart,
+                scores = scores(),
+                guided = guided(),
+            )
+        }
 
     /** Types and status codes only: messages may hold the address of the home server. */
     private fun log(
@@ -229,12 +282,23 @@ class TriViewModel(
 
     private fun save(next: Session) {
         session = next
-        answers.save(next)
+        writer.launch {
+            try {
+                answers.save(next)
+            } catch (e: IOException) {
+                log("Answers not saved", e)
+            }
+        }
     }
 
     companion object {
         /** Enough answers to judge the engine. */
         const val GOAL = 200
+
+        /** Short series: the end must always be in sight. */
+        val SERIES_SIZES = listOf(5, 10, 20)
+        private const val SERIES_SIZE = "seriesSize"
+        private const val ORDER = "order"
         private const val ALWAYS_EXPLAIN = "alwaysExplain"
         private const val TAG = "TriPhotos"
         private const val AHEAD = 8

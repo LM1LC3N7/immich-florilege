@@ -8,7 +8,9 @@ import kotlin.math.abs
  */
 object Candidates {
     private const val BURST_GAP = 30_000L
-    private const val SCENE_GAP = 5 * 60_000L
+
+    /** Beyond this, two photos are linked only as copies. */
+    const val SCENE_GAP = 5 * 60_000L
 
     // Distances between thumbhashes. Beyond the first one, two shots seconds apart show another scene.
     private const val BURST_HASH = 1.2

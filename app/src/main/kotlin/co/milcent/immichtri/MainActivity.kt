@@ -28,7 +28,11 @@ class MainActivity : ComponentActivity() {
                             signOut = model::signOut,
                             share = ::share,
                             setAlwaysExplain = model::setAlwaysExplain,
-                            picture = { model.pictures?.load(it) },
+                            setSeriesSize = model::setSeriesSize,
+                            setOrder = model::setOrder,
+                            nextSeries = model::nextSeries,
+                            leave = ::finish,
+                            picture = { id, large -> model.pictures?.load(id, large) },
                         ),
                 )
             }

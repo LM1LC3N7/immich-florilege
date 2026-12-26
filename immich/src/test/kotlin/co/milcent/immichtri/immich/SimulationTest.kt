@@ -1,0 +1,173 @@
+package co.milcent.immichtri.immich
+
+import co.milcent.immichtri.engine.Raster
+import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetSocketAddress
+import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.random.Random
+
+/** The order of things, on a small pretend server whose second page can be held back. */
+class SimulationTest {
+    private val secondPage = CountDownLatch(1)
+    private val threads = Executors.newCachedThreadPool()
+    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+
+    /** Name, day, second: the name starts with the subject of the photo. */
+    private val first =
+        listOf(
+            "cat1" to at(9, 2),
+            "cat2" to at(9, 0),
+            "dog1" to at(8, 2),
+            "dog2" to at(8, 0),
+            "sea1" to at(5, 2),
+        )
+    private val second =
+        listOf("sea2" to at(5, 0), "car1" to at(4, 2), "car2" to at(4, 0)) +
+            listOf("owl1" to at(3, 6), "owl2" to at(3, 4), "owl3" to at(3, 2)) +
+            listOf("cat3" to at(2, 9), "dog3" to at(2, 0))
+
+    private fun at(
+        day: Int,
+        second: Int,
+    ) = Instant.parse("2026-01-0${day}T10:00:0${second}Z")
+
+    init {
+        server.executor = threads
+        server.createContext("/api/") { exchange ->
+            val body = exchange.requestBody.readBytes().decodeToString()
+            val answer =
+                when {
+                    !exchange.requestURI.path.endsWith("search/metadata") -> {
+                        "[]"
+                    }
+
+                    exchange.requestURI.path.endsWith("search/random") -> {
+                        "[${item("owl2", at(3, 4))}]"
+                    }
+
+                    "takenAt" in body -> {
+                        page(second.takeLast(6), null)
+                    }
+
+                    "next" in body -> {
+                        secondPage.await(20, TimeUnit.SECONDS)
+                        page(second, null)
+                    }
+
+                    else -> {
+                        page(first, "next")
+                    }
+                }.encodeToByteArray()
+            exchange.sendResponseHeaders(200, answer.size.toLong())
+            exchange.responseBody.use { it.write(answer) }
+        }
+        server.start()
+    }
+
+    @After
+    fun stop() {
+        secondPage.countDown()
+        server.stop(0)
+        threads.shutdownNow()
+    }
+
+    private fun page(
+        photos: List<Pair<String, Instant>>,
+        next: String?,
+    ): String {
+        val items =
+            photos.joinToString(",") { (name, time) -> item(name, time) }
+        return """{"assets":{"items":[$items],"nextCursor":${next?.let { "\"$it\"" }}}}"""
+    }
+
+    private fun item(
+        name: String,
+        time: Instant,
+    ) = """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$time",""" +
+        """"fileCreatedAt":"$time","width":80,"height":60}"""
+
+    /** Large random patches: alike for one subject, unlike for two. */
+    private fun picture(id: String): Raster {
+        val random = Random(id.take(3).hashCode())
+        val patches = IntArray(48) { random.nextInt(0x1000000) or (0xFF shl 24) }
+        return Raster(80, 60, IntArray(80 * 60) { patches[it / 80 / 10 * 8 + it % 80 / 10] })
+    }
+
+    /** Early January is recent on 5 April, except the first 4 days. */
+    private val simulation =
+        Simulation(
+            ImmichApi("http://127.0.0.1:${server.address.port}"),
+            ::picture,
+            { _, _ -> null },
+            now = { Instant.parse("2026-04-05T00:00:00Z").toEpochMilli() },
+        )
+
+    private fun Compared.names() = scenes.map { scene -> scene.photos.map { it.id }.toSet() }
+
+    @Test
+    fun `the first scenes come before the whole library is listed`() =
+        runBlocking {
+            val early =
+                simulation
+                    .run(Order.RECENT)
+                    .onEach {
+                        // Without the first scenes this never opens, and the last ones come 20 seconds late.
+                        if (it.scenes.isNotEmpty() && it.listed == first.size) secondPage.countDown()
+                    }.toList()
+            assertEquals(first.size, early.first().listed)
+            val scenes = early.flatMap { it.names() }
+            assertTrue(setOf("cat1", "cat2") in scenes)
+            assertTrue(setOf("dog1", "dog2") in scenes)
+            // Cut by the page: proposed whole, once the second half is there.
+            assertTrue(setOf("sea1", "sea2") in scenes)
+            assertTrue(setOf("car1", "car2") in scenes)
+            assertEquals("no photo is proposed twice", scenes.flatten().size, scenes.flatten().toSet().size)
+        }
+
+    @Test
+    fun `what was answered or compared does not come back`() =
+        runBlocking {
+            secondPage.countDown()
+            val found =
+                simulation
+                    .run(
+                        Order.RECENT,
+                        answered = setOf("cat1", "cat2"),
+                        compared = setOf("dog1", "dog2"),
+                    ).toList()
+            val photos = found.flatMap { it.photoIds }
+            assertTrue(photos.none { it in setOf("cat1", "cat2", "dog1", "dog2") })
+            assertTrue(setOf("sea1", "sea2") in found.flatMap { it.names() })
+        }
+
+    @Test
+    fun `the recent photos come first, then the largest groups`() =
+        runBlocking {
+            secondPage.countDown()
+            val scenes = simulation.run(Order.RECENT).toList().flatMap { it.names() }
+            assertEquals(listOf("cat", "dog", "sea", "owl", "car"), scenes.map { it.first().take(3) })
+        }
+
+    @Test
+    fun `a surprise starts anywhere, before the library is listed`() =
+        runBlocking {
+            val scenes =
+                simulation
+                    .run(Order.SURPRISE)
+                    .onEach { if (it.scenes.isNotEmpty()) secondPage.countDown() }
+                    .toList()
+                    .flatMap { it.names() }
+            assertEquals(5, scenes.size)
+            assertEquals(5, scenes.toSet().size)
+        }
+}
