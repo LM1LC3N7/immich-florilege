@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import co.milcent.immichtri.engine.Advice
 import kotlinx.coroutines.launch
 
 /** Zoom shared by all the photos of a scene: the same face stays in view from one photo to the next. */
@@ -68,6 +70,11 @@ private class Zoom {
             )
     }
 
+    fun reset() {
+        scale = 1f
+        offset = Offset.Zero
+    }
+
     /** Twice on the photo: closer to that point, or back to the whole photo. */
     fun toggle(
         point: Offset,
@@ -87,61 +94,87 @@ private class Zoom {
 }
 
 /**
- * The photos of a scene one by one, full screen: slide from one to the next, pinch or tap twice to zoom.
+ * The photos one by one, full screen: slide from one to the next, then to the next scene; pinch or tap twice to zoom.
  * The arrows do the same for a hand that does not slide well, and keep the zoom.
  */
 @Composable
 internal fun PhotoViewer(
-    ids: List<String>,
-    first: Int,
-    kept: Set<String>,
+    series: List<Advice>,
+    /** The scene, and the photo in it. */
+    first: Pair<Int, Int>,
+    kept: (Advice) -> Set<String>,
     picture: suspend (String, Boolean) -> Bitmap?,
-    onToggle: (String) -> Unit,
-    onClose: () -> Unit,
+    onToggle: (Advice, String) -> Unit,
+    onClose: (scene: Int) -> Unit,
 ) {
-    val pager = rememberPagerState(first) { ids.size }
+    val pages = remember(series) { series.flatMapIndexed { s, scene -> scene.photos.indices.map { s to it } } }
+    val pager = rememberPagerState(pages.indexOf(first)) { pages.size }
+    val (scene, photo) = pages[pager.currentPage]
+    val advice = series[scene]
+    val id = advice.photos[photo].id
     val zoom = remember { Zoom() }
     val scope = rememberCoroutineScope()
     val go: (Int) -> Unit = { page ->
         scope.launch { pager.animateScrollToPage(page) }
     }
-    BackHandler(onBack = onClose)
+    // Another scene is another place: the zoomed detail means nothing there.
+    LaunchedEffect(scene) { zoom.reset() }
+    BackHandler { onClose(scene) }
     Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.viewer_position, pager.currentPage + 1, ids.size), Modifier.padding(12.dp))
+            Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (series.size > 1) Text(stringResource(R.string.scene_position, scene + 1, series.size))
+                Text(stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
+            }
             HorizontalPager(
                 pager,
                 Modifier.weight(1f).clipToBounds(),
                 beyondViewportPageCount = 1,
                 // Zoomed in, a finger moves inside the photo.
                 userScrollEnabled = zoom.scale == 1f,
-                key = { ids[it] },
-            ) { page -> ZoomablePhoto(ids[page], page + 1, zoom, picture) }
+                key = { pages[it].let { (s, p) -> series[s].photos[p].id } },
+            ) { page ->
+                val (s, p) = pages[page]
+                ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture)
+            }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val id = ids[pager.currentPage]
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Arrow(R.drawable.ic_previous, R.string.viewer_previous, pager.currentPage > 0) {
                         go(pager.currentPage - 1)
                     }
-                    Button({ onToggle(id) }, Modifier.weight(1f).heightIn(min = 56.dp)) {
-                        val mark = if (id in kept) "✓ " else ""
-                        Text(mark + stringResource(if (id in kept) R.string.photo_kept else R.string.viewer_keep))
+                    Button({ onToggle(advice, id) }, Modifier.weight(1f).heightIn(min = 56.dp)) {
+                        val mark = if (id in kept(advice)) "✓ " else ""
+                        Text(
+                            mark +
+                                stringResource(
+                                    if (id in
+                                        kept(advice)
+                                    ) {
+                                        R.string.photo_kept
+                                    } else {
+                                        R.string.viewer_keep
+                                    },
+                                ),
+                        )
                     }
-                    Arrow(R.drawable.ic_next, R.string.viewer_next, pager.currentPage < ids.lastIndex) {
+                    Arrow(R.drawable.ic_next, R.string.viewer_next, pager.currentPage < pages.lastIndex) {
                         go(pager.currentPage + 1)
                     }
                 }
-                Button(onClose, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.close)) }
+                Button(
+                    { onClose(scene) },
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) { Text(stringResource(R.string.close)) }
             }
         }
     }
 }
 
 @Composable
-private fun Arrow(
+internal fun Arrow(
     icon: Int,
     name: Int,
     enabled: Boolean,

@@ -27,6 +27,14 @@ Sans visage, les détails sont aussi comparés morceau par morceau : deux dessin
 ressemblent dans l'ensemble, pas dans le détail. Il faut 55 % de morceaux communs, et 80 % pour parler de copie.
 Sur des dessins de synthèse, deux dessins différents en ont au plus 48 %, le même repris à main levée au moins 63 %.
 
+Deux captures d'écran ne vont ensemble que si elles sont identiques, à une horloge ou une icône près (moins de
+0,5 % de l'image) : la suite d'un tableau a les mêmes lignes aux mêmes places, seuls les mots changent. Une capture
+se reconnaît à son nom, ou au format PNG sans appareil photo.
+
+Les copies d'une même image comptent pour une seule photo, représentée par le plus grand fichier. Une version
+réduite (moins de 2 Mpx, au moins 4 fois plus petite) est une copie quelle que soit sa date : elle ne coupe donc
+plus en deux la scène de son original.
+
 Un bracketing d'exposition reste entier.
 
 ## 3. Choisir la meilleure
@@ -48,6 +56,9 @@ naturellement plissés ne pénalisent donc personne.
 
 Un critère illisible sur une seule photo de la scène est ignoré pour toutes, et son poids passe sur la netteté.
 C'est le cas des visages, de l'horizon et du sujet.
+
+Si une photo a au moins 4 fois moins de pixels qu'une autre, la définition pèse 0,15 et la netteté générale est
+mesurée sur des versions de même taille : une image réduite paraît plus nette que son original.
 
 ### Composition
 

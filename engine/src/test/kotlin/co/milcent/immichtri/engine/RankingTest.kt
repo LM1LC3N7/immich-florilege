@@ -1,6 +1,7 @@
 package co.milcent.immichtri.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -103,6 +104,25 @@ class RankingTest {
         assertEquals(setOf("wa"), advice.remove)
         assertEquals(Confidence.SURE, advice.confidence)
         assertEquals(listOf(Reason.LARGER), advice.reasons)
+    }
+
+    @Test
+    fun `a much smaller file does not win for looking sharper`() {
+        // Not close enough to be called copies: only the ranking decides.
+        val large = shot(photo("a"), picture(1, 1440, 1080).blurred(2))
+        val reduced = picture(1, 1440, 1080, shift = 170).blurred(2).grayExact(683, 512)
+        val pixels = IntArray(683 * 512) { reduced.values[it].toInt() * 0x010101 }
+        val small = shot(photo("b", 1.0, 683, 512), Raster(683, 512, pixels))
+        assertFalse(Grouping.isCopy(large, small))
+        assertTrue(small.quality.sharpness > large.quality.sharpness)
+        assertEquals("a", Ranking().advise(listOf(large, small)).best.id)
+    }
+
+    @Test
+    fun `a file without a size is not blamed for it`() {
+        val scene = listOf(shot(photo("a", 0.0, 0, 0), picture(1)), shot(photo("b", 1.0), picture(1)))
+        val values = Ranking().advise(scene).details.values
+        assertTrue(values.none { Criterion.SIZE in it.values })
     }
 
     @Test

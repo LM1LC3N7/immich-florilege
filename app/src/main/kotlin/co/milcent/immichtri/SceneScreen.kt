@@ -19,7 +19,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +44,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.milcent.immichtri.engine.Advice
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -52,75 +56,136 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 
-/** One scene on its own, opened to change what is kept. */
+/**
+ * One scene on its own, opened to change what is kept: slide to go to the next one. Each touch counts at
+ * once, so that leaving in any way never brings the proposal back.
+ */
 @Composable
 internal fun SceneScreen(
-    advice: Advice,
-    initial: Set<String>,
+    series: List<Advice>,
+    first: Int,
+    kept: (Advice) -> Set<String>,
     alwaysExplain: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
-    onDone: (Set<String>) -> Unit,
-    onLeave: () -> Unit,
+    onChange: (Advice, Set<String>) -> Unit,
+    onLeave: (Int) -> Unit,
 ) {
-    var kept by remember { mutableStateOf(initial) }
+    val pager = rememberPagerState(first) { series.size }
+    val scope = rememberCoroutineScope()
     var explain by remember { mutableStateOf(alwaysExplain) }
-    BackHandler(onBack = onLeave)
-    var enlarged by remember { mutableStateOf<Int?>(null) }
-    val grid = rememberLazyGridState()
-    val toggle = { id: String -> kept = if (id in kept) kept - id else kept + id }
-    val first = enlarged
-    if (first != null) {
-        PhotoViewer(advice.photos.map { it.id }, first, kept, picture, toggle) { enlarged = null }
-    } else {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            LazyVerticalGrid(
-                GridCells.Adaptive(150.dp),
-                Modifier.weight(1f),
-                state = grid,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                // Only the two buttons stay in place: with a large text the photos need the room.
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Title(R.string.vote_title)
-                        Text(moment(advice.photos.first().takenAt), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.vote_text))
-                    }
+    // The scene and the photo shown full screen.
+    var enlarged by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val current = pager.currentPage.coerceAtMost(series.lastIndex)
+    BackHandler { onLeave(current) }
+    val toggle = { scene: Advice, id: String ->
+        val now = kept(scene)
+        onChange(scene, if (id in now) now - id else now + id)
+    }
+    val shown = enlarged
+    if (shown != null) {
+        PhotoViewer(series, shown, kept, picture, toggle) { scene ->
+            enlarged = null
+            pager.requestScrollToPage(scene)
+        }
+        return
+    }
+    val advice = series[current]
+    val decide = { choice: Set<String> ->
+        onChange(advice, choice)
+        onLeave(current)
+    }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (series.size > 1) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Arrow(R.drawable.ic_previous, R.string.scene_previous, current > 0) {
+                    scope.launch { pager.animateScrollToPage(current - 1) }
                 }
-                itemsIndexed(advice.photos, key = { _, photo -> photo.id }) { index, photo ->
-                    Column {
-                        PhotoTile(
-                            number = index + 1,
-                            id = photo.id,
-                            ratio =
-                                if (photo.width > 0 &&
-                                    photo.height > 0
-                                ) {
-                                    photo.width.toFloat() / photo.height
-                                } else {
-                                    1f
-                                },
-                            kept = photo.id in kept,
-                            picture = picture,
-                            onToggle = { toggle(photo.id) },
-                            onEnlarge = { enlarged = index },
-                        )
-                        if (explain) PhotoDetail(photo, advice)
-                    }
-                }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SmallButton(
-                        R.drawable.ic_info,
-                        if (explain) R.string.explain_hide else R.string.explain_show,
-                    ) { explain = !explain }
+                Text(
+                    stringResource(R.string.scene_position, current + 1, series.size),
+                    Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                )
+                Arrow(R.drawable.ic_next, R.string.scene_next, current < series.lastIndex) {
+                    scope.launch { pager.animateScrollToPage(current + 1) }
                 }
             }
-            BigButton(R.string.vote_done, enabled = kept.isNotEmpty()) { onDone(kept) }
-            SecondButton(R.string.vote_all) { onDone(advice.photos.mapTo(HashSet()) { it.id }) }
+        }
+        HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 16.dp, key = { series[it].key }) { page ->
+            SceneGrid(
+                series[page],
+                kept(series[page]),
+                explain,
+                picture,
+                onToggle = { toggle(series[page], it) },
+                onEnlarge = { enlarged = page to it },
+                onExplain = { explain = !explain },
+            )
+        }
+        val none = kept(advice).isEmpty()
+        BigButton(if (none) R.string.vote_done_none else R.string.vote_done) { decide(kept(advice)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton(R.drawable.ic_show, R.string.vote_all, Modifier.weight(1f)) {
+                decide(advice.photos.mapTo(HashSet()) { it.id })
+            }
+            SmallButton(R.drawable.ic_hide, R.string.vote_none, Modifier.weight(1f)) { decide(emptySet()) }
+        }
+    }
+}
+
+@Composable
+private fun SceneGrid(
+    advice: Advice,
+    kept: Set<String>,
+    explain: Boolean,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onToggle: (String) -> Unit,
+    onEnlarge: (Int) -> Unit,
+    onExplain: () -> Unit,
+) {
+    LazyVerticalGrid(
+        GridCells.Adaptive(150.dp),
+        Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Only the two buttons stay in place: with a large text the photos need the room.
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Title(R.string.vote_title)
+                Text(moment(advice.photos.first().takenAt), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.vote_text))
+            }
+        }
+        itemsIndexed(advice.photos, key = { _, photo -> photo.id }) { index, photo ->
+            Column {
+                PhotoTile(
+                    number = index + 1,
+                    id = photo.id,
+                    ratio =
+                        if (photo.width > 0 &&
+                            photo.height > 0
+                        ) {
+                            photo.width.toFloat() / photo.height
+                        } else {
+                            1f
+                        },
+                    kept = photo.id in kept,
+                    picture = picture,
+                    onToggle = { onToggle(photo.id) },
+                    onEnlarge = { onEnlarge(index) },
+                )
+                if (explain) PhotoDetail(photo, advice)
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            SmallButton(
+                R.drawable.ic_info,
+                if (explain) R.string.explain_hide else R.string.explain_show,
+                onClick = onExplain,
+            )
         }
     }
 }

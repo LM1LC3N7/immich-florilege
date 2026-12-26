@@ -55,18 +55,20 @@ internal fun SeriesScreen(
     val series = state.series
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val list = remember(series.first().key) { LazyListState() }
-    val scene = series.firstOrNull { it.key == opened }
-    if (scene != null) {
+    val scene = series.indexOfFirst { it.key == opened }
+    if (scene >= 0) {
         SceneScreen(
+            series,
             scene,
-            state.kept(scene),
+            state::kept,
             state.alwaysExplain,
             actions.picture,
-            onDone = {
-                actions.change(scene, it)
+            actions.change,
+            onLeave = {
+                // Back to the scene last seen, below the title.
+                if (it != scene) list.requestScrollToItem(it + 1)
                 opened = null
             },
-            onLeave = { opened = null },
         )
         return
     }
@@ -146,7 +148,11 @@ private fun SceneCard(
             Column(Modifier.padding(horizontal = 6.dp)) {
                 Text(moment(advice.photos.first().takenAt), fontWeight = FontWeight.SemiBold)
                 Text(
-                    pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size) +
+                    if (kept.isEmpty()) {
+                        stringResource(R.string.series_none, photos.size)
+                    } else {
+                        pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size)
+                    } +
                         if (advice.isNarrow) stringResource(R.string.series_narrow) else "",
                     style = MaterialTheme.typography.bodyMedium,
                 )

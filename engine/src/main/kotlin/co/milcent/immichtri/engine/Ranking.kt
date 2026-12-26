@@ -88,6 +88,8 @@ data class Weights(
     val placement: Double = 0.03,
     val level: Double = 0.03,
     val size: Double = 0.02,
+    /** Instead of [size] when a photo is much smaller than another: a print would show it. */
+    val unlikeSize: Double = 0.15,
     /** Smallest score gap that allows a removal. */
     val margin: Double = 0.08,
 )
@@ -101,6 +103,8 @@ class Ranking(
         val smile: Double?,
         val frontal: Double?,
         val sharpness: Double,
+        /** Of the whole picture, whoever is on it. */
+        val overall: Double,
         val exposure: Double,
         val framed: Boolean,
         val placement: Double,
@@ -116,11 +120,7 @@ class Ranking(
 
     /** Copies first, so that a received copy of a burst frame does not blur the comparison of the shots. */
     private fun adviseCopiesThenShots(scene: List<Shot>): Advice {
-        val pictures = mutableListOf<MutableList<Shot>>()
-        for (shot in scene) {
-            val same = pictures.firstOrNull { picture -> picture.all { Grouping.isCopy(it, shot) } }
-            if (same != null) same += shot else pictures += mutableListOf(shot)
-        }
+        val pictures = Grouping.pictures(scene)
         val copies = pictures.filter { it.size > 1 }.map(::adviseCopies)
         if (pictures.size == 1) return copies.single()
         val extra = copies.flatMapTo(LinkedHashSet()) { it.remove }
@@ -170,11 +170,12 @@ class Ranking(
     }
 
     private fun adviseScene(scene: List<Shot>): Advice {
-        val measures = scene.map(::measure)
+        val uneven = isUneven(scene)
+        val measures = scene.map { measure(it, uneven) }
         // Face measures only when every shot has them, otherwise unlike things would be compared.
         val people = measures.all { it.eyes != null }
         val values = values(measures, people)
-        val limits = limits(values[0].keys)
+        val limits = limits(values[0].keys, uneven)
         val scores = values.map { Detail(Verdict.BEST, it, limits).score }
         val top = scores.indices.maxBy { scores[it] }
         val verdicts =
@@ -207,8 +208,17 @@ class Ranking(
         )
     }
 
-    private fun measure(shot: Shot): Measures {
+    private fun isUneven(scene: List<Shot>): Boolean {
+        val pixels = scene.map { it.photo.pixels }
+        return pixels.min() > 0 && pixels.max() >= Grouping.UNLIKE_SIZES * pixels.min()
+    }
+
+    private fun measure(
+        shot: Shot,
+        uneven: Boolean,
+    ): Measures {
         val main = shot.mainFaces()
+        val overall = if (uneven) shot.quality.coarseSharpness else shot.quality.sharpness
         val read = main.mapNotNull { shot.readings.getOrNull(it) }
         return Measures(
             shot = shot,
@@ -217,7 +227,8 @@ class Ranking(
             smile = read.map { it.smile }.averageOrNull(),
             frontal = read.map { it.frontal }.averageOrNull(),
             // With people, their faces must be sharp, whatever the background does.
-            sharpness = read.map { it.sharpness }.averageOrNull() ?: shot.quality.sharpness,
+            sharpness = read.map { it.sharpness }.averageOrNull() ?: overall,
+            overall = overall,
             exposure = shot.quality.exposure,
             framed = main.none { shot.faces[it].isCut },
             placement = if (main.isEmpty()) 1.0 else placement(main.map { shot.faces[it] }),
@@ -225,8 +236,12 @@ class Ranking(
     }
 
     /** What cannot be read on every shot is left out, and its weight goes to the sharpness. */
-    private fun limits(readable: Set<Criterion>): Map<Criterion, Double> {
+    private fun limits(
+        readable: Set<Criterion>,
+        uneven: Boolean,
+    ): Map<Criterion, Double> {
         val w = weights
+        val size = if (uneven) w.unlikeSize else w.size
         val all =
             mapOf(
                 Criterion.EYES to w.eyes,
@@ -236,10 +251,10 @@ class Ranking(
                 Criterion.FRAMING to w.framing,
                 Criterion.PLACEMENT to w.placement,
                 Criterion.LEVEL to w.level,
-                Criterion.SIZE to w.size,
+                Criterion.SIZE to size,
             )
         val used = all.filterKeys { it in readable }
-        return used + (Criterion.SHARPNESS to w.sharpness + all.values.sum() - used.values.sum())
+        return used + (Criterion.SHARPNESS to w.sharpness + w.size - size + all.values.sum() - used.values.sum())
     }
 
     /**
@@ -253,7 +268,11 @@ class Ranking(
         val eyes = measures.maxOf { it.eyes ?: 0.0 }
         val sharpness = sharpnessOf(measures, people)
         val sharpest = sharpness.max()
-        val pixels = measures.maxOf { it.shot.photo.pixels }.toDouble()
+        val sizes =
+            measures.map {
+                it.shot.photo.pixels
+                    .toDouble()
+            }
         // Against the straightest shot: a slope or a wall seen at an angle leans in all of them.
         val tilts = onAll(measures) { it.composition.tilt?.let(::abs) }
         val straightest = tilts?.min() ?: 0.0
@@ -276,14 +295,8 @@ class Ranking(
                 }
                 if (tilts != null) put(Criterion.LEVEL, 1 - ((tilts[i] - straightest - 1) / 5).coerceIn(0.0, 1.0))
                 put(Criterion.EXPOSURE, m.exposure)
-                put(
-                    Criterion.SIZE,
-                    share(
-                        m.shot.photo.pixels
-                            .toDouble(),
-                        pixels,
-                    ),
-                )
+                // Some files do not tell their size.
+                if (sizes.min() > 0) put(Criterion.SIZE, share(sizes[i], sizes.max()))
             }
         }
     }
@@ -297,7 +310,7 @@ class Ranking(
     private fun sharpnessOf(
         measures: List<Measures>,
         people: Boolean,
-    ) = measures.map { if (people) it.sharpness else it.shot.quality.sharpness }
+    ) = measures.map { if (people) it.sharpness else it.overall }
 
     /** What the best one has that every beaten one lacks. */
     private fun advantages(

@@ -17,6 +17,8 @@
 - Accueil : un souvenir, photo prise vers la même date une autre année.
 - Mise à jour depuis les releases GitHub, en un toucher, avec vérification de la signature. Désactivable.
 - « D'autres photos » : passe aux séries suivantes et cherche les photos ajoutées entre-temps.
+- Comparaison : glisser passe d'une série à la suivante, aussi en plein écran après la dernière photo.
+- « N'en garder aucune ».
 
 ### Modifié
 - Nouvelle icône : la fleur d'Immich et une coche, avec une version sombre et une pour les icônes à thème.
@@ -29,5 +31,8 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Un changement n'est plus perdu en revenant en arrière.
+- Une version réduite n'est plus préférée à son original, et ne coupe plus une série en deux.
+- Deux captures d'écran différentes (un tableau et sa suite) ne sont plus comparées.
 - Deux dessins ou deux pages différents, photographiés au même endroit, ne sont plus pris pour la même photo.
 - Les photos partagées par un partenaire Immich ne sont plus proposées. Une reconnexion est demandée une fois.

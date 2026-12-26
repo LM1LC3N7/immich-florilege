@@ -36,8 +36,33 @@ object Grouping {
     /** Measured on drawings laid on one table: at most 0.5 for two drawings, at least 0.6 for one shot twice. */
     private const val SAME_DETAILS = 0.55
     private const val COPY_DETAILS = 0.8
+    private const val SMALL = 2_000_000L
 
+    /** From this ratio on, one is a reduced version, or at least a much poorer file. */
+    const val UNLIKE_SIZES = 4
+
+    /**
+     * Copies count as one picture, seen through its largest file: a small version received later has its own
+     * date, which would otherwise cut the scene of its original in two.
+     */
     fun scenes(shots: List<Shot>): List<List<Shot>> {
+        val pictures = pictures(shots).associateBy { copies -> copies.maxBy { it.photo.pixels } }
+        return link(pictures.keys.toList()).map { scene ->
+            scene.flatMap(pictures::getValue).sortedBy { it.photo.takenAt }
+        }
+    }
+
+    /** The shots, with the copies of one picture together. */
+    fun pictures(shots: List<Shot>): List<List<Shot>> {
+        val pictures = mutableListOf<MutableList<Shot>>()
+        for (shot in shots) {
+            val same = pictures.firstOrNull { picture -> picture.all { isCopy(it, shot) } }
+            if (same != null) same += shot else pictures += mutableListOf(shot)
+        }
+        return pictures
+    }
+
+    private fun link(shots: List<Shot>): List<List<Shot>> {
         val n = shots.size
         val score = Array(n) { DoubleArray(n) { Double.NEGATIVE_INFINITY } }
         for (i in 0 until n) {
@@ -65,7 +90,7 @@ object Grouping {
             val (a, b) = pair ?: break
             scenes[a] += scenes.removeAt(b)
         }
-        return scenes.map { scene -> scene.map(shots::get).sortedBy { it.photo.takenAt } }
+        return scenes.map { scene -> scene.map(shots::get) }
     }
 
     /** Null when both tell the same thing. In doubt it answers a difference: keeping is the safe side. */
@@ -75,6 +100,7 @@ object Grouping {
         similarity: Double = a.fingerprint.similarity(b.fingerprint),
     ): Difference? {
         if (isCopy(a, b, similarity)) return null
+        if (otherScreen(a, b)) return Difference.CONTENT
         val gap = abs(a.photo.takenAt - b.photo.takenAt)
         if (gap > SCENE_GAP) return Difference.MOMENT
         if (!sameShape(a.photo, b.photo)) return Difference.SHAPE
@@ -101,15 +127,29 @@ object Grouping {
         val pa = a.photo
         val pb = b.photo
         if (pa.checksum != null && pa.checksum == pb.checksum) return true
-        if (similarity < COPY || !sameShape(pa, pb)) return false
+        if (similarity < COPY || !sameShape(pa, pb) || otherScreen(a, b)) return false
         val resized = pa.pixels != pb.pixels
         val stripped = pa.camera == null || pb.camera == null
         val sameInstant = abs(pa.takenAt - pb.takenAt) < 1_000
         val saved =
             (resized && (stripped || sameInstant)) || (stripped && pa.camera != pb.camera) ||
-                (sameInstant && pa.stem == pb.stem)
+                (sameInstant && pa.stem == pb.stem) || isReduced(pa, pb)
         return saved && sameDetails(a, b, COPY_DETAILS)
     }
+
+    /** Made for a message or a web page: no camera takes so small a picture next to a large one. */
+    private fun isReduced(
+        a: Photo,
+        b: Photo,
+    ): Boolean {
+        val small = minOf(a.pixels, b.pixels)
+        return small in 1 until SMALL && maxOf(a.pixels, b.pixels) >= UNLIKE_SIZES * small
+    }
+
+    private fun otherScreen(
+        a: Shot,
+        b: Shot,
+    ) = (a.photo.isScreenshot || b.photo.isScreenshot) && !a.fingerprint.isSameScreen(b.fingerprint)
 
     private fun sameDetails(
         a: Shot,

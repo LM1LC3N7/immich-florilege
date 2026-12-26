@@ -122,6 +122,65 @@ class GroupingTest {
         assertFalse(Grouping.isCopy(first, received, 0.99))
     }
 
+    /** White page, lines, and words that depend on [page]; [clock] changes a corner, as the time does. */
+    private fun table(
+        page: Int,
+        clock: Int = 0,
+    ): Raster {
+        val words = Random(page)
+        val ink = BooleanArray(60 * 40) { words.nextInt(3) == 0 }
+        return Raster(
+            600,
+            800,
+            IntArray(600 * 800) { i ->
+                val x = i % 600
+                val y = i / 600
+                val word = y % 20 in 6..13 && x % 100 in 10..80 && ink[y / 20 * 60 + x / 10]
+                val gray =
+                    when {
+                        y < 12 && x < 30 -> if ((x / 6 + clock) % 2 == 0) 40 else 250
+                        x % 100 == 0 || y % 20 == 0 -> 120
+                        word -> 60
+                        else -> 250
+                    }
+                gray or (gray shl 8) or (gray shl 16)
+            },
+        )
+    }
+
+    @Test
+    fun `the rest of a table is not a copy of its beginning`() {
+        fun screen(
+            id: String,
+            seconds: Double,
+            image: Raster,
+            height: Int = 2400,
+        ) = shot(photo(id, seconds, 1080, height).copy(camera = null, fileName = "Screenshot_$id.png"), image)
+        val first = screen("a", 0.0, table(1))
+        val rest = screen("b", 5.0, table(2), 2398)
+        val again = screen("c", 9.0, table(1, clock = 1))
+        assertFalse(Grouping.isCopy(first, rest, 0.99))
+        assertEquals(setOf(setOf("a", "c"), setOf("b")), ids(Grouping.scenes(listOf(first, rest, again))))
+        assertTrue(photo("d").copy(camera = null, fileName = "Capture d’écran 1.jpg").isScreenshot)
+        assertFalse(photo("d").copy(fileName = "Screenshot.png").isScreenshot)
+    }
+
+    @Test
+    fun `reduced versions with their own dates do not cut a scene in two`() {
+        val small = picture(1, 320, 240)
+        val shots =
+            listOf(
+                shot(photo("a"), image),
+                shot(photo("b", 60.0), picture(1, shift = 12)),
+                shot(photo("a2", 3_000.0, 683, 512), small),
+                shot(photo("b2", 9_000.0, 683, 512), picture(1, 320, 240, shift = 6)),
+            )
+        val scene = Grouping.scenes(shots).single()
+        val advice = Ranking().advise(scene)
+        assertTrue(advice.best.id in setOf("a", "b"))
+        assertTrue(advice.remove.containsAll(listOf("a2", "b2")))
+    }
+
     @Test
     fun `an exposure bracket is recognized`() {
         fun frame(

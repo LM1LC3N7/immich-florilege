@@ -32,12 +32,18 @@ data class Photo(
     val isRaw: Boolean get() = mimeType.contains("dng") || RAW_EXTENSIONS.contains(extension)
     private val extension: String get() = fileName.substringAfterLast('.', "").lowercase()
 
+    /** What a screen showed: made to be read, so the smallest change of content counts. */
+    val isScreenshot: Boolean
+        get() = camera == null && (SCREEN_NAME.containsMatchIn(stem) || mimeType == "image/png")
+
     /** The person already said this photo matters: never proposed for removal. */
     val isProtected: Boolean
         get() = isFavorite || isEdited || (rating ?: 0) > 0 || EDITED_NAME.containsMatchIn(stem)
 
     private companion object {
         val RAW_EXTENSIONS = setOf("dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw", "raw")
+        val SCREEN_NAME =
+            Regex("screen[-_ ]?(shot|capture)|capture[-_ ]d.[ée]cran|capture[-_ ]d[ée]cran|bildschirmfoto")
         val EDITED_NAME = Regex("[-_ ~](edit|edited|modifi[eé]e?|retouch[eé]e?)(ed)?\\d*$")
     }
 }

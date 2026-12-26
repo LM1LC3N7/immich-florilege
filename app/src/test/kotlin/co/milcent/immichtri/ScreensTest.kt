@@ -4,18 +4,27 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,6 +67,8 @@ class ScreensTest {
 
     private var signedIn: List<String>? = null
     private var accepted: List<Advice>? = null
+    private var shown by mutableStateOf(UiState())
+    private lateinit var back: OnBackPressedDispatcher
     private var changed: Pair<String, Set<String>>? = null
     private var explain: Boolean? = null
     private var size: Int? = null
@@ -70,7 +81,10 @@ class ScreensTest {
         Actions(
             signIn = { address, email, password -> signedIn = listOf(address, email, password) },
             accept = { accepted = it },
-            change = { scene, photos -> changed = scene.key to photos },
+            change = { scene, photos ->
+                changed = scene.key to photos
+                shown = shown.copy(changes = shown.changes + (scene.key to photos))
+            },
             goBack = {},
             renew = { renewed = true },
             retry = {},
@@ -134,7 +148,13 @@ class ScreensTest {
         return bitmap
     }
 
-    private fun show(state: UiState) = compose.setContent { TriTheme { TriApp(state, actions) } }
+    private fun show(state: UiState) {
+        shown = state
+        compose.setContent {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            TriTheme { TriApp(shown, actions) }
+        }
+    }
 
     /** Past the home screen. */
     private fun showSeries(state: UiState) {
@@ -229,12 +249,68 @@ class ScreensTest {
         // The proposal is already ticked.
         compose.onNodeWithText("Garder ce choix").assertIsEnabled()
         compose.onNodeWithContentDescription("Photo 2").performClick()
-        compose.onNodeWithText("Garder ce choix").assertIsNotEnabled()
+        compose.onNodeWithText("OK, n’en garder aucune").assertIsEnabled()
         compose.onNodeWithContentDescription("Photo 1").performClick()
         save("5-changer")
         compose.onNodeWithText("Garder ce choix").performClick()
         assertEquals("a" to setOf("a"), changed)
         compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+    }
+
+    @Test
+    fun `none can be kept, and going back does not bring the proposal back`() {
+        showSeries(one())
+        open()
+        compose.onNodeWithContentDescription("Photo 2").performClick()
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.onNodeWithText("Aucune gardée sur 3", substring = true).assertIsDisplayed().performClick()
+        compose.onNodeWithText("Les garder toutes").performClick()
+        compose.onNodeWithText("3 gardées sur 3", substring = true).assertIsDisplayed().performClick()
+        compose.onNodeWithText("N’en garder aucune").performClick()
+        assertEquals("a" to emptySet<String>(), changed)
+        compose.onNodeWithText("Aucune gardée sur 3", substring = true).assertIsDisplayed()
+    }
+
+    /** The pages next to the visible one are ready too, out of the screen. */
+    private fun onScreen(
+        matcher: SemanticsMatcher,
+        rank: Int = 0,
+    ): SemanticsNodeInteraction {
+        val width =
+            compose
+                .onRoot()
+                .fetchSemanticsNode()
+                .size.width
+        val nodes = compose.onAllNodes(matcher)
+        val visible =
+            nodes.fetchSemanticsNodes().withIndex().filter { (_, node) ->
+                node.positionInRoot.x in
+                    0f..<width.toFloat()
+            }
+        return nodes[visible[rank].index]
+    }
+
+    @Test
+    fun `sliding goes from one comparison to the next`() {
+        showSeries(UiState(signedIn = true, waiting = series))
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
+        compose.onNodeWithText("Série 1 sur 10").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Série précédente").assertIsNotEnabled()
+        onScreen(hasContentDescription("Photo 1")).performTouchInput { swipeLeft(right, left - 600f) }
+        compose.onNodeWithText("Série 2 sur 10").assertIsDisplayed()
+        save("14-comparer")
+        onScreen(hasContentDescription("Photo 1")).performClick()
+        assertEquals("a1" to setOf("a1", "b1"), changed)
+        // Full screen, after the last photo comes the next scene; closing stays there.
+        onScreen(hasText("Agrandir"), 2).performClick()
+        compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").performClick()
+        compose.onNodeWithText("Série 3 sur 10").assertIsDisplayed()
+        compose.onNodeWithText("Photo 1 sur 3").assertIsDisplayed()
+        compose.onNodeWithText("La garder").performClick()
+        assertEquals("a2" to setOf("a2", "b2"), changed)
+        compose.onNodeWithText("Fermer").performClick()
+        compose.onNodeWithText("Série 3 sur 10").assertIsDisplayed()
     }
 
     @Test

@@ -23,7 +23,7 @@
     <string name="wait_next_title">Je prépare la suite</string>
     <string name="wait_text">Encore un petit instant…</string>
     <string name="vote_title">Que gardez-vous ?</string>
-    <string name="vote_text">Touchez les photos à garder. « Agrandir » : glissez pour comparer.</string>
+    <string name="vote_text">Touchez les photos à garder. Glissez pour passer à la série suivante.</string>
     <string name="vote_done">Garder ce choix</string>
     <string name="vote_all">Les garder toutes</string>
     <string name="vote_back">Revenir en arrière</string>
@@ -167,4 +167,10 @@
     <string name="update_button">Mettre à jour</string>
     <string name="series_renew">D’autres photos</string>
     <string name="finished_renew">Chercher de nouvelles photos</string>
+    <string name="vote_none">N’en garder aucune</string>
+    <string name="vote_done_none">OK, n’en garder aucune</string>
+    <string name="series_none">Aucune gardée sur %1$d</string>
+    <string name="scene_position">Série %1$d sur %2$d</string>
+    <string name="scene_previous">Série précédente</string>
+    <string name="scene_next">Série suivante</string>
 </resources>

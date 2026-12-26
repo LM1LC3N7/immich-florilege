@@ -23,7 +23,7 @@
     <string name="wait_next_title">I am preparing the next ones</string>
     <string name="wait_text">Just a moment…</string>
     <string name="vote_title">What do you keep?</string>
-    <string name="vote_text">Tap the photos you want to keep. “Enlarge”: slide to compare.</string>
+    <string name="vote_text">Tap the photos you want to keep. Slide to go to the next set.</string>
     <string name="vote_done">Keep this choice</string>
     <string name="vote_all">Keep them all</string>
     <string name="vote_back">Go back</string>
@@ -157,4 +157,10 @@
     <string name="update_button">Update</string>
     <string name="series_renew">Other photos</string>
     <string name="finished_renew">Look for new photos</string>
+    <string name="vote_none">Keep none</string>
+    <string name="vote_done_none">OK, keep none</string>
+    <string name="series_none">None kept out of %1$d</string>
+    <string name="scene_position">Set %1$d of %2$d</string>
+    <string name="scene_previous">Previous set</string>
+    <string name="scene_next">Next set</string>
 </resources>

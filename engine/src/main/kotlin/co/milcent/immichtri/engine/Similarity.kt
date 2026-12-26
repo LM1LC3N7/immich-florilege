@@ -8,6 +8,7 @@ class Fingerprint private constructor(
     private val gray: Gray,
     private val color: FloatArray,
     private val fine: Gray,
+    private val screen: ByteArray,
 ) {
     /**
      * Resemblance in -1..1: the best correlation of the luminance over small shifts (a hand held
@@ -42,6 +43,19 @@ class Fingerprint private constructor(
         val one = found(other, dx * SCALE, dy * SCALE) ?: return null
         val two = other.found(this, -dx * SCALE, -dy * SCALE) ?: return null
         return minOf(one, two)
+    }
+
+    /**
+     * The very same screen, but for a clock or an icon. No shift is allowed: the rest of a table has the same
+     * lines at the same places, and only the words differ.
+     */
+    fun isSameScreen(other: Fingerprint): Boolean {
+        val changed =
+            screen.indices.count {
+                abs((screen[it].toInt() and 0xFF) - (other.screen[it].toInt() and 0xFF)) >
+                    SCREEN_STEP
+            }
+        return changed < SCREEN_CHANGE * screen.size
     }
 
     /** The share of the tiles that show something and are found again in [other], near the same place. */
@@ -159,7 +173,18 @@ class Fingerprint private constructor(
         private const val MIN_TILES = 8
         private const val FLAT = 2.0
 
+        private const val SCREEN = 256
+        private const val SCREEN_STEP = 16
+        private const val SCREEN_CHANGE = 0.005
+
         fun of(image: Raster) =
-            Fingerprint(image.grayExact(SIZE, SIZE), image.colorGrid(4), image.grayExact(FINE, FINE))
+            Fingerprint(
+                image.grayExact(SIZE, SIZE),
+                image.colorGrid(4),
+                image.grayExact(FINE, FINE),
+                image.grayExact(SCREEN, SCREEN).values.let { cells ->
+                    ByteArray(cells.size) { cells[it].toInt().toByte() }
+                },
+            )
     }
 }

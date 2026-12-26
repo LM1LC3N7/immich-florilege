@@ -20,7 +20,8 @@ corbeilles. Voir [TODO.md](TODO.md).
    photo prise vers la même date une autre année.
 3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler »
    revient sur le dernier OK. « D'autres photos » en montre 10 autres ; les premières reviendront à la fin.
-4. Pour changer une série, la toucher. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
+4. Pour changer une série, la toucher ; glisser passe à la série suivante. On peut n'en garder aucune. Chaque
+   changement compte tout de suite, même en revenant en arrière. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
    pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour comparer le même détail.
 5. « Résultats » montre ce que vous avez corrigé ; l'essai devient fiable vers 200 réponses. « Envoyer les
    résultats » partage les choix et les mesures, jamais les photos.

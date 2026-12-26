@@ -9,14 +9,17 @@ data class Quality(
     val sharpness: Double,
     /** 0..1, lowered by burnt highlights, blocked shadows and a very dark or bright picture. */
     val exposure: Double,
+    /** The same on a small version: a reduced picture looks sharper than its original, point for point. */
+    val coarseSharpness: Double = sharpness,
 ) {
     companion object {
         private const val SIDE = 1024
+        private const val COARSE_SIDE = 512
         private const val TILES = 8
 
         fun of(image: Raster): Quality {
             val gray = image.gray(SIDE)
-            return Quality(sharpness(gray), exposure(gray))
+            return Quality(sharpness(gray), exposure(gray), sharpness(image.gray(COARSE_SIDE)))
         }
 
         /** Mean gradient energy of the sharpest eighth of the tiles. */
