@@ -2,6 +2,8 @@ package co.milcent.immichtri
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
@@ -29,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -147,6 +151,7 @@ fun TriApp(
             state.finished -> {
                 BackHandler { started = false }
                 Page {
+                    Tick(88.dp)
                     News(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
                     BigButton(R.string.finished_renew, onClick = actions.renew)
@@ -214,6 +219,19 @@ internal fun toggleFeedback(on: Boolean) = if (on) HapticFeedbackType.ToggleOn e
 
 @Composable
 internal fun Title(text: Int) = Title(stringResource(text))
+
+/** The title of a screen one can leave, with the way back where every phone puts it. */
+@Composable
+internal fun Header(
+    text: Int,
+    back: Int,
+    onBack: () -> Unit,
+) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    FilledTonalIconButton(onBack, Modifier.size(48.dp)) {
+        Icon(painterResource(R.drawable.ic_previous), stringResource(back))
+    }
+    Title(text)
+}
 
 /** For what comes by itself: a screen reader says it at once. */
 @Composable
@@ -294,7 +312,11 @@ private fun LoginScreen(
     val ready = address.isNotBlank() && email.isNotBlank() && password.text.isNotEmpty() && !state.signingIn
     val submit = { if (ready) actions.signIn(address, email, password.text.toString()) }
     Page {
-        Title(R.string.login_title)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // The icon just touched on the phone: this is the right place.
+            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(84.dp))
+            Title(R.string.login_title)
+        }
         // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
         Text(stringResource(R.string.login_text))
@@ -388,7 +410,7 @@ private fun ResultsScreen(
     onLeave: () -> Unit,
 ) {
     Page {
-        Title(R.string.results_title)
+        Header(R.string.results_title, R.string.back, onLeave)
         Text(
             when {
                 state.answered == 0 -> stringResource(R.string.results_none)
@@ -396,10 +418,10 @@ private fun ResultsScreen(
                 else -> pluralStringResource(R.plurals.results_count, state.answered, state.answered, TriViewModel.GOAL)
             },
         )
+        if (state.answered > 0) Agreement(state.agreed, state.answered)
         ScoreBlock(R.string.results_sure, state.scores[Confidence.SURE])
         ScoreBlock(R.string.results_likely, state.scores[Confidence.LIKELY])
         ScoreBlock(R.string.results_unsure, state.scores[Confidence.UNSURE])
-        BigButton(R.string.results_continue, onClick = onLeave)
         if (state.answered > 0) {
             SecondButton(R.string.results_share, actions.share)
             Text(stringResource(R.string.results_share_note), style = MaterialTheme.typography.bodyMedium)
@@ -415,25 +437,24 @@ private fun OptionsScreen(
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     Page {
-        Title(R.string.options)
+        Header(R.string.options, R.string.back, onLeave)
         Block {
             Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain)
             state.checkUpdates?.let { Toggle(R.string.options_updates, it, actions.setCheckUpdates) }
         }
         Block(Modifier.selectableGroup()) {
-            Text(stringResource(R.string.options_order))
+            SectionTitle(R.string.options_order)
             Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
             Choice(R.string.options_surprise, state.order == Order.SURPRISE) { actions.setOrder(Order.SURPRISE) }
         }
         Block(Modifier.selectableGroup()) {
-            Text(stringResource(R.string.options_series))
+            SectionTitle(R.string.options_series)
             TriViewModel.SERIES_SIZES.forEach { size ->
                 Choice(pluralStringResource(R.plurals.options_series_size, size, size), size == state.seriesSize) {
                     actions.setSeriesSize(size)
                 }
             }
         }
-        BigButton(R.string.results_continue, onClick = onLeave)
         SecondButton(R.string.sign_out) { confirm = true }
     }
     if (confirm) {
@@ -494,17 +515,46 @@ private fun Choice(
 }
 
 @Composable
+private fun SectionTitle(text: Int) =
+    Text(
+        stringResource(text),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+    )
+
+/** The one figure that sums up the others. */
+@Composable
+private fun Agreement(
+    agreed: Int,
+    answered: Int,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.primaryContainer, RoundedCornerShape(36.dp))
+            .padding(24.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.results_ratio, agreed, answered),
+            color = colors.onPrimaryContainer,
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp, lineHeight = 42.sp),
+        )
+        Text(stringResource(R.string.results_agreed), color = colors.onPrimaryContainer)
+        LinearProgressIndicator({ agreed.toFloat() / answered }, Modifier.fillMaxWidth(), trackColor = colors.surface)
+    }
+}
+
+@Composable
 private fun ScoreBlock(
     title: Int,
     score: Score?,
 ) {
     if (score == null || score.answers == 0) return
     Block {
-        Text(
-            stringResource(title),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
+        SectionTitle(title)
         if (score.advisedRemovals > 0) {
             ScoreLine(R.string.results_safe, score.safe, score.answers)
             ScoreLine(R.string.results_lost, score.lostPhotos, score.advisedRemovals)

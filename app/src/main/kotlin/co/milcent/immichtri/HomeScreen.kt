@@ -1,21 +1,31 @@
 package co.milcent.immichtri
 
 import android.graphics.Bitmap
+import android.text.format.DateFormat
+import android.text.format.Formatter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,9 +39,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -40,6 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.milcent.immichtri.engine.Photo
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle as DayStyle
 
 /** What was done since the beginning, what is in the library, a memory, and one button that never moves. */
 @Composable
@@ -63,24 +80,12 @@ internal fun HomeScreen(
         } else {
             Title(stringResource(R.string.home_name, state.userName))
         }
+        Text(dayName(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.update?.let { UpdateBlock(it.step, actions.update) }
         Progress(state)
-        state.library?.let {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Count(
-                    it.images,
-                    pluralStringResource(R.plurals.home_photos_label, it.images),
-                    RoundedCornerShape(28.dp, 12.dp, 12.dp, 28.dp),
-                    Modifier.weight(1f),
-                )
-                Count(
-                    it.videos,
-                    pluralStringResource(R.plurals.home_videos_label, it.videos),
-                    RoundedCornerShape(12.dp, 28.dp, 28.dp, 12.dp),
-                    Modifier.weight(1f),
-                )
-            }
-        }
+        Ready(state, actions.picture, onStart)
+        if (state.week.any { it > 0 }) Week(state.week, state.today)
+        Figures(state)
         state.memory?.let { Memory(it, actions.picture) }
         Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
     }
@@ -126,42 +131,197 @@ private fun Progress(state: UiState) {
     ) {
         Column(Modifier.weight(1f)) {
             val label = pluralStringResource(R.plurals.home_sorted_label, state.sorted)
-            Number(state.sorted, label, large = true)
-            val lines =
-                buildList {
-                    if (state.spare > 0) add(pluralStringResource(R.plurals.home_spare, state.spare, state.spare))
-                    add(stringResource(R.string.home_goal, goal - state.sorted, goal))
-                }
-            lines.forEach {
-                Text(it, color = colors.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
-            }
+            Number(number(state.sorted), label, large = true)
+            Text(
+                if (state.sorted == 0) {
+                    stringResource(R.string.home_first_goal, goal)
+                } else {
+                    stringResource(R.string.home_goal, goal - state.sorted, goal)
+                },
+                color = colors.onPrimaryContainer,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
         ProgressRing(state.sorted.toFloat() / goal, Modifier.size(88.dp))
     }
 }
 
+/** What comes next, in pictures: another way to start. */
 @Composable
-private fun Count(
-    count: Int,
-    label: String,
-    shape: Shape,
-    modifier: Modifier,
-) = Column(
-    modifier
-        .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
-        .padding(horizontal = 20.dp, vertical = 16.dp),
-) { Number(count, label, large = false) }
+private fun Ready(
+    state: UiState,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onStart: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val count = state.waiting.size
+    val title =
+        when {
+            count > 0 -> pluralStringResource(R.plurals.home_ready, count, count)
+            state.finished -> stringResource(R.string.home_done)
+            state.connectionLost -> stringResource(R.string.lost_title)
+            else -> stringResource(R.string.home_searching)
+        }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(colors.surfaceContainerHigh)
+            .then(if (count > 0) Modifier.clickable(role = Role.Button, onClick = onStart) else Modifier)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (count > 0) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // As many places when there are fewer scenes: the pictures keep their size.
+                repeat(READY) { index ->
+                    val tile = Modifier.weight(1f).aspectRatio(1f)
+                    val scene = state.waiting.getOrNull(index)
+                    if (scene == null) {
+                        Spacer(tile)
+                    } else {
+                        Box(tile.clip(RoundedCornerShape(18.dp)).background(colors.surfaceContainerHighest)) {
+                            Photo(scene.best.id, false, picture, ContentScale.Crop)
+                        }
+                    }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                if (count > 0 && !state.finished && !state.connectionLost) {
+                    Text(
+                        stringResource(R.string.home_more),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            if (count > 0) Icon(painterResource(R.drawable.ic_next), null, tint = colors.onSurfaceVariant)
+        }
+        if (count == 0 && !state.finished && !state.connectionLost) LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+}
+
+/** One bar for each of the last seven days. The sentence says it all: the bars are not read out. */
+@Composable
+private fun Week(
+    days: List<Int>,
+    today: LocalDate,
+) = Block {
+    val colors = MaterialTheme.colorScheme
+    val total = days.sum()
+    val locale = LocalConfiguration.current.locales[0]
+    val highest = days.max()
+    Text(pluralStringResource(R.plurals.home_week, total, total), fontWeight = FontWeight.SemiBold)
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        days.forEachIndexed { index, count ->
+            val isToday = index == days.lastIndex
+            val name =
+                today
+                    .minusDays((days.lastIndex - index).toLong())
+                    .dayOfWeek
+                    .getDisplayName(DayStyle.SHORT, locale)
+                    .removeSuffix(".")
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.height(BARS), contentAlignment = Alignment.BottomCenter) {
+                    // A day without photos keeps a line: it is a day, not a hole.
+                    Box(
+                        Modifier
+                            .width(20.dp)
+                            .height(maxOf(3.dp, BARS * (count.toFloat() / highest)))
+                            .background(
+                                if (count > 0) colors.primary else colors.outlineVariant,
+                                RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
+                            ),
+                    )
+                }
+                Text(
+                    name,
+                    color = if (isToday) colors.onSurface else colors.onSurfaceVariant,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp),
+                    fontWeight = if (isToday) FontWeight.Bold else null,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+/** Two by two; what is not known yet takes no room. */
+@Composable
+private fun Figures(state: UiState) {
+    val figures =
+        buildList {
+            if (state.spare > 0) {
+                val size = Formatter.formatShortFileSize(LocalContext.current, state.spareBytes)
+                val label = pluralStringResource(R.plurals.home_spare_label, state.spare)
+                add(
+                    number(state.spare) to
+                        if (state.spareBytes > 0) stringResource(R.string.home_spare_size, label, size) else label,
+                )
+            }
+            // Before that one answer would change it too much.
+            if (state.answered >= ENOUGH) {
+                val percent = 100 * state.agreed / state.answered
+                add(stringResource(R.string.percent, percent) to stringResource(R.string.home_agreed))
+            }
+            state.library?.let {
+                add(number(it.images) to pluralStringResource(R.plurals.home_photos_label, it.images))
+                add(number(it.videos) to pluralStringResource(R.plurals.home_videos_label, it.videos))
+            }
+        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        figures.chunked(2).forEach { pair ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { index, (value, label) ->
+                    val shape =
+                        when {
+                            pair.size == 1 -> RoundedCornerShape(28.dp)
+                            index == 0 -> RoundedCornerShape(28.dp, 12.dp, 12.dp, 28.dp)
+                            else -> RoundedCornerShape(12.dp, 28.dp, 28.dp, 12.dp)
+                        }
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                    ) { Number(value, label, large = false) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun number(count: Int) = stringResource(R.string.number, count)
+
+@Composable
+private fun dayName(day: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
+    return DateTimeFormatter
+        .ofPattern(pattern, locale)
+        .format(day)
+        .replaceFirstChar { it.titlecase() }
+}
 
 /** A number that shrinks rather than being cut, and its label; read out as one sentence. */
 @Composable
 private fun Number(
-    count: Int,
+    number: String,
     label: String,
     large: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    val number = stringResource(R.string.number, count)
     Column(Modifier.clearAndSetSemantics { contentDescription = "$number $label" }) {
         val style = if (large) type.displayLarge else type.headlineMedium
         Text(
@@ -199,6 +359,14 @@ private fun Memory(
         Text(moment(photo.takenAt), Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
     }
 }
+
+/** Pictures of the next scenes. */
+private const val READY = 3
+
+/** Answers that make a percentage mean something. */
+private const val ENOUGH = 10
+
+private val BARS = 56.dp
 
 /** 50, 100, 250, 500, 1000, 2500, and so on: near at first, always one ahead. */
 internal fun nextGoal(sorted: Int): Int {

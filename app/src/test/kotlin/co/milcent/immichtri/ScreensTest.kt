@@ -547,11 +547,19 @@ class ScreensTest {
                 Confidence.LIKELY to Score(110, 101, 96, 170, 10),
                 Confidence.UNSURE to Score(50, 50, 31, 0, 0),
             )
-        show(UiState(signedIn = true, waiting = listOf(advice), answered = TriViewModel.GOAL, scores = scores))
+        show(
+            UiState(
+                signedIn = true,
+                waiting = listOf(advice),
+                answered = TriViewModel.GOAL,
+                agreed = 166,
+                scores = scores,
+            ),
+        )
         compose.onNodeWithText("Résultats").performClick()
         compose.onNodeWithText("Vous avez assez répondu pour l’essai.").assertIsDisplayed()
         save("3-resultats")
-        compose.onNodeWithText("Continuer").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Retour").performScrollTo().performClick()
         compose.onNodeWithText("Bonjour").assertIsDisplayed()
     }
 
@@ -559,18 +567,38 @@ class ScreensTest {
     fun `the home screen counts the library and the work done`() {
         val count = LibraryCount(images = 12_345, videos = 321)
         val memory = Photo("d", "d.jpg", LocalDate.now().minusYears(7).toEpochDay() * 86_400_000L, 4000, 3000)
-        val state = UiState(userName = "Mamie", library = count, answered = 30, sorted = 87, spare = 54)
+        val state =
+            UiState(userName = "Mamie", library = count, answered = 30, agreed = 26, sorted = 87, spare = 54)
+                .copy(spareBytes = 312_000_000, week = listOf(12, 0, 24, 8, 0, 31, 12))
         show(one(state.copy(memory = memory)))
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
-        compose.onNodeWithContentDescription("345 photos", substring = true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("321 vidéos").assertIsDisplayed()
+        compose.onNodeWithContentDescription("345 photos", substring = true).performScrollTo()
+        compose.onNodeWithContentDescription("321 vidéos").performScrollTo()
         compose.onNodeWithContentDescription("87 photos triées").assertIsDisplayed()
         compose.onNodeWithText("Encore 13 avant 100").assertIsDisplayed()
+        compose.onNodeWithText("1 série prête à trier").assertIsDisplayed()
+        compose.onNodeWithText("87 photos triées en 7 jours").assertIsDisplayed()
+        save("0-accueil-haut")
+        compose.onNodeWithContentDescription("54 photos en trop, 312", substring = true).performScrollTo()
+        compose.onNodeWithContentDescription("86\u00a0% de mes choix gardés").assertIsDisplayed()
         compose.onNodeWithText("il y a 7 ans", substring = true).performScrollTo().assertIsDisplayed()
         save("0-accueil")
         compose.onNodeWithText("Continuer le tri").performClick()
-        compose.onNodeWithText("Accueil").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Accueil").performClick()
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the home screen says where the search is`() {
+        show(UiState(signedIn = true))
+        compose.onNodeWithText("Je cherche les photos qui se ressemblent…").assertIsDisplayed()
+        shown = UiState(signedIn = true, connectionLost = true)
+        compose.onNodeWithText("La connexion est perdue").assertIsDisplayed()
+        shown = UiState(signedIn = true, finished = true)
+        compose.onNodeWithText("Tout est trié, bravo !").assertIsDisplayed()
+        shown = UiState(signedIn = true, waiting = series)
+        compose.onNodeWithText("10 séries prêtes à trier").performClick()
+        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
     }
 
     @Test

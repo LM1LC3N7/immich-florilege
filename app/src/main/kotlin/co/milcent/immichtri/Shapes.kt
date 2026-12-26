@@ -1,5 +1,7 @@
 package co.milcent.immichtri
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -57,14 +64,18 @@ internal fun ProgressRing(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    // Fills up when the screen opens; at once when animations are off in Android.
+    var target by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(progress) { target = progress.coerceIn(0f, 1f) }
+    val shown by animateFloatAsState(target, tween(700))
     Canvas(modifier) {
         val width = size.minDimension * 0.11f
         val stroke = Stroke(width, cap = StrokeCap.Round)
         val corner = Offset(width / 2, width / 2)
         val inside = Size(size.width - width, size.height - width)
         drawArc(colors.surface, 0f, 360f, false, corner, inside, style = stroke)
-        if (progress > 0) {
-            drawArc(colors.primary, -90f, 360 * progress.coerceAtMost(1f), false, corner, inside, style = stroke)
+        if (shown > 0) {
+            drawArc(colors.primary, -90f, 360 * shown, false, corner, inside, style = stroke)
         }
         drawTick(colors.primary, scale = 0.8f)
     }

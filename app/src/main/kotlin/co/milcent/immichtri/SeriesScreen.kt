@@ -92,13 +92,13 @@ internal fun SeriesScreen(
         LazyColumn(Modifier.weight(1f), list, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Header(R.string.series_title, R.string.home, onHome)
                     if (state.answered > 0) {
                         Text(
                             pluralStringResource(R.plurals.series_total, state.answered, state.answered),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    Title(R.string.series_title)
                     Text(stringResource(R.string.series_text))
                     val renew: @Composable (Modifier) -> Unit = {
                         SmallButton(R.drawable.ic_renew, R.string.series_renew, it, actions.renew)
@@ -115,10 +115,7 @@ internal fun SeriesScreen(
                 SceneCard(advice, position, state.kept(advice), actions.picture) { opened = advice.key }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
-                    SmallButton(R.drawable.ic_home, R.string.home, onClick = onHome)
-                }
+                Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (state.seriesReady) {

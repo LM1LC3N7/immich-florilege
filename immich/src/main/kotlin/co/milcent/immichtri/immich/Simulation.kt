@@ -87,7 +87,7 @@ class Simulation(
 
     /**
      * The photos in [answered] are left out, and so are the groups made only of
-     * photos in [compared]. [onListed] gets the identifiers of the whole library, once.
+     * photos in [compared]. [onListed] gets the whole library, once.
      *
      * While the collector is busy, nothing is computed but the listing and the few groups under way.
      */
@@ -95,7 +95,7 @@ class Simulation(
         order: Order,
         answered: Set<String> = emptySet(),
         compared: Set<String> = emptySet(),
-        onListed: (Set<String>) -> Unit = {},
+        onListed: (List<Photo>) -> Unit = {},
     ): Flow<Compared> =
         flow {
             coroutineScope {
@@ -106,7 +106,7 @@ class Simulation(
                 var known = Library()
                 while (!known.complete) {
                     known = library.first { it.complete || it.size > known.size }
-                    if (known.complete) onListed(known.runs.flatten().mapTo(HashSet()) { it.id })
+                    if (known.complete) onListed(known.runs.flatten())
                     val left = withContext(Dispatchers.Default) { left(groups(known, order), proposed, done) }
                     val (small, big) = left.partition { it.size <= QUICK }
                     channelFlow {

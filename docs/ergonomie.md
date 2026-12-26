@@ -15,6 +15,9 @@ Nielsen Norman Group (utilisateurs âgés).
 | Contraste d'au moins 4,5 (les deux) | Vérifié par les tests |
 | Zones à toucher d'au moins 48 dp (Android) | 48 à 56 dp |
 | Erreur en mots simples, près du champ (Apple, Nielsen) | Connexion : message et champ signalé |
+| Retour visible en haut à gauche (Apple, Android) | `Header`, sur chaque écran que l'on peut quitter |
+| Dire où en est l'application (Nielsen) | Accueil : séries prêtes, recherche en cours, connexion perdue |
+| Animations courtes et facultatives (Apple) | L'anneau seul ; suit le réglage d'Android |
 | Montrer quelque chose tout de suite (Apple) | Séries de la dernière fois, souvenir du jour |
 | Retrouver son travail (Android) | Changements gardés après rotation ou fermeture |
 | Vibration discrète que l'on peut couper (Apple) | Suit le réglage du téléphone |

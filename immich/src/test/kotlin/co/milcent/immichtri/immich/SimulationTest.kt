@@ -182,7 +182,7 @@ class SimulationTest {
         runBlocking {
             secondPage.countDown()
             val listed = mutableListOf<Set<String>>()
-            simulation.run(Order.RECENT, onListed = { listed += it }).toList()
+            simulation.run(Order.RECENT, onListed = { listed += it.map { photo -> photo.id }.toSet() }).toList()
             assertEquals((first + second).map { it.first }.filter { !it.startsWith("her") }.toSet(), listed.single())
         }
 

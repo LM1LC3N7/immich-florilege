@@ -40,8 +40,9 @@ internal fun PhotoDetail(
         val size =
             android.text.format.Formatter
                 .formatShortFileSize(LocalContext.current, photo.fileSize)
-        Line("${photo.width} × ${photo.height}, $size")
-        Line(photo.fileName)
+        Line("${photo.width} × ${photo.height}" + if (photo.fileSize > 0) ", $size" else "")
+        // Not saved with the scenes of an earlier start.
+        if (photo.fileName.isNotEmpty()) Line(photo.fileName)
     }
 }
 

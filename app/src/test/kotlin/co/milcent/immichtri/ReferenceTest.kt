@@ -23,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /**
  * The look of the main screens against the pictures of src/test/screenshots. A wanted change: look at the new
@@ -89,6 +90,13 @@ class ReferenceTest {
                 finished = true,
                 userName = "Mamie",
                 library = LibraryCount(12_345, 678),
+                answered = 40,
+                agreed = 34,
+                sorted = 87,
+                spare = 47,
+                spareBytes = 312_000_000,
+                today = LocalDate.of(2100, 1, 1),
+                week = listOf(12, 0, 24, 8, 0, 31, 12),
             )
         compose.setContent { TriTheme { TriApp(state, actions) } }
     }
@@ -101,7 +109,7 @@ class ReferenceTest {
         )
 
     private fun openScene() {
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Continuer le tri").performClick()
         compose.onAllNodesWithText("1 gardée sur 3", useUnmergedTree = true)[0].performClick()
     }
 
@@ -114,7 +122,7 @@ class ReferenceTest {
     @Test
     fun series() {
         show()
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Continuer le tri").performClick()
         compare("series")
     }
 
@@ -130,7 +138,7 @@ class ReferenceTest {
     @Config(qualifiers = "fr-w360dp-h640dp-mdpi", fontScale = 2f)
     fun `series with the largest text on a small phone`() {
         show()
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Continuer le tri").performClick()
         compare("series-large-text")
     }
 

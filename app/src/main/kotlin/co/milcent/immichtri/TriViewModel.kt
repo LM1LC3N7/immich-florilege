@@ -55,6 +55,12 @@ data class UiState(
     /** Photos of the validated scenes, and those among them that were not kept. */
     val sorted: Int = 0,
     val spare: Int = 0,
+    val spareBytes: Long = 0,
+    val today: LocalDate = LocalDate.now(),
+    /** Photos sorted on each of the last seven days, [today] at the end. */
+    val week: List<Int> = emptyList(),
+    /** Scenes where the proposal was kept as it is. */
+    val agreed: Int = 0,
     /** Scenes ready to be shown, the current one first. */
     val waiting: List<Advice> = emptyList(),
     /** Put aside: they come back once there is nothing else. */
@@ -330,7 +336,13 @@ class TriViewModel(
     }
 
     /** What waits since the last time may hold photos that were removed in the meantime. */
-    private fun onListed(library: Set<String>) {
+    private fun onListed(photos: List<Photo>) {
+        val sized = session.sized(photos)
+        if (sized !== session) {
+            save(sized)
+            refresh { it }
+        }
+        val library = photos.mapTo(HashSet()) { it.id }
         val now = state.value
         val gone = (now.waiting + now.later).filterTo(HashSet()) { scene -> scene.photos.any { it.id !in library } }
         if (gone.isEmpty()) return
@@ -396,7 +408,8 @@ class TriViewModel(
         val now = state.value
         // A second touch on the button must not validate scenes nobody saw.
         if (series.isEmpty() || now.waiting.take(series.size) != series) return
-        val given = series.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes) }
+        val today = LocalDate.now().toEpochDay()
+        val given = series.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today) }
         save(session.copy(answers = session.answers + given))
         lastSeries = series
         refresh { it.copy(waiting = it.waiting.drop(series.size), canGoBack = true) }
@@ -442,15 +455,26 @@ class TriViewModel(
         mutableState.value = emptyState().copy(update = state.value.update)
     }
 
-    private fun refresh(change: (UiState) -> UiState) =
+    /** The phone may have been left on the home screen since yesterday. */
+    fun checkDay() {
+        if (LocalDate.now() != state.value.today) refresh { it }
+    }
+
+    private fun refresh(change: (UiState) -> UiState) {
+        val today = LocalDate.now()
         mutableState.update {
             change(it).copy(
                 answered = session.answers.size,
                 sorted = session.answered.size,
-                spare = session.answers.flatMapTo(HashSet()) { answer -> answer.photos - answer.kept.toSet() }.size,
+                spare = session.answers.flatMapTo(HashSet()) { answer -> answer.spare }.size,
+                spareBytes = session.answers.sumOf { answer -> answer.spareBytes ?: 0 },
+                today = today,
+                week = session.week(today.toEpochDay()),
+                agreed = session.agreed,
                 scores = scores(),
             )
         }
+    }
 
     /** Types and status codes only: messages may hold the address of the home server. */
     private fun log(

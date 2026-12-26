@@ -2,7 +2,9 @@ package co.milcent.immichtri
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import co.milcent.immichtri.engine.Photo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +36,30 @@ class AnswerStoreTest {
         val old = AnswerStore(context).load().answers.single()
         assertEquals(null, old.proposed)
         assertEquals(setOf("a"), old.toAnswer().kept)
+    }
+
+    @Test
+    fun `the days fill the week, and are not sent`() {
+        val session =
+            Session(listOf(answer.copy(day = 100), answer.copy(photos = listOf("c"), day = 94), answer.copy(day = 93)))
+        assertEquals(listOf(1, 0, 0, 0, 0, 0, 2), session.week(100))
+        AnswerStore(context).save(session)
+        assertEquals(session, AnswerStore(context).load())
+        assertTrue("day" !in AnswerStore(context).export(session))
+    }
+
+    @Test
+    fun `the size of the spare photos comes with the library, once`() {
+        val library = listOf(Photo("a", "", 0, 1, 1, fileSize = 5), Photo("b", "", 0, 1, 1, fileSize = 7))
+        val sized = Session(listOf(answer.copy(kept = listOf("a")), answer.copy(spareBytes = 1))).sized(library)
+        assertEquals(listOf(7L, 1L), sized.answers.map { it.spareBytes })
+        assertSame(sized, sized.sized(library))
+    }
+
+    @Test
+    fun `a choice left as proposed is an agreement`() {
+        val same = answer.copy(proposed = listOf("a"), kept = listOf("a"))
+        assertEquals(1, Session(listOf(same, answer)).agreed)
     }
 
     @Test

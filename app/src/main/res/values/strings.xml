@@ -44,7 +44,6 @@
     <string name="results_ratio">%1$d of %2$d</string>
     <string name="results_share">Send the results</string>
     <string name="results_share_note">Only choices and figures are sent, never the photos.</string>
-    <string name="results_continue">Continue</string>
     <string name="sign_out">Change account</string>
     <string name="sign_out_text">Your answers will be erased from this phone. Your photos are not affected.</string>
     <string name="cancel">Cancel</string>
@@ -131,10 +130,6 @@
     <string name="home_name">Hello %1$s</string>
     <string name="home_start">Start</string>
     <string name="home_go_on">Go on sorting</string>
-    <plurals name="home_spare">
-        <item quantity="one">%1$,d of them to spare</item>
-        <item quantity="other">%1$,d of them to spare</item>
-    </plurals>
     <string name="home_goal">Left before %2$,d: %1$,d</string>
     <string name="number">%1$,d</string>
     <!-- The number is shown just above, larger. -->
@@ -166,4 +161,25 @@
     <string name="viewer_zoom">Zoom in</string>
     <string name="viewer_whole">Whole photo</string>
     <string name="photo_missing">Photo not available yet</string>
+    <plurals name="home_ready">
+        <item quantity="one">%1$d set ready to sort</item>
+        <item quantity="other">%1$d sets ready to sort</item>
+    </plurals>
+    <plurals name="home_week">
+        <item quantity="one">%1$d photo sorted in 7 days</item>
+        <item quantity="other">%1$d photos sorted in 7 days</item>
+    </plurals>
+    <plurals name="home_spare_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">spare photo</item>
+        <item quantity="other">spare photos</item>
+    </plurals>
+    <string name="home_spare_size">%1$s, %2$s</string>
+    <string name="home_agreed">of my choices kept</string>
+    <string name="percent">%1$d%%</string>
+    <string name="home_more">I am still looking for others</string>
+    <string name="home_searching">I am looking for photos that look alike…</string>
+    <string name="home_done">Everything is sorted, well done!</string>
+    <string name="home_first_goal">First goal: %1$,d</string>
+    <string name="results_agreed">sets where you kept my choice</string>
+    <string name="back">Back</string>
 </resources>

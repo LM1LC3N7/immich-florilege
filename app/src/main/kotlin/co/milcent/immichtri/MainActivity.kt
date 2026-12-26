@@ -22,6 +22,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        model.checkDay()
+    }
+
     /** Slow work on the main thread and forgotten files show up in the log of the debug version. */
     private fun watchMistakes() {
         StrictMode.setThreadPolicy(

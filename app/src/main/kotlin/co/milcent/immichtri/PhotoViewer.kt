@@ -25,6 +25,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -230,7 +231,8 @@ internal fun Arrow(
     onClick: () -> Unit,
 ) {
     val description = stringResource(name)
-    Button(
+    // Paler than the main button of the screen.
+    FilledTonalButton(
         onClick,
         Modifier.heightIn(min = 56.dp).semantics { contentDescription = description },
         enabled = enabled,

@@ -19,12 +19,16 @@
 - « D'autres photos » : passe aux séries suivantes et cherche les photos ajoutées entre-temps.
 - Comparaison : glisser passe d'une série à la suivante, aussi en plein écran après la dernière photo.
 - « N'en garder aucune ».
+- Accueil : date du jour, prochaines séries en images, photos triées sur 7 jours, photos en trop et leur poids, part des
+  choix gardés tels quels, et état de la recherche. Les jours restent sur le téléphone, ils ne sont pas envoyés.
+- Résultats : un chiffre qui résume les autres.
 - Plein écran : bouton « Zoomer », en plus du double appui et du pincement.
 - Téléphone couché : les boutons passent à côté des photos. Sur tablette, les lignes ne traversent plus l'écran.
 - Légère vibration quand une photo est gardée ou retirée du choix, et sur OK (suit le réglage d'Android).
 - Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
 
 ### Modifié
+- Bouton retour en haut de chaque écran ; flèches plus discrètes que le bouton principal ; anneau qui se remplit.
 - Nouvelle icône : la fleur d'Immich et une coche, avec une version sombre et une pour les icônes à thème.
 - Textes à une taille normale, qui suit celle réglée dans Android ; vrais boutons avec icône à la place des textes à
   toucher ; résultats alignés.

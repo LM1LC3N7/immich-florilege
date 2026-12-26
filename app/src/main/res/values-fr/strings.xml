@@ -44,7 +44,6 @@
     <string name="results_ratio">%1$d sur %2$d</string>
     <string name="results_share">Envoyer les résultats</string>
     <string name="results_share_note">Seuls les choix et les chiffres sont envoyés, jamais les photos.</string>
-    <string name="results_continue">Continuer</string>
     <string name="sign_out">Changer de compte</string>
     <string name="sign_out_text">Vos réponses seront effacées de ce téléphone. Vos photos ne changent pas.</string>
     <string name="cancel">Annuler</string>
@@ -137,11 +136,6 @@
     <string name="home_name">Bonjour %1$s</string>
     <string name="home_start">Commencer</string>
     <string name="home_go_on">Continuer le tri</string>
-    <plurals name="home_spare">
-        <item quantity="one">dont %1$,d en trop</item>
-        <item quantity="many">dont %1$,d en trop</item>
-        <item quantity="other">dont %1$,d en trop</item>
-    </plurals>
     <string name="home_goal">Encore %1$,d avant %2$,d</string>
     <string name="number">%1$,d</string>
     <!-- The number is shown just above, larger. -->
@@ -176,4 +170,28 @@
     <string name="viewer_zoom">Zoomer</string>
     <string name="viewer_whole">Photo entière</string>
     <string name="photo_missing">Photo pas encore disponible</string>
+    <plurals name="home_ready">
+        <item quantity="one">%1$d série prête à trier</item>
+        <item quantity="many">%1$d séries prêtes à trier</item>
+        <item quantity="other">%1$d séries prêtes à trier</item>
+    </plurals>
+    <plurals name="home_week">
+        <item quantity="one">%1$d photo triée en 7 jours</item>
+        <item quantity="many">%1$d photos triées en 7 jours</item>
+        <item quantity="other">%1$d photos triées en 7 jours</item>
+    </plurals>
+    <plurals name="home_spare_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo en trop</item>
+        <item quantity="many">photos en trop</item>
+        <item quantity="other">photos en trop</item>
+    </plurals>
+    <string name="home_spare_size">%1$s, %2$s</string>
+    <string name="home_agreed">de mes choix gardés</string>
+    <string name="percent">%1$d %%</string>
+    <string name="home_more">J’en cherche encore d’autres</string>
+    <string name="home_searching">Je cherche les photos qui se ressemblent…</string>
+    <string name="home_done">Tout est trié, bravo !</string>
+    <string name="home_first_goal">Premier palier : %1$,d</string>
+    <string name="results_agreed">séries où vous avez gardé mon choix</string>
+    <string name="back">Retour</string>
 </resources>

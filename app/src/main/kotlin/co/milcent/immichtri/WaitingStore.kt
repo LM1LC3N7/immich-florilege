@@ -22,6 +22,7 @@ private data class WaitingPhoto(
     val takenAt: Long,
     val width: Int,
     val height: Int,
+    val fileSize: Long = 0,
 )
 
 @Serializable
@@ -41,7 +42,7 @@ private data class WaitingScene(
     val details: Map<String, WaitingDetail>,
 ) {
     constructor(advice: Advice) : this(
-        photos = advice.photos.map { WaitingPhoto(it.id, it.takenAt, it.width, it.height) },
+        photos = advice.photos.map { WaitingPhoto(it.id, it.takenAt, it.width, it.height, it.fileSize) },
         best = advice.best.id,
         remove = advice.remove,
         confidence = advice.confidence,
@@ -50,7 +51,7 @@ private data class WaitingScene(
     )
 
     fun toAdvice(): Advice {
-        val photos = photos.map { Photo(it.id, "", it.takenAt, it.width, it.height) }
+        val photos = photos.map { Photo(it.id, "", it.takenAt, it.width, it.height, fileSize = it.fileSize) }
         return Advice(
             photos = photos,
             best = photos.first { it.id == best },
