@@ -1,6 +1,7 @@
 package co.milcent.immichtri
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,8 +51,7 @@ import co.milcent.immichtri.engine.Advice
 internal fun SeriesScreen(
     state: UiState,
     actions: Actions,
-    onResults: () -> Unit,
-    onOptions: () -> Unit,
+    onHome: () -> Unit,
 ) {
     val series = state.series
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
@@ -71,6 +71,7 @@ internal fun SeriesScreen(
         )
         return
     }
+    BackHandler(onBack = onHome)
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -100,8 +101,7 @@ internal fun SeriesScreen(
             item {
                 Column {
                     Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onResults) { Text(stringResource(R.string.results)) }
-                    TextButton(onOptions) { Text(stringResource(R.string.options)) }
+                    TextButton(onHome) { Text(stringResource(R.string.home)) }
                 }
             }
         }

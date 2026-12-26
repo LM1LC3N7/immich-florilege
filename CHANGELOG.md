@@ -10,8 +10,12 @@
 - Simulation : choix déjà faits, validés 10 séries à la fois par un seul OK ; corrections, résultats et partage
   sans photo.
 - Photos en plein écran : glisser de l'une à l'autre, zoom commun pour comparer un détail.
+- Accueil : nombre de photos et de vidéos, photos triées depuis le début, prochain palier.
 - Annulation du dernier OK ; date des photos et années écoulées.
 - Ordre au choix : les plus récentes puis les groupes les plus fournis, ou « Surprise ».
 
 ### Modifié
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
+
+### Corrigé
+- Les photos partagées par un partenaire Immich ne sont plus proposées. Une reconnexion est demandée une fois.

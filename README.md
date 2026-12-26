@@ -15,11 +15,13 @@ corbeilles. Voir [TODO.md](TODO.md).
 ## Utilisation
 
 1. Installer l'APK, puis saisir l'adresse du serveur, l'e-mail et le mot de passe Immich.
-2. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler »
+2. L'accueil affiche le nombre de vos photos et vidéos, et tout ce qui a été trié depuis le début.
+   Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées.
+3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler »
    revient sur le dernier OK.
-3. Pour changer une série, la toucher. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
+4. Pour changer une série, la toucher. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
    pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour comparer le même détail.
-4. « Résultats » montre ce que vous avez corrigé ; l'essai devient fiable vers 200 réponses. « Envoyer les
+5. « Résultats » montre ce que vous avez corrigé ; l'essai devient fiable vers 200 réponses. « Envoyer les
    résultats » partage les choix et les mesures, jamais les photos.
 
 Options > « Quelles photos d'abord ? » :

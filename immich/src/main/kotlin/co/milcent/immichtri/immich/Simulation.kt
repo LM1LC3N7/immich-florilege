@@ -58,6 +58,8 @@ class Compared(
  */
 class Simulation(
     private val api: ImmichApi,
+    /** The library may show the photos of a partner too: they are not ours to sort. */
+    private val userId: String,
     private val pictures: PictureReader,
     private val faceReader: FaceReader,
     private val ranking: Ranking = Ranking(),
@@ -113,7 +115,7 @@ class Simulation(
         library: MutableStateFlow<Library>,
         order: Order,
     ) = coroutineScope {
-        if (order == Order.SURPRISE) library.value = Library(api.randomPhotos(DIPS, DIP_SIZE).map(::usable))
+        if (order == Order.SURPRISE) library.value = Library(api.randomPhotos(userId, DIPS, DIP_SIZE).map(::usable))
         val duplicates = async { api.duplicates() }
         var photos = emptyList<Photo>()
         var cursor: String? = null
@@ -129,7 +131,8 @@ class Simulation(
         library.value = Library(listOf(photos.map { it.copy(serverGroup = serverGroups[it.id]) }), complete = true)
     }
 
-    private fun usable(assets: List<Asset>) = assets.filter { !it.isTrashed && !it.isOffline }.map { it.toPhoto() }
+    private fun usable(assets: List<Asset>) =
+        assets.filter { it.ownerId == userId && !it.isTrashed && !it.isOffline }.map { it.toPhoto() }
 
     private fun groups(
         library: Library,

@@ -32,6 +32,7 @@ import co.milcent.immichtri.engine.Reason
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.engine.Verdict
 import co.milcent.immichtri.immich.ConnectionProblem
+import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -123,6 +124,22 @@ class ScreensTest {
 
     private fun show(state: UiState) = compose.setContent { TriTheme { TriApp(state, actions) } }
 
+    /** Past the home screen. */
+    private fun showSeries(state: UiState) {
+        show(state)
+        compose
+            .onNodeWithText(
+                if (state.answered ==
+                    0
+                ) {
+                    "Commencer"
+                } else {
+                    "Continuer le tri"
+                },
+            ).performScrollTo()
+            .performClick()
+    }
+
     private fun save(name: String) {
         val dir = System.getenv("SCREENSHOT_DIR") ?: return
         val picture = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -157,7 +174,7 @@ class ScreensTest {
 
     @Test
     fun `one OK is enough for the ten next scenes`() {
-        show(UiState(signedIn = true, waiting = series + advice, answered = 30, canGoBack = true))
+        showSeries(UiState(signedIn = true, waiting = series + advice, answered = 30, canGoBack = true))
         compose.onNodeWithText("Bravo, 30 séries triées !").assertIsDisplayed()
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].assertIsDisplayed()
         save("2-serie")
@@ -167,7 +184,7 @@ class ScreensTest {
 
     @Test
     fun `the OK waits until the whole series is on screen`() {
-        show(UiState(signedIn = true, waiting = series.take(4)))
+        showSeries(UiState(signedIn = true, waiting = series.take(4)))
         compose.onNodeWithText("Je prépare : 4 sur 10").assertIsNotEnabled()
         compose.onNodeWithText("OK", substring = true).assertDoesNotExist()
         save("8-preparation")
@@ -175,14 +192,14 @@ class ScreensTest {
 
     @Test
     fun `the last series can be shorter`() {
-        show(one())
+        showSeries(one())
         compose.onNodeWithText("OK pour 1 série").performClick()
         assertEquals(listOf(advice), accepted)
     }
 
     @Test
     fun `a scene can be opened to keep another photo`() {
-        show(one())
+        showSeries(one())
         open()
         // The proposal is already ticked.
         compose.onNodeWithText("Garder ce choix").assertIsEnabled()
@@ -197,13 +214,13 @@ class ScreensTest {
 
     @Test
     fun `a change is shown in the series`() {
-        show(one(UiState(changes = mapOf("a" to setOf("a", "b")))))
+        showSeries(one(UiState(changes = mapOf("a" to setOf("a", "b")))))
         compose.onNodeWithText("2 gardées sur 3", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun `the choice can be explained`() {
-        show(one())
+        showSeries(one())
         open()
         compose.onNodeWithText("Choisie", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir le choix de l’application").performClick()
@@ -212,7 +229,7 @@ class ScreensTest {
 
     @Test
     fun `the option opens the explanation from the start`() {
-        show(one(UiState(alwaysExplain = true)))
+        showSeries(one(UiState(alwaysExplain = true)))
         open()
         compose.onNodeWithText("Choisie : meilleure note").assertIsDisplayed()
     }
@@ -228,7 +245,7 @@ class ScreensTest {
 
     @Test
     fun `everything can be kept in one touch`() {
-        show(one())
+        showSeries(one())
         open()
         compose.onNodeWithText("Les garder toutes").performClick()
         assertEquals("a" to setOf("a", "b", "c"), changed)
@@ -237,7 +254,7 @@ class ScreensTest {
     @Test
     @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 1.5f)
     fun `it still works on a small phone with large text`() {
-        show(UiState(signedIn = true, waiting = series))
+        showSeries(UiState(signedIn = true, waiting = series))
         save("4-petit-ecran")
         compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed().performClick()
         assertEquals(series, accepted)
@@ -247,7 +264,7 @@ class ScreensTest {
 
     @Test
     fun `sliding goes through the photos full screen, and one can be kept from there`() {
-        show(one())
+        showSeries(one())
         open()
         compose.onAllNodesWithText("Agrandir")[0].performClick()
         compose.onNodeWithText("Photo 1 sur 3").assertIsDisplayed()
@@ -266,7 +283,7 @@ class ScreensTest {
 
     @Test
     fun `zoomed in, a finger moves inside the photo and the arrows still change it`() {
-        show(one())
+        showSeries(one())
         open()
         compose.onAllNodesWithText("Agrandir")[0].performClick()
         compose.onNodeWithContentDescription("Photo 1").performTouchInput {
@@ -302,7 +319,7 @@ class ScreensTest {
     fun `the date of the photos is shown, with the years gone by`() {
         val date = LocalDate.now().minusYears(7).minusDays(3)
         val old = advice.photos.map { it.copy(takenAt = date.toEpochDay() * 86_400_000L) }
-        show(UiState(signedIn = true, waiting = listOf(advice.copy(photos = old)), finished = true))
+        showSeries(UiState(signedIn = true, waiting = listOf(advice.copy(photos = old)), finished = true))
         compose.onNodeWithText("${date.year}, il y a 7 ans", substring = true).assertIsDisplayed()
         save("10-souvenir")
     }
@@ -320,6 +337,34 @@ class ScreensTest {
         compose.onNodeWithText("Vous avez assez répondu pour l’essai.").assertIsDisplayed()
         save("3-resultats")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
-        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        compose.onNodeWithText("Bonjour").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the home screen counts the library and the work done`() {
+        val count = LibraryCount(images = 12_345, videos = 321)
+        show(one(UiState(userName = "Mamie", library = count, answered = 30, sorted = 87, spare = 54)))
+        compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
+        compose.onNodeWithText("345 photos", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("321 vidéos").assertIsDisplayed()
+        compose.onNodeWithText("87 photos triées").assertIsDisplayed()
+        compose.onNodeWithText("Encore 13 pour arriver à 100").assertIsDisplayed()
+        save("0-accueil")
+        compose.onNodeWithText("Continuer le tri").performClick()
+        compose.onNodeWithText("Accueil").performScrollTo().performClick()
+        compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
+    }
+
+    @Test
+    fun `there is always a next goal`() {
+        val goals = generateSequence(nextGoal(0)) { nextGoal(it) }.take(8).toList()
+        assertEquals(listOf(50, 100, 250, 500, 1000, 2500, 5000, 10_000), goals)
+    }
+
+    @Test
+    fun `signing in again keeps the address`() {
+        show(UiState(problem = ConnectionProblem.SIGN_IN_AGAIN, address = "https://photos.exemple.fr"))
+        compose.onNodeWithText("https://photos.exemple.fr").assertIsDisplayed()
+        compose.onNodeWithText("reconnectez-vous", substring = true).performScrollTo().assertIsDisplayed()
     }
 }

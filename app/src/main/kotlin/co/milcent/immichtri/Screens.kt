@@ -82,6 +82,8 @@ fun TriApp(
     state: UiState,
     actions: Actions,
 ) {
+    // The home screen greets at each start; meanwhile the first scenes get ready.
+    var started by rememberSaveable { mutableStateOf(false) }
     var showResults by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
     // The top of the next series is ready before it shows up.
@@ -105,11 +107,16 @@ fun TriApp(
                 ResultsScreen(state, actions, leave)
             }
 
+            !started -> {
+                HomeScreen(state, { started = true }, { showResults = true }) { showOptions = true }
+            }
+
             state.waiting.isNotEmpty() -> {
-                SeriesScreen(state, actions, { showResults = true }) { showOptions = true }
+                SeriesScreen(state, actions) { started = false }
             }
 
             state.connectionLost -> {
+                BackHandler { started = false }
                 Page {
                     Title(R.string.lost_title)
                     Text(stringResource(R.string.lost_text))
@@ -118,6 +125,7 @@ fun TriApp(
             }
 
             state.finished -> {
+                BackHandler { started = false }
                 Page {
                     Title(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
@@ -127,6 +135,7 @@ fun TriApp(
             }
 
             else -> {
+                BackHandler { started = false }
                 WaitScreen(first = state.answered == 0)
             }
         }
@@ -146,9 +155,12 @@ internal fun Page(content: @Composable ColumnScope.() -> Unit) =
     )
 
 @Composable
-internal fun Title(text: Int) =
+internal fun Title(text: Int) = Title(stringResource(text))
+
+@Composable
+internal fun Title(text: String) =
     Text(
-        stringResource(text),
+        text,
         Modifier.semantics { heading() },
         style = MaterialTheme.typography.headlineMedium,
     )
@@ -178,7 +190,7 @@ private fun LoginScreen(
     state: UiState,
     actions: Actions,
 ) {
-    var address by rememberSaveable { mutableStateOf("") }
+    var address by rememberSaveable { mutableStateOf(state.address.orEmpty()) }
     var email by rememberSaveable { mutableStateOf("") }
     // Not saveable: a password does not belong in the saved state of the system.
     val password = remember { TextFieldState() }
@@ -248,6 +260,7 @@ private fun ConnectionProblem.message() =
         ConnectionProblem.WRONG_PASSWORD -> R.string.problem_password
         ConnectionProblem.PASSWORD_LOGIN_OFF -> R.string.problem_password_off
         ConnectionProblem.REFUSED -> R.string.problem_refused
+        ConnectionProblem.SIGN_IN_AGAIN -> R.string.problem_again
     }
 
 @Composable

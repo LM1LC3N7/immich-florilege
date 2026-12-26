@@ -69,7 +69,7 @@ class RealServerTest {
         val found: List<Advice> =
             OnnxFaceReader().use { faces ->
                 runBlocking {
-                    Simulation(api, { decode(api.preview(it)) }, faces)
+                    Simulation(api, connection.userId, { decode(api.preview(it)) }, faces)
                         .run(Order.RECENT)
                         .toList()
                         .flatMap { it.scenes }
@@ -100,5 +100,6 @@ class RealServerTest {
         assertTrue(scene("favorite").all { a -> a.photos.none { it.isFavorite && it.id in a.remove } })
         assertTrue(scene("bracket").all { it.remove.isEmpty() })
         assertTrue(scene("framing").isEmpty())
+        assertEquals(LibraryCount(images = 13, videos = 0), api.count())
     }
 }

@@ -25,6 +25,7 @@ internal class Credentials(
 @Serializable
 class Login(
     val accessToken: String,
+    val userId: String,
     val name: String? = null,
 )
 
@@ -60,6 +61,13 @@ internal class SearchFilter(
     val type: Equals = Equals("IMAGE"),
     val visibility: Equals = Equals("timeline"),
     val takenAt: Until? = null,
+)
+
+/** What the user owns, without what others share. */
+@Serializable
+data class LibraryCount(
+    val images: Int,
+    val videos: Int,
 )
 
 @Serializable

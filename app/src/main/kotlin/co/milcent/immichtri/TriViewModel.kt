@@ -21,6 +21,7 @@ import co.milcent.immichtri.immich.Connector
 import co.milcent.immichtri.immich.Credential
 import co.milcent.immichtri.immich.ImmichApi
 import co.milcent.immichtri.immich.ImmichException
+import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
 import co.milcent.immichtri.immich.Simulation
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,13 @@ data class UiState(
     val signedIn: Boolean = false,
     val signingIn: Boolean = false,
     val problem: ConnectionProblem? = null,
+    /** Known from an earlier connection. */
+    val address: String? = null,
+    val userName: String = "",
+    val library: LibraryCount? = null,
+    /** Photos of the validated scenes, and those among them that were not kept. */
+    val sorted: Int = 0,
+    val spare: Int = 0,
     /** Scenes ready to be shown, the current one first. */
     val waiting: List<Advice> = emptyList(),
     val answered: Int = 0,
@@ -86,7 +94,12 @@ class TriViewModel(
         private set
 
     init {
-        connections.load()?.let(::start)
+        val connection = connections.load()
+        if (connection != null) {
+            start(connection)
+        } else if (connections.address != null) {
+            mutableState.update { it.copy(problem = ConnectionProblem.SIGN_IN_AGAIN, address = connections.address) }
+        }
     }
 
     fun signIn(
@@ -118,10 +131,11 @@ class TriViewModel(
         mutableState.value =
             emptyState().copy(
                 signedIn = true,
-                answered = session.answers.size,
-                scores = scores(),
+                userName = connection.userName,
             )
-        analyse(api, pictures)
+        refresh { it }
+        viewModelScope.launch { count(api) }
+        analyse(api, pictures, connection.userId)
     }
 
     fun retry() {
@@ -131,6 +145,7 @@ class TriViewModel(
     private fun analyse(
         api: ImmichApi,
         pictures: Pictures,
+        userId: String,
     ) {
         analysis?.cancel()
         val previous = analysis
@@ -138,7 +153,7 @@ class TriViewModel(
             viewModelScope.launch {
                 previous?.cancelAndJoin()
                 try {
-                    compare(api, pictures)
+                    compare(api, pictures, userId)
                     mutableState.update { it.copy(finished = true) }
                 } catch (e: ImmichException) {
                     log("Analysis stopped", e)
@@ -156,9 +171,20 @@ class TriViewModel(
             }
     }
 
+    /** Only for the home screen, which does without when the network is down. */
+    private suspend fun count(api: ImmichApi) {
+        try {
+            val count = withContext(Dispatchers.IO) { api.count() }
+            mutableState.update { it.copy(library = count) }
+        } catch (e: IOException) {
+            log("Library not counted", e)
+        }
+    }
+
     private suspend fun compare(
         api: ImmichApi,
         pictures: Pictures,
+        userId: String,
     ) {
         val start = SystemClock.elapsedRealtime()
         // Loading the models takes a moment: meanwhile the photos are listed.
@@ -166,7 +192,7 @@ class TriViewModel(
         try {
             coroutineScope {
                 launch(Dispatchers.Default) { reader.value.let { } }
-                Simulation(api, pictures, { image, box -> reader.value.read(image, box) })
+                Simulation(api, userId, pictures, { image, box -> reader.value.read(image, box) })
                     .run(state.value.order, session.answered, session.nothing)
                     .collect {
                         val time = SystemClock.elapsedRealtime() - start
@@ -254,6 +280,8 @@ class TriViewModel(
         mutableState.update {
             change(it).copy(
                 answered = session.answers.size,
+                sorted = session.answered.size,
+                spare = session.answers.flatMapTo(HashSet()) { answer -> answer.photos - answer.kept.toSet() }.size,
                 scores = scores(),
             )
         }

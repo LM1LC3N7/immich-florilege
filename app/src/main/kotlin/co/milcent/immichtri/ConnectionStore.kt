@@ -30,8 +30,12 @@ class ConnectionStore(
                     .take(6)
                     .also { preferences.edit { putString(INSTALLATION, it) } }
 
+    /** Filled in for the person who has to sign in again. */
+    val address: String? get() = preferences.getString(ORIGIN, null)
+
     fun load(): Connection? {
-        val origin = preferences.getString(ORIGIN, null) ?: return null
+        val origin = address ?: return null
+        val userId = preferences.getString(USER, null) ?: return null
         val sealed = preferences.getString(SECRET, null) ?: return null
         val secret =
             try {
@@ -40,7 +44,7 @@ class ConnectionStore(
                 // The system key is gone (restored phone): sign in again.
                 return null
             }
-        return Connection(origin, secret, preferences.getString(NAME, null).orEmpty())
+        return Connection(origin, secret, userId, preferences.getString(NAME, null).orEmpty())
     }
 
     fun save(connection: Connection) {
@@ -48,6 +52,7 @@ class ConnectionStore(
         preferences.edit {
             putString(ORIGIN, connection.origin)
             putString(SECRET, sealed)
+            putString(USER, connection.userId)
             putString(NAME, connection.userName)
         }
     }
@@ -56,6 +61,7 @@ class ConnectionStore(
         preferences.edit {
             remove(ORIGIN)
             remove(SECRET)
+            remove(USER)
             remove(NAME)
         }
     }
@@ -96,6 +102,7 @@ class ConnectionStore(
         const val INSTALLATION = "installation"
         const val ORIGIN = "origin"
         const val SECRET = "secret"
+        const val USER = "user"
         const val NAME = "name"
     }
 }

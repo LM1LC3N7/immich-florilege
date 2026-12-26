@@ -6,6 +6,7 @@ import java.io.IOException
 data class Connection(
     val origin: String,
     val apiKey: String,
+    val userId: String,
     val userName: String,
 )
 
@@ -16,6 +17,9 @@ enum class ConnectionProblem {
     WRONG_PASSWORD,
     PASSWORD_LOGIN_OFF,
     REFUSED,
+
+    /** Connected by a version that did not keep all that is needed now. */
+    SIGN_IN_AGAIN,
 }
 
 class ConnectionFailure(
@@ -61,7 +65,7 @@ class Connector(
             val previous = session.apiKeys().filter { it.name == keyName }
             val key = session.createApiKey(keyName, PERMISSIONS)
             previous.forEach { session.deleteApiKey(it.id) }
-            return Connection(origin, key.secret, login.name.orEmpty())
+            return Connection(origin, key.secret, login.userId, login.name.orEmpty())
         } catch (e: IOException) {
             throw ConnectionFailure(ConnectionProblem.REFUSED, e)
         } finally {
@@ -99,6 +103,6 @@ class Connector(
         const val MIN_VERSION = 4
 
         /** Read only: during the simulation the server itself refuses any change. */
-        val PERMISSIONS = listOf("asset.read", "asset.view", "duplicate.read", "face.read")
+        val PERMISSIONS = listOf("asset.read", "asset.view", "asset.statistics", "duplicate.read", "face.read")
     }
 }

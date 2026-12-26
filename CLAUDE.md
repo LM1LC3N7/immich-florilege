@@ -29,6 +29,8 @@ commands above before pushing.
 
 - **Never lose a photo.** Favorites, rated or edited photos and exposure series are always kept. Removing always means a trash that can be undone: the
   Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
+- **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too. Check it again before any
+  removal in stage 2.
 - **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
   is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
 - **Never make the person wait**: propose from the first page while the rest is listed, download ahead, no file

@@ -24,13 +24,8 @@ class SimulationTest {
 
     /** Name, day, second: the name starts with the subject of the photo. */
     private val first =
-        listOf(
-            "cat1" to at(9, 2),
-            "cat2" to at(9, 0),
-            "dog1" to at(8, 2),
-            "dog2" to at(8, 0),
-            "sea1" to at(5, 2),
-        )
+        listOf("cat1" to at(9, 2), "cat2" to at(9, 0), "dog1" to at(8, 2), "dog2" to at(8, 0)) +
+            listOf("her1" to at(7, 2), "her2" to at(7, 0), "sea1" to at(5, 2))
     private val second =
         listOf("sea2" to at(5, 0), "car1" to at(4, 2), "car2" to at(4, 0)) +
             listOf("owl1" to at(3, 6), "owl2" to at(3, 4), "owl3" to at(3, 2)) +
@@ -93,7 +88,14 @@ class SimulationTest {
     private fun item(
         name: String,
         time: Instant,
-    ) = """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$time",""" +
+    ) = """{"id":"$name","ownerId":"${if (name.startsWith(
+            "her",
+        )
+    ) {
+        "partner"
+    } else {
+        "me"
+    }}","originalFileName":"$name.jpg","localDateTime":"$time",""" +
         """"fileCreatedAt":"$time","width":80,"height":60}"""
 
     /** Large random patches: alike for one subject, unlike for two. */
@@ -107,6 +109,7 @@ class SimulationTest {
     private val simulation =
         Simulation(
             ImmichApi("http://127.0.0.1:${server.address.port}"),
+            "me",
             ::picture,
             { _, _ -> null },
             now = { Instant.parse("2026-04-05T00:00:00Z").toEpochMilli() },
@@ -122,9 +125,9 @@ class SimulationTest {
                     .run(Order.RECENT)
                     .onEach {
                         // Without the first scenes this never opens, and the last ones come 20 seconds late.
-                        if (it.scenes.isNotEmpty() && it.listed == first.size) secondPage.countDown()
+                        if (it.scenes.isNotEmpty() && it.listed == MINE) secondPage.countDown()
                     }.toList()
-            assertEquals(first.size, early.first().listed)
+            assertEquals(MINE, early.first().listed)
             val scenes = early.flatMap { it.names() }
             assertTrue(setOf("cat1", "cat2") in scenes)
             assertTrue(setOf("dog1", "dog2") in scenes)
@@ -155,6 +158,7 @@ class SimulationTest {
         runBlocking {
             secondPage.countDown()
             val scenes = simulation.run(Order.RECENT).toList().flatMap { it.names() }
+            // Nothing from the partner, whose photos the server lists too.
             assertEquals(listOf("cat", "dog", "sea", "owl", "car"), scenes.map { it.first().take(3) })
         }
 
@@ -170,4 +174,9 @@ class SimulationTest {
             assertEquals(5, scenes.size)
             assertEquals(5, scenes.toSet().size)
         }
+
+    private companion object {
+        /** Photos of the first page that are ours. */
+        const val MINE = 5
+    }
 }

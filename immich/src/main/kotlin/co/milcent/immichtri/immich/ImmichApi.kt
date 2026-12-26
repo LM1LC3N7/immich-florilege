@@ -60,14 +60,15 @@ class ImmichApi(
         request("DELETE", "api-keys/$id")
     }
 
-    /** One page of the photos of the timeline, the latest first. The first page is short: it comes fast. */
+    /** One page of the photos of the timeline, those of a partner included, the latest first. The first page is short: it comes fast. */
     fun photos(cursor: String?): AssetPage {
         val request = SearchRequest(cursor, size = if (cursor == null) 250 else 1000)
         return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
     }
 
-    /** The photos taken around a few random ones: a dip into the whole library without listing it. */
+    /** The photos taken around a few random ones of [owner]: a dip into the whole library without listing it. */
     fun randomPhotos(
+        owner: String,
         places: Int,
         size: Int,
     ): List<List<Asset>> {
@@ -76,16 +77,18 @@ class ImmichApi(
                 "POST",
                 "search/random",
                 RandomRequest.serializer(),
-                RandomRequest(places),
+                RandomRequest(places * 10),
                 ListSerializer(Asset.serializer()),
             )
-        return picked.mapNotNull { it.fileCreatedAt }.map { date ->
+        return picked.filter { it.ownerId == owner }.take(places).mapNotNull { it.fileCreatedAt }.map { date ->
             // A few hours later than the photo, to have what comes just after it too.
             val filter = SearchFilter(takenAt = Until(Instant.parse(date).plus(6, ChronoUnit.HOURS).toString()))
             val request = SearchRequest(cursor = null, size = size, filter = filter)
             send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets.items
         }
     }
+
+    fun count(): LibraryCount = get("assets/statistics?visibility=timeline&isTrashed=false", LibraryCount.serializer())
 
     fun duplicates(): List<DuplicateGroup> = get("duplicates", ListSerializer(DuplicateGroup.serializer()))
 
