@@ -11,7 +11,7 @@
 - [ ] Répondre à environ 200 séries sur une vraie photothèque
 - [ ] Régler les poids. Cible avant l'étape 2 : aucune photo voulue perdue dans 99 % des `SURE` et 90 % des `LIKELY`
 - [ ] Vérifier la détection des yeux fermés sur de vraies photos
-- [ ] Mesurer sur un vrai téléphone le temps de lecture des visages (journal `TriPhotos`, « faces in »)
+- [x] Temps de lecture des visages sur un vrai téléphone : 68 ms par visage (Pixel 8 Pro)
 
 ## Étape 2 : application
 - [ ] Relier le OK (déjà en place) aux corbeilles

@@ -48,6 +48,8 @@ commands above before pushing.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`), no service, no alarm. The costly work last: faces
   are read once the scenes are known. What is saved after each group is written at most every 5 s (`saveSoon`).
 - **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.
+- **Large libraries**: 55 000 photos on a real phone. Nothing that compares each photo with all the others, and at most
+  `PICTURES_IN_MEMORY` decoded pictures at once (Android gives 256 MB).
 - **Stability**: an odd photo or answer is left out, it never stops the app (`Compared.mistake`).
 - **Simple first**: one action per screen, large buttons, plain words, normal text that follows the size set in Android, no jargon ("API key",
   "server", "cluster"), a word as well as a color.

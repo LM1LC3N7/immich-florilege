@@ -37,6 +37,10 @@ import kotlin.random.Random
 fun interface PictureReader {
     @Throws(IOException::class)
     fun read(photoId: String): Raster?
+
+    /** Downloads the picture without its pixels, which take a hundred times more memory. */
+    @Throws(IOException::class)
+    fun prepare(photoId: String) = Unit
 }
 
 enum class Order {
@@ -56,7 +60,7 @@ class Compared(
     /** Photos known so far. */
     val listed: Int,
     /** What went wrong, for the log: this group is left for another day. */
-    val mistake: RuntimeException? = null,
+    val mistake: Throwable? = null,
 )
 
 /** Lets the phone rest: each call returns once it is time to work. */
@@ -96,6 +100,9 @@ class Simulation(
     /** The groups that are quick to compare do not queue behind the large ones. */
     private val quick = Semaphore(QUICK_DOWNLOADS)
     private val large = Semaphore(LARGE_DOWNLOADS)
+
+    /** Pixels of a tall screenshot: 18 MB, when Android gives the app 256 MB. */
+    private val pixels = Semaphore(PICTURES_IN_MEMORY)
 
     /**
      * The photos in [answered] are left out, and so are the groups made only of
@@ -188,7 +195,15 @@ class Simulation(
         val serverGroups =
             duplicates.await().flatMap { group -> group.assets.map { it.id to group.duplicateId } }.toMap()
         onListed(photos)
-        library.value = Library(listOf(photos.map { it.copy(serverGroup = serverGroups[it.id]) }), complete = true)
+        library.value =
+            Library(
+                listOf(
+                    photos.map { photo ->
+                        serverGroups[photo.id]?.let { photo.copy(serverGroup = it) } ?: photo
+                    },
+                ),
+                complete = true,
+            )
     }
 
     private fun usable(assets: List<Asset>) =
@@ -248,21 +263,36 @@ class Simulation(
             throw e
         } catch (e: RuntimeException) {
             // A mistake of ours on one odd photo: the others must still be sorted, today and at the next start.
-            Compared(group.mapTo(HashSet()) { it.id }, emptyList(), allRead = false, listed, e)
+            leftOut(group, listed, e)
+        } catch (e: OutOfMemoryError) {
+            // Android refused one large array: what this group held is free again.
+            leftOut(group, listed, e)
         }
+
+    private fun leftOut(
+        group: List<Photo>,
+        listed: Int,
+        cause: Throwable,
+    ) = Compared(group.mapTo(HashSet()) { it.id }, emptyList(), allRead = false, listed, cause)
 
     private suspend fun readFaces(shot: Shot): Shot {
         if (shot.faces.isEmpty()) return shot
         pace.awake()
         // Still in memory most of the time. Keeping the pixels of a whole group would take far too much.
-        val image = picture(shot.photo) ?: return shot
-        // The model reads one face at a time.
-        return synchronized(faceReader) { shot.read(image, faceReader) }
+        return withPixels(shot.photo) { image ->
+            // The model reads one face at a time.
+            synchronized(faceReader) { shot.read(image, faceReader) }
+        } ?: shot
     }
 
-    private fun picture(photo: Photo): Raster? =
+    /** Null for a photo that cannot be read. */
+    private suspend fun <T> withPixels(
+        photo: Photo,
+        work: (Raster) -> T,
+    ): T? =
         try {
-            pictures.read(photo.id)
+            pictures.prepare(photo.id)
+            pixels.withPermit { pictures.read(photo.id)?.let(work) }
         } catch (e: ImmichException) {
             if (e.status == 401 || e.status == 403) throw e
             null
@@ -271,17 +301,18 @@ class Simulation(
     /** A photo that cannot be read takes no part in the comparison, so nothing is proposed for it. */
     private suspend fun measure(photo: Photo): Shot? {
         pace.awake()
-        val image = picture(photo) ?: return null
         val faces = optional { api.faces(photo.id) }.mapNotNull { it.toBox() }
         val text = optional { api.text(photo.id) }.joinToString(" ") { it.text }
-        return Shot(
-            photo = photo,
-            fingerprint = Fingerprint.of(image),
-            quality = Quality.of(image),
-            faces = faces,
-            text = text,
-            composition = Composition.of(image),
-        )
+        return withPixels(photo) { image ->
+            Shot(
+                photo = photo,
+                fingerprint = Fingerprint.of(image),
+                quality = Quality.of(image),
+                faces = faces,
+                text = text,
+                composition = Composition.of(image),
+            )
+        }
     }
 
     /** Faces and text may be turned off on the server; a lost network still stops everything. */
@@ -298,6 +329,7 @@ class Simulation(
         /** Photos read at the same time. With the listing, no more than [ImmichApi] keeps open. */
         const val QUICK_DOWNLOADS = 4
         const val LARGE_DOWNLOADS = 2
+        const val PICTURES_IN_MEMORY = 3
 
         /** Photos of a group that is quick to compare, and how many such groups at the same time. */
         const val QUICK = 5

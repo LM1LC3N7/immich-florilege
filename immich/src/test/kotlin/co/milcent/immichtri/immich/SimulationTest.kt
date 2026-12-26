@@ -155,6 +155,25 @@ class SimulationTest {
         }
 
     @Test
+    fun `few pictures are in memory at once, and running out of it does not stop the others`() =
+        runBlocking {
+            secondPage.countDown()
+            val now = AtomicInteger()
+            val most = AtomicInteger()
+            val pictures =
+                PictureReader { id ->
+                    most.accumulateAndGet(now.incrementAndGet(), ::maxOf)
+                    Thread.sleep(20)
+                    now.decrementAndGet()
+                    if (id == "cat1") throw OutOfMemoryError("too large") else picture(id)
+                }
+            val found = simulation(pictures).run(Order.RECENT).toList()
+            assertTrue("$most at once", most.get() in 2..3)
+            assertTrue("cat1" in found.single { it.mistake != null }.photoIds)
+            assertTrue(setOf("dog1", "dog2") in found.flatMap { it.names() })
+        }
+
+    @Test
     fun `out of sight, nothing is read, and the work goes on after`() =
         runBlocking {
             secondPage.countDown()

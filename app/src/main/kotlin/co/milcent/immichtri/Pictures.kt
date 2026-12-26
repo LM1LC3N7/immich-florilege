@@ -43,11 +43,18 @@ class Pictures(
                 decode(file(id), if (large) 1 else 2)?.also { bitmaps.put(id to large, it) }
             } catch (_: IOException) {
                 null
+            } catch (_: OutOfMemoryError) {
+                // Asked again a moment later by the screen.
+                null
             }
         }
 
     /** Out of sight, the app is the first that Android closes if it is large: the files are enough to come back. */
     fun forgetScreen() = bitmaps.evictAll()
+
+    override fun prepare(photoId: String) {
+        file(photoId)
+    }
 
     override fun read(photoId: String): Raster? {
         val bitmap = decode(file(photoId)) ?: return null

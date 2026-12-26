@@ -335,6 +335,10 @@ class TriViewModel(
                     faceTime += SystemClock.elapsedRealtime() - before
                 }
             }
+        // Going through a library of 55 000 photos takes 40 seconds: not at each start when there is enough to do.
+        val age = System.currentTimeMillis() - options.getLong(LISTED_AT, 0)
+        if (age in 0..LISTING_REST) pace.hungry()
+        pace.awake()
         Simulation(api, userId, pictures, timed, pace)
             .run(state.value.order, session.answered + waitingPhotos(), session.nothing) { photos ->
                 withContext(Dispatchers.Main) { onListed(photos) }
@@ -357,6 +361,7 @@ class TriViewModel(
 
     /** What waits since the last time may hold photos that were removed in the meantime. */
     private fun onListed(photos: List<Photo>) {
+        options.edit { putLong(LISTED_AT, System.currentTimeMillis()) }
         val sized = session.sized(photos)
         if (sized !== session) {
             save(sized)
@@ -578,6 +583,10 @@ class TriViewModel(
 
         /** After this long, new photos may have reached the library. */
         private const val LISTING_AGE = 5 * 60_000L
+
+        /** Meanwhile, what was found last time is shown without looking for new or removed photos. */
+        private const val LISTING_REST = 12 * 3_600_000L
+        private const val LISTED_AT = "listedAt"
         private const val SAVE_DELAY = 5_000L
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"

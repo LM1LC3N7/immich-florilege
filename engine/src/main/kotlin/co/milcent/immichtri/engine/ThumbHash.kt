@@ -13,8 +13,10 @@ class ThumbHash private constructor(
     private val shape: Int,
     private val coefficients: FloatArray,
 ) {
-    /** Average brightness, 0..1: a cheap key to compare neighbours only. */
+    /** Average brightness, 0..1, and average color, -1..1: cheap keys to compare neighbours only. */
     val brightness: Float get() = coefficients[0]
+    val tint: Float get() = coefficients[1]
+    val warmth: Float get() = coefficients[2]
 
     /** Pictures of different shapes are never compared. */
     fun distance(other: ThumbHash): Double {
@@ -25,6 +27,21 @@ class ThumbHash private constructor(
             sum += d * d
         }
         return sqrt(sum)
+    }
+
+    /** Like [distance] at most [limit], but gives up as soon as it is more. */
+    fun isWithin(
+        limit: Double,
+        other: ThumbHash,
+    ): Boolean {
+        if (shape != other.shape || coefficients.size != other.coefficients.size) return false
+        var sum = 0.0
+        for (i in coefficients.indices) {
+            val d = (coefficients[i] - other.coefficients[i]).toDouble()
+            sum += d * d
+            if (sum > limit * limit) return false
+        }
+        return true
     }
 
     companion object {

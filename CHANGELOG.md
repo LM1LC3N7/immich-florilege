@@ -43,6 +43,10 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Mémoire : trois photos décodées au plus à la fois ; un manque de mémoire laisse le groupe pour plus tard au lieu de
+  risquer de fermer l'application.
+- Très grandes photothèques : recherche des copies environ cinq fois plus rapide, et liste complète relue au plus toutes
+  les 12 heures tant qu'il reste deux séries prêtes.
 - Une photo ou une réponse inattendue du serveur n'arrête plus l'application : elle est laissée de côté.
 - Un coffre-fort Android qui ne répond pas ramène à la connexion au lieu de fermer l'application.
 - Zoom : la photo voisine, agrandie elle aussi, ne recouvre plus celle que l'on regarde.

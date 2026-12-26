@@ -99,8 +99,9 @@ d'usage à Google.
 
 `Network.kt` les exécute en Kotlin. Il remplace ONNX Runtime, soit 29 Mo de code natif pour une vingtaine
 d'opérations simples ; les tests comparent leurs résultats. Les poids sont sur 16 bits, comme dans les fichiers de
-Google, sans perte. Une exécution est plus lente (3 à 4 fois sur un PC), mais seules les photos qui forment une série
-sont lues, et seulement leurs visages principaux. Le journal donne le nombre de visages et le temps passé.
+Google, sans perte. Un visage prend 68 ms sur un Pixel 8 Pro, avec les mêmes valeurs qu'ONNX Runtime sur dix séries
+réelles. C'est plus lent qu'en natif, mais seules les photos qui forment une série sont lues, et seulement leurs
+visages principaux. Le journal donne le nombre de visages et le temps passé.
 
 ## Limites connues
 
