@@ -57,7 +57,7 @@
 - Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
 
 ### Modifié
-- Nouvelle icône, une pile de photos triées, pour ne plus la confondre avec celle d'Immich.
+- Nouvelle icône, la fleur d'Immich dans un cadre bleu, pour ne plus confondre les deux applications.
 - Confettis plus nombreux et plus lents, à vitesse régulière.
 - Grandes photothèques (100 000 photos et plus) : moins de mémoire pendant l'analyse, fichiers qui ne grossissent plus avec
   les années de tri, et recherche des photos ratées environ 20 fois plus rapide.

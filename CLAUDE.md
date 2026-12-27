@@ -79,7 +79,7 @@ commands above before pushing.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
   blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
 - **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
-- **Icon**: a pile of photos and a tick, on purpose nothing of the Immich flower: both apps stand side by side on the phone.
+- **Icon**: the Immich flower in a blue frame, with a green tick. The frame tells the two apps apart on the phone: keep it.
   Themed version in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
   black and white around a full screen photo.
