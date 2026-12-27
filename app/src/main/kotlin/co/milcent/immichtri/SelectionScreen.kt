@@ -2,6 +2,7 @@ package co.milcent.immichtri
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -112,14 +113,18 @@ internal fun SelectionEnd(
     }
     // Something can be undone: it was sorted just now.
     val isSorted = state.canGoBack
-    Page {
-        if (isSorted) Tick(88.dp)
-        News(if (isSorted) R.string.selection_sorted else R.string.selection_nothing)
-        Text(selectionName(selection), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(if (isSorted) R.string.finished_text else R.string.selection_nothing_text))
-        if (selection.album != null) Text(stringResource(R.string.selection_album_leaves))
-        BigButton(R.string.finished_all) { actions.select(null) }
-        if (isSorted) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
+    Box(Modifier.fillMaxSize()) {
+        Page {
+            Tick(88.dp)
+            News(if (isSorted) R.string.selection_sorted else R.string.selection_nothing)
+            Text(selectionName(selection), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(if (isSorted) R.string.finished_text else R.string.selection_nothing_text))
+            if (selection.album != null) Text(stringResource(R.string.selection_album_leaves))
+            BigButton(R.string.finished_all) { actions.select(null) }
+            if (isSorted) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
+        }
+        // After an OK, there were some already.
+        if (!isSorted) Confetti(seed = 0, isLarge = false)
     }
 }
 

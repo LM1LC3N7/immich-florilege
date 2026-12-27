@@ -381,8 +381,8 @@
     </plurals>
     <string name="wait_selection">Je cherche les photos semblables</string>
     <string name="selection_sorted">Bravo, c’est trié !</string>
-    <string name="selection_nothing">Rien à trier ici</string>
-    <string name="selection_nothing_text">Je n’ai pas trouvé de photos semblables à comparer.</string>
+    <string name="selection_nothing">Parfait !</string>
+    <string name="selection_nothing_text">Bravo, il n’y a rien à trier : pas de photos semblables ici.</string>
     <string name="selection_album_leaves">Cet album quitte la liste. Il y reviendra quand des photos y seront ajoutées dans Immich.</string>
     <plurals name="selection_done">
         <item quantity="one">%1$d album déjà trié n’est plus dans la liste.</item>

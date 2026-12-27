@@ -567,7 +567,7 @@ class JourneyTest {
                 ),
             )
         }
-        waitFor("Rien à trier ici")
+        waitFor("Parfait !")
         compose.onNodeWithText("Continuer avec toute la photothèque").performScrollTo().performClick()
         until { model.state.value.selection == null && model.state.value.waiting.size == 2 }
         until { albums()?.isEmpty() == true }

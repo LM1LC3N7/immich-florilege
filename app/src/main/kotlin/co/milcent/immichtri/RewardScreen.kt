@@ -95,7 +95,7 @@ internal fun RewardScreen(
                 SmallButton(R.drawable.ic_previous, R.string.reward_stop, Modifier.fillMaxWidth(), onHome)
             }
         }
-        Confetti(reward)
+        Confetti(reward.sorted, reward.isLarge)
     }
 }
 
@@ -174,10 +174,13 @@ private fun Prize(
  * pace, swinging and turning over. Time is in seconds, speed in heights of the screen.
  */
 @Composable
-private fun Confetti(reward: Reward) {
-    var falling by remember(reward) { mutableStateOf(false) }
-    LaunchedEffect(reward) { falling = true }
-    val length = if (reward.isLarge) 6f else 3.6f
+internal fun Confetti(
+    seed: Int,
+    isLarge: Boolean,
+) {
+    var falling by remember(seed) { mutableStateOf(false) }
+    LaunchedEffect(seed) { falling = true }
+    val length = if (isLarge) 6f else 3.6f
     val passed by animateFloatAsState(
         if (falling) length else 0f,
         tween((length * 1_000).toInt(), easing = LinearEasing),
@@ -185,9 +188,9 @@ private fun Confetti(reward: Reward) {
     val scheme = MaterialTheme.colorScheme
     val colors = listOf(scheme.primary, scheme.tertiary, scheme.secondary, scheme.primaryContainer)
     val pieces =
-        remember(reward) {
-            val random = Random(reward.sorted)
-            List(if (reward.isLarge) 160 else 80) { List(5) { random.nextFloat() } }
+        remember(seed) {
+            val random = Random(seed)
+            List(if (isLarge) 160 else 80) { List(5) { random.nextFloat() } }
         }
     if (passed <= 0f || passed >= length) return
     Canvas(Modifier.fillMaxSize()) {

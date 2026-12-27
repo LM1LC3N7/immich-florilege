@@ -356,8 +356,8 @@
     </plurals>
     <string name="wait_selection">Looking for look-alikes</string>
     <string name="selection_sorted">Well done, all sorted!</string>
-    <string name="selection_nothing">Nothing to sort here</string>
-    <string name="selection_nothing_text">I found no look-alikes to compare.</string>
+    <string name="selection_nothing">Perfect!</string>
+    <string name="selection_nothing_text">Well done, nothing to sort here: no look-alikes.</string>
     <string name="selection_album_leaves">This album leaves the list. It comes back when photos are added to it in Immich.</string>
     <plurals name="selection_done">
         <item quantity="one">%1$d album already sorted is left out.</item>

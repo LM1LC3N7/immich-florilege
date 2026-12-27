@@ -934,8 +934,12 @@ class ScreensTest {
         compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
         compose.onNodeWithText("Import Lightroom").performScrollTo().performClick()
         assertEquals(listOf(summer, Selection(albums[1])), done)
+        compose.mainClock.autoAdvance = false
         shown = shown.copy(selection = Selection(albums[1]), finished = true)
-        compose.onNodeWithText("Rien à trier ici").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(1_600)
+        save("31-rien-confettis")
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Parfait !").assertIsDisplayed()
         compose.onNodeWithText("Import Lightroom").assertIsDisplayed()
         save("31-rien")
         // Leaving it another way brings the whole library back too.
