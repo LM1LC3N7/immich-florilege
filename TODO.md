@@ -42,7 +42,6 @@
 - [ ] Duels pour les séries incertaines
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider
-- [ ] « Ranger derrière » : empiler (pile Immich) au lieu de retirer, pour les séries où l'on hésite
 - [x] Personnes rares. À mesurer : le seuil de 30 photos est choisi à la main, et seules comptent les personnes nommées
 - [ ] Une fois le tri fini, un souvenir partagé : l'album des plus belles photos de l'année
 - [x] Ménage : captures d'écran, tickets, photos floues
