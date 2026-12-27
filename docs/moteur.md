@@ -135,7 +135,9 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 | Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
 
 Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
-Un fichier lourd pour sa taille n'est pas flou : il n'est même pas téléchargé. Le flou de bougé, net dans un sens, échappe
+La vignette (3 Ko) suffit à reconnaître une photo nette : au-dessus de 14, l'aperçu n'est pas téléchargé. Sur ces 15 images,
+15,8 ou plus quand elles sont nettes, 12,6 ou moins avec un flou de 0,6 %. Mesuré sur un serveur : 88 ms par photo avant, 4 ms
+après. Un fichier lourd pour sa taille n'est pas flou : il n'est même pas téléchargé. Le flou de bougé, net dans un sens, échappe
 encore à cette mesure.
 
 ## 4. Lire les visages

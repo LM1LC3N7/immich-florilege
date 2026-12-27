@@ -20,6 +20,9 @@ data class Quality(
 
     companion object {
         private const val BLURRED = 4.0
+
+        /** On a thumbnail, where the slightest visible blur gives less than 13. */
+        private const val SHARP_THUMBNAIL = 14.0
         private const val SIDE = 1024
         private const val COARSE_SIDE = 512
         private const val TILES = 8
@@ -28,6 +31,9 @@ data class Quality(
             val gray = image.gray(SIDE)
             return Quality(sharpness(gray), exposure(gray), sharpness(image.gray(COARSE_SIDE)))
         }
+
+        /** A thumbnail is enough to tell that a photo is not [isBlurred]; the opposite takes a closer look. */
+        fun isSharp(thumbnail: Raster): Boolean = sharpness(thumbnail.gray(COARSE_SIDE)) > SHARP_THUMBNAIL
 
         /** Mean gradient energy of the sharpest eighth of the tiles. */
         fun sharpness(

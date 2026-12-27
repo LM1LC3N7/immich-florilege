@@ -56,8 +56,13 @@ class Pictures(
         file(photoId)
     }
 
-    override fun read(photoId: String): Raster? {
-        val bitmap = decode(file(photoId)) ?: return null
+    /** Not kept: thousands of them go by. */
+    override fun glance(photoId: String): Raster? = pixels(api.thumbnail(photoId))
+
+    override fun read(photoId: String): Raster? = pixels(file(photoId))
+
+    private fun pixels(bytes: ByteArray): Raster? {
+        val bitmap = decode(bytes) ?: return null
         try {
             val pixels = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)

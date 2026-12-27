@@ -84,6 +84,7 @@ import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.ConnectionProblem
 import co.milcent.immichtri.immich.Connector
 import co.milcent.immichtri.immich.Order
+import co.milcent.immichtri.immich.Selection
 
 class Actions(
     val signIn: (address: String, email: String, password: String) -> Unit,
@@ -112,6 +113,13 @@ class Actions(
     val backTidy: () -> Unit,
     val showRemoved: () -> Unit,
     val recover: (id: String) -> Unit,
+    val select: (Selection?) -> Unit,
+    val showAlbums: () -> Unit,
+    val setPhone: (Boolean) -> Unit,
+    /** Asks Android for the photos of the phone, then turns this on. */
+    val allowPhone: () -> Unit,
+    val managePhone: () -> Unit,
+    val askPhone: () -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -131,6 +139,8 @@ fun TriApp(
     var showOptions by rememberSaveable { mutableStateOf(false) }
     var showTidy by rememberSaveable { mutableStateOf(false) }
     var showRemoved by rememberSaveable { mutableStateOf(false) }
+    var showSelection by rememberSaveable { mutableStateOf(false) }
+    var showTrophies by rememberSaveable { mutableStateOf(false) }
     // The top of the next series is ready before it shows up.
     val next = state.waiting.drop(state.seriesSize).take(3)
     LaunchedEffect(next) { next.forEach { actions.prepare(it) } }
@@ -165,6 +175,14 @@ fun TriApp(
                 RemovedScreen(state, actions) { showRemoved = false }
             }
 
+            showSelection -> {
+                SelectionScreen(state, actions) { showSelection = false }
+            }
+
+            showTrophies -> {
+                TrophiesScreen(state) { showTrophies = false }
+            }
+
             !started -> {
                 HomeScreen(
                     state,
@@ -174,6 +192,8 @@ fun TriApp(
                     onOptions = { showOptions = true },
                     onTidy = { showTidy = true },
                     onRemoved = { showRemoved = true },
+                    onSelect = { showSelection = true },
+                    onTrophies = { showTrophies = true },
                 )
             }
 
@@ -204,6 +224,7 @@ fun TriApp(
                     News(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
                     BigButton(R.string.finished_renew, onClick = actions.renew)
+                    if (state.selection != null) SecondButton(R.string.finished_all) { actions.select(null) }
                     SecondButton(R.string.results) { showResults = true }
                     if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
                 }
@@ -621,6 +642,15 @@ private fun TrashBlock(
     SafetyNote(state)
     state.trashTrouble?.let { Text(stringResource(it.message()), color = MaterialTheme.colorScheme.error) }
     if (state.pending > 0) Text(pluralStringResource(R.plurals.trash_pending, state.pending, state.pending))
+    if (state.trash) {
+        Toggle(R.string.options_phone, state.phone.on == true) {
+            if (it) actions.allowPhone() else actions.setPhone(false)
+        }
+        Text(stringResource(R.string.options_phone_text), style = MaterialTheme.typography.bodyMedium)
+        if (state.phone.on == true && state.phone.canRead && !state.phone.canManage) {
+            SecondButton(R.string.phone_manage, actions.managePhone)
+        }
+    }
     if (state.trash && state.aside > 0) {
         Text(pluralStringResource(R.plurals.trash_aside, state.aside, state.aside))
         SecondButton(R.string.trash_aside_send) { confirm = true }
@@ -714,7 +744,7 @@ private fun Choice(
 }
 
 @Composable
-private fun SectionTitle(text: Int) =
+internal fun SectionTitle(text: Int) =
     Text(
         stringResource(text),
         Modifier.semantics { heading() },

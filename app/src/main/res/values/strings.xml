@@ -217,7 +217,6 @@
     </plurals>
     <string name="trophies">Trophies: %1$d of %2$d</string>
     <string name="trophy_won">won</string>
-    <string name="trophy_to_win">to win</string>
     <string name="trophy_first">First round</string>
     <string name="trophy_day">100 photos in a day</string>
     <string name="trophy_light">100 MB to spare</string>
@@ -300,4 +299,59 @@
     <string name="login_key_privacy">The key is encrypted on this phone. You can delete it in Immich at any time.</string>
     <string name="problem_key">Immich does not know this key.</string>
     <string name="problem_rights">This key lacks some rights:</string>
+    <string name="trophies_title">Trophies</string>
+    <string name="trophy_tidy">12 photos less, thanks to the cleaning</string>
+    <string name="trophy_years">Photos from 5 different years</string>
+    <string name="trophy_weekend">A Saturday and its Sunday</string>
+    <string name="trophy_thousand">1,000 photos sorted</string>
+    <string name="trophy_team">200 sets where we agree</string>
+    <string name="trophy_back">Back after two weeks</string>
+    <string name="trophy_tidy_large">200 photos less, thanks to the cleaning</string>
+    <string name="trophy_day_large">300 photos in a day</string>
+    <string name="trophy_ten_years">Photos from 10 different years</string>
+    <string name="trophy_thirty_days">30 days of sorting in all</string>
+    <string name="trophy_five_thousand">5,000 photos sorted</string>
+    <string name="trophy_five_gigabytes">5 GB to spare</string>
+    <string name="trophy_month">30 days in a row</string>
+    <string name="trophy_twenty_thousand">20,000 photos sorted</string>
+    <string name="trophy_twenty_gigabytes">20 GB to spare</string>
+    <string name="phone_title">And on this phone?</string>
+    <string name="phone_text">The photos put aside may still be on this phone. They can go to its trash too, including those already put aside, and only when Immich has the very same one. Android will ask twice.</string>
+    <string name="phone_yes">Put them aside on the phone too</string>
+    <string name="phone_no">No thanks</string>
+    <string name="phone_refused">Android does not let me see all of your photos. Choose “Allow all”.</string>
+    <string name="phone_allow">Allow</string>
+    <string name="phone_waiting_text">Android will ask you to confirm.</string>
+    <string name="phone_go">Continue</string>
+    <string name="phone_manage">Stop asking me each time</string>
+    <string name="options_phone">Put the photos of this phone aside too</string>
+    <string name="options_phone_text">Only those that Immich has in its trash. They stay 30 days in the one of the phone.</string>
+    <plurals name="phone_waiting">
+        <item quantity="one">%1$d photo to put aside on the phone too</item>
+        <item quantity="other">%1$d photos to put aside on the phone too</item>
+    </plurals>
+    <plurals name="phone_waiting_back">
+        <item quantity="one">%1$d photo to put back on the phone</item>
+        <item quantity="other">%1$d photos to put back on the phone</item>
+    </plurals>
+    <plurals name="tidy_seen">
+        <item quantity="one">%1$d photo of %2$d looked at</item>
+        <item quantity="other">%1$d photos of %2$d looked at</item>
+    </plurals>
+    <string name="selection_title">What to sort?</string>
+    <string name="selection_all">The whole library</string>
+    <string name="selection_dates">From %1$s to %2$s</string>
+    <string name="selection_text">Look-alikes are only looked for in your selection. Your choices count for the whole library.</string>
+    <string name="selection_summer">Summer %1$s</string>
+    <string name="selection_year">The year %1$s</string>
+    <string name="selection_other">Choose two dates</string>
+    <string name="selection_period">A period</string>
+    <string name="selection_albums">An album</string>
+    <string name="selection_no_album">No album with several photos.</string>
+    <string name="selection_ok">Sort these photos</string>
+    <string name="finished_all">Sort the whole library</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
 </resources>

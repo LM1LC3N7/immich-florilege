@@ -16,6 +16,7 @@ import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.faces.ModelFaceReader
+import co.milcent.immichtri.immich.Album
 import co.milcent.immichtri.immich.Cleaning
 import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.Compared
@@ -30,6 +31,7 @@ import co.milcent.immichtri.immich.ImmichException
 import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
 import co.milcent.immichtri.immich.Pace
+import co.milcent.immichtri.immich.Selection
 import co.milcent.immichtri.immich.Simulation
 import co.milcent.immichtri.immich.Trash
 import co.milcent.immichtri.immich.TrashOffException
@@ -45,6 +47,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -73,6 +76,8 @@ data class UiState(
     /** Days in a row with some sorting. */
     val run: Int = 0,
     val trophies: Set<Trophy> = emptySet(),
+    /** 0..1 for each trophy. */
+    val towards: Map<Trophy, Float> = emptyMap(),
     /** What the last OK brought, until it was seen. */
     val reward: Reward? = null,
     /** Scenes where the proposal was kept as it is. */
@@ -111,6 +116,12 @@ data class UiState(
     val trashed: Int = 0,
     val aside: Int = 0,
     val tidy: TidyState? = null,
+    val phone: PhoneState = PhoneState(),
+    /** The part of the library being sorted; null for all of it. */
+    val selection: Selection? = null,
+    /** To choose from; null until they are known. */
+    val albums: List<Album>? = null,
+    val albumsLost: Boolean = false,
     /** The last photos sent to the trash, for the person who wants one back; null until they are known. */
     val removed: List<Removed>? = null,
     /** Immich did not answer about [removed]. */
@@ -118,6 +129,10 @@ data class UiState(
     /** Option: the details of the choice are open from the start. */
     val alwaysExplain: Boolean = false,
 ) {
+    /** The nearest first: something to win soon. */
+    val nextTrophies: List<Trophy> get() =
+        (Trophy.entries - trophies).sortedByDescending { towards[it] ?: 0f }.take(3)
+
     val series: List<Advice> get() = waiting.take(seriesSize)
 
     /** The scenes on screen are put aside, the next ones take their place. */
@@ -165,22 +180,39 @@ class TriViewModel(
     application: Application,
     private val connections: Connections,
     private val faces: () -> FaceReader,
+    private val gallery: Gallery = PhoneGallery(application),
 ) : AndroidViewModel(application) {
     /** The one Android calls. */
     constructor(application: Application) : this(application, ConnectionStore(application), ::ModelFaceReader)
 
     private val answers = AnswerStore(application)
-    private val waiting = WaitingStore(application, installedAt(application))
     private val options = application.getSharedPreferences("options", Context.MODE_PRIVATE)
+    private val allWaiting = WaitingStore(application, installedAt(application))
+
+    /** Apart: the scenes of the whole library are still there after a detour. */
+    private var selectionWaiting = selectionStore()
+    private val waiting get() = if (state.value.selection == null) allWaiting else selectionWaiting
     private val releases = Releases(BuildConfig.UPDATE_URL)
     private val mutableState = MutableStateFlow(emptyState())
     val state: StateFlow<UiState> = mutableState.asStateFlow()
 
     private val journal = Journal()
+
+    @Volatile
     private var session = answers.load()
+
+    /** What the last write holds. */
+    private var written: Session? = null
+
+    /** Photos of the answers too old to be in [session], photos compared without finding a scene, and cleared ones. */
+    private val past = PhotoLog(File(application.filesDir, "answered.log"))
+    private val compared = PhotoLog(File(application.filesDir, "compared-${AnswerStore.RULES}.log"))
+    private val comparedInSelection = PhotoLog(File(application.filesDir, "compared-selection.log"))
+    private val cleared by lazy {
+        Clutter.entries.associateWith { PhotoLog(File(application.filesDir, "cleared-${it.name.lowercase()}.log")) }
+    }
     private var analysis: Job? = null
     private var homeJob: Job? = null
-    private var saving: Job? = null
     private val visible = MutableStateFlow(true)
     private var listedAt = 0L
 
@@ -189,6 +221,11 @@ class TriViewModel(
     private var link: Connection? = null
     private var sending: Job? = null
     private var removing: Job? = null
+    private var searchingPhone: Job? = null
+
+    /** Found, and maybe with Android right now. */
+    private var move: PhoneMove? = null
+    private var isAskingPhone = false
     private var updateCheckedAt = 0L
     private var seriesInARow = 0
 
@@ -202,7 +239,8 @@ class TriViewModel(
         Tidying(
             viewModelScope,
             awake = { visible.first { it } },
-            isTaken = { it in session.answered || it in waitingPhotos() },
+            isTaken = { isAnswered(it) || isWaiting(it) },
+            cleared = { cleared.getValue(it) },
         ) {
             log("Cleaning stopped", it)
             if (it is ImmichException && it.status == 401) signedOut()
@@ -223,6 +261,11 @@ class TriViewModel(
         }
 
     init {
+        // From an earlier version.
+        if (session.nothing.isNotEmpty()) {
+            compared.add(session.nothing)
+            session = session.copy(nothing = emptySet())
+        }
         viewModelScope.launch {
             InstallReceiver.failures.collect {
                 mutableState.update { it.copy(update = it.update?.copy(step = Update.Step.FAILED)) }
@@ -310,11 +353,10 @@ class TriViewModel(
                 signedIn = true,
                 userName = connection.userName,
             )
-        val answered = session.answered
         // Found last time: there is something to do at once.
         val ready = if (found.next.isEmpty() && found.later.isEmpty()) waiting.load() else found
 
-        fun List<Advice>.left() = filter { scene -> scene.photos.none { it.id in answered } }
+        fun List<Advice>.left() = filter { scene -> scene.photos.none { isAnswered(it.id) } }
         refresh { it.copy(waiting = ready.next.left(), later = ready.later.left(), changes = ready.changes) }
         homeJob?.cancel()
         homeJob =
@@ -400,6 +442,7 @@ class TriViewModel(
                     visible.first { it }
                     rest = minOf(rest * 2, LONGEST_REST)
                 }
+                sortPhone()
             }
     }
 
@@ -409,18 +452,116 @@ class TriViewModel(
         if (back != null) {
             withContext(Dispatchers.IO) { trash.undo(Decision(back.kept, back.spare)) }
             note("Undone: ${back.spare.size}")
-            save(session.copy(undone = session.undone.drop(1)))
+            save(session.copy(undone = session.undone.drop(1)).onPhone(back.spare, toTrash = false))
         } else {
             val answer = session.answers.first { it.isWaiting }
             val done = withContext(Dispatchers.IO) { trash.apply(answer.decision) }
             note("Applied: ${done.trashed.size} in the trash, ${done.spared} spared, ${answer.kept.size} kept")
-            save(session.applied(answer, done.trashed.size))
+            save(session.applied(answer, done.trashed.size).onPhone(done.trashed, toTrash = true))
         }
         refresh { it.copy(trashTrouble = null) }
     }
 
+    private fun Session.onPhone(
+        ids: Collection<String>,
+        toTrash: Boolean,
+    ) = if (state.value.phone.on == true) copy(phone = phone + ids.associateWith { toTrash }) else this
+
+    /** Also for what was sorted before; the photos of the phone only follow those of Immich. */
+    fun setPhone(on: Boolean) {
+        options.edit { putBoolean(PHONE, on) }
+        searchingPhone?.cancel()
+        move = null
+        mutableState.update { it.copy(phone = phoneState()) }
+        val gone = if (on) session.answers.filter { it.trashed > 0 }.flatMap { it.spare } else emptyList()
+        save(session.copy(phone = emptyMap()).onPhone(gone, toTrash = true))
+        sortPhone()
+    }
+
+    private fun phoneState() =
+        PhoneState(
+            on = if (options.contains(PHONE)) options.getBoolean(PHONE, false) else null,
+            canRead = gallery.canRead,
+            canManage = gallery.canManage,
+        )
+
+    /** Looks for the copies of what was sorted; [asked]: the person is there to answer Android. */
+    fun sortPhone(asked: Boolean = false) {
+        val link = link ?: return
+        val phone = state.value.phone
+        if (phone.on != true || !gallery.canRead || searchingPhone?.isActive == true || isAskingPhone) return
+        // Already found, and only the person can go on: reading the same files again would change nothing.
+        if (move != null && !asked && !gallery.canManage) return
+        val api = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
+        val copies = PhoneCopies(gallery, link.userId) { id -> api.assetOrNull(id) }
+        searchingPhone =
+            viewModelScope.launch {
+                try {
+                    while (session.phone.isNotEmpty()) {
+                        visible.first { it }
+                        val toTrash = session.phone.values.first()
+                        val ids =
+                            session.phone
+                                .filterValues { it == toTrash }
+                                .keys
+                                .take(PHONE_BATCH)
+                        val found = withContext(Dispatchers.IO) { copies.find(ids, toTrash) }
+                        // Nothing to do for the others, unless they were decided again meanwhile.
+                        phoneDone(ids - found.found.keys, toTrash)
+                        note("On the phone: ${found.photos.size} of ${ids.size}, to the trash: $toTrash")
+                        if (found.found.isNotEmpty()) return@launch ask(found, asked)
+                    }
+                    mutableState.update { it.copy(phone = phoneState()) }
+                } catch (e: IOException) {
+                    // The next OK, or the next return to the app, starts again.
+                    log("Copies on the phone not looked for", e)
+                }
+            }
+    }
+
+    private fun ask(
+        found: PhoneMove,
+        asked: Boolean,
+    ) {
+        move = found
+        val now = phoneState()
+        // Android would ask in the middle of the sorting: it waits for the person instead.
+        isAskingPhone = asked || now.canManage
+        val next =
+            if (isAskingPhone) {
+                now.copy(request = gallery.request(found.photos, found.toTrash))
+            } else {
+                now.copy(waiting = found.photos.size, waitingToTrash = found.toTrash)
+            }
+        mutableState.update { it.copy(phone = next) }
+    }
+
+    /** The activity has it: it must not be started twice. */
+    fun phoneAsked() = mutableState.update { it.copy(phone = it.phone.copy(request = null)) }
+
+    fun phoneAnswered(isDone: Boolean) {
+        isAskingPhone = false
+        val done = move ?: return
+        move = null
+        note("Phone: ${done.photos.size}, done: $isDone")
+        if (!isDone) {
+            // Refused: offered again on the home screen.
+            val waiting = phoneState().copy(waiting = done.photos.size, waitingToTrash = done.toTrash)
+            return mutableState.update { it.copy(phone = waiting) }
+        }
+        phoneDone(done.found.keys, done.toTrash)
+        mutableState.update { it.copy(phone = phoneState()) }
+        sortPhone()
+    }
+
+    private fun phoneDone(
+        ids: Collection<String>,
+        toTrash: Boolean,
+    ) = save(session.copy(phone = session.phone.filterNot { (id, way) -> id in ids && way == toTrash }))
+
     /** The key was removed in Immich. */
     private fun signedOut() {
+        searchingPhone?.cancel()
         analysis?.cancel()
         removing?.cancel()
         tidying.close()
@@ -531,6 +672,11 @@ class TriViewModel(
                 signedOut()
                 return true
             }
+            if (e.status == 400 && state.value.selection?.album != null) {
+                // The album was removed in Immich.
+                viewModelScope.launch { select(null) }
+                return true
+            }
             mutableState.update { it.copy(connectionLost = true) }
         } catch (e: IOException) {
             log("Analysis stopped", e)
@@ -602,10 +748,13 @@ class TriViewModel(
             }
         // Going through a library of 55 000 photos takes 40 seconds: not at each start when there is enough to do.
         val age = System.currentTimeMillis() - options.getLong(LISTED_AT, 0)
-        if (age in 0..LISTING_REST) pace.hungry()
+        val selection = state.value.selection
+        if (selection == null && age in 0..LISTING_REST) pace.hungry()
         pace.awake()
-        Simulation(api, userId, pictures, timed, pace)
-            .run(state.value.order, session.answered + waitingPhotos(), session.nothing) { photos ->
+        val waiting = waitingPhotos()
+        val log = comparedNow()
+        Simulation(api, userId, pictures, timed, pace, selection)
+            .run(state.value.order, { it in waiting || isAnswered(it) }, { it in log }) { photos ->
                 withContext(Dispatchers.Main) { onListed(photos) }
             }.collect {
                 val time = SystemClock.elapsedRealtime() - start
@@ -620,6 +769,62 @@ class TriViewModel(
             }
     }
 
+    /** What is alone in an album may have look-alikes outside of it: this says nothing of the whole library. */
+    private fun comparedNow() = if (state.value.selection == null) compared else comparedInSelection
+
+    /** Null for the whole library. */
+    fun select(selection: Selection?) {
+        if (selection == state.value.selection) return
+        analysis?.cancel()
+        options.edit {
+            if (selection == null) remove(SELECTION) else putString(SELECTION, Json.encodeToString(selection))
+        }
+        selectionWaiting = selectionStore()
+        comparedInSelection.clear()
+        mutableState.update {
+            it.copy(
+                selection = selection,
+                waiting = emptyList(),
+                later = emptyList(),
+                changes = emptyMap(),
+                finished = false,
+            )
+        }
+        retry()
+    }
+
+    fun showAlbums() {
+        val link = link ?: return
+        mutableState.update { it.copy(albumsLost = false) }
+        viewModelScope.launch {
+            try {
+                val api = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
+                val albums = withContext(Dispatchers.IO) { api.albums() }
+                // The latest one is the most likely.
+                val sorted = albums.filter { it.assetCount > 1 }.sortedByDescending { it.endDate.orEmpty() }
+                mutableState.update { it.copy(albums = sorted) }
+            } catch (e: IOException) {
+                log("Albums not read", e)
+                mutableState.update { it.copy(albumsLost = true) }
+            }
+        }
+    }
+
+    /** Of this selection only: what is left of another one is not read. */
+    private fun selectionStore() =
+        getApplication<Application>().let {
+            WaitingStore(it, installedAt(it) + options.getString(SELECTION, null), "waiting-selection")
+        }
+
+    private fun selection(): Selection? =
+        options.getString(SELECTION, null)?.let { runCatching { Json.decodeFromString<Selection>(it) }.getOrNull() }
+
+    private fun isAnswered(id: String) = id in session.answered || id in past
+
+    private fun isWaiting(id: String) = state.value.run { waiting.any { it.holds(id) } || later.any { it.holds(id) } }
+
+    private fun Advice.holds(id: String) = photos.any { it.id == id }
+
     private fun waitingPhotos(): Set<String> {
         val now = state.value
         return (now.waiting + now.later).flatMapTo(HashSet()) { scene -> scene.photos.map { it.id } }
@@ -627,7 +832,7 @@ class TriViewModel(
 
     /** What waits since the last time may hold photos that were removed in the meantime. */
     private fun onListed(photos: List<Photo>) {
-        options.edit { putLong(LISTED_AT, System.currentTimeMillis()) }
+        if (state.value.selection == null) options.edit { putLong(LISTED_AT, System.currentTimeMillis()) }
         val sized = session.sized(photos)
         if (sized !== session) {
             save(sized)
@@ -650,12 +855,15 @@ class TriViewModel(
     private fun onCompared(result: Compared) {
         if (state.value.connectionLost) mutableState.update { it.copy(connectionLost = false) }
         if (result.scenes.isEmpty()) {
-            if (result.allRead) saveSoon(session.copy(nothing = session.nothing + result.photoIds))
+            if (result.allRead) {
+                val log = comparedNow()
+                log.add(result.photoIds)
+                writer.launch { write(log) }
+            }
             return
         }
         // The cleaning may have been quicker.
-        val answered = session.answered
-        val left = result.scenes.filter { scene -> scene.photos.none { it.id in answered } }
+        val left = result.scenes.filter { scene -> scene.photos.none { isAnswered(it.id) } }
         mutableState.update { it.copy(waiting = it.waiting + left) }
         saveWaiting()
     }
@@ -666,13 +874,15 @@ class TriViewModel(
         if (LocalDate.now() != state.value.today) refresh { it }
         // The server may be right again.
         send()
+        // The person may be back from the settings of Android.
+        if (move == null) mutableState.update { it.copy(phone = phoneState()) }
+        sortPhone()
         if (SystemClock.elapsedRealtime() - updateCheckedAt > UPDATE_REST) checkUpdate()
     }
 
     fun onStop() {
         visible.value = false
         pictures?.forgetScreen()
-        if (saving?.isActive == true) save(session)
     }
 
     private fun emptyState() =
@@ -681,6 +891,8 @@ class TriViewModel(
             seriesSize = options.getInt(SERIES_SIZE, SERIES_SIZES[1]),
             checkUpdates = if (BuildConfig.UPDATE_URL.isEmpty()) null else options.getBoolean(CHECK_UPDATES, true),
             byKey = options.getBoolean(BY_KEY, false),
+            phone = phoneState(),
+            selection = selection(),
             order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.RECENT,
         )
 
@@ -693,7 +905,8 @@ class TriViewModel(
         if (order == state.value.order) return
         options.edit { putString(ORDER, order.name) }
         // The next ones must follow the new order.
-        waiting.clear()
+        allWaiting.clear()
+        selectionWaiting.clear()
         mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
         saveWaiting()
         retry()
@@ -722,7 +935,7 @@ class TriViewModel(
         if (shown.isEmpty()) return
         val today = LocalDate.now().toEpochDay()
         val given = shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today, now.trash) }
-        save(session.copy(answers = session.answers + given))
+        add(given)
         doneSeries += shown
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
         val keys = shown.mapTo(HashSet()) { it.key }
@@ -798,7 +1011,7 @@ class TriViewModel(
         val (photos, kept) = tidying.accept(page) ?: return
         note("Cleaning $clutter: ${photos.size} seen, ${kept.size} kept")
         val today = LocalDate.now().toEpochDay()
-        save(session.copy(answers = session.answers + photos.map { SavedAnswer(it, it.id in kept, clutter, today) }))
+        add(photos.map { SavedAnswer(it, it.id in kept, clutter, today) })
         refresh { it }
         send()
     }
@@ -833,7 +1046,8 @@ class TriViewModel(
             try {
                 withContext(Dispatchers.IO) { trash.recover(id) }
                 note("Recovered: 1")
-                save(session.recovered(id))
+                save(session.recovered(id).onPhone(listOf(id), toTrash = false))
+                sortPhone()
                 refresh {
                     it.copy(
                         removed = it.removed?.map { photo -> if (photo.id == id) photo.copy(isBack = true) else photo },
@@ -856,7 +1070,7 @@ class TriViewModel(
     suspend fun report(): Intent {
         val now = session
         return withContext(Dispatchers.IO) {
-            Report.intent(getApplication(), Report.of(getApplication(), now, journal))
+            Report.intent(getApplication(), Report.of(getApplication(), now, journal, compared.size))
         }
     }
 
@@ -865,9 +1079,14 @@ class TriViewModel(
         homeJob?.cancel()
         sending?.cancel()
         removing?.cancel()
+        searchingPhone?.cancel()
         tidying.close()
         connections.clear()
-        options.edit { remove(TRASH) }
+        options.edit {
+            remove(TRASH)
+            remove(PHONE)
+            remove(SELECTION)
+        }
         forget()
         link = null
         pictures = null
@@ -876,7 +1095,7 @@ class TriViewModel(
 
     /** What was sorted belongs to one account. */
     private fun forget() {
-        saving?.cancel()
+        move = null
         session = Session(rules = AnswerStore.RULES)
         options.edit { remove(EARLIER) }
         seriesInARow = 0
@@ -884,7 +1103,9 @@ class TriViewModel(
         mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
         writer.launch {
             answers.clear()
-            waiting.clear()
+            allWaiting.clear()
+            selectionWaiting.clear()
+            (cleared.values + past + compared + comparedInSelection).forEach { it.clear() }
         }
     }
 
@@ -892,14 +1113,15 @@ class TriViewModel(
         val today = LocalDate.now()
         mutableState.update {
             change(it).copy(
-                answered = session.scenes.size,
-                sorted = session.answered.size + options.getInt(EARLIER, 0),
-                spare = session.answers.flatMapTo(HashSet()) { answer -> answer.spare }.size,
+                answered = session.count,
+                sorted = session.sorted + options.getInt(EARLIER, 0),
+                spare = session.spare,
                 spareBytes = session.spareBytes,
                 today = today,
                 week = session.week(today.toEpochDay()),
                 run = session.run(today.toEpochDay()),
                 trophies = Trophy.of(session),
+                towards = Trophy.entries.associateWith { trophy -> trophy.progress(session) },
                 agreed = session.agreed,
                 scores = scores(),
                 pending = session.pending,
@@ -942,23 +1164,28 @@ class TriViewModel(
 
     private fun scores() = Evaluation.score(session.scenes.map { it.toAnswer() })
 
-    /** For what is found while comparing, group after group: the file is not written each time. */
-    private fun saveSoon(next: Session) {
-        session = next
-        if (saving?.isActive == true) return
-        saving =
-            viewModelScope.launch {
-                delay(SAVE_DELAY)
-                save(session)
-            }
+    private fun add(given: List<SavedAnswer>) = save(session.with(given, past::add))
+
+    private fun write(log: PhotoLog) {
+        try {
+            log.flush()
+        } catch (e: IOException) {
+            // Tried again with the next ones.
+            log("Photos not noted", e)
+        }
     }
 
     private fun save(next: Session) {
         session = next
-        saving?.cancel()
         writer.launch {
+            // Several decisions in a row are one write.
+            val latest = session
+            if (latest === written) return@launch
             try {
-                answers.save(next)
+                // First: the answers no longer tell these photos.
+                past.flush()
+                answers.save(latest)
+                written = latest
                 if (state.value.notSaved) mutableState.update { it.copy(notSaved = false) }
             } catch (e: IOException) {
                 log("Answers not saved", e)
@@ -978,9 +1205,10 @@ class TriViewModel(
 
     private fun saveWaiting() {
         val found = found()
+        val store = waiting
         writer.launch {
             try {
-                waiting.save(found)
+                store.save(found)
             } catch (e: IOException) {
                 log("Waiting scenes not saved", e)
             }
@@ -1009,12 +1237,16 @@ class TriViewModel(
         /** Meanwhile, what was found last time is shown without looking for new or removed photos. */
         private const val LISTING_REST = 12 * 3_600_000L
         private const val LISTED_AT = "listedAt"
-        private const val SAVE_DELAY = 5_000L
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"
         private const val UPDATE_REST = 12 * 3_600_000L
         private const val TRASH = "trash"
         private const val BY_KEY = "byKey"
+        private const val PHONE = "phone"
+        private const val SELECTION = "selection"
+
+        /** Photos in one question of Android. */
+        private const val PHONE_BATCH = 200
 
         /** Photos sorted that the answers of this phone do not tell. */
         private const val EARLIER = "earlier"

@@ -221,8 +221,14 @@ private fun TidyPage(
                 }
             }
         } else {
-            Text(stringResource(R.string.tidy_searching))
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            val total = tidy.total?.coerceAtLeast(tidy.seen) ?: 0
+            if (total > 0) {
+                Text(pluralStringResource(R.plurals.tidy_seen, tidy.seen, tidy.seen, total))
+                LinearProgressIndicator({ tidy.seen / total.toFloat() }, Modifier.fillMaxWidth())
+            } else {
+                Text(stringResource(R.string.tidy_searching))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
         }
     }
 }

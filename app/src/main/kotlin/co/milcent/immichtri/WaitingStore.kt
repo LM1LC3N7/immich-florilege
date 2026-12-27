@@ -84,8 +84,9 @@ data class Found(
 class WaitingStore(
     context: Context,
     private val version: String,
+    name: String = "waiting",
 ) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, "waiting.json"))
+    private val file = AtomicFile(File(context.noBackupFilesDir, "$name.json"))
 
     fun load(): Found =
         try {

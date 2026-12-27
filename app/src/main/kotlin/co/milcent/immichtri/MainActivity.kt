@@ -9,20 +9,26 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import java.io.IOException
 
 class MainActivity : ComponentActivity() {
     private val model: TriViewModel by viewModels()
+    private val phone = PhoneAccess(this) { model }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (BuildConfig.DEBUG) watchMistakes()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            TriRoot(model, ::share)
+            TriRoot(model, ::share, phone::allow, phone::manage)
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { phone.start(it.phone) } }
         }
     }
 
@@ -72,6 +78,8 @@ class MainActivity : ComponentActivity() {
 internal fun TriRoot(
     model: TriViewModel,
     onShare: () -> Unit,
+    onAllowPhone: () -> Unit,
+    onManagePhone: () -> Unit,
 ) {
     val state = model.state.collectAsStateWithLifecycle().value
     TriTheme {
@@ -105,6 +113,12 @@ internal fun TriRoot(
                     backTidy = model::backTidy,
                     showRemoved = model::showRemoved,
                     recover = model::recover,
+                    select = model::select,
+                    showAlbums = model::showAlbums,
+                    setPhone = model::setPhone,
+                    allowPhone = onAllowPhone,
+                    managePhone = onManagePhone,
+                    askPhone = { model.sortPhone(asked = true) },
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),
         )

@@ -30,7 +30,7 @@ class ReportTest {
     fun `one file says it all, without the day nor the photos that did not serve`() {
         val journal = Journal()
         repeat(200) { journal.add("line $it") }
-        val report = Report.of(context, Session(listOf(answer), setOf("unused1", "unused2")), journal)
+        val report = Report.of(context, Session(listOf(answer), setOf("unused1", "unused2")), journal, 2)
         val intent = Report.intent(context, report)
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)!!

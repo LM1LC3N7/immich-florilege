@@ -48,6 +48,21 @@ alors une clé qui peut mettre à la corbeille et étiqueter.
 Immich n'a pas de droit limité à la corbeille : cette clé permettrait aussi de supprimer pour de bon. L'application ne le
 demande jamais (`Trash.kt`, vérifié par les tests).
 
+### Écarter aussi les photos du téléphone
+
+Une fois la corbeille active, l'accueil propose de faire la même chose sur le téléphone. L'application n'y cherche que les
+photos écartées dans Immich, et n'y touche que si Immich a **le même fichier, à l'octet près, dans sa corbeille**. Une photo
+qui n'est que sur le téléphone n'est donc jamais retirée. Elle reste 30 jours dans la corbeille du téléphone, et « Revenir en
+arrière » la remet des deux côtés.
+
+Android demande deux accords : voir les photos (« Tout autoriser »), puis les gérer. Sans le second, il fait confirmer chaque
+lot depuis l'accueil.
+
+### Trier un album ou une période
+
+Accueil > « Que trier ? » : toute la photothèque, un été, une année, deux dates au choix, ou un album d'Immich. Seules les photos
+de la sélection sont comparées entre elles. Les séries trouvées dans le reste de la photothèque attendent le retour.
+
 ### Faire le ménage
 
 Accueil > « Ménage » : captures d'écran (plus d'un mois), tickets et factures (plus de deux ans), photos entièrement floues ou
@@ -91,12 +106,14 @@ chaque critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi
 
 - Aucun SDK Google qui parle à Google : ni Play Services, ni Firebase, ni ML Kit, ni MediaPipe. L'interface
   utilise AndroidX et Compose, des bibliothèques libres de Google qui fonctionnent sans réseau.
-- Permissions : Internet, pour joindre Immich, et l'installation de ses propres mises à jour.
+- Permissions : Internet, pour joindre Immich, et l'installation de ses propres mises à jour. Celles des photos du téléphone
+  ne sont demandées que si l'on active cette option.
   `scripts/ci/check-privacy.sh` bloque la CI si une
   mise à jour en ajoute une autre ou embarque du code de suivi connu.
 - À l'ouverture, la version finale demande à GitHub s'il existe une version plus récente, sans rien envoyer d'autre
   que ce qu'un site reçoit toujours (adresse IP). Cela se coupe dans les options. Une mise à jour n'est installée que
   si sa signature est celle de l'application : voir [docs/release.md](docs/release.md).
+- Les photos du téléphone sont comparées sur place : rien n'est envoyé.
 - La clé Immich est chiffrée par le Keystore du téléphone. Aucune photo n'est écrite sur le téléphone.
 
 ## Version de test

@@ -232,7 +232,6 @@
     </plurals>
     <string name="trophies">Trophées : %1$d sur %2$d</string>
     <string name="trophy_won">gagné</string>
-    <string name="trophy_to_win">à gagner</string>
     <string name="trophy_first">Premier lot</string>
     <string name="trophy_day">100 photos en un jour</string>
     <string name="trophy_light">100 Mo en trop</string>
@@ -321,4 +320,63 @@
     <string name="login_key_privacy">La clé est chiffrée sur ce téléphone. Vous pouvez la supprimer dans Immich à tout moment.</string>
     <string name="problem_key">Immich ne reconnaît pas cette clé.</string>
     <string name="problem_rights">Il manque des droits à cette clé :</string>
+    <string name="trophies_title">Trophées</string>
+    <string name="trophy_tidy">12 photos de moins grâce au ménage</string>
+    <string name="trophy_years">Photos de 5 années différentes</string>
+    <string name="trophy_weekend">Un samedi et son dimanche</string>
+    <string name="trophy_thousand">1 000 photos triées</string>
+    <string name="trophy_team">200 séries où nous sommes d’accord</string>
+    <string name="trophy_back">De retour après deux semaines</string>
+    <string name="trophy_tidy_large">200 photos de moins grâce au ménage</string>
+    <string name="trophy_day_large">300 photos en un jour</string>
+    <string name="trophy_ten_years">Photos de 10 années différentes</string>
+    <string name="trophy_thirty_days">30 jours de tri en tout</string>
+    <string name="trophy_five_thousand">5 000 photos triées</string>
+    <string name="trophy_five_gigabytes">5 Go en trop</string>
+    <string name="trophy_month">30 jours de suite</string>
+    <string name="trophy_twenty_thousand">20 000 photos triées</string>
+    <string name="trophy_twenty_gigabytes">20 Go en trop</string>
+    <string name="phone_title">Et sur ce téléphone ?</string>
+    <string name="phone_text">Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre à la corbeille aussi, y compris celles déjà écartées, et seulement si Immich a exactement la même. Android demandera deux accords.</string>
+    <string name="phone_yes">Les écarter aussi du téléphone</string>
+    <string name="phone_no">Non merci</string>
+    <string name="phone_refused">Android ne me laisse pas voir toutes vos photos. Choisissez « Tout autoriser ».</string>
+    <string name="phone_allow">Autoriser</string>
+    <string name="phone_waiting_text">Android va vous demander de confirmer.</string>
+    <string name="phone_go">Continuer</string>
+    <string name="phone_manage">Ne plus me le demander à chaque fois</string>
+    <string name="options_phone">Écarter aussi les photos de ce téléphone</string>
+    <string name="options_phone_text">Seulement celles qu’Immich a dans sa corbeille. Elles restent 30 jours dans celle du téléphone.</string>
+    <plurals name="phone_waiting">
+        <item quantity="one">%1$d photo à écarter aussi du téléphone</item>
+        <item quantity="many">%1$d photos à écarter aussi du téléphone</item>
+        <item quantity="other">%1$d photos à écarter aussi du téléphone</item>
+    </plurals>
+    <plurals name="phone_waiting_back">
+        <item quantity="one">%1$d photo à remettre sur le téléphone</item>
+        <item quantity="many">%1$d photos à remettre sur le téléphone</item>
+        <item quantity="other">%1$d photos à remettre sur le téléphone</item>
+    </plurals>
+    <plurals name="tidy_seen">
+        <item quantity="one">%1$d photo regardée sur %2$d</item>
+        <item quantity="many">%1$d photos regardées sur %2$d</item>
+        <item quantity="other">%1$d photos regardées sur %2$d</item>
+    </plurals>
+    <string name="selection_title">Que trier ?</string>
+    <string name="selection_all">Toute la photothèque</string>
+    <string name="selection_dates">Du %1$s au %2$s</string>
+    <string name="selection_text">Je ne cherche les photos semblables que dans votre sélection. Vos choix comptent pour toute la photothèque.</string>
+    <string name="selection_summer">L’été %1$s</string>
+    <string name="selection_year">L’année %1$s</string>
+    <string name="selection_other">Choisir deux dates</string>
+    <string name="selection_period">Une période</string>
+    <string name="selection_albums">Un album</string>
+    <string name="selection_no_album">Aucun album avec plusieurs photos.</string>
+    <string name="selection_ok">Trier ces photos</string>
+    <string name="finished_all">Trier toute la photothèque</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="many">%1$d photos</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
 </resources>

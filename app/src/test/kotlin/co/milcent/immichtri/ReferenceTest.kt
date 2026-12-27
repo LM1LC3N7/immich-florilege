@@ -82,6 +82,12 @@ class ReferenceTest {
             backTidy = {},
             showRemoved = {},
             recover = {},
+            select = { },
+            showAlbums = {},
+            setPhone = {},
+            allowPhone = {},
+            managePhone = {},
+            askPhone = {},
             picture = { id, _ -> stripes(id) },
         )
 

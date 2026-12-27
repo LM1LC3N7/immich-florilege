@@ -52,10 +52,12 @@ import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Reason
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.engine.Verdict
+import co.milcent.immichtri.immich.Album
 import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.ConnectionProblem
 import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
+import co.milcent.immichtri.immich.Selection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -119,6 +121,12 @@ class ScreensTest {
             backTidy = { done += "back" },
             showRemoved = { done += "removed" },
             recover = { done += it },
+            select = { done += it ?: "all" },
+            showAlbums = {},
+            setPhone = { done += it },
+            allowPhone = { done += "allow" },
+            managePhone = { done += "manage" },
+            askPhone = { done += "ask" },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -884,5 +892,55 @@ class ScreensTest {
         compose.onNodeWithText("asset.delete", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Me connecter").performScrollTo().performClick()
         assertEquals(listOf("https://photos.exemple.fr", ""), signedIn)
+    }
+
+    @Test
+    fun `the trophies within reach are on the home screen, all of them behind`() {
+        val towards = Trophy.entries.associateWith { 0.1f } + mapOf(Trophy.GIGABYTE to 0.75f, Trophy.WEEK to 0.4f)
+        show(withTrash.copy(trophies = setOf(Trophy.FIRST, Trophy.LIGHT), towards = towards))
+        compose.onNodeWithContentDescription("1 Go en trop, 75", substring = true).performScrollTo().assertIsDisplayed()
+        save("25-accueil-trophees")
+        compose.onNodeWithText("Trophées : 2 sur 21").performClick()
+        compose.onNodeWithContentDescription("100 Mo en trop, gagné").assertIsDisplayed()
+        save("26-trophees")
+        compose.onNodeWithContentDescription("20 Go en trop, 10", substring = true).assertExists()
+    }
+
+    @Test
+    fun `an album or a period, in one touch`() {
+        val albums = listOf(Album("1", "Bretagne", 240), Album("2", "Import Lightroom", 1_250))
+        show(withTrash.copy(albums = albums, today = LocalDate.of(2026, 7, 2)))
+        compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
+        save("27-que-trier")
+        compose.onNodeWithText("L’été 2026").performClick()
+        val summer = Selection.of(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31))
+        shown = shown.copy(selection = summer)
+        compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
+        compose.onNodeWithText("Import Lightroom").performScrollTo().performClick()
+        assertEquals(listOf(summer, Selection(albums[1])), done)
+        compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
+        compose.onNodeWithText("Choisir deux dates").performScrollTo().performClick()
+        compose.onNodeWithText("Trier ces photos").assertDoesNotExist()
+        save("28-dates")
+    }
+
+    @Test
+    fun `the phone is only spoken of when there is something to do`() {
+        val none = withTrash.copy(phone = PhoneState())
+        show(none)
+        save("29-telephone")
+        compose.onNodeWithText("Non merci").performScrollTo().performClick()
+        shown = none.copy(phone = PhoneState(on = true, canRead = false))
+        compose.onNodeWithText("Autoriser").performScrollTo().performClick()
+        shown = none.copy(phone = PhoneState(on = true, canRead = true, waiting = 3))
+        compose.onNodeWithText("3 photos à écarter aussi du téléphone").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Ne plus me le demander à chaque fois").performScrollTo().performClick()
+        assertEquals(listOf<Any>(false, "allow", "manage"), done)
+        for (quiet in listOf(PhoneState(on = false), PhoneState(on = true, canRead = true, canManage = true))) {
+            shown = none.copy(phone = quiet)
+            compose.onNodeWithText("Et sur ce téléphone ?").assertDoesNotExist()
+        }
+        shown = none.copy(trashed = 0)
+        compose.onNodeWithText("Et sur ce téléphone ?").assertDoesNotExist()
     }
 }

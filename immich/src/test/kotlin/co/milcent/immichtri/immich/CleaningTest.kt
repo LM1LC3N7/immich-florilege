@@ -2,6 +2,7 @@ package co.milcent.immichtri.immich
 
 import co.milcent.immichtri.engine.Raster
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.After
@@ -12,14 +13,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** What may go without anything better in its place: here a mistake costs a photo, so the doubt always keeps. */
 class CleaningTest {
     private val items = ArrayList<String>()
     private val texts = HashMap<String, List<String>>()
     private val bodies = ArrayList<String>()
-    private val read = ArrayList<String>()
+    private val read = CopyOnWriteArrayList<String>()
     private var refused = 0
+    private var cursor = "\"more\""
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
 
     /** Sharp unless its name says otherwise. */
@@ -42,7 +45,7 @@ class CleaningTest {
                 if (path.endsWith("/ocr")) {
                     texts[path.split("/")[1]].orEmpty().joinToString(",", "[", "]") { """{"text":"$it"}""" }
                 } else {
-                    """{"assets":{"items":[${items.joinToString(",")}],"nextCursor":"more"}}"""
+                    """{"assets":{"items":[${items.joinToString(",")}],"nextCursor":$cursor}}"""
                 }.encodeToByteArray()
             exchange.sendResponseHeaders(if (refused > 0) refused else 200, answer.size.toLong())
             exchange.responseBody.use { it.write(answer) }
@@ -67,11 +70,18 @@ class CleaningTest {
             (make?.let { ""","make":"$it"""" } ?: "") + "}}"
     }
 
-    private fun found(clutter: Clutter) = cleaning.look(clutter, null, "t").photos.map { it.id }
+    private fun look(
+        clutter: Clutter,
+        cursor: String?,
+        tag: String?,
+        known: (String) -> Boolean = { false },
+    ) = runBlocking { cleaning.look(clutter, Place(cursor = cursor), tag, known = known) }
+
+    private fun found(clutter: Clutter) = look(clutter, null, "t").photos.map { it.id }
 
     @Test
     fun `the server is asked for what nobody cares about, and not twice`() {
-        cleaning.look(Clutter.SCREENSHOTS, "here", "t")
+        look(Clutter.SCREENSHOTS, "here", "t")
         val request = Json.parseToJsonElement(bodies.single()).jsonObject
         val filter = request.getValue("filter").jsonObject.mapValues { it.value.toString() }
         assertEquals("\"here\"", request.getValue("cursor").toString())
@@ -80,10 +90,10 @@ class CleaningTest {
         assertEquals("""{"eq":null}""", filter["make"])
         assertEquals("""{"lte":"2026-05-16T00:00:00Z"}""", filter["takenAt"])
         for (kind in listOf("isFavorite", "hasAlbums", "hasPeople")) assertEquals("""{"eq":false}""", filter[kind])
-        cleaning.look(Clutter.RECEIPTS, null, null)
+        look(Clutter.RECEIPTS, null, null)
         assertTrue("two years", """{"lte":"2024-06-15T00:00:00Z"}""" in bodies.last())
         assertFalse("tagIds" in bodies.last())
-        cleaning.look(Clutter.BLURRED, null, null)
+        look(Clutter.BLURRED, null, null)
         assertTrue(""""make":{"ne":null}""" in bodies.last())
     }
 
@@ -99,7 +109,7 @@ class CleaningTest {
         add("camera", shot)
         add("other", "drawing.jpg", make = null)
         assertEquals(listOf("mine"), found(Clutter.SCREENSHOTS))
-        assertEquals("more", cleaning.look(Clutter.SCREENSHOTS, null, null).next)
+        assertEquals(Place(0, "more"), look(Clutter.SCREENSHOTS, null, null).next)
     }
 
     @Test
@@ -109,7 +119,36 @@ class CleaningTest {
         add("blur-but-large", size = 5_000_000)
         add("huge")
         assertEquals(listOf("blur1"), found(Clutter.BLURRED))
-        assertEquals(listOf("blur1", "sharp", "huge"), read)
+        assertEquals(
+            "the small ones first, both on the thumbnail and the preview",
+            0,
+            read.count {
+                it ==
+                    "blur-but-large"
+            },
+        )
+    }
+
+    @Test
+    fun `what was ruled out is told once, and not looked at again`() {
+        add("blur1")
+        add("sharp")
+        add("huge")
+        assertEquals("unreadable today", setOf("sharp"), look(Clutter.BLURRED, null, null).cleared)
+        read.clear()
+        val again = look(Clutter.BLURRED, null, null) { true }
+        assertTrue(again.wasKnown && again.photos.isEmpty() && read.isEmpty())
+        assertEquals(3, again.seen)
+    }
+
+    @Test
+    fun `the small files come first, then the larger ones, and then it is over`() {
+        cursor = "null"
+        val second = look(Clutter.BLURRED, null, null).next
+        assertEquals(Place(1), second)
+        assertTrue(""""fileSizeInBytes":{"lt":1000000}""" in bodies.last())
+        assertEquals(null, runBlocking { cleaning.look(Clutter.BLURRED, second!!, null) }.next)
+        assertTrue(""""fileSizeInBytes":{"gte":1000000,"lt":3000000}""" in bodies.last())
     }
 
     @Test

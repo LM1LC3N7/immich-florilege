@@ -68,8 +68,10 @@ class ImmichApi(
     fun photos(
         cursor: String?,
         without: String? = null,
+        selection: Selection? = null,
     ): AssetPage {
-        val request = SearchRequest(cursor, size = if (cursor == null) 250 else 1000, filter = filter(without))
+        val filter = filter(without, selection?.taken(), selection?.album?.id)
+        val request = SearchRequest(cursor, size = if (cursor == null) 250 else 1000, filter = filter)
         return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
     }
 
@@ -90,7 +92,7 @@ class ImmichApi(
     fun countPerson(id: String): Int =
         count(SearchFilter(personIds = Among(any = listOf(id)), trashedAt = IsNull(true)))
 
-    private fun count(filter: SearchFilter): Int =
+    internal fun count(filter: SearchFilter): Int =
         send(
             "POST",
             "search/statistics",
@@ -119,7 +121,7 @@ class ImmichApi(
             )
         return picked.filter { it.ownerId == owner }.take(places).mapNotNull { it.created() }.map { date ->
             // A few hours later than the photo, to have what comes just after it too.
-            val filter = filter(without, Until(date.plus(6, ChronoUnit.HOURS).toString()))
+            val filter = filter(without, Taken(date.plus(6, ChronoUnit.HOURS).toString()))
             val request = SearchRequest(cursor = null, size = size, filter = filter)
             send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets.items
         }
@@ -127,8 +129,13 @@ class ImmichApi(
 
     private fun filter(
         without: String?,
-        takenAt: Until? = null,
-    ) = SearchFilter(takenAt = takenAt, tagIds = without?.let { Among(none = listOf(it)) })
+        takenAt: Taken? = null,
+        album: String? = null,
+    ) = SearchFilter(
+        takenAt = takenAt,
+        tagIds = without?.let { Among(none = listOf(it)) },
+        albumIds = album?.let { Among(any = listOf(it)) },
+    )
 
     /**
      * A photo of [owner] taken around this day of an earlier year, else any old one, else null. Only what
@@ -145,7 +152,7 @@ class ImmichApi(
                 .filter { it.camera != null && it.takenAt < until.plusDays(1).toEpochDay() * DAY }
         for (years in (1..MEMORY_YEARS).shuffled(random)) {
             val day = today.minusYears(years.toLong())
-            val filter = SearchFilter(takenAt = Until("${day.plusDays(1)}T00:00:00Z"))
+            val filter = SearchFilter(takenAt = Taken("${day.plusDays(1)}T00:00:00Z"))
             val request = SearchRequest(cursor = null, size = 50, filter = filter)
             val found =
                 send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer())
@@ -173,7 +180,21 @@ class ImmichApi(
 
     fun preview(assetId: String): ByteArray = request("GET", "assets/$assetId/thumbnail?size=preview")
 
+    /** About 250 points wide. */
+    fun thumbnail(assetId: String): ByteArray = request("GET", "assets/$assetId/thumbnail?size=thumbnail")
+
     fun asset(id: String): Asset = get("assets/$id", Asset.serializer())
+
+    /** Immich gives the same answer for a photo that is gone and for one of somebody else. */
+    fun assetOrNull(id: String): Asset? =
+        try {
+            asset(id)
+        } catch (e: ImmichException) {
+            if (e.status != 400 && e.status != 404) throw e
+            null
+        }
+
+    fun albums(): List<Album> = get("albums", ListSerializer(Album.serializer()))
 
     /** Albums that hold this photo, those shared by others included. */
     fun albums(assetId: String): Set<String> =

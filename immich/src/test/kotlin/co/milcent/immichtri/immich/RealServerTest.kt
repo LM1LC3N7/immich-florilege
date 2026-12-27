@@ -157,17 +157,37 @@ class RealServerTest {
     }
 
     @Test
+    fun `an album and a period are understood by the server`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        api.albums()
+        assertEquals(
+            0,
+            api.photos(null, null, Selection.of(LocalDate.of(1901, 1, 1), LocalDate.of(1901, 2, 1))).items.size,
+        )
+        val some = api.photos(null, null, Selection.of(LocalDate.of(1990, 1, 1), LocalDate.now().plusDays(1)))
+        assertTrue(some.items.isNotEmpty())
+        val album = Album("00000000-0000-4000-8000-000000000000", "none")
+        val gone = assertThrows(ImmichException::class.java) { api.photos(null, null, Selection(album)) }
+        assertEquals("what the app then expects", 400, gone.status)
+    }
+
+    @Test
     fun `the cleaning is understood by the server`() {
         assumeNotNull(url)
         val connection = connector.connect(url!!, email, password)
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val cleaning = Cleaning(api, connection.userId, { decode(api.preview(it)) })
         for (clutter in Clutter.entries) {
+            val tag = api.findTag(Trash.TAG)
+            val count = cleaning.count(clutter, tag)
             val pages =
-                generateSequence(cleaning.look(clutter, null, api.findTag(Trash.TAG))) { finds ->
-                    finds.next?.let { cleaning.look(clutter, it, null) }
-                }
-            assertTrue("$clutter", pages.take(3).none { page -> page.photos.any { it.isProtected } })
+                generateSequence(runBlocking { cleaning.look(clutter, Place(), tag) }) { finds ->
+                    finds.next?.let { runBlocking { cleaning.look(clutter, it, tag) } }
+                }.toList()
+            assertEquals(count, pages.sumOf { it.seen })
+            assertTrue("$clutter", pages.none { page -> page.photos.any { it.isProtected } })
         }
     }
 

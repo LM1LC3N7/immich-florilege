@@ -2,6 +2,12 @@ package co.milcent.immichtri.immich
 
 import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Quality
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -9,10 +15,23 @@ import java.time.temporal.ChronoUnit
 /** Photos that seldom matter, whatever they look like. */
 enum class Clutter { SCREENSHOTS, RECEIPTS, BLURRED }
 
-/** What was found so far, and where to go on from; null at the end of the library. */
+/** Where the search is: a page of one of its passes, see [Cleaning]. */
+data class Place(
+    val pass: Int = 0,
+    val cursor: String? = null,
+)
+
+/** What one page gave. */
 class Finds(
     val photos: List<Photo>,
-    val next: String?,
+    /** Where to go on from; null at the end of the library. */
+    val next: Place?,
+    /** Photos that the server gave, whatever became of them. */
+    val seen: Int,
+    /** Looked at closely, and nothing to clean: no need to do it again another day. */
+    val cleared: Set<String> = emptySet(),
+    /** All of the page was known already: the next one may be longer. */
+    val wasKnown: Boolean = false,
 )
 
 /**
@@ -20,6 +39,9 @@ class Finds(
  *
  * As nothing better stays in their place, whatever says that somebody cares about a photo leaves it out: favorite,
  * rated, edited, in an album, showing somebody that Immich knows, or already looked at here.
+ *
+ * The library may hold 100 000 photos: the server chooses the candidates, the most likely ones come first, and several
+ * are looked at together.
  */
 class Cleaning(
     private val api: ImmichApi,
@@ -27,61 +49,106 @@ class Cleaning(
     private val pictures: PictureReader,
     private val now: () -> Instant = Instant::now,
 ) {
-    /** One page of candidates, looked at more closely: often fewer photos than asked, or none. */
+    private val looks = Semaphore(TOGETHER)
+
+    /** Whole pictures take a lot of memory, unlike thumbnails. */
+    private val pixels = Semaphore(2)
+
+    /** One page of [size] candidates, looked at more closely unless they are [known]: often fewer photos, or none. */
     @Throws(IOException::class)
-    fun look(
+    suspend fun look(
         clutter: Clutter,
-        cursor: String?,
+        place: Place,
         sortedTag: String?,
-    ): Finds {
-        val filter =
-            when (clutter) {
-                Clutter.SCREENSHOTS -> {
-                    filter(sortedTag, SCREENSHOT_AGE, hasCamera = false, or = SCREENSHOT_NAMES)
-                }
+        size: Int = PAGE,
+        known: (String) -> Boolean = { false },
+    ): Finds =
+        withContext(Dispatchers.IO) {
+            val passes = filters(clutter, sortedTag)
+            val page = api.search(passes[place.pass], place.cursor, size)
+            val photos =
+                page.items
+                    .filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate }
+                    .map { it.toPhoto() }
+                    .filter { !it.isProtected && !it.isStacked }
+            val new = photos.filterNot { known(it.id) }
+            val answers = new.map { async { looks.withPermit { isClutter(it, clutter) } } }.awaitAll()
+            Finds(
+                photos = new.filterIndexed { i, _ -> answers[i] == true },
+                next =
+                    when {
+                        page.nextCursor != null -> place.copy(cursor = page.nextCursor)
+                        place.pass < passes.lastIndex -> Place(place.pass + 1)
+                        else -> null
+                    },
+                seen = page.items.size,
+                cleared = new.filterIndexed { i, _ -> answers[i] == false }.mapTo(HashSet()) { it.id },
+                wasKnown = new.isEmpty(),
+            )
+        }
 
-                Clutter.RECEIPTS -> {
-                    filter(sortedTag, RECEIPT_AGE, or = RECEIPT_WORDS.map { SearchBranch(ocr = Matches(it)) })
-                }
+    /** How many photos [look] will go through. */
+    @Throws(IOException::class)
+    fun count(
+        clutter: Clutter,
+        sortedTag: String?,
+    ): Int = filters(clutter, sortedTag).sumOf(api::count)
 
-                Clutter.BLURRED -> {
-                    filter(sortedTag, 0, hasCamera = true, below = Below(SMALL_FILE))
+    private fun filters(
+        clutter: Clutter,
+        sortedTag: String?,
+    ): List<SearchFilter> =
+        when (clutter) {
+            Clutter.SCREENSHOTS -> {
+                listOf(filter(sortedTag, SCREENSHOT_AGE, hasCamera = false, or = SCREENSHOT_NAMES))
+            }
+
+            Clutter.RECEIPTS -> {
+                listOf(filter(sortedTag, RECEIPT_AGE, or = RECEIPT_WORDS.map { SearchBranch(ocr = Matches(it)) }))
+            }
+
+            // A blurred photo makes a small file: the smallest ones first, so that the first page is soon full.
+            Clutter.BLURRED -> {
+                listOf(Within(lt = TINY_FILE), Within(TINY_FILE, SMALL_FILE)).map {
+                    filter(sortedTag, 0, hasCamera = true, fileSize = it)
                 }
             }
-        val page = api.search(filter, cursor, if (clutter == Clutter.SCREENSHOTS) 100 else 20)
-        val photos =
-            page.items
-                .filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate }
-                .map { it.toPhoto() }
-                .filter { !it.isProtected && !it.isStacked }
-        return Finds(photos.filter { isClutter(it, clutter) }, page.nextCursor)
-    }
+        }
 
     private fun filter(
         sortedTag: String?,
         age: Long,
         hasCamera: Boolean? = null,
-        below: Below? = null,
+        fileSize: Within? = null,
         or: List<SearchBranch>? = null,
     ) = SearchFilter(
-        takenAt = Until(now().minus(age, ChronoUnit.DAYS).toString()),
+        takenAt = Taken(now().minus(age, ChronoUnit.DAYS).toString()),
         tagIds = sortedTag?.let { Among(none = listOf(it)) },
         trashedAt = IsNull(true),
         isFavorite = Is(false),
         hasAlbums = Is(false),
         hasPeople = Is(false),
         make = hasCamera?.let { IsNull(!it) },
-        fileSizeInBytes = below,
+        fileSizeInBytes = fileSize,
         or = or,
     )
 
-    private fun isClutter(
+    /** Null for a photo that cannot be read. */
+    private suspend fun isClutter(
         photo: Photo,
         clutter: Clutter,
-    ) = when (clutter) {
-        Clutter.SCREENSHOTS -> photo.isScreenshot
-        Clutter.RECEIPTS -> isReceipt(read { api.text(photo.id) }.orEmpty().map { it.text })
-        Clutter.BLURRED -> isDull(photo) && read { pictures.read(photo.id) }?.let { Quality.of(it).isBlurred } == true
+    ): Boolean? =
+        when (clutter) {
+            Clutter.SCREENSHOTS -> photo.isScreenshot
+            Clutter.RECEIPTS -> read { api.text(photo.id) }?.let { lines -> isReceipt(lines.map { it.text }) }
+            Clutter.BLURRED -> if (isDull(photo)) isBlurred(photo) else false
+        }
+
+    /** The thumbnail weighs a hundred times less than the preview, and is enough for nearly all of the sharp photos. */
+    private suspend fun isBlurred(photo: Photo): Boolean? {
+        val isSharp = read { pictures.glance(photo.id)?.let(Quality::isSharp) }
+        if (isSharp == true) return false
+        return pixels.withPermit { read { pictures.read(photo.id)?.let { Quality.of(it).isBlurred } } }
     }
 
     /** A blurred picture has little to write down: most sharp ones are left out without downloading them. */
@@ -109,6 +176,13 @@ class Cleaning(
         /** Bytes for each pixel, under which a photo of a camera may be blurred. */
         private const val DULL = 0.15
         private const val SMALL_FILE = 3_000_000L
+        private const val TINY_FILE = 1_000_000L
+
+        /** Few enough to show something soon. */
+        const val PAGE = 100
+
+        /** Photos looked at together: with the rest, no more than [ImmichApi] keeps open. */
+        private const val TOGETHER = 8
 
         private val SCREENSHOT_NAMES =
             listOf("screenshot", "screen shot", "screen_shot", "capture d", "capture_d", "bildschirmfoto")

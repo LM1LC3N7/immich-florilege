@@ -49,6 +49,7 @@ class Report(
             context: Context,
             session: Session,
             journal: Journal,
+            compared: Int,
         ) = Report(
             version = BuildConfig.VERSION_NAME,
             ends =
@@ -57,7 +58,7 @@ class Report(
                     .getHistoricalProcessExitReasons(null, 0, 5)
                     .map { it.reason },
             journal = journal.lines(),
-            nothing = session.nothing.size,
+            nothing = compared,
             answers = session.answers.map(::light),
         )
 
@@ -65,6 +66,7 @@ class Report(
         private fun light(answer: SavedAnswer) =
             answer.copy(
                 day = null,
+                years = emptySet(),
                 details =
                     answer.details.mapValues { (_, detail) ->
                         detail.copy(values = detail.values.mapValues { (it.value * 10_000).roundToInt() / 10_000.0 })

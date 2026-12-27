@@ -4,6 +4,7 @@ import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.immich.Cleaning
 import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.ImmichException
+import co.milcent.immichtri.immich.Place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +27,9 @@ data class TidyState(
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
     val canGoBack: Boolean = false,
+    /** Photos gone through, out of [total] when the server tells it. */
+    val seen: Int = 0,
+    val total: Int? = null,
 ) {
     val page: List<Photo> get() = found.take(PAGE)
 
@@ -45,6 +49,8 @@ class Tidying(
     private val awake: suspend () -> Unit,
     /** Photos answered, or about to be in the scenes. */
     private val isTaken: (String) -> Boolean,
+    /** Those that a closer look ruled out, today or another day. */
+    private val cleared: (Clutter) -> PhotoLog,
     private val onFailure: (IOException) -> Unit,
 ) {
     private val mutableState = MutableStateFlow<TidyState?>(null)
@@ -78,6 +84,7 @@ class Tidying(
         if (page.isEmpty() || now.page != page) return null
         val ids = page.mapTo(HashSet()) { it.id }
         done += page
+        if (done.size > UNDO) done.removeFirst()
         change { it.copy(found = it.found.drop(page.size), kept = it.kept - ids, canGoBack = true) }
         return page to now.kept.intersect(ids)
     }
@@ -94,18 +101,42 @@ class Tidying(
         cleaning: Cleaning,
         sortedTag: () -> String?,
     ) {
-        var cursor: String? = null
+        var place = Place()
         var rest = FIRST_REST
+        var tag: String? = null
+        val log = cleared(clutter)
+        var size = Cleaning.PAGE
         while (true) {
             awake()
             state.first { it == null || it.found.size < TidyState.PAGE * 2 }
             try {
-                val finds = withContext(Dispatchers.IO) { cleaning.look(clutter, cursor, sortedTag()) }
+                if (state.value?.total == null) {
+                    val total =
+                        withContext(Dispatchers.IO) {
+                            tag = sortedTag()
+                            cleaning.count(clutter, tag)
+                        }
+                    change { it.copy(total = total) }
+                }
+                val finds = cleaning.look(clutter, place, tag, size) { it in log || isTaken(it) }
+                // Seen another day: quickly on to where it stopped.
+                size = if (finds.wasKnown) LONG_PAGE else Cleaning.PAGE
+                withContext(Dispatchers.IO) {
+                    log.add(finds.cleared)
+                    log.flush()
+                }
                 val new = finds.photos.filterNot { isTaken(it.id) }
-                cursor = finds.next
+                val next = finds.next
                 rest = FIRST_REST
-                change { it.copy(found = it.found + new, finished = cursor == null, connectionLost = false) }
-                if (cursor == null) return
+                change {
+                    it.copy(
+                        found = it.found + new,
+                        finished = next == null,
+                        connectionLost = false,
+                        seen = it.seen + finds.seen,
+                    )
+                }
+                place = next ?: return
             } catch (e: IOException) {
                 onFailure(e)
                 // The key was removed, or has no right to this: trying again would change nothing.
@@ -124,5 +155,9 @@ class Tidying(
     private companion object {
         const val FIRST_REST = 5_000L
         const val LONGEST_REST = 60_000L
+        const val LONG_PAGE = 1_000
+
+        /** Pages that can be taken back: their answers are still whole. */
+        const val UNDO = 20
     }
 }

@@ -6,12 +6,13 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Niveau | Ce qui est vérifié | Où |
 |---|---|---|
 | Unités | Regroupement, choix, qualité, composition, adresses, versions | `engine`, `immich`, `ReleasesTest` |
-| Fichiers | Relecture, ancienne version, écriture coupée, fichier abîmé | `AnswerStoreTest`, `WaitingStoreTest` |
+| Fichiers | Relecture, ancienne version, écriture coupée, fichier abîmé | `AnswerStoreTest`, `PhotoLogTest`, `WaitingStoreTest` |
 | Serveur | Chaque refus à la connexion, redirections, clé remplacée ; ordre de l'analyse | `ConnectorTest`, `SimulationTest` |
 | Écrans | Gestes, retour, rotation, gros texte, petit écran, paysage, thème sombre | `ScreensTest` |
 | Accessibilité | Noms lus et contraste, par les règles de Google | `ScreensTest` à chaque `save`, `AccessibilityProbeTest` |
 | Aspect | 5 écrans comparés à des images de référence | `ReferenceTest`, `app/src/test/screenshots` |
 | Parcours | De la connexion aux réponses, avec arrêt de l'application, sur Android 12 et 16 | `JourneyTest` |
+| Téléphone | Rien ne part sans le même fichier dans la corbeille d'Immich ; refus, puis retour des deux côtés | `PhoneCopiesTest`, `JourneyTest`, émulateur (à la main) |
 | Corbeille | Chaque façon de perdre une photo ; envoi coupé à chaque étape puis repris | `TrashTest`, `JourneyTest` |
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |

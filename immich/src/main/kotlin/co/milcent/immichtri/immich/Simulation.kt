@@ -40,6 +40,10 @@ fun interface PictureReader {
     @Throws(IOException::class)
     fun read(photoId: String): Raster?
 
+    /** The same picture, only large enough to rule things out. */
+    @Throws(IOException::class)
+    fun glance(photoId: String): Raster? = read(photoId)
+
     /** Downloads the picture without its pixels, which take a hundred times more memory. */
     @Throws(IOException::class)
     fun prepare(photoId: String) = Unit
@@ -89,6 +93,8 @@ class Simulation(
     private val pictures: PictureReader,
     private val faceReader: FaceReader,
     private val pace: Pace = object : Pace {},
+    /** Null for the whole library. */
+    private val selection: Selection? = null,
     private val ranking: Ranking = Ranking(),
     private val random: Random = Random.Default,
     private val now: () -> Long = System::currentTimeMillis,
@@ -97,8 +103,10 @@ class Simulation(
     private class Library(
         val runs: List<List<Photo>> = emptyList(),
         val complete: Boolean = false,
+        val size: Int = runs.sumOf { it.size },
     ) {
-        val size = runs.sumOf { it.size }
+        /** Once the groups are made: 100 000 photos would take the memory that the comparisons need. */
+        fun emptied() = Library(emptyList(), complete, size)
     }
 
     /** The groups that are quick to compare do not queue behind the large ones. */
@@ -113,25 +121,35 @@ class Simulation(
     private val pixels = Semaphore(PICTURES_IN_MEMORY)
 
     /**
-     * The photos in [answered] are left out, and so are the groups made only of
-     * photos in [compared]. [onListed] gets the whole library, once.
+     * The photos that are [answered] are left out, and so are the groups made only of
+     * [compared] photos. [onListed] gets the whole library, once.
      */
     fun run(
         order: Order,
-        answered: Set<String> = emptySet(),
-        compared: Set<String> = emptySet(),
+        answered: (String) -> Boolean = { false },
+        compared: (String) -> Boolean = { false },
         onListed: suspend (List<Photo>) -> Unit = {},
     ): Flow<Compared> =
         flow {
             coroutineScope {
                 val library = MutableStateFlow(Library())
                 launch(Dispatchers.IO) { list(library, order, onListed) }
-                val proposed = answered.toHashSet()
-                val done = compared.toHashSet()
+                val proposed = HashSet<String>()
+                val done = HashSet<String>()
                 var known = Library()
                 while (!known.complete) {
                     known = library.first { it.complete || it.size > known.size }
-                    val left = withContext(Dispatchers.Default) { left(groups(known, order), proposed, done) }
+                    val left =
+                        withContext(Dispatchers.Default) {
+                            left(groups(known, order), {
+                                it in proposed ||
+                                    answered(it)
+                            }) { it in done || compared(it) }
+                        }
+                    if (known.complete) {
+                        known = known.emptied()
+                        library.value = known
+                    }
                     val (small, big) = left.partition { it.size <= QUICK }
                     channelFlow {
                         // Now that the rest is known, there may be better to show.
@@ -151,13 +169,13 @@ class Simulation(
     /** What remains to compare. Two places of the library may overlap: a photo is only taken once. */
     private fun left(
         groups: List<List<Photo>>,
-        proposed: Set<String>,
-        done: Set<String>,
+        isProposed: (String) -> Boolean,
+        isDone: (String) -> Boolean,
     ): List<List<Photo>> {
         val taken = HashSet<String>()
         return groups.mapNotNull { group ->
-            val left = group.filter { it.id !in proposed }
-            if (left.size < 2 || left.all { it.id in done } || left.any { it.id in taken }) {
+            val left = group.filter { !isProposed(it.id) }
+            if (left.size < 2 || left.all { isDone(it.id) } || left.any { it.id in taken }) {
                 null
             } else {
                 left.also { photos -> photos.forEach { taken += it.id } }
@@ -191,7 +209,8 @@ class Simulation(
     ) = coroutineScope {
         // Sorted already, maybe from another phone or before the app was installed again.
         val sorted = known { api.findTag(Trash.TAG) }
-        if (order == Order.SURPRISE) {
+        // A selection is short: no need to dip into it.
+        if (order == Order.SURPRISE && selection == null) {
             library.value = Library(api.randomPhotos(userId, DIPS, DIP_SIZE, sorted).map(::usable))
         }
         val duplicates = async { api.duplicates() }
@@ -199,7 +218,7 @@ class Simulation(
         var cursor: String? = null
         do {
             pace.awake()
-            val page = api.photos(cursor, sorted)
+            val page = api.photos(cursor, sorted, selection)
             photos = photos + usable(page.items)
             cursor = page.nextCursor
             if (cursor != null && order == Order.RECENT) library.value = Library(listOf(photos))
@@ -219,7 +238,13 @@ class Simulation(
     }
 
     private fun usable(assets: List<Asset>) =
-        assets.filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate }.map { it.toPhoto() }
+        assets
+            .filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate }
+            .map { it.toPhoto() }
+            .filter {
+                selection?.holds(it) !=
+                    false
+            }
 
     private fun groups(
         library: Library,

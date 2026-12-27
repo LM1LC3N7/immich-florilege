@@ -1,25 +1,55 @@
 package co.milcent.immichtri
 
 import co.milcent.immichtri.engine.Photo
+import java.time.DayOfWeek
+import java.time.LocalDate
 
 /** Small wins, all of them for work that was really done. Nothing is ever taken back. */
 enum class Trophy(
     val picture: String,
     val title: Int,
-    private val isWon: (Session) -> Boolean,
+    val goal: Long,
+    private val measure: (Session) -> Long,
 ) {
-    FIRST("🌱", R.string.trophy_first, { it.answers.isNotEmpty() }),
-    DAY("⚡", R.string.trophy_day, { it.bestDay >= 100 }),
-    LIGHT("🎈", R.string.trophy_light, { it.spareBytes >= 100_000_000 }),
-    THREE_DAYS("🌞", R.string.trophy_three_days, { it.longestRun >= 3 }),
-    WEEK("🔥", R.string.trophy_week, { it.longestRun >= 7 }),
-    GIGABYTE("💎", R.string.trophy_gigabyte, { it.spareBytes >= 1_000_000_000 }),
+    FIRST("🌱", R.string.trophy_first, 1, { it.sorted.toLong().coerceAtMost(1) }),
+    LIGHT("🎈", R.string.trophy_light, 100 * MB, { it.spareBytes }),
+    THREE_DAYS("🌞", R.string.trophy_three_days, 3, { it.longestRun.toLong() }),
+    DAY("⚡", R.string.trophy_day, 100, { it.bestDay.toLong() }),
+    TIDY("🧹", R.string.trophy_tidy, 12, { it.cleaned.toLong() }),
+    YEARS("🕰️", R.string.trophy_years, 5, { it.years.size.toLong() }),
+    WEEKEND("🥐", R.string.trophy_weekend, 1, { it.weekends.toLong() }),
+    WEEK("🔥", R.string.trophy_week, 7, { it.longestRun.toLong() }),
+    THOUSAND("📚", R.string.trophy_thousand, 1_000, { it.sorted.toLong() }),
+    GIGABYTE("💎", R.string.trophy_gigabyte, 1_000 * MB, { it.spareBytes }),
+    TEAM("🤝", R.string.trophy_team, 200, { it.agreed.toLong() }),
+    BACK("🐣", R.string.trophy_back, 1, { if (it.cameBack) 1 else 0 }),
+    TIDY_LARGE("🧽", R.string.trophy_tidy_large, 200, { it.cleaned.toLong() }),
+    DAY_LARGE("🚀", R.string.trophy_day_large, 300, { it.bestDay.toLong() }),
+    TEN_YEARS("🦕", R.string.trophy_ten_years, 10, { it.years.size.toLong() }),
+    THIRTY_DAYS("🌙", R.string.trophy_thirty_days, 30, { it.days.size.toLong() }),
+    FIVE_THOUSAND("🏔️", R.string.trophy_five_thousand, 5_000, { it.sorted.toLong() }),
+    FIVE_GIGABYTES("🐳", R.string.trophy_five_gigabytes, 5_000 * MB, { it.spareBytes }),
+    MONTH("👑", R.string.trophy_month, 30, { it.longestRun.toLong() }),
+    TWENTY_THOUSAND("🌍", R.string.trophy_twenty_thousand, 20_000, { it.sorted.toLong() }),
+    TWENTY_GIGABYTES("🪐", R.string.trophy_twenty_gigabytes, 20_000 * MB, { it.spareBytes }),
     ;
 
+    /** 0..1, how far it is. */
+    fun progress(session: Session): Float = (measure(session) / goal.toFloat()).coerceIn(0f, 1f)
+
     companion object {
-        fun of(session: Session): Set<Trophy> = entries.filterTo(LinkedHashSet()) { it.isWon(session) }
+        fun of(session: Session): Set<Trophy> = entries.filterTo(LinkedHashSet()) { it.measure(session) >= it.goal }
     }
 }
+
+private const val MB = 1_000_000L
+
+/** Saturdays and Sundays of the same weekend, both with some sorting. */
+private val Session.weekends: Int get() =
+    days.count { it + 1 in days && LocalDate.ofEpochDay(it).dayOfWeek == DayOfWeek.SATURDAY }
+
+/** The hardest is to start again: two weeks without sorting, and then some. */
+private val Session.cameBack: Boolean get() = days.sorted().zipWithNext().any { (a, b) -> b - a > 14 }
 
 /** What a series brought, shown before the next one. */
 data class Reward(

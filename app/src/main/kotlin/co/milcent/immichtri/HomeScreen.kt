@@ -73,6 +73,8 @@ internal fun HomeScreen(
     onOptions: () -> Unit,
     onTidy: () -> Unit,
     onRemoved: () -> Unit,
+    onSelect: () -> Unit,
+    onTrophies: () -> Unit,
 ) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     Column(
         Modifier
@@ -89,11 +91,13 @@ internal fun HomeScreen(
         }
         Text(dayName(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.update?.let { UpdateBlock(it.step, actions.update) }
+        PhoneNews(state, actions)
         Progress(state)
         Ready(state, actions.picture, onStart)
-        Tidy(onTidy)
+        HomeRow(stringResource(R.string.selection_title), selectionName(state.selection), onSelect)
+        HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home), onTidy)
         if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
-        Trophies(state.trophies)
+        NextTrophies(state, onTrophies)
         Figures(state)
         state.memory?.let { Memory(it, actions.picture) }
         state.trashTrouble?.let { Trouble(it.message()) }
@@ -222,26 +226,29 @@ private fun Ready(
 }
 
 @Composable
-private fun Tidy(onTidy: () -> Unit) =
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClick = onTidy)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.tidy_title), fontWeight = FontWeight.SemiBold)
-            Text(
-                stringResource(R.string.tidy_home),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun HomeRow(
+    title: String,
+    text: String,
+    onClick: () -> Unit,
+) = Row(
+    Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(28.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 14.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(title, fontWeight = FontWeight.SemiBold)
+        Text(
+            text,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
+    Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
 /** One bar for each of the last seven days. The sentence says it all: the bars are not read out. */
 @Composable
@@ -293,50 +300,6 @@ private fun Week(
                 )
             }
         }
-    }
-}
-
-/** The ones to come are shown too: they say what there is to win. */
-@Composable
-private fun Trophies(won: Set<Trophy>) =
-    Block {
-        Text(stringResource(R.string.trophies, won.size, Trophy.entries.size), fontWeight = FontWeight.SemiBold)
-        Trophy.entries.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { TrophyTile(it, it in won, Modifier.weight(1f)) }
-            }
-        }
-    }
-
-@Composable
-private fun TrophyTile(
-    trophy: Trophy,
-    isWon: Boolean,
-    modifier: Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val title = stringResource(trophy.title)
-    val state = stringResource(if (isWon) R.string.trophy_won else R.string.trophy_to_win)
-    Column(
-        modifier.clearAndSetSemantics { contentDescription = "$title, $state" },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier
-                .size(56.dp)
-                .background(if (isWon) colors.primaryContainer else colors.surfaceContainerHighest, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            // The picture is a surprise.
-            Text(if (isWon) trophy.picture else "?", fontSize = 24.sp, color = colors.onSurfaceVariant)
-        }
-        Text(
-            title,
-            color = if (isWon) colors.onSurface else colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodySmall,
-        )
     }
 }
 

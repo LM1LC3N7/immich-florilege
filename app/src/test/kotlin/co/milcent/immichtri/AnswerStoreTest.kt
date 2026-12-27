@@ -109,8 +109,71 @@ class AnswerStoreTest {
         assertEquals(0, session(97).run(100))
         assertEquals(3, session(1, 2, 3, 9).longestRun)
         assertEquals(setOf(Trophy.FIRST), Trophy.of(session(1, 2)))
-        assertEquals(setOf(Trophy.FIRST, Trophy.LIGHT, Trophy.THREE_DAYS), Trophy.of(session(1, 2, 3)))
+        assertEquals(setOf(Trophy.FIRST, Trophy.LIGHT, Trophy.THREE_DAYS), Trophy.of(session(4, 5, 6)))
+        // Day 2 of 1970 was a Saturday.
+        assertEquals(
+            setOf(
+                Trophy.FIRST,
+                Trophy.WEEKEND,
+                Trophy.BACK,
+            ),
+            Trophy.of(
+                session(2, 3, 30).copy(
+                    answers =
+                        session(2, 3, 30).answers.map {
+                            it.copy(spareBytes = 0)
+                        },
+                ),
+            ),
+        )
+        assertEquals(0.5f, Trophy.GIGABYTE.progress(Session(listOf(answer.copy(spareBytes = 500_000_000)))))
         assertTrue(Trophy.of(Session()).isEmpty())
+    }
+
+    @Test
+    fun `after years, the file stays small and the figures stay true`() {
+        val archived = ArrayList<String>()
+        var session = Session(rules = AnswerStore.RULES)
+        var plain = Session()
+        repeat(1_500) { n ->
+            val real =
+                answer.copy(
+                    photos = listOf("a$n", "b$n"),
+                    kept = listOf("a$n"),
+                    proposed = listOf(if (n % 2 == 0) "a$n" else "b$n"),
+                    day = n / 100L,
+                    spareBytes = 10,
+                    real = n != 3,
+                    applied = n != 3 && n != 7,
+                    trashed = if (n != 3 && n != 7) 1 else 0,
+                    years = setOf(2000 + n % 12),
+                )
+            session = session.with(listOf(real), archived::addAll)
+            plain = plain.copy(answers = plain.answers + real)
+        }
+        assertTrue("${session.answers.size}", session.answers.size in 1_000..1_202)
+        assertEquals(1_500, session.answers.size + archived.size / 2)
+        assertTrue("still to do, or only a trial", listOf("a3", "a7").all { it in session.answered && it !in archived })
+
+        fun Session.figures() =
+            listOf(
+                sorted,
+                spare,
+                spareBytes,
+                trashed,
+                tagged,
+                count,
+                agreed,
+                pending,
+                aside,
+                longestRun,
+                bestDay,
+                week(14),
+            ) +
+                listOf(years, days, Trophy.of(this))
+        assertEquals(plain.figures(), session.figures())
+        AnswerStore(context).save(session)
+        assertEquals(session, AnswerStore(context).load())
     }
 
     @Test

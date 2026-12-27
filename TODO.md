@@ -10,6 +10,7 @@
 - [x] Habillage « Formes », couleurs du téléphone
 - [ ] Répondre à environ 200 séries sur une vraie photothèque
 - [ ] Vérifier le regroupement sur de vraies photos de famille (ligne `apart` du journal)
+- [x] Réglage personnel d'après les réponses : mesuré sur 207 séries, 84,5 % → 85,0 % de bons choix. Pas la peine
 - [ ] Régler les poids. Cible avant l'étape 2 : aucune photo voulue perdue dans 99 % des `SURE` et 90 % des `LIKELY`
 - [ ] Vérifier la détection des yeux fermés sur de vraies photos
 - [x] Temps de lecture des visages sur un vrai téléphone : 68 ms par visage (Pixel 8 Pro)
@@ -21,13 +22,10 @@
 - [x] Essayer la corbeille sur un vrai téléphone : 20 séries, 17 photos à la corbeille
 - [x] Retrouver le nombre de photos triées après une réinstallation (les photos gardées ; celles retirées sont inconnues)
 - [x] Écran « Dernières photos écartées » pour en reprendre une seule sans ouvrir Immich
-- [ ] Trier aussi les photos du téléphone, et supprimer des deux côtés en une seule validation :
-  - lire la galerie (`READ_MEDIA_IMAGES`) et relier chaque photo à sa copie Immich par son empreinte SHA-1
-  - mettre à la corbeille Android (`MediaStore.createTrashRequest`, confirmation du système, 30 jours)
-  - montrer simplement où est la photo : téléphone, Immich ou les deux
-  - photo présente seulement sur le téléphone : prévenir qu'elle n'est pas sauvegardée avant de la retirer
-  - annuler doit restaurer des deux côtés, même si l'un des deux a échoué
-  - vérifier que la sauvegarde de l'app Immich ne renvoie pas une photo retirée
+- [x] Écarter du téléphone ce qui l'est d'Immich, par empreinte SHA-1, dans la corbeille Android
+- [ ] Photos du téléphone : essayer sur un vrai téléphone, et vérifier que l'app Immich ne renvoie pas une photo retirée
+- [x] Trier un album ou une période
+- [ ] Ordinateur et Lightroom : script qui met de côté les fichiers dont la copie est dans la corbeille d'Immich
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi
 - [x] Workflow de release signée et mise à jour depuis l'application
@@ -40,6 +38,8 @@
 - [x] Récompense après chaque OK, niveaux, trophées, jours de suite
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
+- [x] Trophées avec progression
+- [ ] Se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider
 - [x] Personnes rares. À mesurer : le seuil de 30 photos est choisi à la main, et seules comptent les personnes nommées

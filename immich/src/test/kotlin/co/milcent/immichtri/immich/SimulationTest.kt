@@ -15,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.time.Instant
+import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -67,6 +68,10 @@ class SimulationTest {
 
                     !exchange.requestURI.path.endsWith("search/metadata") -> {
                         "[]"
+                    }
+
+                    "gte" in body -> {
+                        page(first, null)
                     }
 
                     "takenAt" in body -> {
@@ -128,6 +133,7 @@ class SimulationTest {
     private val simulation = simulation()
 
     private fun simulation(
+        selection: Selection? = null,
         pictures: PictureReader = PictureReader(::picture),
         pace: Pace = object : Pace {},
         onFace: () -> Unit = {},
@@ -140,6 +146,7 @@ class SimulationTest {
             null
         },
         pace,
+        selection,
         now = { Instant.parse("2026-04-05T00:00:00Z").toEpochMilli() },
     )
 
@@ -171,11 +178,20 @@ class SimulationTest {
         }
 
     @Test
+    fun `only the days that were chosen`() =
+        runBlocking {
+            secondPage.countDown()
+            val days = Selection.of(LocalDate.of(2026, 1, 8), LocalDate.of(2026, 1, 9))
+            val found = simulation(days).run(Order.SURPRISE).toList().flatMap { it.names() }
+            assertEquals(setOf(setOf("cat1", "cat2"), setOf("dog1", "dog2")), found.toSet())
+        }
+
+    @Test
     fun `a mistake on one photo does not stop the others`() =
         runBlocking {
             secondPage.countDown()
             val broken = PictureReader { if (it == "cat1") error("odd photo") else picture(it) }
-            val found = simulation(broken).run(Order.RECENT).toList()
+            val found = simulation(pictures = broken).run(Order.RECENT).toList()
             val left = found.single { it.mistake != null }
             assertTrue("cat1" in left.photoIds && !left.allRead && left.scenes.isEmpty())
             assertTrue(setOf("dog1", "dog2") in found.flatMap { it.names() })
@@ -194,7 +210,7 @@ class SimulationTest {
                     now.decrementAndGet()
                     if (id == "cat1") throw OutOfMemoryError("too large") else picture(id)
                 }
-            val found = simulation(pictures).run(Order.RECENT).toList()
+            val found = simulation(pictures = pictures).run(Order.RECENT).toList()
             assertTrue("$most at once", most.get() in 2..3)
             assertTrue("cat1" in found.single { it.mistake != null }.photoIds)
             assertTrue(setOf("dog1", "dog2") in found.flatMap { it.names() })
@@ -217,7 +233,7 @@ class SimulationTest {
                     read.incrementAndGet()
                     picture(it)
                 }
-            val found = async { simulation(pictures, pace).run(Order.RECENT).toList() }
+            val found = async { simulation(pictures = pictures, pace = pace).run(Order.RECENT).toList() }
             delay(300)
             assertEquals(0, read.get())
             visible.value = true
@@ -254,8 +270,8 @@ class SimulationTest {
                 simulation
                     .run(
                         Order.RECENT,
-                        answered = setOf("cat1", "cat2"),
-                        compared = setOf("dog1", "dog2"),
+                        answered = setOf("cat1", "cat2")::contains,
+                        compared = setOf("dog1", "dog2")::contains,
                     ).toList()
             val photos = found.flatMap { it.photoIds }
             assertTrue(photos.none { it in setOf("cat1", "cat2", "dog1", "dog2") })

@@ -40,6 +40,11 @@ commands above before pushing.
   has them. What is undone goes first. The answers of the trial are never applied without being asked.
 - **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves
   them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine.
+- **Phone** (`Gallery`, `PhoneCopies`, `PhoneAccess`): always starts from a photo in the trash of Immich and looks for the same
+  bytes on the phone, never the other way round. What is left to do is in `Session.phone`.
+- **Large libraries** (100 000 photos and more): filter on the server, never one request for each photo of the library, nothing
+  that grows with the years in a file written again at each OK (`PhotoLog`, `Session.past`), no list of the whole library kept.
+- **Selection** (`Selection`): its scenes and its log of compared photos are apart from those of the whole library.
 - **Tag** `Trash.TAG`: tells what was sorted, whatever the phone or the installation. Never rename it.
 - **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
   is recognized by its SHA-1 (Immich `checksum`), never by its name or date.

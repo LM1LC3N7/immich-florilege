@@ -14,6 +14,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
+import java.time.Instant
+import java.time.ZoneOffset
 
 @Serializable
 data class SavedDetail(
@@ -49,6 +51,8 @@ data class SavedAnswer(
     val trashed: Int = 0,
     /** Found by the cleaning, by itself and not in a scene: it says nothing of the engine's choices. */
     val clutter: String? = null,
+    /** When the photos were taken, for a trophy only: like [day], it is not sent with the results. */
+    val years: Set<Int> = emptySet(),
 ) {
     constructor(advice: Advice, kept: Set<String>, opened: Boolean, day: Long, real: Boolean = false) : this(
         confidence = advice.confidence.name,
@@ -67,6 +71,7 @@ data class SavedAnswer(
         spareBytes = advice.photos.filter { it.id !in kept }.sumOf { it.fileSize },
         seconds = advice.photos.map { (it.takenAt - advice.photos.minOf { first -> first.takenAt }) / 1_000 },
         real = real,
+        years = advice.photos.mapTo(HashSet(), ::year),
     )
 
     /** One photo of the cleaning, always done for real. */
@@ -83,9 +88,15 @@ data class SavedAnswer(
         spareBytes = if (isKept) 0 else photo.fileSize,
         real = true,
         clutter = clutter.name,
+        years = setOf(year(photo)),
     )
 
     val spare: Set<String> get() = photos.toSet() - kept.toSet()
+
+    val spareCount: Int get() = photos.count { it !in kept }
+
+    /** The person kept exactly what was proposed. */
+    val isAgreed: Boolean get() = kept.toSet() == (proposed ?: listOf(best)).toSet()
 
     val decision: Decision get() = Decision(kept.toSet(), spare)
 
@@ -101,6 +112,9 @@ data class SavedAnswer(
         )
 }
 
+/** The time of a photo is a local one, counted as if it were UTC. */
+private fun year(photo: Photo) = Instant.ofEpochMilli(photo.takenAt).atOffset(ZoneOffset.UTC).year
+
 /** An answer taken back, that Immich may already know. */
 @Serializable
 data class Undone(
@@ -108,29 +122,100 @@ data class Undone(
     val spare: Set<String>,
 )
 
+/**
+ * The sum of the answers too old to be taken back. After years of sorting, a file with each of them would be written again
+ * at each OK; their photos are in a [PhotoLog].
+ */
+@Serializable
+data class Past(
+    val photos: Int = 0,
+    val spare: Int = 0,
+    val spareBytes: Long = 0,
+    val trashed: Int = 0,
+    val tagged: Int = 0,
+    val scenes: Int = 0,
+    val agreed: Int = 0,
+    val cleaned: Int = 0,
+    /** Photos sorted on each day. */
+    val days: Map<Long, Int> = emptyMap(),
+    val years: Set<Int> = emptySet(),
+) {
+    operator fun plus(answers: List<SavedAnswer>): Past {
+        val scenes = answers.filter { it.clutter == null }
+        return Past(
+            photos = photos + answers.sumOf { it.photos.size },
+            spare = spare + answers.sumOf { it.spareCount },
+            spareBytes = spareBytes + answers.sumOf { it.spareBytes ?: 0 },
+            trashed = trashed + answers.sumOf { it.trashed },
+            tagged = tagged + answers.filter { it.applied }.sumOf { it.photos.size - it.trashed },
+            scenes = this.scenes + scenes.size,
+            agreed = agreed + scenes.count { it.isAgreed },
+            cleaned = cleaned + answers.count { it.clutter != null && it.kept.isEmpty() },
+            days =
+                (days.keys + answers.mapNotNull { it.day }).associateWith { day ->
+                    (days[day] ?: 0) + answers.filter { it.day == day }.sumOf { it.photos.size }
+                },
+            years = years + answers.flatMap { it.years },
+        )
+    }
+}
+
 @Serializable
 data class Session(
     val answers: List<SavedAnswer> = emptyList(),
-    /** Photos already compared without finding a scene. */
+    /** Photos already compared without finding a scene, in the files of the first versions: now in a [PhotoLog]. */
     val nothing: Set<String> = emptySet(),
     /** Rules of the engine that found [nothing]: others may see a scene there. */
     val rules: Int = 0,
     /** To be put back in Immich, before anything else is done there. */
     val undone: List<Undone> = emptyList(),
+    val past: Past = Past(),
+    /** Photos whose copy on the phone is to be put in its trash (true) or taken out of it. */
+    val phone: Map<String, Boolean> = emptyMap(),
 ) {
     /** Those that judge the engine. */
     val scenes: List<SavedAnswer> get() = answers.filter { it.clutter == null }
 
-    val answered: Set<String> get() = answers.flatMapTo(HashSet()) { it.photos }
+    /** Those of [past] are not among them. */
+    val answered: Set<String> by lazy { answers.flatMapTo(HashSet()) { it.photos } }
+
+    private val sum: Past by lazy { past + answers }
+
+    /** Photos sorted since the beginning, and those among them that were not kept. */
+    val sorted: Int get() = sum.photos
+    val spare: Int get() = sum.spare
+
+    /** Scenes answered since the beginning. */
+    val count: Int get() = sum.scenes
+
+    /** Photos put aside by the cleaning. */
+    val cleaned: Int get() = sum.cleaned
+
+    /** Years when the sorted photos were taken. */
+    val years: Set<Int> get() = sum.years
+
+    /** With the new answers; those that get too old leave through [archive], which must remember their photos. */
+    fun with(
+        given: List<SavedAnswer>,
+        archive: (List<String>) -> Unit,
+    ): Session {
+        val all = answers + given
+        val old = all.take(maxOf(0, all.size - RECENT))
+        // What is still to be done, or only an answer of the trial that can become a real one, stays.
+        val (done, waiting) = old.partition { it.applied }
+        // Not one by one: the photos are written each time.
+        if (done.size < ARCHIVED) return copy(answers = all)
+        archive(done.flatMap { it.photos })
+        return copy(answers = waiting + all.drop(old.size), past = past + done)
+    }
 
     /** Photos sorted on each of the last seven days, [today] at the end. */
-    fun week(today: Long): List<Int> =
-        List(7) { n ->
-            answers.filter { it.day == today - 6 + n }.flatMapTo(HashSet()) { it.photos }.size
-        }
+    fun week(today: Long): List<Int> = List(7) { n -> byDay[today - 6 + n] ?: 0 }
 
-    private val byDay: Map<Long, Int> get() =
-        answers.filter { it.day != null }.groupBy { it.day!! }.mapValues { (_, day) -> day.sumOf { it.photos.size } }
+    private val byDay: Map<Long, Int> get() = sum.days
+
+    /** Days with some sorting. */
+    val days: Set<Long> get() = byDay.keys
 
     /** The most photos sorted in one day. */
     val bestDay: Int get() = byDay.values.maxOrNull() ?: 0
@@ -138,13 +223,13 @@ data class Session(
     /** What Immich does not know yet. */
     val pending: Int get() = undone.size + answers.count { it.isWaiting }
 
-    val trashed: Int get() = answers.sumOf { it.trashed }
+    val trashed: Int get() = sum.trashed
 
     /** Photos put aside during the trial, still in the library. */
     val aside: Int get() = answers.filter { !it.real }.flatMapTo(HashSet()) { it.spare }.size
 
     /** Photos that carry the tag because of these answers. */
-    val tagged: Int get() = answers.filter { it.applied }.sumOf { it.photos.size - it.trashed }
+    val tagged: Int get() = sum.tagged
 
     /** The last photos sent to the trash, the latest first. */
     fun lastTrashed(count: Int): List<String> =
@@ -195,7 +280,7 @@ data class Session(
         return copy(answers = answers.toMutableList().also { it[index] = done })
     }
 
-    val spareBytes: Long get() = answers.sumOf { it.spareBytes ?: 0 }
+    val spareBytes: Long get() = sum.spareBytes
 
     /** The most days in a row. */
     val longestRun: Int get() {
@@ -213,7 +298,7 @@ data class Session(
     ) = generateSequence(day) { it + step }.takeWhile { it in days }.count()
 
     /** Scenes where the person kept exactly what was proposed. */
-    val agreed: Int get() = scenes.count { it.kept.toSet() == (it.proposed ?: listOf(it.best)).toSet() }
+    val agreed: Int get() = sum.agreed
 
     /** With the sizes missing from older answers, now that the library is known. */
     fun sized(library: List<Photo>): Session {
@@ -230,6 +315,12 @@ data class Session(
                     }
                 },
         )
+    }
+
+    companion object {
+        /** Answers kept whole: enough to go back, to find a photo again, and to judge the engine. */
+        const val RECENT = 1_000
+        private const val ARCHIVED = 200
     }
 }
 

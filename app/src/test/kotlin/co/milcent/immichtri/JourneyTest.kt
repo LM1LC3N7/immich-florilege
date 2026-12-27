@@ -1,6 +1,9 @@
 package co.milcent.immichtri
 
 import android.app.Application
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.IntentSender
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -10,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,8 +25,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import co.milcent.immichtri.engine.FaceReader
+import co.milcent.immichtri.immich.Album
 import co.milcent.immichtri.immich.Connection
 import co.milcent.immichtri.immich.Connector
+import co.milcent.immichtri.immich.Selection
 import kotlinx.coroutines.cancel
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -43,6 +49,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Duration
 import java.time.Instant
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
@@ -64,6 +71,9 @@ class JourneyTest {
 
     @Volatile
     private var broken = false
+
+    @Volatile
+    private var albumGone = false
 
     /** What Immich holds in its trash, whether it has one, and whether it answers. */
     private val trashed = ConcurrentHashMap.newKeySet<String>()
@@ -91,6 +101,45 @@ class JourneyTest {
         }
     }
 
+    /** Holds the same photos as Immich: the size tells which one. */
+    private val phone =
+        object : Gallery {
+            val trash = CopyOnWriteArrayList<String>()
+            var asked = emptyList<String>()
+
+            @Volatile
+            var allowed = true
+            override val canRead = true
+            override val canManage get() = allowed
+
+            override fun find(
+                size: Long,
+                inTrash: Boolean,
+            ) = PHOTOS.filter { size(it) == size && (it in trash) == inTrash }
+
+            override fun sha1(photo: String) = ByteArray(20) { photo[0].code.toByte() }
+
+            override fun request(
+                photos: List<String>,
+                toTrash: Boolean,
+            ): IntentSender {
+                asked = photos
+                return PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
+            }
+        }
+
+    private fun size(name: String) = name[0].code * 10L + name.drop(1).toInt()
+
+    /** What Android does once the person agrees. */
+    private fun answerPhone(isDone: Boolean = true) {
+        until { model.state.value.phone.request != null }
+        if (isDone) phone.asked.forEach { if (it in phone.trash) phone.trash -= it else phone.trash += it }
+        compose.runOnIdle {
+            model.phoneAsked()
+            model.phoneAnswered(isDone)
+        }
+    }
+
     private lateinit var model: TriViewModel
     private var start by mutableStateOf(0)
 
@@ -102,8 +151,8 @@ class JourneyTest {
                 override fun dispatch(request: RecordedRequest) = answer(request)
             }
         server.start()
-        model = TriViewModel(context, Memory) { FaceReader { _, _ -> null } }
-        compose.setContent { TriTheme { key(start) { TriRoot(model) {} } } }
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone)
+        compose.setContent { TriTheme { key(start) { TriRoot(model, {}, { model.setPhone(true) }, {}) } } }
     }
 
     @After
@@ -170,9 +219,20 @@ class JourneyTest {
                     """{"id":"me","name":"Mamie"}"""
                 }
 
+                "albums" -> {
+                    if (request.url.query == null) {
+                        """[{"id":"holidays","albumName":"Bretagne","assetCount":2,"endDate":"2025-08-01T10:00:00Z"}]"""
+                    } else {
+                        "[]"
+                    }
+                }
+
                 "search/metadata" -> {
                     if ("hasPeople" in request.body!!.utf8()) return MockResponse(body = clutter())
-                    """{"assets":{"items":[${PHOTOS.joinToString(",", transform = ::item)}]}}"""
+                    val inAlbum = "holidays" in request.body!!.utf8()
+                    if (inAlbum && albumGone) return MockResponse(code = 400)
+                    val photos = if (inAlbum) PHOTOS.filter { it[0] == 'a' } else PHOTOS
+                    """{"assets":{"items":[${photos.joinToString(",", transform = ::item)}]}}"""
                 }
 
                 else -> {
@@ -226,7 +286,8 @@ class JourneyTest {
         val date = if (name == "x1") "yesterday" else day.toString()
         return """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$date",""" +
             """"fileCreatedAt":"$day","width":4000,"height":3000,""" +
-            """"isTrashed":${name in trashed},"exifInfo":{"make":"Pixel"}}"""
+            """"isTrashed":${name in trashed},"checksum":"${Base64.getEncoder().encodeToString(phone.sha1(name))}",""" +
+            """"exifInfo":{"make":"Pixel","fileSizeInByte":${size(name)}}}"""
     }
 
     private fun picture(name: String): MockResponse {
@@ -258,7 +319,7 @@ class JourneyTest {
     /** Android closed the app in the background; the person opens it again. */
     private fun restart() {
         model.viewModelScope.cancel()
-        model = TriViewModel(context, Memory) { FaceReader { _, _ -> null } }
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone)
         compose.runOnIdle { start++ }
     }
 
@@ -459,6 +520,69 @@ class JourneyTest {
         assertEquals("not counted twice", 9, model.state.value.sorted)
         compose.runOnIdle { model.signOut() }
         assertEquals(0, model.state.value.sorted)
+    }
+
+    @Test
+    fun `an album is sorted alone, and the rest is still there after`() {
+        signIn()
+        waitFor("Commencer")
+        until { model.state.value.waiting.size == 3 }
+        compose.onNodeWithText("Toute la photothèque").performScrollTo().performClick()
+        waitFor("Bretagne")
+        compose.onNodeWithText("Bretagne").performScrollTo().performClick()
+        until { model.state.value.waiting.size == 1 && model.state.value.finished }
+        compose.onNodeWithText("Bretagne").performScrollTo().assertIsDisplayed()
+        restart()
+        until { model.state.value.waiting.size == 1 }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { model.select(null) }
+        until { model.state.value.waiting.size == 2 && model.state.value.finished }
+        assertEquals(1, model.state.value.answered)
+
+        // Removed in Immich since: the whole library rather than an error.
+        albumGone = true
+        compose.runOnIdle { model.select(Selection(Album("holidays", "Bretagne", 2))) }
+        until { model.state.value.selection == null && model.state.value.waiting.size == 2 }
+    }
+
+    @Test
+    fun `what leaves Immich leaves the phone too, and comes back with it`() {
+        signIn()
+        waitFor("Commencer")
+        turnTrashOn()
+        until { model.state.value.trash && model.state.value.waiting.size == 3 }
+        compose.runOnIdle {
+            model.accept(
+                model.state.value.series
+                    .take(1),
+            )
+        }
+        until { trashed.size == 1 && model.state.value.pending == 0 }
+        assertEquals("not asked for", null, model.state.value.phone.request)
+        compose.onNodeWithContentDescription("Retour").performClick()
+        compose.onNodeWithText("Les écarter aussi du téléphone").performScrollTo().performClick()
+        // What was sorted before counts too.
+        answerPhone()
+        assertEquals(trashed.toSet(), phone.trash.toSet())
+
+        // Without the right to do it alone, Android asks: only when the person is ready for it.
+        phone.allowed = false
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        until { model.state.value.phone.waiting == 2 }
+        assertEquals(1, phone.trash.size)
+        waitFor("2 photos à écarter aussi du téléphone")
+        compose.onNodeWithText("Continuer").performScrollTo().performClick()
+        answerPhone(isDone = false)
+        assertEquals("refused: offered again", 2, model.state.value.phone.waiting)
+        compose.runOnIdle { model.sortPhone(asked = true) }
+        answerPhone()
+        assertEquals(trashed.toSet(), phone.trash.toSet())
+
+        phone.allowed = true
+        compose.runOnIdle { model.goBack() }
+        answerPhone()
+        assertEquals(1, trashed.size)
+        assertEquals(trashed.toSet(), phone.trash.toSet())
     }
 
     @Test

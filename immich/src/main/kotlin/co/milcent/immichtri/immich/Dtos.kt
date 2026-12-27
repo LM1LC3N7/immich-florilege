@@ -65,15 +65,16 @@ internal class SearchRequest(
 internal class SearchFilter(
     val type: Equals = Equals("IMAGE"),
     val visibility: Equals = Equals("timeline"),
-    val takenAt: Until? = null,
+    val takenAt: Taken? = null,
     val tagIds: Among? = null,
     val personIds: Among? = null,
+    val albumIds: Among? = null,
     val trashedAt: IsNull? = null,
     val isFavorite: Is? = null,
     val hasAlbums: Is? = null,
     val hasPeople: Is? = null,
     val make: IsNull? = null,
-    val fileSizeInBytes: Below? = null,
+    val fileSizeInBytes: Within? = null,
     /** At least one of these must hold too. */
     val or: List<SearchBranch>? = null,
 )
@@ -116,7 +117,8 @@ internal object IsNullSerializer : KSerializer<IsNull> {
 }
 
 @Serializable
-internal class Below(
+internal class Within(
+    val gte: Long? = null,
     val lt: Long,
 )
 
@@ -189,8 +191,9 @@ data class LibraryCount(
 )
 
 @Serializable
-internal class Until(
-    val lte: String,
+internal class Taken(
+    val lte: String? = null,
+    val gte: String? = null,
 )
 
 @Serializable
@@ -260,10 +263,10 @@ class Asset(
             takenAt = Instant.parse(localDateTime).toEpochMilli(),
             width = w,
             height = h,
-            mimeType = originalMimeType ?: "",
+            // A few values for the whole library: once each in memory, not 100 000 times.
+            mimeType = originalMimeType.orEmpty().intern(),
             fileSize = exif.fileSizeInByte ?: 0,
-            checksum = checksum,
-            camera = listOfNotNull(exif.make, exif.model).joinToString(" ").ifBlank { null },
+            camera = listOfNotNull(exif.make, exif.model).joinToString(" ").ifBlank { null }?.intern(),
             latitude = exif.latitude,
             longitude = exif.longitude,
             focalLength = exif.focalLength,
