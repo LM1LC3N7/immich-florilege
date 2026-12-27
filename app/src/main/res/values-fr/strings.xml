@@ -420,6 +420,9 @@
     <string name="where_immich_text">Vos photos sont sur un serveur Immich, à la maison ou ailleurs.</string>
     <string name="where_phone">Seulement sur ce téléphone</string>
     <string name="where_phone_text">Pas besoin de compte. Les photos non gardées vont 30 jours à la corbeille du téléphone, puis disparaissent.</string>
+    <string name="no_faces_title">Visages non pris en charge</string>
+    <string name="no_faces_text">Sans Immich, je ne reconnais pas les visages : je ne vois ni les yeux fermés, ni les sourires, ni qui est sur la photo. Vérifiez bien mon choix quand il y a du monde.\n\nTout le reste fonctionne : netteté, lumière, cadrage et doubles.</string>
+    <string name="no_faces_agree">J’ai compris</string>
     <string name="where_later">Vous pourrez passer à Immich plus tard, dans les options, sans refaire le tri.</string>
     <string name="link_title">Passer à Immich</string>
     <string name="link_question">Vos photos sont maintenant dans Immich ?</string>

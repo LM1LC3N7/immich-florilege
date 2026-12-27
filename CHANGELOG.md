@@ -4,7 +4,7 @@
 
 ### Ajouté
 - Sans Immich : l'application trie les photos du téléphone seul, avec la corbeille d'Android. On peut passer à Immich plus tard
-  dans les options, sans refaire le tri.
+  dans les options, sans refaire le tri. Un message prévient d'abord que les visages ne sont pas pris en charge dans ce mode.
 - Un écran explique chaque autorisation avant la question d'Android, et ce qui marche encore si l'on refuse.
 - Android 17 : l'autorisation de joindre un Immich à la maison est demandée ; sans elle, il ne répondait pas.
 - Téléphone à l'horizontale et tablettes : boutons à côté des photos, plusieurs séries de front, accueil en deux colonnes.

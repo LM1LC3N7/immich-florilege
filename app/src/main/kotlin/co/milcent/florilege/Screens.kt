@@ -418,6 +418,13 @@ private fun FirstScreens(
         LoginScreen(state, actions)
         return
     }
+    var warn by rememberSaveable { mutableStateOf(false) }
+    if (warn) {
+        NoFaces(onAgree = {
+            warn = false
+            actions.usePhone()
+        }) { warn = false }
+    }
     Page {
         Welcome()
         state.update?.let { UpdateBlock(it.step, actions.update) }
@@ -430,12 +437,25 @@ private fun FirstScreens(
         }) {
             Block(it) {
                 Text(stringResource(R.string.where_phone_text))
-                BigButton(R.string.where_phone, onClick = actions.usePhone)
+                BigButton(R.string.where_phone) { warn = true }
             }
         }
         Text(stringResource(R.string.where_later), style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/** Finding faces is the work of Immich: without it, the person has to know before starting. */
+@Composable
+private fun NoFaces(
+    onAgree: () -> Unit,
+    onCancel: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onCancel,
+    confirmButton = { Button(onAgree) { Text(stringResource(R.string.no_faces_agree)) } },
+    dismissButton = { OutlinedButton(onCancel) { Text(stringResource(R.string.cancel)) } },
+    title = { Text(stringResource(R.string.no_faces_title)) },
+    text = { Text(stringResource(R.string.no_faces_text), style = MaterialTheme.typography.bodyLarge) },
+)
 
 @Composable
 private fun LoginScreen(

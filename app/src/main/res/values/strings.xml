@@ -393,6 +393,9 @@
     <string name="where_immich_text">Your photos are on an Immich server, at home or elsewhere.</string>
     <string name="where_phone">Only on this phone</string>
     <string name="where_phone_text">No account needed. Photos you don’t keep go to the phone’s trash for 30 days, then they are gone.</string>
+    <string name="no_faces_title">Faces are not supported</string>
+    <string name="no_faces_text">Without Immich, I can’t read faces: I don’t see closed eyes, smiles or who is in the photo. Check my choice carefully when there are people.\n\nEverything else works: sharpness, light, framing and duplicates.</string>
+    <string name="no_faces_agree">I understand</string>
     <string name="where_later">You can move to Immich later, in the options, without sorting again.</string>
     <string name="link_title">Move to Immich</string>
     <string name="link_question">Are your photos in Immich now?</string>

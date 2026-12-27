@@ -68,7 +68,8 @@ met les autres à sa corbeille.
 - **Il n'y a pas d'autre copie.** Android vide sa corbeille après 30 jours : les photos sont alors perdues.
 - « Que trier ? » propose les dossiers du téléphone à la place des albums.
 - Ce qui manque, car c'est Immich qui le calcule : yeux fermés et sourires, personnes rares, tickets et factures, et les photos
-  presque identiques prises à des dates éloignées. Les copies exactes sont trouvées.
+  presque identiques prises à des dates éloignées. Les copies exactes sont trouvées. Un message prévient pour les visages
+  avant de commencer.
 - **Passer à Immich plus tard** : Options > « Passer à Immich », une fois les photos copiées sur le serveur. Celles déjà triées y
   sont reconnues par leur contenu et ne sont pas proposées à nouveau. L'accueil propose alors de mettre à la corbeille d'Immich
   celles qu'on avait écartées.

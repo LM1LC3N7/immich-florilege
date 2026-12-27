@@ -696,6 +696,7 @@ class JourneyTest {
     private fun usePhone() {
         fillPhone()
         compose.onNodeWithText("Seulement sur ce téléphone").performClick()
+        compose.onNodeWithText("J’ai compris").performClick()
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
     }
 
@@ -763,12 +764,14 @@ class JourneyTest {
         fillPhone()
         phone.readable = false
         compose.onNodeWithText("Seulement sur ce téléphone").performClick()
+        compose.onNodeWithText("J’ai compris").performClick()
         compose.onNodeWithText("Voir vos photos").assertExists()
         assertEquals("not yet", emptyList<Ask>(), asked)
         compose.onNodeWithText("Pas maintenant").performScrollTo().performClick()
         compose.onNodeWithText("Où sont vos photos ?").assertExists()
 
         compose.onNodeWithText("Seulement sur ce téléphone").performClick()
+        compose.onNodeWithText("J’ai compris").performClick()
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
         assertEquals(listOf(Ask.PHOTOS), asked)
         compose.runOnIdle { model.asked() }

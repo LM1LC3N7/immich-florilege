@@ -29,7 +29,7 @@
 - [x] Un écran d'explication avant chaque autorisation
 - [x] Téléphone à l'horizontale et tablettes
 - [ ] Sans Immich : essayer sur un vrai téléphone, d'abord sur un petit lot
-- [ ] Sans Immich : trouver les visages sur le téléphone (yeux fermés, sourires). À décider, voir docs/reprise.md
+- [x] Sans Immich : prévenir que les visages ne sont pas pris en charge (pas de détecteur, décidé)
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi

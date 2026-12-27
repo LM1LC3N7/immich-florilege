@@ -28,6 +28,7 @@ import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -343,10 +344,17 @@ class ScreensTest {
         compose.onNodeWithText("Je continue plus loin", substring = true).assertExists()
     }
 
-    private fun save(name: String) {
-        compose.onRoot().checkAccessibility()
+    private fun save(name: String) = save(name, compose.onRoot())
+
+    private fun saveDialog(name: String) = save(name, compose.onNode(isDialog()))
+
+    private fun save(
+        name: String,
+        what: SemanticsNodeInteraction,
+    ) {
+        what.checkAccessibility()
         val dir = System.getenv("SCREENSHOT_DIR") ?: return
-        val picture = compose.onRoot().captureToImage().asAndroidBitmap()
+        val picture = what.captureToImage().asAndroidBitmap()
         File(dir, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -355,6 +363,13 @@ class ScreensTest {
         show(UiState())
         save("0-ou-sont-les-photos")
         compose.onNodeWithText("Seulement sur ce téléphone").performScrollTo().performClick()
+        compose.onNodeWithText("Visages non pris en charge").assertIsDisplayed()
+        saveDialog("0-visages-non-pris-en-charge")
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Visages non pris en charge").assertDoesNotExist()
+        assertEquals("told first", emptyList<Any>(), done)
+        compose.onNodeWithText("Seulement sur ce téléphone").performScrollTo().performClick()
+        compose.onNodeWithText("J’ai compris").performClick()
         assertEquals(listOf<Any>("phone"), done)
         compose.onNodeWithText("Dans Immich").performScrollTo().performClick()
         compose.onNodeWithText("Me connecter").assertExists()
