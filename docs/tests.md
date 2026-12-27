@@ -16,6 +16,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Corbeille | Chaque façon de perdre une photo ; envoi coupé à chaque étape puis repris | `TrashTest`, `JourneyTest` |
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | Signature | Changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
+| Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |
 
 ## Règles
@@ -28,16 +29,16 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 - Aucune photo de personne, aucun résultat d'utilisateur dans le dépôt.
 - La version `debug` signale dans le journal le travail lent sur l'écran et les fichiers oubliés (StrictMode).
 
-## Outils libres, à la main
+## Outils libres essayés
 
-Essayés sur ce projet ; aucun n'envoie le code ailleurs.
+Aucun n'envoie le code ailleurs. Les quatre premiers tournent dans la CI, avec `scripts/ci/check-scripts.sh` (il faut Docker).
 
 | Outil | Vérifie | Résultat du 27 décembre 2026 |
 |---|---|---|
-| `shellcheck -x -P SCRIPTDIR scripts/release/*.sh` | Scripts | Un piège corrigé |
-| `actionlint` | Syntaxe des workflows | Rien |
-| `zizmor --offline .github/workflows` | Sécurité des workflows | Jeton laissé sur le disque : corrigé |
-| `gitleaks git .` | Secrets, dans tout l'historique | Rien : à refaire avant de rendre le dépôt public |
+| ShellCheck | Scripts | Un piège corrigé |
+| actionlint | Syntaxe des workflows | Rien |
+| zizmor | Sécurité des workflows et de Dependabot | Jeton laissé sur le disque, mises à jour adoptées trop tôt : corrigés |
+| Gitleaks | Secrets, dans tout l'historique | Rien |
 | `semgrep --metrics=off --config p/kotlin --config p/secrets` | Failles courantes | SHA-1, imposé par Immich |
 | API OSV sur les dépendances de la release | Failles connues | Rien sur 104 bibliothèques |
 | `detekt` | Complexité du code Kotlin | Surtout du style ; pas retenu, ktlint et Lint suffisent |

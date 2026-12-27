@@ -1,10 +1,13 @@
 # Once a month and all together: each pull request runs the CI, whose minutes are counted.
+# A week old at least: time for others to notice a trapped version.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       libraries:
         patterns: ["*"]
@@ -12,6 +15,17 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: docker-compose
+    directory: /scripts/ci/tools
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      tools:
         patterns: ["*"]

@@ -14,6 +14,7 @@ turns the trash on, what is not kept goes to the trash of Immich (`Trash`). See 
 ./gradlew spotlessApply                          # ktlint
 ./gradlew spotlessCheck test verifyRoborazziDebug lintRelease assembleRelease   # with the next line, all that the CI runs
 scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
+scripts/ci/check-scripts.sh   # ShellCheck, actionlint, zizmor, Gitleaks (Docker)
 ./gradlew recordRoborazziDebug                   # after a wanted change of look; then look at the pictures
 ./gradlew koverHtmlReport                        # coverage
 ```
@@ -90,7 +91,7 @@ commands above before pushing.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
 - Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
-  only `publish`, without Gradle, signs. After a change in `scripts/release`: `shellcheck -x -P SCRIPTDIR`, `test-signing.sh`.
+  only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.
 - `applicationId` `co.milcent.immichtri` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.

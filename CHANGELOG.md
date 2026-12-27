@@ -5,6 +5,7 @@
 ### Ajouté
 - Changement de clé de signature sans réinstaller l'application (`scripts/release/rotate-signing.sh`), et procédure en cas de
   clé volée ou perdue. La compilation des releases n'a plus accès à la clé.
+- La CI vérifie aussi les scripts, les workflows et l'absence de secret dans l'historique.
 - Photos du téléphone : ce qui est écarté dans Immich l'est aussi du téléphone, si on le souhaite. Seulement quand Immich a
   exactement le même fichier dans sa corbeille ; annuler remet la photo des deux côtés.
 - « Que trier ? » : un album, un été, une année, ou deux dates au choix. Le tri commence aussitôt ; un album terminé quitte la
