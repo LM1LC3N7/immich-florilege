@@ -44,7 +44,8 @@ commands above before pushing.
   bytes on the phone, never the other way round. What is left to do is in `Session.phone`.
 - **Large libraries** (100 000 photos and more): filter on the server, never one request for each photo of the library, nothing
   that grows with the years in a file written again at each OK (`PhotoLog`, `Session.past`), no list of the whole library kept.
-- **Selection** (`Selection`): its scenes and its log of compared photos are apart from those of the whole library.
+- **Selection** (`Selection`): its scenes and its log of compared photos are apart from those of the whole library. An
+  album looked through leaves the list until its `updatedAt` changes or it grows (`DONE_ALBUMS`), marked only when it is left.
 - **Tag** `Trash.TAG`: tells what was sorted, whatever the phone or the installation. Never rename it.
 - **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
   is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
@@ -78,7 +79,8 @@ commands above before pushing.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
   blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
 - **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
-- **Icon**: flower of the Immich logo and a tick; colors in `ic_launcher_foreground`, themed version in `ic_launcher_monochrome` (cut out shapes).
+- **Icon**: a pile of photos and a tick, on purpose nothing of the Immich flower: both apps stand side by side on the phone.
+  Themed version in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
   black and white around a full screen photo.
 - User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in

@@ -5,7 +5,8 @@
 ### Ajouté
 - Photos du téléphone : ce qui est écarté dans Immich l'est aussi du téléphone, si on le souhaite. Seulement quand Immich a
   exactement le même fichier dans sa corbeille ; annuler remet la photo des deux côtés.
-- « Que trier ? » : un album, un été, une année, ou deux dates au choix.
+- « Que trier ? » : un album, un été, une année, ou deux dates au choix. Le tri commence aussitôt ; un album terminé quitte la
+  liste jusqu'à ce qu'on y ajoute des photos.
 - 21 trophées au lieu de 6, avec la progression de chacun ; les trois plus proches sont sur l'accueil.
 - Ménage : nombre de photos regardées, et les photos déjà vérifiées ne le sont plus la fois suivante.
 - Ménage, dans un menu à part : captures d'écran de plus d'un mois, tickets et factures de plus de deux ans, photos
@@ -56,6 +57,8 @@
 - Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
 
 ### Modifié
+- Nouvelle icône, une pile de photos triées, pour ne plus la confondre avec celle d'Immich.
+- Confettis plus nombreux et plus lents, à vitesse régulière.
 - Grandes photothèques (100 000 photos et plus) : moins de mémoire pendant l'analyse, fichiers qui ne grossissent plus avec
   les années de tri, et recherche des photos ratées environ 20 fois plus rapide.
 - Application cinq fois plus légère : les modèles des visages tournent sans bibliothèque native. Tous les téléphones, pas

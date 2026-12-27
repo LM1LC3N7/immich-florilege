@@ -34,11 +34,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Chosen with one touch, which also goes back home: the sorting starts from there as always. */
+/** Chosen with one touch, which also starts the sorting. */
 @Composable
 internal fun SelectionScreen(
     state: UiState,
     actions: Actions,
+    onChosen: () -> Unit,
     onLeave: () -> Unit,
 ) {
     var showDates by rememberSaveable { mutableStateOf(false) }
@@ -46,7 +47,7 @@ internal fun SelectionScreen(
 
     fun choose(selection: Selection?) {
         actions.select(selection)
-        onLeave()
+        onChosen()
     }
     if (showDates) return DatesScreen(state.today, ::choose) { showDates = false }
     BackHandler(onBack = onLeave)
@@ -76,7 +77,7 @@ internal fun SelectionScreen(
                 }
 
                 albums.isEmpty() -> {
-                    Text(stringResource(R.string.selection_no_album))
+                    if (state.albumsDone == 0) Text(stringResource(R.string.selection_no_album))
                 }
 
                 else -> {
@@ -86,7 +87,39 @@ internal fun SelectionScreen(
                     }
                 }
             }
+            if (state.albumsDone > 0) {
+                Text(
+                    pluralStringResource(R.plurals.selection_done, state.albumsDone, state.albumsDone),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
+    }
+}
+
+/** Nothing (more) to sort in there: said once, then back to the whole library, whichever way this is left. */
+@Composable
+internal fun SelectionEnd(
+    state: UiState,
+    selection: Selection,
+    actions: Actions,
+    onHome: () -> Unit,
+) {
+    BackHandler {
+        actions.select(null)
+        onHome()
+    }
+    // Something can be undone: it was sorted just now.
+    val isSorted = state.canGoBack
+    Page {
+        if (isSorted) Tick(88.dp)
+        News(if (isSorted) R.string.selection_sorted else R.string.selection_nothing)
+        Text(selectionName(selection), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(if (isSorted) R.string.finished_text else R.string.selection_nothing_text))
+        if (selection.album != null) Text(stringResource(R.string.selection_album_leaves))
+        BigButton(R.string.finished_all) { actions.select(null) }
+        if (isSorted) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
     }
 }
 

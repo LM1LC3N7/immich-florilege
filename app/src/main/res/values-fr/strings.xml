@@ -373,10 +373,20 @@
     <string name="selection_albums">Un album</string>
     <string name="selection_no_album">Aucun album avec plusieurs photos.</string>
     <string name="selection_ok">Trier ces photos</string>
-    <string name="finished_all">Trier toute la photothèque</string>
+    <string name="finished_all">Continuer avec toute la photothèque</string>
     <plurals name="selection_count">
         <item quantity="one">%1$d photo</item>
         <item quantity="many">%1$d photos</item>
         <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="wait_selection">Je cherche les photos semblables</string>
+    <string name="selection_sorted">Bravo, c’est trié !</string>
+    <string name="selection_nothing">Rien à trier ici</string>
+    <string name="selection_nothing_text">Je n’ai pas trouvé de photos semblables à comparer.</string>
+    <string name="selection_album_leaves">Cet album quitte la liste. Il y reviendra quand des photos y seront ajoutées dans Immich.</string>
+    <plurals name="selection_done">
+        <item quantity="one">%1$d album déjà trié n’est plus dans la liste.</item>
+        <item quantity="many">%1$d albums déjà triés ne sont plus dans la liste.</item>
+        <item quantity="other">%1$d albums déjà triés ne sont plus dans la liste.</item>
     </plurals>
 </resources>

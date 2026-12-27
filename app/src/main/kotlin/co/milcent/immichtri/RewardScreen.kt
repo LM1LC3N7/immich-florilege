@@ -3,7 +3,7 @@ package co.milcent.immichtri
 import android.graphics.Bitmap
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -48,6 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 /**
@@ -166,37 +169,49 @@ private fun Prize(
     }
 }
 
-/** Falls once, over everything; not at all when animations are off in Android. */
+/**
+ * Falls once, over everything; not at all when animations are off in Android. Like paper: each piece at its own steady
+ * pace, swinging and turning over. Time is in seconds, speed in heights of the screen.
+ */
 @Composable
 private fun Confetti(reward: Reward) {
     var falling by remember(reward) { mutableStateOf(false) }
     LaunchedEffect(reward) { falling = true }
-    val time by animateFloatAsState(if (falling) 1f else 0f, tween(FALL, easing = LinearOutSlowInEasing))
+    val length = if (reward.isLarge) 6f else 3.6f
+    val passed by animateFloatAsState(
+        if (falling) length else 0f,
+        tween((length * 1_000).toInt(), easing = LinearEasing),
+    )
     val scheme = MaterialTheme.colorScheme
     val colors = listOf(scheme.primary, scheme.tertiary, scheme.secondary, scheme.primaryContainer)
     val pieces =
         remember(reward) {
             val random = Random(reward.sorted)
-            List(if (reward.isLarge) 120 else 45) { List(5) { random.nextFloat() } }
+            List(if (reward.isLarge) 160 else 80) { List(5) { random.nextFloat() } }
         }
-    if (time <= 0f || time >= 1f) return
+    if (passed <= 0f || passed >= length) return
     Canvas(Modifier.fillMaxSize()) {
+        val thick = 10.dp.toPx()
         pieces.forEachIndexed { index, (x, delay, speed, turn, width) ->
-            val y = (time * (1.2f + speed) - delay * 0.4f) * size.height
-            val place = Offset((x + 0.05f * (turn - 0.5f) * time) * size.width, y)
-            val piece = Size((6 + 6 * width).dp.toPx(), 10.dp.toPx())
-            rotate(720 * turn * time, place) {
+            val time = passed - delay * length / 3
+            if (time <= 0f) return@forEachIndexed
+            val swing = sin(time * (2 + 2 * turn) + TURN * turn)
+            val center = Offset((x + 0.04f * swing) * size.width, time * (0.34f + 0.2f * speed) * size.height - thick)
+            // Seen from the side, then flat again.
+            val piece = Size((7 + 6 * width).dp.toPx(), thick * (0.15f + 0.85f * abs(cos(time * (3 + 3 * width)))))
+            rotate(TURN_DEGREES * turn + 40 * swing, center) {
                 drawRoundRect(
                     colors[index % colors.size],
-                    place,
+                    center - Offset(piece.width / 2, piece.height / 2),
                     piece,
                     CornerRadius(2.dp.toPx()),
-                    alpha = minOf(1f, 3 * (1 - time)),
+                    alpha = minOf(1f, 2 * (length - passed)),
                 )
             }
         }
     }
 }
 
-private const val SHOWN = 2_600L
-private const val FALL = 2_200
+private const val TURN = 6.28f
+private const val TURN_DEGREES = 360
+private const val SHOWN = 3_000L

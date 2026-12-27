@@ -349,9 +349,18 @@
     <string name="selection_albums">An album</string>
     <string name="selection_no_album">No album with several photos.</string>
     <string name="selection_ok">Sort these photos</string>
-    <string name="finished_all">Sort the whole library</string>
+    <string name="finished_all">Go on with the whole library</string>
     <plurals name="selection_count">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="wait_selection">Looking for look-alikes</string>
+    <string name="selection_sorted">Well done, all sorted!</string>
+    <string name="selection_nothing">Nothing to sort here</string>
+    <string name="selection_nothing_text">I found no look-alikes to compare.</string>
+    <string name="selection_album_leaves">This album leaves the list. It comes back when photos are added to it in Immich.</string>
+    <plurals name="selection_done">
+        <item quantity="one">%1$d album already sorted is left out.</item>
+        <item quantity="other">%1$d albums already sorted are left out.</item>
     </plurals>
 </resources>

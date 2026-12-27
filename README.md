@@ -61,7 +61,8 @@ lot depuis l'accueil.
 ### Trier un album ou une période
 
 Accueil > « Que trier ? » : toute la photothèque, un été, une année, deux dates au choix, ou un album d'Immich. Seules les photos
-de la sélection sont comparées entre elles. Les séries trouvées dans le reste de la photothèque attendent le retour.
+de la sélection sont comparées entre elles, et le tri commence aussitôt. Quand il n'y a plus rien à y trier, l'application le
+dit et revient à toute la photothèque. Un album terminé quitte la liste ; il y revient quand on y ajoute des photos dans Immich.
 
 ### Faire le ménage
 

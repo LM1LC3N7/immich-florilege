@@ -25,7 +25,6 @@
 - [x] Écarter du téléphone ce qui l'est d'Immich, par empreinte SHA-1, dans la corbeille Android
 - [ ] Photos du téléphone : essayer sur un vrai téléphone, et vérifier que l'app Immich ne renvoie pas une photo retirée
 - [x] Trier un album ou une période
-- [ ] Ordinateur et Lightroom : script qui met de côté les fichiers dont la copie est dans la corbeille d'Immich
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi
 - [x] Workflow de release signée et mise à jour depuis l'application
@@ -39,7 +38,7 @@
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
 - [x] Trophées avec progression
-- [ ] Se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)
+- [ ] Plus tard, se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider
 - [x] Personnes rares. À mesurer : le seuil de 30 photos est choisi à la main, et seules comptent les personnes nommées

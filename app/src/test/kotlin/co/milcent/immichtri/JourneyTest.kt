@@ -75,6 +75,9 @@ class JourneyTest {
     @Volatile
     private var albumGone = false
 
+    @Volatile
+    private var albumChanged = "2025-08-02"
+
     /** What Immich holds in its trash, whether it has one, and whether it answers. */
     private val trashed = ConcurrentHashMap.newKeySet<String>()
     private val tagged = ConcurrentHashMap.newKeySet<String>()
@@ -221,7 +224,7 @@ class JourneyTest {
 
                 "albums" -> {
                     if (request.url.query == null) {
-                        """[{"id":"holidays","albumName":"Bretagne","assetCount":2,"endDate":"2025-08-01T10:00:00Z"}]"""
+                        """[{"id":"holidays","albumName":"Bretagne","assetCount":2,"endDate":"2025-08-01T10:00:00Z","updatedAt":"$albumChanged"}]"""
                     } else {
                         "[]"
                     }
@@ -531,12 +534,43 @@ class JourneyTest {
         waitFor("Bretagne")
         compose.onNodeWithText("Bretagne").performScrollTo().performClick()
         until { model.state.value.waiting.size == 1 && model.state.value.finished }
-        compose.onNodeWithText("Bretagne").performScrollTo().assertIsDisplayed()
+        // Straight to the photos, not to the home screen.
+        waitFor("Voici mon choix")
         restart()
         until { model.state.value.waiting.size == 1 }
-        compose.runOnIdle { model.accept(model.state.value.series) }
-        compose.runOnIdle { model.select(null) }
+        compose.runOnIdle {
+            model.accept(model.state.value.series)
+            model.rewardSeen()
+        }
+        waitFor("Continuer le tri")
+        compose.onNodeWithText("Continuer le tri").performClick()
+        waitFor("Bravo, c’est trié !")
+        compose.onNodeWithText("Continuer avec toute la photothèque").performScrollTo().performClick()
         until { model.state.value.waiting.size == 2 && model.state.value.finished }
+
+        // Out of the list, until Immich has something new in it.
+        fun albums(): List<Album>? {
+            compose.runOnIdle { model.showAlbums() }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            return model.state.value.albums
+        }
+        until { albums()?.isEmpty() == true && model.state.value.albumsDone == 1 }
+        albumChanged = "2025-09-01"
+        until { albums()?.size == 1 && model.state.value.albumsDone == 0 }
+
+        // Nothing at all in it this time: said, then the whole library again.
+        compose.runOnIdle {
+            model.select(
+                Selection(
+                    model.state.value.albums!!
+                        .single(),
+                ),
+            )
+        }
+        waitFor("Rien à trier ici")
+        compose.onNodeWithText("Continuer avec toute la photothèque").performScrollTo().performClick()
+        until { model.state.value.selection == null && model.state.value.waiting.size == 2 }
+        until { albums()?.isEmpty() == true }
         assertEquals(1, model.state.value.answered)
 
         // Removed in Immich since: the whole library rather than an error.

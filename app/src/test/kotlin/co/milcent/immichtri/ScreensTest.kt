@@ -383,6 +383,10 @@ class ScreensTest {
         compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
         compose.onNodeWithText("2 lots d’affilée").assertExists()
         save("16-recompense")
+        for (time in 1..3) {
+            compose.mainClock.advanceTimeBy(800)
+            save("16-confettis-$time")
+        }
         compose.mainClock.advanceTimeBy(10_000)
         assertEquals(null, shown.reward)
         compose.mainClock.autoAdvance = true
@@ -909,15 +913,35 @@ class ScreensTest {
     @Test
     fun `an album or a period, in one touch`() {
         val albums = listOf(Album("1", "Bretagne", 240), Album("2", "Import Lightroom", 1_250))
-        show(withTrash.copy(albums = albums, today = LocalDate.of(2026, 7, 2)))
+        show(
+            withTrash.copy(
+                waiting = emptyList(),
+                finished = false,
+                albums = albums,
+                albumsDone = 2,
+                today = LocalDate.of(2026, 7, 2),
+            ),
+        )
         compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
         save("27-que-trier")
         compose.onNodeWithText("L’été 2026").performClick()
         val summer = Selection.of(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31))
         shown = shown.copy(selection = summer)
+        // Straight to the search, which tells what it looks through.
+        compose.onNodeWithText("Du 1 juin 2026 au 31 août 2026").assertIsDisplayed()
+        save("30-recherche")
+        compose.runOnIdle { back.onBackPressed() }
         compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
         compose.onNodeWithText("Import Lightroom").performScrollTo().performClick()
         assertEquals(listOf(summer, Selection(albums[1])), done)
+        shown = shown.copy(selection = Selection(albums[1]), finished = true)
+        compose.onNodeWithText("Rien à trier ici").assertIsDisplayed()
+        compose.onNodeWithText("Import Lightroom").assertIsDisplayed()
+        save("31-rien")
+        // Leaving it another way brings the whole library back too.
+        compose.runOnIdle { back.onBackPressed() }
+        assertEquals("all", done.last())
+        shown = shown.copy(selection = null)
         compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
         compose.onNodeWithText("Choisir deux dates").performScrollTo().performClick()
         compose.onNodeWithText("Trier ces photos").assertDoesNotExist()

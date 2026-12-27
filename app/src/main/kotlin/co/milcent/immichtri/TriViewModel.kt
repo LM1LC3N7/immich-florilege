@@ -122,6 +122,8 @@ data class UiState(
     /** To choose from; null until they are known. */
     val albums: List<Album>? = null,
     val albumsLost: Boolean = false,
+    /** Albums left out of [albums]: nothing to sort there until Immich changes them. */
+    val albumsDone: Int = 0,
     /** The last photos sent to the trash, for the person who wants one back; null until they are known. */
     val removed: List<Removed>? = null,
     /** Immich did not answer about [removed]. */
@@ -775,6 +777,7 @@ class TriViewModel(
     /** Null for the whole library. */
     fun select(selection: Selection?) {
         if (selection == state.value.selection) return
+        rememberDone(state.value)
         analysis?.cancel()
         options.edit {
             if (selection == null) remove(SELECTION) else putString(SELECTION, Json.encodeToString(selection))
@@ -793,6 +796,25 @@ class TriViewModel(
         retry()
     }
 
+    /** An album looked through to its end. Not before it is left: until then the last answers can be undone. */
+    private fun rememberDone(now: UiState) {
+        val album = now.selection?.album ?: return
+        if (!now.finished || now.waiting.isNotEmpty() || now.later.isNotEmpty()) return
+        val others = doneAlbums().filterKeys { it != album.id }
+        options.edit { putString(DONE_ALBUMS, Json.encodeToString(others + (album.id to album))) }
+    }
+
+    /** Photos that leave the album bring nothing new to compare, those that come do. */
+    private fun isDone(album: Album): Boolean {
+        val done = doneAlbums()[album.id] ?: return false
+        return done.updatedAt == album.updatedAt && album.assetCount <= done.assetCount
+    }
+
+    private fun doneAlbums(): Map<String, Album> =
+        options.getString(DONE_ALBUMS, null)?.let {
+            runCatching { Json.decodeFromString<Map<String, Album>>(it) }.getOrNull()
+        } ?: emptyMap()
+
     fun showAlbums() {
         val link = link ?: return
         mutableState.update { it.copy(albumsLost = false) }
@@ -801,8 +823,9 @@ class TriViewModel(
                 val api = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
                 val albums = withContext(Dispatchers.IO) { api.albums() }
                 // The latest one is the most likely.
-                val sorted = albums.filter { it.assetCount > 1 }.sortedByDescending { it.endDate.orEmpty() }
-                mutableState.update { it.copy(albums = sorted) }
+                val (done, left) = albums.filter { it.assetCount > 1 }.partition(::isDone)
+                val sorted = left.sortedByDescending { it.endDate.orEmpty() }
+                mutableState.update { it.copy(albums = sorted, albumsDone = done.size) }
             } catch (e: IOException) {
                 log("Albums not read", e)
                 mutableState.update { it.copy(albumsLost = true) }
@@ -1086,6 +1109,7 @@ class TriViewModel(
             remove(TRASH)
             remove(PHONE)
             remove(SELECTION)
+            remove(DONE_ALBUMS)
         }
         forget()
         link = null
@@ -1097,7 +1121,10 @@ class TriViewModel(
     private fun forget() {
         move = null
         session = Session(rules = AnswerStore.RULES)
-        options.edit { remove(EARLIER) }
+        options.edit {
+            remove(EARLIER)
+            remove(DONE_ALBUMS)
+        }
         seriesInARow = 0
         doneSeries.clear()
         mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
@@ -1244,6 +1271,9 @@ class TriViewModel(
         private const val BY_KEY = "byKey"
         private const val PHONE = "phone"
         private const val SELECTION = "selection"
+
+        /** With other rules, there may be something to compare again. */
+        private const val DONE_ALBUMS = "done-albums-${AnswerStore.RULES}"
 
         /** Photos in one question of Android. */
         private const val PHONE_BATCH = 200

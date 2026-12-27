@@ -12,6 +12,8 @@ data class Album(
     @SerialName("albumName") val name: String,
     val assetCount: Int = 0,
     val endDate: String? = null,
+    /** Immich changes it when photos are added, not when some leave. */
+    val updatedAt: String? = null,
 )
 
 /** The part of the library to sort: an album, or the photos taken between two days, both included (yyyy-mm-dd). */

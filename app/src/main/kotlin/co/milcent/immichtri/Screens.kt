@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
@@ -59,9 +60,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -176,7 +180,14 @@ fun TriApp(
             }
 
             showSelection -> {
-                SelectionScreen(state, actions) { showSelection = false }
+                SelectionScreen(
+                    state,
+                    actions,
+                    onChosen = {
+                        showSelection = false
+                        started = true
+                    },
+                ) { showSelection = false }
             }
 
             showTrophies -> {
@@ -217,6 +228,10 @@ fun TriApp(
                 }
             }
 
+            state.finished && state.selection != null -> {
+                SelectionEnd(state, state.selection, actions) { started = false }
+            }
+
             state.finished -> {
                 BackHandler { started = false }
                 Page {
@@ -224,7 +239,6 @@ fun TriApp(
                     News(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
                     BigButton(R.string.finished_renew, onClick = actions.renew)
-                    if (state.selection != null) SecondButton(R.string.finished_all) { actions.select(null) }
                     SecondButton(R.string.results) { showResults = true }
                     if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
                 }
@@ -514,7 +528,17 @@ private fun SecretField(
 private fun Welcome() =
     Row(verticalAlignment = Alignment.CenterVertically) {
         // The icon just touched on the phone: this is the right place.
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(84.dp))
+        Image(
+            painterResource(R.drawable.ic_launcher_foreground),
+            null,
+            // The drawing has the margin that launchers cut.
+            Modifier
+                .padding(end = 16.dp)
+                .size(68.dp)
+                .clip(CircleShape)
+                .background(colorResource(R.color.ic_launcher_background))
+                .scale(1.4f),
+        )
         Title(R.string.login_title)
     }
 
@@ -551,7 +575,12 @@ private fun ConnectionProblem.message() =
 @Composable
 private fun WaitScreen(state: UiState) =
     Page {
-        News(if (state.answered == 0) R.string.wait_title else R.string.wait_next_title)
+        if (state.selection == null) {
+            News(if (state.answered == 0) R.string.wait_title else R.string.wait_next_title)
+        } else {
+            News(R.string.wait_selection)
+            Text(selectionName(state.selection), style = MaterialTheme.typography.titleLarge)
+        }
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(stringResource(R.string.wait_text))
         SafetyNote(state)
