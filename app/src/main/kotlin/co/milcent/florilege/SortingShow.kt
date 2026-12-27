@@ -13,11 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import co.milcent.florilege.immich.Clutter
 
 /**
  * What the app is doing meanwhile, in small: three photos of the same animal are dealt, looked at one by one, and the good
@@ -47,14 +48,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun SortingShow(state: UiState) {
-    val moves = remember { ValueAnimator.areAnimatorsEnabled() }
-    var time by remember { mutableFloatStateOf(if (moves) 0f else CHOSEN) }
-    if (moves) {
-        LaunchedEffect(Unit) {
-            val start = withInfiniteAnimationFrameNanos { it }
-            while (true) time = withInfiniteAnimationFrameNanos { (it - start) / 1e9f }
-        }
-    }
+    val time by showTime()
     val round by remember { derivedStateOf { (time / ROUND).toInt() } }
     // Another order each time: the wait is not always the same.
     val order = remember { Visitor.entries.shuffled() }
@@ -121,6 +115,133 @@ internal fun SortingShow(state: UiState) {
     }
 }
 
+/** Seconds since the show began; stands on the choice when animations are off. */
+@Composable
+private fun showTime(): State<Float> {
+    val moves = remember { ValueAnimator.areAnimatorsEnabled() }
+    val time = remember { mutableFloatStateOf(if (moves) 0f else CHOSEN) }
+    if (moves) {
+        LaunchedEffect(Unit) {
+            val start = withInfiniteAnimationFrameNanos { it }
+            while (true) time.floatValue = withInfiniteAnimationFrameNanos { (it - start) / 1e9f }
+        }
+    }
+    return time
+}
+
+/** The cleaning in small: of three pictures dealt, the one without a value falls, and the others stay. */
+@Composable
+internal fun CleaningShow(
+    clutter: Clutter,
+    modifier: Modifier = Modifier,
+) {
+    val time by showTime()
+    val order = remember { Visitor.entries.shuffled() }
+    val colors = MaterialTheme.colorScheme
+    Canvas(
+        modifier
+            // On its side, the words below must stay in sight.
+            .widthIn(max = if (isWide()) 260.dp else 420.dp)
+            .fillMaxWidth()
+            .aspectRatio(1.35f)
+            .clipToBounds()
+            .clearAndSetSemantics {},
+    ) {
+        val round = (time / ROUND).toInt()
+        cleaned(clutter, order, round, time - round * ROUND, colors.primary, colors.onPrimary)
+    }
+}
+
+private fun DrawScope.cleaned(
+    clutter: Clutter,
+    order: List<Visitor>,
+    round: Int,
+    time: Float,
+    accent: Color,
+    onAccent: Color,
+) {
+    val bad = (round + 1) % CARDS
+    val width = size.width * 0.27f
+    val card = Size(width, width * 1.3f)
+    val leaves = part(time, LEAVES, ROUND)
+    val falls = part(time, CHOICE, CHOSEN + 0.4f)
+    for (index in 0 until CARDS) {
+        val dealt = part(time, index * 0.18f, index * 0.18f + 0.55f)
+        val looked = part(time, look(index), look(index) + 0.18f) - part(time, look(index) + 0.38f, look(index) + 0.55f)
+        val x = size.width * (0.5f + (index - 1) * 0.3f)
+        val fall = if (index == bad) falls * falls else 0f
+        val y =
+            between(-card.height, size.height * 0.48f, dealt) - size.height * 0.05f * looked +
+                size.height * 0.95f * fall
+        val visitor = order[(round + index) % order.size]
+        withTransform({
+            translate(x - card.width / 2, y - card.height / 2)
+            rotate((index - 1) * 4f + 35f * fall, Offset(card.width / 2, card.height / 2))
+        }) {
+            pale(Rect(Offset.Zero, card).inflate(width * 0.25f), if (index == bad) 1 - fall else 1 - leaves) {
+                when {
+                    index != bad -> photo(visitor, card, null, time, looked, accent)
+                    clutter == Clutter.BLURRED -> photo(visitor, card, 0, time, looked, accent)
+                    else -> page(clutter, card, looked, accent)
+                }
+                if (index != bad) tick(Offset(card.width, 0f), width * 0.16f * falls, accent, onAccent)
+            }
+        }
+    }
+}
+
+/** A screenshot with its bars, or a receipt with its lines and its total. */
+private fun DrawScope.page(
+    clutter: Clutter,
+    card: Size,
+    looked: Float,
+    accent: Color,
+) {
+    val isScreen = clutter == Clutter.SCREENSHOTS
+    val edge = card.width * 0.07f
+    val corner = CornerRadius(card.width * if (isScreen) 0.14f else 0.03f)
+    drawRoundRect(Color.Black.copy(alpha = 0.14f), Offset(0f, edge * 0.6f), card, corner)
+    drawRoundRect(if (isScreen) INK else Color.White, Offset.Zero, card, corner)
+    if (isScreen) {
+        drawRoundRect(
+            SKY,
+            Offset(edge, edge * 1.6f),
+            Size(card.width - 2 * edge, card.height - 3.2f * edge),
+            CornerRadius(edge),
+        )
+    }
+    val lines = 6
+    for (line in 0 until lines) {
+        val y = card.height * (0.24f + line * 0.115f)
+        val isLast = line == lines - 1
+        val stroke = card.height * if (isLast) 0.05f else 0.028f
+        val left = card.width * 0.2f
+        val right = card.width * 0.8f
+        if (isScreen) {
+            // Messages, from one side then the other.
+            val from = if (line % 2 == 0) left else card.width * 0.42f
+            val to = if (line % 2 == 0) card.width * 0.58f else right
+            drawLine(
+                if (line % 2 ==
+                    0
+                ) {
+                    Color.White
+                } else {
+                    GRASS
+                },
+                Offset(from, y),
+                Offset(to, y),
+                stroke * 2,
+                StrokeCap.Round,
+            )
+        } else {
+            drawLine(PENCIL, Offset(left, y), Offset(left + card.width * 0.3f, y), stroke)
+            drawLine(PENCIL, Offset(right - card.width * 0.14f, y), Offset(right, y), stroke)
+        }
+    }
+    drawRoundRect(accent.copy(alpha = looked), Offset.Zero, card, corner, style = Stroke(edge * 0.7f))
+}
+
 /** In and out with the cards. */
 private fun fade(time: Float) = minOf(part(time, 0.2f, 0.7f), 1 - part(time, LEAVES, ROUND))
 
@@ -182,7 +303,7 @@ private fun DrawScope.cards(
 private fun look(index: Int) = 0.95f + index * 0.42f
 
 /** Printed on paper, with a white edge. [flaw]: 0 blurred, 1 badly framed, null for the good one. */
-private fun DrawScope.photo(
+internal fun DrawScope.photo(
     visitor: Visitor,
     card: Size,
     flaw: Int?,
@@ -273,7 +394,7 @@ private fun DrawScope.pale(
     drawContext.canvas.restore()
 }
 
-private fun DrawScope.tick(
+internal fun DrawScope.tick(
     center: Offset,
     radius: Float,
     color: Color,
@@ -297,6 +418,8 @@ private const val CHOSEN = 2.95f
 private const val LEAVES = 4f
 private const val ROUND = 4.6f
 
+private val INK = Color(0xFF3A3F4B)
+private val PENCIL = Color(0xFF8A8F99)
 private val SKY = Color(0xFFBFE0F5)
 private val GRASS = Color(0xFF8CC084)
 private val SUN = Color(0xFFFFD766)

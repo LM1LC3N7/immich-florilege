@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
@@ -968,6 +969,35 @@ class ScreensTest {
     }
 
     @Test
+    fun `how the app works is told from the home screen and from the options`() {
+        show(withTrash)
+        compose.onNodeWithText("Comment je choisis").performScrollTo().performClick()
+        compose.onNodeWithText("Je rapproche les photos semblables").assertIsDisplayed()
+        save("41-comment-1")
+        compose.onNodeWithText("Je cherche la plus belle").performScrollTo()
+        compose.onNodeWithText("Yeux").performScrollTo().assertIsDisplayed()
+        save("41-comment-2")
+        compose.onNodeWithText("Et vos photos ?").performScrollTo().assertIsDisplayed()
+        save("41-comment-3")
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("Comment je choisis").performScrollTo().performClick()
+        // Without Immich, nothing is promised that only Immich does.
+        shown = shown.copy(isLocal = true, phone = shown.phone.copy(canRead = true))
+        compose.onNodeWithText("Immich m’aide à démarrer").assertDoesNotExist()
+        compose.onNodeWithText("Yeux").assertDoesNotExist()
+        compose.onNodeWithText("Sans Immich, je ne vois pas les visages", substring = true).performScrollTo()
+        save("41-comment-local")
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Toujours", substring = true).assertExists()
+    }
+
+    @Test
+    fun `the weights shown are all those of the engine`() {
+        for (isLocal in listOf(true, false)) assertEquals(1.0, weights(isLocal).sumOf { it.second }, 1e-9)
+    }
+
+    @Test
     fun `the trash asks to sign in once more`() {
         show(withTrash.copy(trash = false, asksTrash = true, address = "https://photos.exemple.fr"))
         compose.onNodeWithText("Mise à la corbeille").assertIsDisplayed()
@@ -991,6 +1021,25 @@ class ScreensTest {
         shown = shown.copy(trash = false)
         compose.onNodeWithText("Activer la corbeille").assertIsDisplayed()
         compose.onNodeWithText("Tickets et factures").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the cleaning shows what it looks for until there is a page`() {
+        show(withTrash)
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        // The endless animations stop for good under the clock that runs alone.
+        compose.mainClock.autoAdvance = false
+        for (clutter in Clutter.entries) {
+            compose.runOnIdle { shown = withTrash }
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(500)
+            compose.runOnIdle { shown = withTrash.copy(tidy = TidyState(clutter, seen = 40, total = 200)) }
+            Snapshot.sendApplyNotifications()
+            repeat(6) { compose.mainClock.advanceTimeBy(500) }
+            compose.onNodeWithText("Je regarde vos photos une à une", substring = true).assertExists()
+            compose.onNodeWithText("Touchez les photos à garder", substring = true).assertDoesNotExist()
+            save("22-menage-attente-$clutter")
+        }
     }
 
     @Test

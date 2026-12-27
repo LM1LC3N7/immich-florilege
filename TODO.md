@@ -28,6 +28,8 @@
 - [x] Sans Immich : trier les photos du téléphone seul, et passer à Immich plus tard sans refaire le tri
 - [x] Un écran d'explication avant chaque autorisation
 - [x] Téléphone à l'horizontale et tablettes
+- [x] Partir des doublons d'Immich pour une première série plus rapide
+- [x] Une page qui explique comment l'application choisit
 - [ ] Sans Immich : essayer sur un vrai téléphone, d'abord sur un petit lot
 - [x] Sans Immich : prévenir que les visages ne sont pas pris en charge (pas de détecteur, décidé)
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)

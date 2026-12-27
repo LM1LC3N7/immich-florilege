@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Confidence
@@ -183,7 +184,13 @@ private fun TidyPage(
             modifier,
             header = {
                 Header(tidy.clutter.title(), R.string.back, actions.leaveTidy)
-                Text(stringResource(R.string.tidy_touch))
+                if (page.isEmpty()) {
+                    // Nothing to touch yet.
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CleaningShow(tidy.clutter) }
+                    Text(stringResource(R.string.tidy_wait), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                } else {
+                    Text(stringResource(R.string.tidy_touch))
+                }
                 if (state.notSaved) Trouble(R.string.not_saved)
                 state.trashTrouble?.let { Trouble(it.message()) }
                 if (tidy.connectionLost) Trouble(R.string.tidy_lost)

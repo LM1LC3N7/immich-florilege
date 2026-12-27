@@ -125,6 +125,8 @@ sert justement à les régler.
 Dans une série ouverte, « Voir le choix de l'application » affiche pour chaque photo le verdict et les points de
 chaque critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi une photo est gardée ».
 
+Pour comprendre la méthode dans l'application : accueil ou options > « Comment je choisis ».
+
 ## Vie privée et sécurité
 
 - Aucun SDK Google qui parle à Google : ni Play Services, ni Firebase, ni ML Kit, ni MediaPipe. L'interface

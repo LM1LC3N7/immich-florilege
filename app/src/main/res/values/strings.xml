@@ -462,4 +462,37 @@
         <item quantity="other">%1$d photos will go to the trash of this phone, for 30 days.</item>
     </plurals>
     <string name="wait_long">Nothing to choose among those: they are all different, or already sorted. I go on further. You can close the app, I will pick up where I left off.</string>
+    <string name="tidy_wait">I look at your photos one by one, and only show what is no longer useful.</string>
+    <string name="how_title">How I choose</string>
+    <string name="how_row">Similar photos, and the best one</string>
+    <string name="how_intro">I only make suggestions. Here is how I go about it, step by step.</string>
+    <string name="how_near">I bring similar photos together</string>
+    <string name="how_near_text">First I look at the time and the colors of each photo, without opening it in full. Two photos taken less than 5 minutes apart that look alike are worth comparing. I also look for copies, whatever their date.</string>
+    <string name="how_immich">Immich gives me a head start</string>
+    <string name="how_immich_text">Immich already spots photos that are almost identical. I start with those while I go through the rest. It misses many and is sometimes wrong, so I keep looking, and I always check.</string>
+    <string name="how_same">I check that it is the same scene</string>
+    <string name="how_same_text">Then I compare the pictures themselves: shapes, colors and details. I leave two photos apart as soon as one tells something else:</string>
+    <string name="how_best">I look for the best one</string>
+    <string name="how_best_text">I rate each photo against the others of the same scene. A baby who sleeps in all the photos takes no points from any. Here is what counts, from the most to the least:</string>
+    <string name="how_best_text_phone">I rate each photo against the others of the same scene. Without Immich I don’t see faces, so sharpness counts for more. Here is what counts, from the most to the least:</string>
+    <string name="how_best_more">Composition means a level horizon, a whole subject and a balanced picture. For one group, touch “Show the app’s choice”.</string>
+    <string name="how_weight">%1$d%%</string>
+    <string name="how_doubt">When in doubt, I keep</string>
+    <string name="how_doubt_text">A favorite, rated or edited photo is never set aside. An album keeps its memory too: the photo that stays takes the place of the other. I also keep more photos of people who are rarely seen. When two photos are equally good, I write “Close call”: you decide, and everything can be taken back from the trash.</string>
+    <string name="how_doubt_text_phone">A favorite or edited photo is never set aside. When two photos are equally good, I write “Close call”: you decide, and everything can be taken back from the trash for 30 days.</string>
+    <string name="how_home">And your photos?</string>
+    <string name="how_home_text">All of this is worked out on this phone. Your photos come from your Immich and go nowhere else.</string>
+    <string name="how_home_text_phone">All of this is worked out on this phone. Your photos don’t leave it.</string>
+    <string-array name="how_apart">
+        <item>the moment: more than 10 minutes apart</item>
+        <item>the people</item>
+        <item>the place</item>
+        <item>the framing: close up or far away</item>
+        <item>the text that can be read</item>
+    </string-array>
+    <string-array name="how_apart_phone">
+        <item>the moment: more than 10 minutes apart</item>
+        <item>the place</item>
+        <item>the framing: close up or far away</item>
+    </string-array>
 </resources>

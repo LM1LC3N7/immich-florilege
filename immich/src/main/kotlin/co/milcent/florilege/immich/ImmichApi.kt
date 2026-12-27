@@ -7,8 +7,8 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.time.Instant
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
 /** Proves who is asking: the temporary session of the login, then the stored key. */
@@ -105,28 +105,22 @@ class ImmichApi(
     /** Who the key belongs to. */
     internal fun me(): User = get("users/me", User.serializer())
 
-    /** The photos taken around a few random ones of [owner]: a dip into the whole library without listing it. */
-    fun randomPhotos(
-        owner: String,
-        places: Int,
+    /** Any photos of the library, those of a partner included. */
+    fun randomPhotos(size: Int): List<Asset> =
+        send(
+            "POST",
+            "search/random",
+            RandomRequest.serializer(),
+            RandomRequest(size),
+            ListSerializer(Asset.serializer()),
+        )
+
+    /** The last [size] photos taken until this moment: a dip into the whole library without listing it. */
+    fun photosUntil(
+        date: Instant,
         size: Int,
         without: List<String> = emptyList(),
-    ): List<List<Asset>> {
-        val picked =
-            send(
-                "POST",
-                "search/random",
-                RandomRequest.serializer(),
-                RandomRequest(places * 10),
-                ListSerializer(Asset.serializer()),
-            )
-        return picked.filter { it.ownerId == owner }.take(places).mapNotNull { it.created() }.map { date ->
-            // A few hours later than the photo, to have what comes just after it too.
-            val filter = filter(without, Taken(date.plus(6, ChronoUnit.HOURS).toString()))
-            val request = SearchRequest(cursor = null, size = size, filter = filter)
-            send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets.items
-        }
-    }
+    ): List<Asset> = search(filter(without, Taken(date.toString())), cursor = null, size).items
 
     private fun filter(
         without: List<String>,
@@ -162,17 +156,12 @@ class ImmichApi(
             val near = found.filter { it.takenAt >= day.minusDays(3).toEpochDay() * DAY }
             if (near.isNotEmpty()) return near.filter { it.isFavorite }.ifEmpty { near }.random(random)
         }
-        return send(
-            "POST",
-            "search/random",
-            RandomRequest.serializer(),
-            RandomRequest(50),
-            ListSerializer(Asset.serializer()),
-        ).memories(today.minusYears(1)).firstOrNull()
+        return randomPhotos(50).memories(today.minusYears(1)).firstOrNull()
     }
 
     fun count(): LibraryCount = get("assets/statistics?visibility=timeline&isTrashed=false", LibraryCount.serializer())
 
+    /** What Immich takes for one photo, by its own model: few of the photos taken again by hand, and sometimes wrong. */
     fun duplicates(): List<DuplicateGroup> = get("duplicates", ListSerializer(DuplicateGroup.serializer()))
 
     fun faces(assetId: String): List<Face> = get("faces?id=$assetId", ListSerializer(Face.serializer()))

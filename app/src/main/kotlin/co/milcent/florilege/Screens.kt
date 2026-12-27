@@ -156,6 +156,7 @@ fun TriApp(
     var showRemoved by rememberSaveable { mutableStateOf(false) }
     var showSelection by rememberSaveable { mutableStateOf(false) }
     var showTrophies by rememberSaveable { mutableStateOf(false) }
+    var showHow by rememberSaveable { mutableStateOf(false) }
     var showMeetings by rememberSaveable { mutableStateOf(false) }
     val visit = visit(state, actions)
     // The top of the next series is ready before it shows up.
@@ -187,10 +188,15 @@ fun TriApp(
                 LoginScreen(state, actions)
             }
 
+            // Above the options, where it opens from too.
+            showHow -> {
+                HowScreen(state) { showHow = false }
+            }
+
             showOptions -> {
                 val leave = { showOptions = false }
                 BackHandler(onBack = leave)
-                OptionsScreen(state, actions, leave)
+                OptionsScreen(state, actions, onHow = { showHow = true }, leave)
             }
 
             showResults -> {
@@ -237,6 +243,7 @@ fun TriApp(
                     onTidy = { showTidy = true },
                     onRemoved = { showRemoved = true },
                     onSelect = { showSelection = true },
+                    onHow = { showHow = true },
                     onTrophies = { showTrophies = true },
                     onMeetings = { showMeetings = true },
                 )
@@ -708,6 +715,7 @@ private fun ResultsScreen(
 private fun OptionsScreen(
     state: UiState,
     actions: Actions,
+    onHow: () -> Unit,
     onLeave: () -> Unit,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -717,6 +725,7 @@ private fun OptionsScreen(
             Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain)
             Toggle(R.string.options_visits, state.visits, actions.setVisits)
         }
+        SecondButton(R.string.how_title, onHow)
         TrashBlock(state, actions)
         if (state.isLocal) {
             Block {

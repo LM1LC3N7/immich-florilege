@@ -20,6 +20,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -97,14 +99,15 @@ class Simulation(
     private val random: Random = Random.Default,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    /** What is known of the library: runs of consecutive photos, then a single one with everything. */
+    /** What is known of the library: a few places of it, and the list that grows until it has everything. */
     private class Library(
-        val runs: List<List<Photo>> = emptyList(),
+        val places: List<Run> = emptyList(),
+        val list: List<Photo> = emptyList(),
         val complete: Boolean = false,
-        val size: Int = runs.sumOf { it.size },
+        val size: Int = places.sumOf { it.photos.size } + list.size,
     ) {
         /** Once the groups are made: 100 000 photos would take the memory that the comparisons need. */
-        fun emptied() = Library(emptyList(), complete, size)
+        fun emptied() = Library(complete = complete, size = size)
     }
 
     /** The groups that are quick to compare do not queue behind the large ones. */
@@ -131,7 +134,7 @@ class Simulation(
         flow {
             coroutineScope {
                 val library = MutableStateFlow(Library())
-                launch(Dispatchers.IO) { list(library, order, onListed) }
+                launch(Dispatchers.IO) { list(library, order, onListed) { answered(it) || compared(it) } }
                 val proposed = HashSet<String>()
                 val done = HashSet<String>()
                 var known = Library()
@@ -204,26 +207,50 @@ class Simulation(
         library: MutableStateFlow<Library>,
         order: Order,
         onListed: suspend (List<Photo>) -> Unit,
+        isKnown: (String) -> Boolean,
     ) = coroutineScope {
         // A selection is short: no need to dip into it.
-        if (order == Order.SURPRISE && selection == null) library.value = Library(source.dips(DIPS, DIP_SIZE))
+        val ahead = if (selection == null) launch { lookAhead(library, order, isKnown) } else null
+        if (order == Order.SURPRISE && selection == null) {
+            val dips = source.dips(DIPS, DIP_SIZE)
+            library.update { Library(it.places + dips) }
+        }
         val copies = async { source.copies() }
         var photos = emptyList<Photo>()
         var cursor: String? = null
         do {
             pace.awake()
+            // The calls block: nothing else would notice that nobody waits for the list any more.
+            ensureActive()
             val page = source.photos(cursor, selection)
             photos = photos + page.photos.filter { selection?.holds(it) != false }
             cursor = page.next
-            if (cursor != null && order == Order.RECENT) library.value = Library(listOf(photos))
+            if (cursor != null && order == Order.RECENT) library.update { Library(it.places, photos) }
         } while (cursor != null)
         val groups = copies.await()
         onListed(photos)
         library.value =
             Library(
-                listOf(photos.map { photo -> groups[photo.id]?.let { photo.copy(serverGroup = it) } ?: photo }),
+                list = photos.map { photo -> groups[photo.id]?.let { photo.copy(serverGroup = it) } ?: photo },
                 complete = true,
             )
+        ahead?.cancel()
+    }
+
+    /** Where the server already saw look-alikes: in a library half sorted, the first pages may hold nothing to choose. */
+    private suspend fun lookAhead(
+        library: MutableStateFlow<Library>,
+        order: Order,
+        isKnown: (String) -> Boolean,
+    ) = try {
+        for (place in source.promising(random.takeIf { order == Order.SURPRISE }, isKnown)) {
+            pace.awake()
+            library.update { if (it.complete) it else Library(it.places + place, it.list) }
+            if (library.value.complete) break
+        }
+    } catch (e: IOException) {
+        // Only a head start: the list goes through everything. It also tells of a lost network or a removed key.
+        Unit
     }
 
     private fun groups(
@@ -231,17 +258,12 @@ class Simulation(
         order: Order,
     ): List<List<Photo>> {
         val groups =
-            library.runs.filter { it.isNotEmpty() }.flatMap { run ->
-                // A run may stop in the middle of a burst: a group at its end waits for the full list. The
-                // latest photo is a real end when the listing starts from there.
-                val from = if (library.complete) Long.MIN_VALUE else run.minOf { it.takenAt } + Candidates.SCENE_GAP
-                val to =
-                    if (library.complete || order == Order.RECENT) {
-                        Long.MAX_VALUE
-                    } else {
-                        run.maxOf { it.takenAt } - Candidates.SCENE_GAP
-                    }
-                Candidates.find(run).filter { group -> group.all { it.takenAt in from..to } }
+            (library.places + Run(library.list)).filter { it.photos.isNotEmpty() }.flatMap { run ->
+                // A run may stop in the middle of a burst: a group at its end waits for the full list.
+                val from =
+                    if (library.complete) Long.MIN_VALUE else run.photos.minOf { it.takenAt } + Candidates.SCENE_GAP
+                val to = if (run.until == Long.MAX_VALUE) run.until else run.until - Candidates.SCENE_GAP
+                Candidates.find(run.photos).filter { group -> group.all { it.takenAt in from..to } }
             }
         val sorted = sorted(groups, order, library.complete)
         // Most groups hold nothing to choose, and all of them do where somebody has already been: first those that promise.

@@ -221,7 +221,7 @@ class AssetPage(
 @Serializable
 class DuplicateGroup(
     val duplicateId: String,
-    val assets: List<AssetId>,
+    val assets: List<Asset>,
 )
 
 @Serializable
@@ -246,21 +246,28 @@ class Asset(
     val isTrashed: Boolean = false,
     val isOffline: Boolean = false,
     val stack: JsonElement = JsonNull,
+    /** The same for the photos that Immich takes for one. */
+    val duplicateId: String? = null,
+    /** Only among the [DuplicateGroup]. */
+    val tags: List<Tag> = emptyList(),
     val exifInfo: Exif? = null,
 ) {
     /** One photo with an unreadable date must not stop all the others. */
     val hasDate: Boolean get() = runCatching { Instant.parse(localDateTime) }.isSuccess
 
+    /** The clock on the wall where it was taken, as if it was in UTC. */
+    fun takenAt(): Long = Instant.parse(localDateTime).toEpochMilli()
+
     fun created(): Instant? = runCatching { Instant.parse(fileCreatedAt) }.getOrNull()
 
-    fun toPhoto(serverGroup: String? = null): Photo {
+    fun toPhoto(): Photo {
         val exif = exifInfo ?: Exif()
         val w = width ?: exif.exifImageWidth ?: 0
         val h = height ?: exif.exifImageHeight ?: 0
         return Photo(
             id = id,
             fileName = originalFileName,
-            takenAt = Instant.parse(localDateTime).toEpochMilli(),
+            takenAt = takenAt(),
             width = w,
             height = h,
             // A few values for the whole library: once each in memory, not 100 000 times.
@@ -279,7 +286,7 @@ class Asset(
             isStacked = stack != JsonNull,
             isPanorama = exif.projectionType != null || (h > 0 && w > 0 && maxOf(w, h) > 2.2 * minOf(w, h)),
             thumbHash = thumbhash?.let(::hash),
-            serverGroup = serverGroup,
+            serverGroup = duplicateId,
         )
     }
 

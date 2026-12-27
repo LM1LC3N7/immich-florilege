@@ -34,6 +34,37 @@ class GroupingTest {
     }
 
     @Test
+    fun `new colors on another day are the same picture, if the server says so too`() {
+        fun later(
+            image: Raster,
+            group: String? = "g",
+        ) = shot(photo("b", 90_000.0).copy(serverGroup = group), image)
+        val base = shot(photo("a").copy(serverGroup = "g"), image)
+        val brighter = picture(1, gain = 1.15)
+        assertNull(Grouping.difference(base, later(brighter)))
+        assertEquals(1, Grouping.scenes(listOf(base, later(brighter))).size)
+        assertEquals("our word alone", Difference.MOMENT, Grouping.difference(base, later(brighter, null)))
+        assertEquals("its word alone", Difference.MOMENT, Grouping.difference(base, later(picture(2))))
+        // Somebody moved in the lower left corner.
+        val other = picture(3)
+        val moved =
+            Raster(
+                640,
+                480,
+                IntArray(640 * 480) {
+                    if (it % 640 < 260 &&
+                        it / 640 > 260
+                    ) {
+                        other.rgb[it]
+                    } else {
+                        image.rgb[it]
+                    }
+                },
+            )
+        assertEquals("taken again", Difference.MOMENT, Grouping.difference(base, later(moved)))
+    }
+
+    @Test
     fun `other people, framing, place, text, shape or moment keep both photos`() {
         val moved = picture(1, shift = 25)
         val base = shot(photo("a"), image, listOf(face()))

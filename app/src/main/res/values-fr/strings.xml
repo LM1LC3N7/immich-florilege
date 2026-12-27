@@ -493,4 +493,37 @@
         <item quantity="other">%1$d photos iront à la corbeille de ce téléphone, pour 30 jours.</item>
     </plurals>
     <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
+    <string name="tidy_wait">Je regarde vos photos une à une, et je n’en montre que ce qui ne sert plus.</string>
+    <string name="how_title">Comment je choisis</string>
+    <string name="how_row">Les photos semblables, et la plus belle</string>
+    <string name="how_intro">Je ne fais que proposer. Voici comment je m’y prends, étape par étape.</string>
+    <string name="how_near">Je rapproche les photos semblables</string>
+    <string name="how_near_text">Je regarde d’abord l’heure et les couleurs de chaque photo, sans l’ouvrir en entier. Deux photos prises à moins de 5 minutes et d’aspect proche méritent d’être comparées. Je cherche aussi les copies, quelle que soit leur date.</string>
+    <string name="how_immich">Immich m’aide à démarrer</string>
+    <string name="how_immich_text">Immich repère déjà des photos presque identiques. Je commence par celles-là, pendant que je parcours le reste. Il en manque beaucoup et se trompe parfois : je continue donc à chercher, et je vérifie toujours.</string>
+    <string name="how_same">Je vérifie que c’est la même scène</string>
+    <string name="how_same_text">Je compare ensuite les images elles-mêmes : formes, couleurs et détails. Je laisse deux photos séparées dès que l’une raconte autre chose :</string>
+    <string name="how_best">Je cherche la plus belle</string>
+    <string name="how_best_text">Je note chaque photo par rapport aux autres de la même scène. Un bébé qui dort sur toutes les photos n’enlève donc de points à aucune. Voici ce qui compte, du plus au moins important :</string>
+    <string name="how_best_text_phone">Je note chaque photo par rapport aux autres de la même scène. Sans Immich, je ne vois pas les visages : la netteté compte donc davantage. Voici ce qui compte, du plus au moins important :</string>
+    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Pour une série précise, touchez « Voir le choix de l’application ».</string>
+    <string name="how_weight">%1$d %%</string>
+    <string name="how_doubt">Dans le doute, je garde</string>
+    <string name="how_doubt_text">Une photo favorite, notée ou retouchée n’est jamais écartée. Un album ne perd pas son souvenir non plus : la photo gardée y prend la place de l’autre. Je garde aussi plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « Choix serré » : c’est vous qui décidez, et tout peut se reprendre dans la corbeille.</string>
+    <string name="how_doubt_text_phone">Une photo favorite ou retouchée n’est jamais écartée. Quand deux photos se valent, j’écris « Choix serré » : c’est vous qui décidez, et tout peut se reprendre dans la corbeille pendant 30 jours.</string>
+    <string name="how_home">Et vos photos ?</string>
+    <string name="how_home_text">Tous ces calculs se font sur ce téléphone. Vos photos viennent de votre Immich et ne partent nulle part ailleurs.</string>
+    <string name="how_home_text_phone">Tous ces calculs se font sur ce téléphone. Vos photos ne le quittent pas.</string>
+    <string-array name="how_apart">
+        <item>le moment : plus de 10 minutes d’écart</item>
+        <item>les personnes</item>
+        <item>le lieu</item>
+        <item>le cadrage : de près ou de loin</item>
+        <item>le texte visible</item>
+    </string-array>
+    <string-array name="how_apart_phone">
+        <item>le moment : plus de 10 minutes d’écart</item>
+        <item>le lieu</item>
+        <item>le cadrage : de près ou de loin</item>
+    </string-array>
 </resources>

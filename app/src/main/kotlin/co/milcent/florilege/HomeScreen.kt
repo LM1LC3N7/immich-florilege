@@ -75,6 +75,7 @@ internal fun HomeScreen(
     onTidy: () -> Unit,
     onRemoved: () -> Unit,
     onSelect: () -> Unit,
+    onHow: () -> Unit,
     onTrophies: () -> Unit,
     onMeetings: () -> Unit,
 ) = Framed(content = { modifier ->
@@ -113,6 +114,7 @@ internal fun HomeScreen(
                         )
                     HomeRow(stringResource(R.string.meetings_title), met, onMeetings)
                 }
+                HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)
                 Figures(state)
                 state.memory?.let { Memory(it, actions.picture) }
             }

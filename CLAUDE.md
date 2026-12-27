@@ -85,6 +85,8 @@ commands above before pushing.
   high), the home through `Blocks`, words stay within `WIDEST`. Check with `ScreensTest`, « every screen works on... ».
 - **First what promises**: `Candidates.isLikely` orders the groups. In a library already sorted, most of what is left holds nothing
   to choose: comparing it first makes the person wait for minutes. A wait that lasts says why (`UiState.lookedInVain`).
+- **Look-alikes of Immich are a lead, never a decision**: they make the start fast (`PhotoSource.promising`), the pictures decide.
+- **« Comment je choisis »** (`HowScreen`) tells what the engine does: its weights come from `Weights`; change its words with the rules.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
 - **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe.
 - **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.

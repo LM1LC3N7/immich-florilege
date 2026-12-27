@@ -9,7 +9,7 @@ Module `engine`, en Kotlin pur. Il propose, il n'applique jamais rien.
 - photos prises à moins de 5 minutes d'écart et d'aspect proche (critère plus large sous 2 minutes) ;
 - photos au *thumbhash* presque identique, quelle que soit la date, si la taille, l'appareil ou le nom montrent une copie
   (messagerie, export) ;
-- groupes de doublons déjà trouvés par Immich.
+- photos qu'Immich tient pour une seule (`duplicateId`, donné avec chaque photo de la liste).
 
 Deux photos de formats différents ne sont jamais rapprochées : elles ne feraient pas une scène.
 
@@ -18,10 +18,20 @@ moins de 5 minutes, une copie probable, ou un doublon trouvé par Immich. Les au
 images libres reprises 6 fois par calcul : 0,16 au plus pour une même scène, 0,30 en médiane pour deux images sans rapport.
 À l'origine : après une réinstallation sur une photothèque déjà triée, plus de cent groupes comparés de suite sans une seule scène.
 
+**Le départ avec Immich** (`PhotoSource.promising`). La liste complète peut prendre une minute, et les premières pages ne rien
+contenir de neuf. En même temps qu'elle, l'application demande les doublons d'Immich et lit 100 photos autour des 8 derniers
+endroits où deux photos du même moment vont ensemble (au hasard en mode « Surprise »), sauf ce qui est déjà trié. Toute la
+rafale est là, pas seulement les deux photos d'Immich. Mesuré sur un vrai Immich de 100 000 photos dont les 40 000 dernières
+étaient triées : premier groupe comparé en 1,5 s au lieu de 3,2 s, et 1,2 s au lieu de 15,2 s avec 0,3 s d'attente par page.
+
+**Pourquoi ne pas s'en contenter.** Avec son réglage d'origine (distance de 0,01), Immich ne réunit que 6 de 30 photos reprises à
+main levée par calcul, et il réunit deux portraits d'essai de dates et de cadrages différents. Ses groupes sont donc une piste,
+jamais une décision : `Grouping` compare toujours les images.
+
 La comparaison commence dès les premières photos connues, pendant que la liste complète se charge : les 250 plus
 récentes, ou 100 photos autour de 5 dates au hasard en mode « Surprise ». Un groupe au bord de cette première
 liste attend la suite, pour ne pas couper une rafale. Une fois la liste complète, les groupes sont recalculés
-(copies à d'autres dates, doublons d'Immich) et remis dans l'ordre choisi.
+(copies à d'autres dates) et remis dans l'ordre choisi.
 
 Un groupe de plus de 40 photos est coupé là où il s'est passé le plus de temps, jamais au milieu d'une rafale.
 
@@ -55,6 +65,11 @@ se reconnaît à son nom, ou au format PNG sans appareil photo.
 Les copies d'une même image comptent pour une seule photo, représentée par le plus grand fichier. Une version
 réduite (moins de 2 Mpx, au moins 4 fois plus petite) est une copie quelle que soit sa date : elle ne coupe donc
 plus en deux la scène de son original.
+
+**Couleurs retouchées** (`isRetouched`) : la même image à une autre date n'est réunie que si Immich la reconnaît **et** que tout
+le détail est à sa place (97 % des morceaux, ressemblance de 0,8). Mesuré sur 6 images : au moins 100 % et 0,86 avec les
+couleurs changées, au plus 92 % quand la photo est reprise. Les groupes déjà comparés avant cette règle ne sont pas repris :
+`RULES` n'a pas été augmenté, pour ne pas tout recommencer sur une grande photothèque.
 
 Un bracketing d'exposition reste entier.
 

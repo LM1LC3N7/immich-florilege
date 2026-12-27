@@ -1,16 +1,28 @@
 package co.milcent.florilege.immich
 
+import co.milcent.florilege.engine.Candidates
 import co.milcent.florilege.engine.FaceBox
 import co.milcent.florilege.engine.Photo
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.random.Random
 
 /** Some photos, and where the next ones are. */
 class PhotoPage(
     val photos: List<Photo>,
     val next: String? = null,
+)
+
+/**
+ * Photos taken one after the other, somewhere in the library. What was taken after [until] may be missing: a scene that
+ * ends there is not whole.
+ */
+class Run(
+    val photos: List<Photo>,
+    val until: Long = Long.MAX_VALUE,
 )
 
 /** A face, and whether somebody took the time to name the person. */
@@ -36,7 +48,18 @@ interface PhotoSource {
     fun dips(
         places: Int,
         size: Int,
-    ): List<List<Photo>> = emptyList()
+    ): List<Run> = emptyList()
+
+    /**
+     * The photos around those that the server already takes for look-alikes, one place after the other: there is most likely
+     * something to choose, long before the whole list is there. The latest ones first, or anywhere with [random].
+     * [isKnown]: answered or compared another day.
+     */
+    @Throws(IOException::class)
+    fun promising(
+        random: Random? = null,
+        isKnown: (String) -> Boolean = { false },
+    ): Sequence<Run> = emptySequence()
 
     /** The same name for the photos that are copies of each other, whatever their dates. */
     @Throws(IOException::class)
@@ -115,15 +138,55 @@ class ImmichSource(
     override fun dips(
         places: Int,
         size: Int,
-    ) = api.randomPhotos(userId, places, size, sortedTags()).map(::own)
+    ) = api
+        .randomPhotos(places * 10)
+        .filter { it.ownerId == userId && it.hasDate }
+        .take(places)
+        .mapNotNull { around(it, size, DIP) }
 
-    private fun own(assets: List<Asset>) =
-        assets
-            .filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate && !isSorted(it) }
-            .map { it.toPhoto() }
+    override fun promising(
+        random: Random?,
+        isKnown: (String) -> Boolean,
+    ): Sequence<Run> =
+        sequence {
+            // The second of two photos that Immich takes for one, when both are of the same moment.
+            val places =
+                orNothing { api.duplicates() }.mapNotNull { group ->
+                    val left =
+                        group.assets
+                            .filter { isOurs(it) && it.tags.none { tag -> tag.value in Trash.TAGS } }
+                            .sortedBy { it.localDateTime }
+                    left
+                        .zipWithNext()
+                        .filter { (a, b) -> !isKnown(a.id) || !isKnown(b.id) }
+                        .lastOrNull { (a, b) -> b.takenAt() - a.takenAt() <= Candidates.SCENE_GAP }
+                        ?.second
+                }
+            val seen = HashSet<String>()
+            for (place in random?.let(places::shuffled) ?: places.sortedByDescending { it.takenAt() }) {
+                if (place.id in seen) continue
+                val run = around(place, PLACE_SIZE, PLACE) ?: continue
+                seen += place.id
+                run.photos.mapTo(seen) { it.id }
+                yield(run)
+            }
+        }.take(PLACES)
 
-    override fun copies() =
-        api.duplicates().flatMap { group -> group.assets.map { it.id to group.duplicateId } }.toMap()
+    /** With what comes a little after [asset] too: a burst must be there as a whole. */
+    private fun around(
+        asset: Asset,
+        size: Int,
+        after: Duration,
+    ): Run? {
+        // Immich compares the real time, the scenes have the time of the place.
+        val until = asset.created()?.plus(after) ?: return null
+        return Run(own(api.photosUntil(until, size, sortedTags())), asset.takenAt() + after.toMillis())
+    }
+
+    private fun isOurs(asset: Asset) =
+        asset.ownerId == userId && !asset.isTrashed && !asset.isOffline && asset.hasDate && !isSorted(asset)
+
+    private fun own(assets: List<Asset>) = assets.filter(::isOurs).map { it.toPhoto() }
 
     override fun faces(id: String) =
         api.faces(id).mapNotNull { face ->
@@ -200,6 +263,14 @@ class ImmichSource(
         /** Two years: the time a receipt serves as a guarantee in Europe. */
         const val RECEIPT_AGE = 730L
         const val TINY_FILE = 1_000_000L
+
+        /** A place where something is likely: just what is around it. */
+        const val PLACES = 8
+        const val PLACE_SIZE = 100
+        val PLACE: Duration = Duration.ofMinutes(30)
+
+        /** Around a random photo, anything will do. */
+        val DIP: Duration = Duration.ofHours(6)
 
         val SCREENSHOT_NAMES =
             listOf("screenshot", "screen shot", "screen_shot", "capture d", "capture_d", "bildschirmfoto")

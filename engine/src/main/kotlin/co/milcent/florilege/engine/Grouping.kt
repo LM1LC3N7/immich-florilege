@@ -63,6 +63,8 @@ object Grouping {
     /** Measured on drawings laid on one table: at most 0.5 for two drawings, at least 0.6 for one shot twice. */
     private const val SAME_DETAILS = 0.55
     private const val COPY_DETAILS = 0.8
+    private const val RETOUCHED = 0.8
+    private const val RETOUCHED_DETAILS = 0.97
     private const val SMALL = 2_000_000L
 
     /** From this ratio on, one is a reduced version, or at least a much poorer file. */
@@ -165,6 +167,7 @@ object Grouping {
     ): Difference? {
         if (isCopy(a, b, similarity)) return null
         if (otherScreen(a, b)) return Difference.CONTENT
+        if (isRetouched(a, b, similarity)) return null
         val gap = abs(a.photo.takenAt - b.photo.takenAt)
         if (gap > SCENE_GAP) return Difference.MOMENT
         if (!sameShape(a.photo, b.photo)) return Difference.SHAPE
@@ -194,6 +197,19 @@ object Grouping {
         if (similarity < COPY || otherScreen(a, b)) return false
         return isSavedAgain(pa, pb) && sameDetails(a, b, COPY_DETAILS)
     }
+
+    /**
+     * The same picture with other colors, whatever its new date: every detail is at its place, which no second shot does.
+     * Only when the server takes them for one too. Measured on 6 pictures: 0.86 and all the details at least when the
+     * colors were changed, 0.92 of the details at most when the photo was taken again.
+     */
+    private fun isRetouched(
+        a: Shot,
+        b: Shot,
+        similarity: Double,
+    ) = a.photo.serverGroup != null && a.photo.serverGroup == b.photo.serverGroup &&
+        sameShape(a.photo, b.photo) && similarity >= RETOUCHED &&
+        (a.fingerprint.commonDetails(b.fingerprint) ?: 0.0) >= RETOUCHED_DETAILS
 
     /** What a copy leaves in the size, the camera, the date or the name: known before any download. */
     internal fun isSavedAgain(

@@ -34,6 +34,10 @@ class SimulationTest {
     @Volatile
     private var hashOf: ((String) -> Int)? = null
 
+    /** What the server takes for one photo. */
+    @Volatile
+    private var twins = "[]"
+
     @Volatile
     private var photosOfPerson = 12
     private val threads = Executors.newCachedThreadPool()
@@ -65,6 +69,10 @@ class SimulationTest {
 
                     exchange.requestURI.path.endsWith("faces") -> {
                         FACE.replace("\"person\":{", "\"person\":{$person")
+                    }
+
+                    exchange.requestURI.path.endsWith("duplicates") -> {
+                        twins
                     }
 
                     exchange.requestURI.path.endsWith("search/statistics") -> {
@@ -270,6 +278,63 @@ class SimulationTest {
             assertTrue(setOf("sea1", "sea2") in scenes)
             assertTrue(setOf("car1", "car2") in scenes)
             assertEquals("no photo is proposed twice", scenes.flatten().size, scenes.flatten().toSet().size)
+        }
+
+    private fun twins(tag: String = "") =
+        listOf(
+            "owl2" to at(3, 4),
+            "owl3" to at(3, 2),
+        ).joinToString(",", "[{\"duplicateId\":\"g\",\"assets\":[", "]}]") {
+            item(it.first, it.second).dropLast(1) + ""","tags":[$tag]}"""
+        }
+
+    @Test
+    fun `what the server takes for look-alikes comes before the list, with the whole burst`() =
+        runBlocking {
+            twins = twins()
+            val known = first.map { it.first }.toSet()
+            val found =
+                simulation
+                    .run(Order.RECENT, answered = known::contains)
+                    // Without this head start it never opens, and the scene comes 20 seconds late.
+                    .onEach { if (it.scenes.isNotEmpty()) secondPage.countDown() }
+                    .toList()
+            val start = found.first { it.scenes.isNotEmpty() }
+            assertEquals("the server missed one", setOf("owl1", "owl2", "owl3"), start.names().single())
+            assertTrue("before the end of the listing", start.listed < MINE + second.size)
+            val scenes = found.flatMap { it.names() }
+            assertEquals("no photo is proposed twice", scenes.flatten().size, scenes.flatten().toSet().size)
+        }
+
+    @Test
+    fun `no head start where everything is known or sorted`() {
+        fun places(
+            text: String,
+            isKnown: (String) -> Boolean = { false },
+        ): Int {
+            twins = text
+            val source = ImmichSource(ImmichApi("http://127.0.0.1:${server.address.port}"), "me")
+            return source.promising(isKnown = isKnown).count()
+        }
+        assertEquals(1, places(twins()))
+        assertEquals("answered", 0, places(twins()) { it in setOf("owl2", "owl3") })
+        assertEquals("sorted", 0, places(twins("""{"id":"t","value":"${Trash.TAG}"}""")))
+        assertEquals("of a partner", 0, places(twins().replace("\"me\"", "\"partner\"")))
+    }
+
+    @Test
+    fun `an odd answer about look-alikes does not stop the listing`() =
+        runBlocking {
+            secondPage.countDown()
+            twins = "oops"
+            assertEquals(
+                5,
+                simulation
+                    .run(Order.RECENT)
+                    .toList()
+                    .flatMap { it.names() }
+                    .size,
+            )
         }
 
     @Test

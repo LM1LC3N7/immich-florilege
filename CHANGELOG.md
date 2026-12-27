@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Ajouté
+- « Comment je choisis », depuis l'accueil et les options : comment les photos sont rapprochées, comparées et notées.
+- Départ plus rapide avec Immich : les photos qu'il tient pour semblables sont comparées d'abord, sans attendre la liste.
+- Une photo dont seules les couleurs ont été retouchées est retrouvée à une autre date, si Immich la reconnaît aussi.
+- Ménage : une attente animée, comme pour le tri.
 - Sans Immich : l'application trie les photos du téléphone seul, avec la corbeille d'Android. On peut passer à Immich plus tard
   dans les options, sans refaire le tri. Un message prévient d'abord que les visages ne sont pas pris en charge dans ce mode.
 - Un écran explique chaque autorisation avant la question d'Android, et ce qui marche encore si l'on refuse.
@@ -91,6 +95,7 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- La lecture de la photothèque s'arrête aussitôt quand on change de sélection, au lieu d'aller jusqu'au bout.
 - Photothèque déjà triée avec une autre installation : la première série se faisait attendre des minutes. Les groupes prometteurs
   passent d'abord, et les paires impossibles ne sont plus téléchargées.
 - Photos d'un même moment éparpillées dans plusieurs séries : regroupement plus souple, surtout entre mêmes personnes.
