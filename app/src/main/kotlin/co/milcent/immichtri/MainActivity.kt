@@ -80,6 +80,7 @@ internal fun TriRoot(
             actions =
                 Actions(
                     signIn = model::signIn,
+                    signInWithKey = model::signInWithKey,
                     accept = model::accept,
                     change = model::change,
                     goBack = model::goBack,
@@ -97,6 +98,13 @@ internal fun TriRoot(
                     setTrash = model::setTrash,
                     forgetTrash = model::forgetTrash,
                     applyTrial = model::applyTrial,
+                    tidy = model::tidy,
+                    leaveTidy = model::leaveTidy,
+                    keepTidy = model::keepTidy,
+                    acceptTidy = model::acceptTidy,
+                    backTidy = model::backTidy,
+                    showRemoved = model::showRemoved,
+                    recover = model::recover,
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),
         )

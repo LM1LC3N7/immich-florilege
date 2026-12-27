@@ -32,6 +32,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 /** Gives the pixels of a preview; null for a format the device does not read. */
@@ -103,6 +104,10 @@ class Simulation(
     /** The groups that are quick to compare do not queue behind the large ones. */
     private val quick = Semaphore(QUICK_DOWNLOADS)
     private val large = Semaphore(LARGE_DOWNLOADS)
+
+    /** People that somebody took the time to name: strangers in the background are seldom seen too. */
+    private val named = ConcurrentHashMap.newKeySet<String>()
+    private val photosOf = ConcurrentHashMap<String, Int>()
 
     /** Pixels of a tall screenshot: 18 MB, when Android gives the app 256 MB. */
     private val pixels = Semaphore(PICTURES_IN_MEMORY)
@@ -261,7 +266,7 @@ class Simulation(
                 val scenes = Grouping.scenes(shots).filter { it.size > 1 }
                 Compared(
                     photoIds = group.mapTo(HashSet()) { it.id },
-                    scenes = scenes.map { scene -> ranking.advise(scene.map { readFaces(it) }.map(::withAlbums)) },
+                    scenes = scenes.map { scene -> ranking.advise(scene.map { readFaces(it) }.map(::known)) },
                     allRead = shots.size == group.size,
                     listed = listed,
                     apart = Grouping.apart(shots),
@@ -278,10 +283,16 @@ class Simulation(
         }
 
     /** Only for the scenes: asking for each photo of the library would take too long. */
-    private fun withAlbums(shot: Shot): Shot {
+    private fun known(shot: Shot): Shot {
         val albums = known { api.albums(shot.photo.id) }.orEmpty()
-        return if (albums.isEmpty()) shot else shot.inAlbums(albums)
+        return shot.of(shot.photo.copy(albums = albums, isRare = isRare(shot)))
     }
+
+    private fun isRare(shot: Shot) =
+        shot.faces.mapNotNull { it.personId }.filter { it in named }.any { person ->
+            val count = photosOf[person] ?: known { api.countPerson(person) }?.also { photosOf[person] = it }
+            count != null && count <= RARE
+        }
 
     private fun leftOut(
         group: List<Photo>,
@@ -315,7 +326,9 @@ class Simulation(
     /** A photo that cannot be read takes no part in the comparison, so nothing is proposed for it. */
     private suspend fun measure(photo: Photo): Shot? {
         pace.awake()
-        val faces = optional { api.faces(photo.id) }.mapNotNull { it.toBox() }
+        val found = optional { api.faces(photo.id) }
+        found.mapNotNull { it.person }.filterNot { it.name.isNullOrBlank() }.forEach { named += it.id }
+        val faces = found.mapNotNull { it.toBox() }
         val text = optional { api.text(photo.id) }.joinToString(" ") { it.text }
         return withPixels(photo) { image ->
             Shot(
@@ -356,6 +369,9 @@ class Simulation(
         /** Places of the library to start from in a random order, and photos read around each. */
         const val DIPS = 5
         const val DIP_SIZE = 100
+
+        /** Photos of one person, in the whole library, that make each of them worth more. */
+        const val RARE = 30
 
         /** Three months. */
         const val RECENT = 90 * 24 * 3_600_000L

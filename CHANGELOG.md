@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Ajouté
+- Ménage, dans un menu à part : captures d'écran de plus d'un mois, tickets et factures de plus de deux ans, photos
+  entièrement floues ou noires. Par pages de 12 ; on touche celles à garder, un OK envoie les autres à la corbeille.
+- Personnes rares : jusqu'à deux photos de plus sont gardées pour quelqu'un que l'on a nommé dans Immich et qui figure sur
+  30 photos ou moins. Jamais celles qui sont nettement ratées.
+- « Dernières photos écartées », tout en bas de l'accueil : reprendre une photo sans ouvrir Immich.
+- Le nombre de photos triées survit à une réinstallation : les photos gardées sont comptées grâce à l'étiquette.
+- Connexion avec une clé d'API, pour qui préfère la créer. Les droits qui manquent sont nommés.
 - Mise à la corbeille d'Immich, à activer dans les options (une reconnexion) : après chaque OK, les photos non gardées y
   vont, et peuvent être reprises. Refusé si la corbeille du serveur est désactivée. Ce qui n'a pas pu être envoyé repart seul.
 - Annulation de plusieurs OK de suite ; les photos reviennent de la corbeille.

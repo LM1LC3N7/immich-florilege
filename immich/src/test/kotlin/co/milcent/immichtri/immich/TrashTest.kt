@@ -231,4 +231,15 @@ class TrashTest {
         assertEquals(emptySet<String>(), gone())
         assertEquals(emptySet<String>(), tagged())
     }
+
+    @Test
+    fun `one photo comes back alone, and is not proposed again`() {
+        trash.apply(Decision(setOf("a"), setOf("b", "c")))
+        assertEquals(listOf("c", "b"), trash.stillThere(listOf("c", "a", "b", "unknown")))
+        trash.recover("c")
+        assertEquals(setOf("b"), gone())
+        assertEquals(setOf("a", "c"), tagged())
+        photos.getValue("b").owner = "partner"
+        assertEquals(emptyList<String>(), trash.stillThere(listOf("b", "c")))
+    }
 }

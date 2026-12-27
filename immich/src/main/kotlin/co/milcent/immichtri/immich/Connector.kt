@@ -17,6 +17,10 @@ enum class ConnectionProblem {
     NOT_FOUND,
     TOO_OLD,
     WRONG_PASSWORD,
+    WRONG_KEY,
+
+    /** The key given by the person lacks some rights: see [ConnectionFailure.missing]. */
+    MISSING_RIGHTS,
     PASSWORD_LOGIN_OFF,
     REFUSED,
 
@@ -30,6 +34,7 @@ enum class ConnectionProblem {
 class ConnectionFailure(
     val problem: ConnectionProblem,
     cause: Throwable? = null,
+    val missing: List<String> = emptyList(),
 ) : Exception(problem.name, cause)
 
 /**
@@ -81,6 +86,41 @@ class Connector(
         }
     }
 
+    /**
+     * With a key that the person made in Immich. It is left as it is, there and in what it may do: only checked, so
+     * that a right that lacks is said now and not in the middle of the work.
+     */
+    fun connect(
+        address: String,
+        apiKey: String,
+        canTrash: Boolean = false,
+    ): Connection {
+        val origin = findServer(address)
+        if (canTrash && !hasTrash(origin)) throw ConnectionFailure(ConnectionProblem.TRASH_OFF)
+        val api = ImmichApi(origin, Credential.ApiKey(apiKey.trim()))
+        try {
+            val rights = api.currentApiKey().permissions.toSet()
+
+            fun lacks(needed: List<String>) = if (ALL in rights) emptyList() else needed.filter { it !in rights }
+            val missing = lacks(needed(canTrash))
+            if (missing.isNotEmpty()) {
+                throw ConnectionFailure(ConnectionProblem.MISSING_RIGHTS, missing = missing)
+            }
+            val user = api.me()
+            return Connection(origin, apiKey.trim(), user.id, user.name, canTrash = lacks(CHANGE).isEmpty())
+        } catch (e: ImmichException) {
+            throw ConnectionFailure(
+                if (e.status == 401) ConnectionProblem.WRONG_KEY else ConnectionProblem.REFUSED,
+                e,
+            )
+        } catch (e: IllegalArgumentException) {
+            // A line break inside what was pasted: no header may hold it.
+            throw ConnectionFailure(ConnectionProblem.WRONG_KEY, e)
+        } catch (e: IOException) {
+            throw ConnectionFailure(ConnectionProblem.NOT_FOUND, e)
+        }
+    }
+
     /** The session expires by itself if the network drops right now: not worth failing the login. */
     private fun closeQuietly(session: ImmichApi) {
         try {
@@ -128,6 +168,11 @@ class Connector(
                 "album.read",
                 "tag.read",
             )
+
+        private const val ALL = "all"
+
+        /** What a key made by hand must allow: also to tell who it belongs to, as there is no login for that. */
+        fun needed(canTrash: Boolean) = READ + "user.read" + if (canTrash) CHANGE else emptyList()
 
         /** Only once the person has turned the trash on. Immich has no right for the trash alone. */
         val CHANGE = listOf("asset.delete", "tag.create", "tag.asset", "albumAsset.create")

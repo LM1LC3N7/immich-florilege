@@ -22,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.immich.Connection
+import co.milcent.immichtri.immich.Connector
 import kotlinx.coroutines.cancel
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -156,16 +157,45 @@ class JourneyTest {
                     """{"images":6,"videos":1}"""
                 }
 
+                "search/statistics" -> {
+                    """{"total":${tagged.size}}"""
+                }
+
+                "api-keys/me" -> {
+                    val rights = Connector.needed(canTrash = true).joinToString(",") { "\"$it\"" }
+                    """{"id":"k","name":"n","permissions":[$rights]}"""
+                }
+
+                "users/me" -> {
+                    """{"id":"me","name":"Mamie"}"""
+                }
+
                 "search/metadata" -> {
+                    if ("hasPeople" in request.body!!.utf8()) return MockResponse(body = clutter())
                     """{"assets":{"items":[${PHOTOS.joinToString(",", transform = ::item)}]}}"""
                 }
 
                 else -> {
                     if (path.endsWith("/thumbnail")) return picture(path.split("/")[1])
-                    if (path.matches(Regex("assets/..")) && request.method == "GET") item(path.takeLast(2)) else "[]"
+                    if (path.matches(Regex("assets/s?..?")) && request.method == "GET") {
+                        item(path.substringAfter('/'))
+                    } else {
+                        "[]"
+                    }
                 }
             }
         return MockResponse(body = body)
+    }
+
+    /** Screenshots, without those already done. */
+    private fun clutter(): String {
+        val left = SCREENSHOTS.filter { it !in trashed && it !in tagged }
+        val items =
+            left.joinToString(",") {
+                """{"id":"$it","ownerId":"me","originalFileName":"Screenshot_$it.png",""" +
+                    """"localDateTime":"2020-01-01T10:00:00Z","width":10,"height":20}"""
+            }
+        return """{"assets":{"items":[$items]}}"""
     }
 
     private fun change(
@@ -175,7 +205,7 @@ class JourneyTest {
         if (trashDown) return MockResponse(code = 503)
         val body = request.body!!.utf8()
         assertTrue("never for good", "\"force\":true" !in body)
-        val ids = PHOTOS.filter { "\"$it\"" in body }
+        val ids = (PHOTOS + SCREENSHOTS).filter { "\"$it\"" in body }
         when {
             path == "assets" -> trashed += ids
             path.startsWith("trash/") -> trashed -= ids.toSet()
@@ -192,10 +222,11 @@ class JourneyTest {
 
     /** Two photos a second apart for each subject; one has a date that nobody can read. */
     private fun item(name: String): String {
-        val day = Instant.parse("2020-01-01T10:00:00Z").plusSeconds(86_400L * name[0].code + name[1].digitToInt())
+        val day = Instant.parse("2020-01-01T10:00:00Z").plusSeconds(86_400L * name[0].code + name.drop(1).toInt())
         val date = if (name == "x1") "yesterday" else day.toString()
         return """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$date",""" +
-            """"fileCreatedAt":"$day","width":4000,"height":3000,"exifInfo":{"make":"Pixel"}}"""
+            """"fileCreatedAt":"$day","width":4000,"height":3000,""" +
+            """"isTrashed":${name in trashed},"exifInfo":{"make":"Pixel"}}"""
     }
 
     private fun picture(name: String): MockResponse {
@@ -284,6 +315,10 @@ class JourneyTest {
     private fun turnTrashOn() {
         compose.onNodeWithText("Options").performClick()
         compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().performClick()
+        signInAgain()
+    }
+
+    private fun signInAgain() {
         waitFor("Reconnectez-vous une fois")
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput("secret")
@@ -340,6 +375,90 @@ class JourneyTest {
         assertEquals(3, model.state.value.waiting.size)
         assertEquals(false, model.state.value.canGoBack)
         until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
+    }
+
+    @Test
+    fun `the cleaning sends all but what is touched, page after page, and can be taken back`() {
+        signIn()
+        waitFor("Commencer")
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        compose.onNodeWithText("Activer la corbeille").performClick()
+        signInAgain()
+        until { model.state.value.trash }
+        waitFor("Que voulez-vous ranger")
+        compose.onNodeWithText("Captures d’écran").performClick()
+        waitFor("12 photos iront à la corbeille")
+        compose.onNodeWithContentDescription("Photo 1").performClick()
+        waitFor("11 photos iront à la corbeille")
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("OK pour ces photos").performClick()
+        until { trashed.size == 11 && tagged.size == 1 && model.state.value.pending == 0 }
+        assertEquals(setOf("s0"), tagged.toSet())
+        waitFor("3 photos iront à la corbeille")
+        assertEquals(12, model.state.value.sorted)
+        assertEquals("not a set", 0, model.state.value.answered)
+
+        compose.onNodeWithText("Revenir en arrière").performClick()
+        until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
+        waitFor("12 photos iront à la corbeille")
+        assertEquals(0, model.state.value.sorted)
+    }
+
+    @Test
+    fun `a missed photo comes back from the end of the home screen`() {
+        signIn()
+        waitFor("Commencer")
+        turnTrashOn()
+        until { model.state.value.trash && model.state.value.waiting.size == 3 }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        until { trashed.size == 3 && model.state.value.pending == 0 }
+        compose.onNodeWithContentDescription("Retour").performClick()
+        compose.onNodeWithText("Dernières photos écartées").performScrollTo().performClick()
+        until {
+            model.state.value.removed
+                ?.size == 3
+        }
+        val first =
+            model.state.value.removed!!
+                .first()
+                .id
+        trashDown = true
+        compose.onNodeWithContentDescription("Photo 1").performClick()
+        until { model.state.value.removedLost }
+        assertEquals(3, trashed.size)
+        trashDown = false
+        compose.onNodeWithContentDescription("Photo 1").performClick()
+        until {
+            model.state.value.removed!!
+                .first()
+                .isBack
+        }
+        assertTrue(first !in trashed && first in tagged)
+        assertEquals(2, model.state.value.trashed)
+    }
+
+    @Test
+    fun `with a key, and what was sorted before the installation counts`() {
+        tagged += listOf("old1", "old2", "old3")
+        compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().performClick()
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.port}")
+        compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("my key")
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        waitFor("Bonjour Mamie")
+        until { model.state.value.sorted == 3 }
+        assertEquals("my key", Memory.kept?.apiKey)
+        assertTrue(calls.none { it.startsWith("POST auth") || it == "POST api-keys" })
+        // The rights are there already: no other sign in.
+        compose.runOnIdle { model.setTrash(true) }
+        until { model.state.value.trash && model.state.value.waiting.size == 3 }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        until { trashed.size == 3 && model.state.value.pending == 0 }
+        assertEquals(9, model.state.value.sorted)
+        restart()
+        until { model.state.value.finished }
+        assertEquals("not counted twice", 9, model.state.value.sorted)
+        compose.runOnIdle { model.signOut() }
+        assertEquals(0, model.state.value.sorted)
     }
 
     @Test
@@ -419,5 +538,6 @@ class JourneyTest {
         const val KEY = "api-key-of-the-test"
         const val LOGIN = """{"accessToken":"t","userId":"me","name":"Mamie"}"""
         val PHOTOS = listOf("c2", "c1", "b2", "b1", "a2", "a1", "x1")
+        val SCREENSHOTS = List(15) { "s$it" }
     }
 }

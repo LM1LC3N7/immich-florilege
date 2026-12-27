@@ -139,6 +139,11 @@ class RealServerTest {
                     .map { it.originalFileName }
                     .toList()
             assertTrue(left.none { it.startsWith("cat") })
+            assertEquals(done.trashed.toList(), trash.stillThere(done.trashed.toList()))
+            val tagged = api.countTagged(checkNotNull(sorted))
+            trash.recover(id("cat-soft.jpg"))
+            assertEquals(false, api.asset(id("cat-soft.jpg")).isTrashed)
+            assertEquals(tagged + 1, api.countTagged(sorted))
             // Twice changes nothing.
             trash.apply(decision)
         } finally {
@@ -149,6 +154,42 @@ class RealServerTest {
         val tag = api.findTag(Trash.TAG)
         val untagged = generateSequence(api.photos(null, tag)) { page -> page.nextCursor?.let { api.photos(it, tag) } }
         assertEquals(assets.size, untagged.sumOf { it.items.size })
+    }
+
+    @Test
+    fun `the cleaning is understood by the server`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        val cleaning = Cleaning(api, connection.userId, { decode(api.preview(it)) })
+        for (clutter in Clutter.entries) {
+            val pages =
+                generateSequence(cleaning.look(clutter, null, api.findTag(Trash.TAG))) { finds ->
+                    finds.next?.let { cleaning.look(clutter, it, null) }
+                }
+            assertTrue("$clutter", pages.take(3).none { page -> page.photos.any { it.isProtected } })
+        }
+    }
+
+    @Test
+    fun `a key made by hand works, and its rights are checked`() {
+        assumeNotNull(url)
+        val login = ImmichApi(url!!).login(email, password)
+        val session = ImmichApi(url, Credential.Session(login.accessToken))
+        val full = session.createApiKey("by hand", Connector.needed(canTrash = true))
+        val short = session.createApiKey("too short", Connector.READ)
+        try {
+            val connection = connector.connect(url, full.secret, canTrash = true)
+            assertEquals(login.userId, connection.userId)
+            assertTrue(connection.canTrash)
+            val refused = assertThrows(ConnectionFailure::class.java) { connector.connect(url, short.secret) }
+            assertEquals(listOf("user.read"), refused.missing)
+            val wrong = assertThrows(ConnectionFailure::class.java) { connector.connect(url, "nothing") }
+            assertEquals(ConnectionProblem.WRONG_KEY, wrong.problem)
+        } finally {
+            listOf(full, short).forEach { session.deleteApiKey(it.id) }
+            session.logout()
+        }
     }
 
     @Test

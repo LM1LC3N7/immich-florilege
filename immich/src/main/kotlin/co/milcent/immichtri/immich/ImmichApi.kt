@@ -73,6 +73,35 @@ class ImmichApi(
         return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
     }
 
+    /** One page of what [filter] lets through, the latest first. */
+    internal fun search(
+        filter: SearchFilter,
+        cursor: String?,
+        size: Int,
+    ): AssetPage {
+        val request = SearchRequest(cursor, size, filter = filter)
+        return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
+    }
+
+    /** Photos of the timeline that carry this tag, whatever put it there. */
+    fun countTagged(tag: String): Int = count(SearchFilter(tagIds = Among(any = listOf(tag)), trashedAt = IsNull(true)))
+
+    /** Photos of the timeline that show this person. */
+    fun countPerson(id: String): Int =
+        count(SearchFilter(personIds = Among(any = listOf(id)), trashedAt = IsNull(true)))
+
+    private fun count(filter: SearchFilter): Int =
+        send(
+            "POST",
+            "search/statistics",
+            StatisticsRequest.serializer(),
+            StatisticsRequest(filter),
+            Total.serializer(),
+        ).total
+
+    /** Who the key belongs to. */
+    internal fun me(): User = get("users/me", User.serializer())
+
     /** The photos taken around a few random ones of [owner]: a dip into the whole library without listing it. */
     fun randomPhotos(
         owner: String,
@@ -99,7 +128,7 @@ class ImmichApi(
     private fun filter(
         without: String?,
         takenAt: Until? = null,
-    ) = SearchFilter(takenAt = takenAt, tagIds = without?.let { NoneOf(listOf(it)) })
+    ) = SearchFilter(takenAt = takenAt, tagIds = without?.let { Among(none = listOf(it)) })
 
     /**
      * A photo of [owner] taken around this day of an earlier year, else any old one, else null. Only what

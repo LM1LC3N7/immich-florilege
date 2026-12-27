@@ -12,7 +12,14 @@ data class Quality(
     /** The same on a small version: a reduced picture looks sharper than its original, point for point. */
     val coarseSharpness: Double = sharpness,
 ) {
+    /**
+     * Not one sharp part in the whole picture: blurred, black or empty. The only measure that means something alone;
+     * sharp photos are above 12, and the slightest visible blur of the whole picture is below 4.
+     */
+    val isBlurred: Boolean get() = coarseSharpness < BLURRED
+
     companion object {
+        private const val BLURRED = 4.0
         private const val SIDE = 1024
         private const val COARSE_SIDE = 512
         private const val TILES = 8

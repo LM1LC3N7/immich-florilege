@@ -209,7 +209,8 @@ private fun SceneCard(
                         pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size)
                     } +
                         (if (advice.isNarrow) stringResource(R.string.series_narrow) + tipping(advice) else "") +
-                        if (advice.isVaried) stringResource(R.string.series_varied) else "",
+                        (if (advice.isVaried) stringResource(R.string.series_varied) else "") +
+                        if (advice.isRare) stringResource(R.string.series_rare) else "",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

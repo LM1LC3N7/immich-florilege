@@ -16,6 +16,8 @@ import co.milcent.immichtri.engine.FaceReader
 import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.faces.ModelFaceReader
+import co.milcent.immichtri.immich.Cleaning
+import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.Compared
 import co.milcent.immichtri.immich.Connection
 import co.milcent.immichtri.immich.ConnectionFailure
@@ -51,6 +53,10 @@ data class UiState(
     val signedIn: Boolean = false,
     val signingIn: Boolean = false,
     val problem: ConnectionProblem? = null,
+    /** Rights that the key given by the person lacks. */
+    val missingRights: List<String> = emptyList(),
+    /** The last connection was made with a key. */
+    val byKey: Boolean = false,
     /** Known from an earlier connection. */
     val address: String? = null,
     val userName: String = "",
@@ -104,6 +110,11 @@ data class UiState(
     val pending: Int = 0,
     val trashed: Int = 0,
     val aside: Int = 0,
+    val tidy: TidyState? = null,
+    /** The last photos sent to the trash, for the person who wants one back; null until they are known. */
+    val removed: List<Removed>? = null,
+    /** Immich did not answer about [removed]. */
+    val removedLost: Boolean = false,
     /** Option: the details of the choice are open from the start. */
     val alwaysExplain: Boolean = false,
 ) {
@@ -123,6 +134,12 @@ data class UiState(
 
     fun kept(scene: Advice): Set<String> = changes[scene.key] ?: scene.chosen
 }
+
+/** A photo in the trash, or out of it again. */
+data class Removed(
+    val id: String,
+    val isBack: Boolean = false,
+)
 
 enum class UpdateSearch { RUNNING, NONE, FAILED }
 
@@ -171,6 +188,7 @@ class TriViewModel(
     private val doneSeries = ArrayDeque<List<Advice>>()
     private var link: Connection? = null
     private var sending: Job? = null
+    private var removing: Job? = null
     private var updateCheckedAt = 0L
     private var seriesInARow = 0
 
@@ -180,11 +198,23 @@ class TriViewModel(
     var pictures: Pictures? = null
         private set
 
+    private val tidying =
+        Tidying(
+            viewModelScope,
+            awake = { visible.first { it } },
+            isTaken = { it in session.answered || it in waitingPhotos() },
+        ) {
+            log("Cleaning stopped", it)
+            if (it is ImmichException && it.status == 401) signedOut()
+        }
+
     /** Spares the battery: nothing is done behind the back of the person, nor long before it is needed. */
     private val pace =
         object : Pace {
             override suspend fun awake() {
                 visible.first { it }
+                // One thing at a time: the cleaning needs the memory and the network.
+                tidying.state.first { it == null }
             }
 
             override suspend fun hungry() {
@@ -198,6 +228,7 @@ class TriViewModel(
                 mutableState.update { it.copy(update = it.update?.copy(step = Update.Step.FAILED)) }
             }
         }
+        viewModelScope.launch { tidying.state.collect { tidy -> mutableState.update { it.copy(tidy = tidy) } } }
         checkUpdate()
         val connection = connections.load()
         if (connection != null) {
@@ -211,10 +242,27 @@ class TriViewModel(
         address: String,
         email: String,
         password: String,
+    ) = signIn(byKey = false) { canTrash -> connect(address, email, password, canTrash) }
+
+    /** For who would rather make the key. [apiKey] is empty when the one in use was given more rights in Immich. */
+    fun signInWithKey(
+        address: String,
+        apiKey: String,
+    ) {
+        val same = link.takeIf { apiKey.isBlank() }
+        signIn(byKey = true) { canTrash ->
+            // Never the key in use to another address.
+            connect(same?.origin ?: address, same?.apiKey ?: apiKey, canTrash)
+        }
+    }
+
+    private fun signIn(
+        byKey: Boolean,
+        connect: Connector.(canTrash: Boolean) -> Connection,
     ) {
         if (state.value.signingIn) return
         val canTrash = state.value.asksTrash
-        mutableState.update { it.copy(signingIn = true, problem = null) }
+        mutableState.update { it.copy(signingIn = true, problem = null, missingRights = emptyList()) }
         // Its key is about to be replaced: a refusal in the meantime would look like a key removed by somebody.
         val before = listOfNotNull(analysis, homeJob, sending)
         before.forEach { it.cancel() }
@@ -224,14 +272,17 @@ class TriViewModel(
                 val connector = Connector("Tri photos - ${Build.MODEL} - ${connections.installation}")
                 val connection =
                     withContext(Dispatchers.IO) {
-                        connector.connect(address, email, password, canTrash).also(connections::save)
+                        connector.connect(canTrash).also(connections::save)
                     }
-                if (canTrash) options.edit { putBoolean(TRASH, true) }
+                options.edit {
+                    putBoolean(BY_KEY, byKey)
+                    if (canTrash) putBoolean(TRASH, true)
+                }
                 if (link.let { it != null && it.userId != connection.userId }) forget()
                 start(connection)
             } catch (e: ConnectionFailure) {
                 log("Sign in failed: ${e.problem}", e)
-                mutableState.update { it.copy(signingIn = false, problem = e.problem) }
+                mutableState.update { it.copy(signingIn = false, problem = e.problem, missingRights = e.missing) }
                 // The one in use before still works.
                 if (canTrash) resume()
             }
@@ -251,6 +302,7 @@ class TriViewModel(
         val pictures = Pictures(api).also { pictures = it }
         val found = found()
         doneSeries.clear()
+        tidying.close()
         mutableState.value =
             emptyState().copy(
                 update = state.value.update,
@@ -268,6 +320,7 @@ class TriViewModel(
         homeJob =
             viewModelScope.launch {
                 count(api)
+                countEarlier(api)
                 if (connection.canTrash) readTrashDays(api)
                 remember(api, connection.userId)
             }
@@ -322,8 +375,8 @@ class TriViewModel(
      */
     private fun send() {
         val link = link ?: return
-        if (sending?.isActive == true || session.pending == 0 || !link.canTrash) return
-        val trash = Trash(ImmichApi(link.origin, Credential.ApiKey(link.apiKey)), link.userId)
+        if (sending?.isActive == true || session.pending == 0) return
+        val trash = trash() ?: return
         sending =
             viewModelScope.launch {
                 var rest = FIRST_REST
@@ -344,7 +397,7 @@ class TriViewModel(
                         log("Decision not applied", e)
                     }
                     delay(rest)
-                    pace.awake()
+                    visible.first { it }
                     rest = minOf(rest * 2, LONGEST_REST)
                 }
             }
@@ -369,6 +422,8 @@ class TriViewModel(
     /** The key was removed in Immich. */
     private fun signedOut() {
         analysis?.cancel()
+        removing?.cancel()
+        tidying.close()
         connections.clear()
         mutableState.value = emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
     }
@@ -494,6 +549,24 @@ class TriViewModel(
         }
     }
 
+    /**
+     * What was sorted before the app was installed, or on another phone: Immich remembers it with the tag. Only the photos
+     * that were kept: it says nothing of those that are gone.
+     */
+    private suspend fun countEarlier(api: ImmichApi) {
+        val before = session
+        // Half done, the two counts would not match.
+        if (before.pending > 0) return
+        try {
+            val tagged = withContext(Dispatchers.IO) { api.findTag(Trash.TAG)?.let(api::countTagged) ?: 0 }
+            if (session.pending > 0 || session.tagged != before.tagged) return
+            options.edit { putInt(EARLIER, maxOf(0, tagged - before.tagged)) }
+            refresh { it }
+        } catch (e: IOException) {
+            log("Earlier photos not counted", e)
+        }
+    }
+
     /** The scenes to sort come first: the memory waits until some are ready. */
     private suspend fun remember(
         api: ImmichApi,
@@ -580,7 +653,10 @@ class TriViewModel(
             if (result.allRead) saveSoon(session.copy(nothing = session.nothing + result.photoIds))
             return
         }
-        mutableState.update { it.copy(waiting = it.waiting + result.scenes) }
+        // The cleaning may have been quicker.
+        val answered = session.answered
+        val left = result.scenes.filter { scene -> scene.photos.none { it.id in answered } }
+        mutableState.update { it.copy(waiting = it.waiting + left) }
         saveWaiting()
     }
 
@@ -604,6 +680,7 @@ class TriViewModel(
             alwaysExplain = options.getBoolean(ALWAYS_EXPLAIN, false),
             seriesSize = options.getInt(SERIES_SIZE, SERIES_SIZES[1]),
             checkUpdates = if (BuildConfig.UPDATE_URL.isEmpty()) null else options.getBoolean(CHECK_UPDATES, true),
+            byKey = options.getBoolean(BY_KEY, false),
             order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.RECENT,
         )
 
@@ -697,11 +774,83 @@ class TriViewModel(
 
     fun goBack() {
         val series = doneSeries.removeLastOrNull() ?: return
-        save(session.without(series.size))
+        save(session.without(series.map { scene -> scene.photos.mapTo(HashSet()) { it.id } }))
         refresh { it.copy(waiting = series + it.waiting, canGoBack = doneSeries.isNotEmpty(), reward = null) }
         saveWaiting()
         send()
     }
+
+    fun tidy(clutter: Clutter) {
+        val link = link ?: return
+        val pictures = pictures ?: return
+        if (!state.value.trash) return
+        val api = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
+        tidying.open(clutter, Cleaning(api, link.userId, pictures)) { api.findTag(Trash.TAG) }
+    }
+
+    fun leaveTidy() = tidying.close()
+
+    fun keepTidy(id: String) = tidying.toggle(id)
+
+    /** OK for the page of the cleaning: each photo is an answer of its own, one that fails does not hold the others. */
+    fun acceptTidy(page: List<Photo>) {
+        val clutter = state.value.tidy?.clutter ?: return
+        val (photos, kept) = tidying.accept(page) ?: return
+        note("Cleaning $clutter: ${photos.size} seen, ${kept.size} kept")
+        val today = LocalDate.now().toEpochDay()
+        save(session.copy(answers = session.answers + photos.map { SavedAnswer(it, it.id in kept, clutter, today) }))
+        refresh { it }
+        send()
+    }
+
+    fun backTidy() {
+        val page = tidying.goBack() ?: return
+        save(session.without(page.map { setOf(it.id) }))
+        refresh { it }
+        send()
+    }
+
+    /** Those that Immich still has: it empties its trash by itself. */
+    fun showRemoved() {
+        val trash = trash() ?: return
+        mutableState.update { it.copy(removed = null, removedLost = false) }
+        removing?.cancel()
+        removing =
+            viewModelScope.launch {
+                try {
+                    val ids = withContext(Dispatchers.IO) { trash.stillThere(session.lastTrashed(REMOVED)) }
+                    mutableState.update { it.copy(removed = ids.map(::Removed)) }
+                } catch (e: IOException) {
+                    log("Trash not read", e)
+                    mutableState.update { it.copy(removedLost = true) }
+                }
+            }
+    }
+
+    fun recover(id: String) {
+        val trash = trash() ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { trash.recover(id) }
+                note("Recovered: 1")
+                save(session.recovered(id))
+                refresh {
+                    it.copy(
+                        removed = it.removed?.map { photo -> if (photo.id == id) photo.copy(isBack = true) else photo },
+                        removedLost = false,
+                    )
+                }
+            } catch (e: IOException) {
+                log("Not recovered", e)
+                mutableState.update { it.copy(removedLost = true) }
+            }
+        }
+    }
+
+    private fun trash(): Trash? =
+        link?.takeIf { it.canTrash }?.let {
+            Trash(ImmichApi(it.origin, Credential.ApiKey(it.apiKey)), it.userId)
+        }
 
     @Throws(IOException::class)
     suspend fun report(): Intent {
@@ -715,6 +864,8 @@ class TriViewModel(
         analysis?.cancel()
         homeJob?.cancel()
         sending?.cancel()
+        removing?.cancel()
+        tidying.close()
         connections.clear()
         options.edit { remove(TRASH) }
         forget()
@@ -727,6 +878,7 @@ class TriViewModel(
     private fun forget() {
         saving?.cancel()
         session = Session(rules = AnswerStore.RULES)
+        options.edit { remove(EARLIER) }
         seriesInARow = 0
         doneSeries.clear()
         mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
@@ -740,8 +892,8 @@ class TriViewModel(
         val today = LocalDate.now()
         mutableState.update {
             change(it).copy(
-                answered = session.answers.size,
-                sorted = session.answered.size,
+                answered = session.scenes.size,
+                sorted = session.answered.size + options.getInt(EARLIER, 0),
                 spare = session.answers.flatMapTo(HashSet()) { answer -> answer.spare }.size,
                 spareBytes = session.spareBytes,
                 today = today,
@@ -788,7 +940,7 @@ class TriViewModel(
 
     private fun memory() = Runtime.getRuntime().run { (totalMemory() - freeMemory()) / (1024 * 1024) }
 
-    private fun scores() = Evaluation.score(session.answers.map { it.toAnswer() })
+    private fun scores() = Evaluation.score(session.scenes.map { it.toAnswer() })
 
     /** For what is found while comparing, group after group: the file is not written each time. */
     private fun saveSoon(next: Session) {
@@ -862,6 +1014,13 @@ class TriViewModel(
         private const val ORDER = "order"
         private const val UPDATE_REST = 12 * 3_600_000L
         private const val TRASH = "trash"
+        private const val BY_KEY = "byKey"
+
+        /** Photos sorted that the answers of this phone do not tell. */
+        private const val EARLIER = "earlier"
+
+        /** Enough to repair a mistake of the day; the rest is in Immich. */
+        private const val REMOVED = 30
         private const val CHECK_UPDATES = "checkUpdates"
         private const val ALWAYS_EXPLAIN = "alwaysExplain"
         private const val TAG = "TriPhotos"

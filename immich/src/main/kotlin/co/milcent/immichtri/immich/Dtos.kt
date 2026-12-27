@@ -3,9 +3,14 @@ package co.milcent.immichtri.immich
 import co.milcent.immichtri.engine.FaceBox
 import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.ThumbHash
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 import java.util.Base64
 
@@ -61,12 +66,86 @@ internal class SearchFilter(
     val type: Equals = Equals("IMAGE"),
     val visibility: Equals = Equals("timeline"),
     val takenAt: Until? = null,
-    val tagIds: NoneOf? = null,
+    val tagIds: Among? = null,
+    val personIds: Among? = null,
+    val trashedAt: IsNull? = null,
+    val isFavorite: Is? = null,
+    val hasAlbums: Is? = null,
+    val hasPeople: Is? = null,
+    val make: IsNull? = null,
+    val fileSizeInBytes: Below? = null,
+    /** At least one of these must hold too. */
+    val or: List<SearchBranch>? = null,
 )
 
 @Serializable
-internal class NoneOf(
-    val none: List<String>,
+internal class SearchBranch(
+    val originalFileName: Pattern? = null,
+    val ocr: Matches? = null,
+)
+
+@Serializable
+internal class Among(
+    val any: List<String>? = null,
+    val none: List<String>? = null,
+)
+
+@Serializable
+internal class Is(
+    val eq: Boolean,
+)
+
+/** Null is a value here: it must be written, unlike the parts of the filter that are not used. */
+@Serializable(with = IsNullSerializer::class)
+internal class IsNull(
+    val yes: Boolean,
+)
+
+internal object IsNullSerializer : KSerializer<IsNull> {
+    override val descriptor = JsonObject.serializer().descriptor
+
+    override fun serialize(
+        encoder: Encoder,
+        value: IsNull,
+    ) = encoder.encodeSerializableValue(
+        JsonObject.serializer(),
+        JsonObject(mapOf((if (value.yes) "eq" else "ne") to JsonNull)),
+    )
+
+    override fun deserialize(decoder: Decoder) = throw SerializationException("Only sent")
+}
+
+@Serializable
+internal class Below(
+    val lt: Long,
+)
+
+@Serializable
+internal class Pattern(
+    val like: String? = null,
+    val startsWith: String? = null,
+    val endsWith: String? = null,
+)
+
+@Serializable
+internal class Matches(
+    val matches: String,
+)
+
+@Serializable
+internal class StatisticsRequest(
+    val filter: SearchFilter,
+)
+
+@Serializable
+internal class Total(
+    val total: Int,
+)
+
+@Serializable
+internal class User(
+    val id: String,
+    val name: String = "",
 )
 
 @Serializable
@@ -252,6 +331,7 @@ class Face(
 @Serializable
 class Person(
     val id: String,
+    val name: String? = null,
 )
 
 @Serializable

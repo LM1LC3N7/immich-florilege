@@ -57,6 +57,18 @@ class Trash(
         return Applied(ids.toSet(), spare.size - ids.size)
     }
 
+    /** One photo comes back, for good: it counts as sorted, and is not proposed again. */
+    @Throws(IOException::class)
+    fun recover(id: String) {
+        api.restore(listOf(id))
+        api.tag(tagId(), listOf(id))
+    }
+
+    /** Those of [ids] that are still in the trash, in the same order. */
+    @Throws(IOException::class)
+    fun stillThere(ids: List<String>): List<String> =
+        ids.filter { id -> unlessGone { api.asset(id) }?.let { it.isTrashed && it.ownerId == userId } == true }
+
     /** The photos come back from the trash, and none of them counts as sorted any more. */
     @Throws(IOException::class)
     fun undo(decision: Decision) {

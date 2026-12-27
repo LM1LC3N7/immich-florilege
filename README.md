@@ -48,6 +48,23 @@ alors une clé qui peut mettre à la corbeille et étiqueter.
 Immich n'a pas de droit limité à la corbeille : cette clé permettrait aussi de supprimer pour de bon. L'application ne le
 demande jamais (`Trash.kt`, vérifié par les tests).
 
+### Faire le ménage
+
+Accueil > « Ménage » : captures d'écran (plus d'un mois), tickets et factures (plus de deux ans), photos entièrement floues ou
+noires. L'application en montre 12 à la fois. On touche celles à garder, et un OK envoie les autres à la corbeille. Une photo
+favorite, notée, retouchée, rangée dans un album ou avec une personne reconnue par Immich n'est jamais proposée. Les tickets
+demandent la lecture de texte d'Immich (OCR).
+
+### Se raviser
+
+« Revenir en arrière » juste après un OK. Plus tard, tout en bas de l'accueil, « Dernières photos écartées » montre les 30
+dernières : une touche les reprend.
+
+### Se connecter avec une clé d'API
+
+Pour les utilisateurs avancés : « Utiliser une clé d'API », sur l'écran de connexion. L'écran donne la liste des droits à cocher
+dans Immich, et dit lesquels manquent. L'application ne modifie ni ne supprime jamais cette clé.
+
 ### Autres options
 
 On peut aussi y choisir de valider 5 ou 20 séries d'un coup.

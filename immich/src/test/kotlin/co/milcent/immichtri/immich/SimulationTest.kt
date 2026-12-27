@@ -24,6 +24,12 @@ import kotlin.random.Random
 /** The order of things, on a small pretend server whose second page can be held back. */
 class SimulationTest {
     private val secondPage = CountDownLatch(1)
+
+    @Volatile
+    private var person = ""
+
+    @Volatile
+    private var photosOfPerson = 12
     private val threads = Executors.newCachedThreadPool()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
 
@@ -52,7 +58,11 @@ class SimulationTest {
                     }
 
                     exchange.requestURI.path.endsWith("faces") -> {
-                        FACE
+                        FACE.replace("\"person\":{", "\"person\":{$person")
+                    }
+
+                    exchange.requestURI.path.endsWith("search/statistics") -> {
+                        """{"total":$photosOfPerson}"""
                     }
 
                     !exchange.requestURI.path.endsWith("search/metadata") -> {
@@ -141,6 +151,23 @@ class SimulationTest {
             val found = simulation(onFace = { faces.incrementAndGet() }).run(Order.RECENT).toList()
             assertTrue("some photos have no scene", found.any { it.scenes.isEmpty() })
             assertEquals(found.flatMap { it.names() }.sumOf { it.size }, faces.get())
+        }
+
+    @Test
+    fun `somebody with a name and few photos has more of them kept`() =
+        runBlocking {
+            secondPage.countDown()
+
+            fun kept(scenes: List<Compared>) =
+                scenes
+                    .flatMap { it.scenes }
+                    .single { scene -> scene.photos.any { it.id == "dog1" } }
+                    .chosen.size
+            assertEquals("a stranger", 1, kept(simulation().run(Order.RECENT).toList()))
+            person = """"name":"Jeanne","""
+            assertEquals("seldom seen", 2, kept(simulation().run(Order.RECENT).toList()))
+            photosOfPerson = 400
+            assertEquals("often seen", 1, kept(simulation().run(Order.RECENT).toList()))
         }
 
     @Test
@@ -271,7 +298,7 @@ class SimulationTest {
     private companion object {
         const val FACE =
             """[{"boundingBoxX1":20,"boundingBoxY1":15,"boundingBoxX2":50,"boundingBoxY2":45,""" +
-                """"imageWidth":80,"imageHeight":60}]"""
+                """"imageWidth":80,"imageHeight":60,"person":{"id":"p"}}]"""
 
         /** Photos of the first page that are ours. */
         const val MINE = 5

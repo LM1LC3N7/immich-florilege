@@ -7,6 +7,7 @@ import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Answer
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Photo
+import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.Decision
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -46,6 +47,8 @@ data class SavedAnswer(
     val applied: Boolean = false,
     /** How many are in the trash, once [applied]. */
     val trashed: Int = 0,
+    /** Found by the cleaning, by itself and not in a scene: it says nothing of the engine's choices. */
+    val clutter: String? = null,
 ) {
     constructor(advice: Advice, kept: Set<String>, opened: Boolean, day: Long, real: Boolean = false) : this(
         confidence = advice.confidence.name,
@@ -64,6 +67,22 @@ data class SavedAnswer(
         spareBytes = advice.photos.filter { it.id !in kept }.sumOf { it.fileSize },
         seconds = advice.photos.map { (it.takenAt - advice.photos.minOf { first -> first.takenAt }) / 1_000 },
         real = real,
+    )
+
+    /** One photo of the cleaning, always done for real. */
+    constructor(photo: Photo, isKept: Boolean, clutter: Clutter, day: Long) : this(
+        confidence = Confidence.UNSURE.name,
+        photos = listOf(photo.id),
+        advisedRemoval = listOf(photo.id),
+        best = photo.id,
+        reasons = emptyList(),
+        proposed = emptyList(),
+        kept = if (isKept) listOf(photo.id) else emptyList(),
+        opened = true,
+        day = day,
+        spareBytes = if (isKept) 0 else photo.fileSize,
+        real = true,
+        clutter = clutter.name,
     )
 
     val spare: Set<String> get() = photos.toSet() - kept.toSet()
@@ -99,6 +118,9 @@ data class Session(
     /** To be put back in Immich, before anything else is done there. */
     val undone: List<Undone> = emptyList(),
 ) {
+    /** Those that judge the engine. */
+    val scenes: List<SavedAnswer> get() = answers.filter { it.clutter == null }
+
     val answered: Set<String> get() = answers.flatMapTo(HashSet()) { it.photos }
 
     /** Photos sorted on each of the last seven days, [today] at the end. */
@@ -121,10 +143,41 @@ data class Session(
     /** Photos put aside during the trial, still in the library. */
     val aside: Int get() = answers.filter { !it.real }.flatMapTo(HashSet()) { it.spare }.size
 
-    /** Without the last [count] answers; what Immich was to do of them is to be undone. */
-    fun without(count: Int): Session {
-        val back = answers.takeLast(count).filter { it.real }.map { Undone(it.kept.toSet(), it.spare) }
-        return copy(answers = answers.dropLast(count), undone = undone + back)
+    /** Photos that carry the tag because of these answers. */
+    val tagged: Int get() = answers.filter { it.applied }.sumOf { it.photos.size - it.trashed }
+
+    /** The last photos sent to the trash, the latest first. */
+    fun lastTrashed(count: Int): List<String> =
+        answers
+            .asReversed()
+            .asSequence()
+            .filter { it.trashed > 0 }
+            .flatMap { it.spare }
+            .take(count)
+            .toList()
+
+    /** [id] is out of the trash: after all, it was to be kept. */
+    fun recovered(id: String): Session {
+        val index = answers.indexOfFirst { it.applied && id in it.spare }
+        if (index < 0) return this
+        val answer = answers[index]
+        val left = answer.spare.size - 1
+        val changed =
+            answer.copy(
+                kept = answer.kept + id,
+                trashed = maxOf(0, answer.trashed - 1),
+                spareBytes = answer.spareBytes?.let { it * left / (left + 1) },
+            )
+        return copy(answers = answers.toMutableList().also { it[index] = changed })
+    }
+
+    /** Without the answers to [sets] of photos; what Immich was to do of them is to be undone. */
+    fun without(sets: Collection<Set<String>>): Session {
+        val (back, left) = answers.partition { it.photos.toSet() in sets }
+        return copy(
+            answers = left,
+            undone = undone + back.filter { it.real }.map { Undone(it.kept.toSet(), it.spare) },
+        )
     }
 
     /**
@@ -160,7 +213,7 @@ data class Session(
     ) = generateSequence(day) { it + step }.takeWhile { it in days }.count()
 
     /** Scenes where the person kept exactly what was proposed. */
-    val agreed: Int get() = answers.count { it.kept.toSet() == (it.proposed ?: listOf(it.best)).toSet() }
+    val agreed: Int get() = scenes.count { it.kept.toSet() == (it.proposed ?: listOf(it.best)).toSet() }
 
     /** With the sizes missing from older answers, now that the library is known. */
     fun sized(library: List<Photo>): Session {

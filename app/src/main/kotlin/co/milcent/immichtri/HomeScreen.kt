@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -69,6 +71,8 @@ internal fun HomeScreen(
     onStart: () -> Unit,
     onResults: () -> Unit,
     onOptions: () -> Unit,
+    onTidy: () -> Unit,
+    onRemoved: () -> Unit,
 ) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     Column(
         Modifier
@@ -87,12 +91,17 @@ internal fun HomeScreen(
         state.update?.let { UpdateBlock(it.step, actions.update) }
         Progress(state)
         Ready(state, actions.picture, onStart)
+        Tidy(onTidy)
         if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
         Trophies(state.trophies)
         Figures(state)
         state.memory?.let { Memory(it, actions.picture) }
         state.trashTrouble?.let { Trouble(it.message()) }
         SafetyNote(state)
+        // At the very end: there when a photo is missed, not an invitation to look for one.
+        if (state.trash && state.trashed > 0) {
+            TextButton(onRemoved, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.removed_title)) }
+        }
     }
     Column(Modifier.padding(20.dp, 8.dp, 20.dp, 16.dp).centered(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
@@ -211,6 +220,28 @@ private fun Ready(
         if (count == 0 && !state.finished && !state.connectionLost) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }
+
+@Composable
+private fun Tidy(onTidy: () -> Unit) =
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onTidy)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.tidy_title), fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(R.string.tidy_home),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
 /** One bar for each of the last seven days. The sentence says it all: the bars are not read out. */
 @Composable

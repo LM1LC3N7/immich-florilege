@@ -89,4 +89,46 @@ class ConnectorTest {
         server.stop(0)
         assertEquals(ConnectionProblem.NOT_FOUND, problem())
     }
+
+    private fun withKey(
+        canTrash: Boolean = false,
+        key: String = " mine ",
+    ) = Connector("phone").connect(address, key, canTrash)
+
+    private fun rights(rights: List<String>) {
+        val list = rights.joinToString(",") { "\"$it\"" }
+        answers["GET api-keys/me"] = 200 to """{"id":"k","name":"n","permissions":[$list]}"""
+        answers["GET users/me"] = 200 to """{"id":"me","name":"Mamie"}"""
+        answers["GET server/features"] = 200 to """{"trash":true}"""
+        answers["GET server/config"] = 200 to """{"trashDays":30}"""
+    }
+
+    @Test
+    fun `a key made by hand is used as it is`() {
+        rights(Connector.needed(canTrash = false))
+        assertEquals(Connection(address, "mine", "me", "Mamie"), withKey())
+        rights(listOf("all"))
+        assertEquals(Connection(address, "mine", "me", "Mamie", canTrash = true), withKey())
+        assertTrue("nothing is made nor removed", calls.all { it.startsWith("GET") })
+    }
+
+    @Test
+    fun `the rights that lack are named, the trash ones only when it is wanted`() {
+        rights(Connector.needed(canTrash = false) - "face.read")
+        val failure = assertThrows(ConnectionFailure::class.java) { withKey() }
+        assertEquals(ConnectionProblem.MISSING_RIGHTS, failure.problem)
+        assertEquals(listOf("face.read"), failure.missing)
+        rights(Connector.needed(canTrash = false))
+        assertEquals(Connector.CHANGE, assertThrows(ConnectionFailure::class.java) { withKey(true) }.missing)
+        rights(Connector.needed(canTrash = true))
+        assertTrue(withKey(true).canTrash)
+    }
+
+    @Test
+    fun `a wrong key is told apart`() {
+        answers["GET api-keys/me"] = 401 to ""
+        assertEquals(ConnectionProblem.WRONG_KEY, assertThrows(ConnectionFailure::class.java) { withKey() }.problem)
+        val broken = assertThrows(ConnectionFailure::class.java) { withKey(key = "two\nlines") }
+        assertEquals(ConnectionProblem.WRONG_KEY, broken.problem)
+    }
 }

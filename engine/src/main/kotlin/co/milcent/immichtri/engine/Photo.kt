@@ -28,6 +28,8 @@ data class Photo(
     val serverGroup: String? = null,
     /** Albums it is in: somebody chose it for them. */
     val albums: Set<String> = emptySet(),
+    /** Somebody with a name is on it, and on few others. */
+    val isRare: Boolean = false,
 ) {
     val pixels: Long get() = width.toLong() * height
     val stem: String get() = fileName.substringBeforeLast('.').lowercase()

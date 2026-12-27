@@ -62,6 +62,9 @@ enum class Verdict {
 
     /** In an album where the best one is not. */
     KEPT_ALBUM,
+
+    /** Hardly less good, and it shows somebody the library has few photos of. */
+    KEPT_RARE,
     KEPT_SERIES,
 }
 
@@ -107,6 +110,9 @@ data class Advice(
      * both matter to the person, only that this scene deserves a second glance.
      */
     val isVaried: Boolean get() = spread(Criterion.FRONTAL) >= OTHER_WAY || spread(Criterion.SMILE) >= OTHER_MOOD
+
+    /** More are kept for somebody seldom seen. */
+    val isRare: Boolean get() = details.values.any { it.verdict == Verdict.KEPT_RARE }
 
     private fun spread(criterion: Criterion): Double {
         val values = details.values.mapNotNull { it.values[criterion] }
@@ -225,7 +231,7 @@ class Ranking(
         val top = scores.indices.maxBy { scores[it] }
         val chosen = chosenForAlbums(measures.map { it.shot.photo }, scores, top)
         val verdicts =
-            measures.mapIndexed { i, m ->
+            measures.mapIndexedTo(ArrayList()) { i, m ->
                 when {
                     i == top -> Verdict.BEST
                     i in chosen -> Verdict.KEPT_ALBUM
@@ -235,6 +241,8 @@ class Ranking(
                     else -> Verdict.REMOVED
                 }
             }
+        val rare = chosenForRare(measures.map { it.shot.photo }, scores, verdicts)
+        rare.forEach { verdicts[it] = Verdict.KEPT_RARE }
         val beaten = measures.filterIndexed { i, _ -> verdicts[i] == Verdict.REMOVED }
         return Advice(
             photos = scene.map { it.photo },
@@ -265,6 +273,19 @@ class Ranking(
         return photos.indices
             .sortedByDescending { scores[it] }
             .filterTo(HashSet()) { it != top && served.addAll(photos[it].albums) }
+    }
+
+    /** Closed eyes or a blur stay out, whoever it is: only what is hardly less good than the best one. */
+    private fun chosenForRare(
+        photos: List<Photo>,
+        scores: List<Double>,
+        verdicts: List<Verdict>,
+    ): List<Int> {
+        val close = setOf(Verdict.KEPT_CLOSE, Verdict.KEPT_NO_REASON)
+        return photos.indices
+            .filter { photos[it].isRare && verdicts[it] in close }
+            .sortedByDescending { scores[it] }
+            .take(MORE_FOR_RARE)
     }
 
     private fun isUneven(scene: List<Shot>): Boolean {
@@ -429,5 +450,8 @@ class Ranking(
     private companion object {
         const val SHARP = 0.85
         const val TIE = 0.03
+
+        /** Beside the best one: a burst must still get shorter. */
+        const val MORE_FOR_RARE = 2
     }
 }

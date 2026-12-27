@@ -117,9 +117,26 @@ Le moteur ne sait pas pourquoi une photo compte. Il se fie donc à ce qui a ét�
 - favorite, notée ou retouchée : jamais retirée ;
 - dans un album où la meilleure n'est pas : gardée elle aussi (`KEPT_ALBUM`), la mieux notée s'il y en a plusieurs.
 
+Une personne **nommée** dans Immich et présente sur 30 photos ou moins est « rare » : jusqu'à deux photos de plus sont gardées
+parmi celles qui valent presque la meilleure (`KEPT_RARE`). Une personne sans nom ne compte pas : les inconnus de
+l'arrière-plan sont rares eux aussi. Seuils choisis à la main, à mesurer.
+
 Quand les visages changent d'attitude (tournés de 0,2 ou sourire différent de 0,5, `Advice.isVaried`), l'écran le signale sans
 changer le choix. Mesuré sur 96 séries réelles : 12 ont deux photos gardées, dont 4 avec des personnes ; le signal couvre
 ces 4, sur 16 séries signalées. Seuils choisis sur ces mêmes réponses, à confirmer sur de nouvelles.
+
+### Photos à retirer seules (ménage)
+Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas proposée.
+
+| Quoi | Comment |
+|---|---|
+| Captures d'écran | Nom du fichier et aucun appareil photo ; plus de 30 jours |
+| Tickets, factures | Texte lu par Immich : au moins 3 mots de caisse et 3 prix ; plus de 2 ans |
+| Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
+
+Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
+Un fichier lourd pour sa taille n'est pas flou : il n'est même pas téléchargé. Le flou de bougé, net dans un sens, échappe
+encore à cette mesure.
 
 ## 4. Lire les visages
 

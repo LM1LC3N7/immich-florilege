@@ -37,6 +37,9 @@ suffit pour l'instant » est toujours là.
 ## Corbeille
 - Pas d'alerte à chaque OK, puisque cela s'annule ; mais le nombre de photos qui partent est écrit juste au-dessus du bouton.
 - Une vraie question seulement pour appliquer d'un coup toutes les réponses de l'essai.
+- « Dernières photos écartées » est tout en bas de l'accueil, sans image ni nombre : pour retrouver une photo qui manque, pas
+  pour donner envie de tout reprendre.
+- Ménage : les photos qui partent sont pâles, comme dans les séries ; la page entière tient à l'écran avant le OK.
 - Un envoi en attente se fait seul ; la personne n'a rien à relancer.
 
 ## Pour la suite

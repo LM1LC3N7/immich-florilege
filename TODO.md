@@ -18,9 +18,9 @@
 - [x] Corbeille Immich, étiquette « Tri photos », report des albums, reprise après coupure
 - [x] Annuler plusieurs OK de suite
 - [x] Refuser si la corbeille du serveur est désactivée
-- [ ] Essayer la corbeille sur un vrai téléphone, avec quelques séries, puis reprendre les photos dans Immich
-- [ ] Retrouver le nombre de photos triées après une réinstallation (compter les photos étiquetées)
-- [ ] Écran « Dernières photos écartées » pour en reprendre une seule sans ouvrir Immich
+- [x] Essayer la corbeille sur un vrai téléphone : 20 séries, 17 photos à la corbeille
+- [x] Retrouver le nombre de photos triées après une réinstallation (les photos gardées ; celles retirées sont inconnues)
+- [x] Écran « Dernières photos écartées » pour en reprendre une seule sans ouvrir Immich
 - [ ] Trier aussi les photos du téléphone, et supprimer des deux côtés en une seule validation :
   - lire la galerie (`READ_MEDIA_IMAGES`) et relier chaque photo à sa copie Immich par son empreinte SHA-1
   - mettre à la corbeille Android (`MediaStore.createTrashRequest`, confirmation du système, 30 jours)
@@ -43,9 +43,10 @@
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider
 - [ ] « Ranger derrière » : empiler (pile Immich) au lieu de retirer, pour les séries où l'on hésite
-- [ ] Personnes rares : garder plus de photos de quelqu'un que l'on voit peu dans la photothèque
+- [x] Personnes rares. À mesurer : le seuil de 30 photos est choisi à la main, et seules comptent les personnes nommées
 - [ ] Une fois le tri fini, un souvenir partagé : l'album des plus belles photos de l'année
-- [ ] Ménage simple : captures d'écran, tickets et photos floues seules, toujours à valider
+- [x] Ménage : captures d'écran, tickets, photos floues
+- [ ] Ménage : mesurer sur de vraies photos la part de celles que la personne garde ; flou de bougé et flou partiel
 - [ ] Vidéos en double
 
 ## Tests

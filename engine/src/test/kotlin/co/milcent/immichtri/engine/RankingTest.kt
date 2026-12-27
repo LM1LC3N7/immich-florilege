@@ -93,15 +93,29 @@ class RankingTest {
     fun `a photo that somebody put in an album stays, unless the best one is in it too`() {
         fun scene(vararg albumsOfBest: String) =
             listOf(
-                portrait("best", reading()).inAlbums(albumsOfBest.toSet()),
-                portrait("second", reading(eyes = 0.3)).inAlbums(setOf("holidays")),
-                portrait("third", reading(eyes = 0.2)).inAlbums(setOf("holidays")),
+                portrait("best", reading()).let { it.of(it.photo.copy(albums = albumsOfBest.toSet())) },
+                portrait("second", reading(eyes = 0.3)).let { it.of(it.photo.copy(albums = setOf("holidays"))) },
+                portrait("third", reading(eyes = 0.2)).let { it.of(it.photo.copy(albums = setOf("holidays"))) },
             )
         val advice = ranking.advise(scene())
         assertEquals(setOf("best", "second"), advice.chosen)
         assertEquals(Verdict.KEPT_ALBUM, advice.details.getValue("second").verdict)
         assertEquals(setOf("third"), advice.remove)
         assertEquals(setOf("best"), ranking.advise(scene("holidays", "other")).chosen)
+    }
+
+    @Test
+    fun `more is kept of somebody seldom seen, but no closed eyes and not a whole burst`() {
+        fun rare(
+            id: String,
+            reading: FaceReading,
+        ) = portrait(id, reading).let { it.of(it.photo.copy(isRare = true)) }
+        val burst = List(6) { rare("n$it", reading(smile = 0.5 - it / 100.0)) } + rare("shut", reading(eyes = 0.1))
+        val advice = ranking.advise(burst)
+        assertEquals(setOf("n0", "n1", "n2"), advice.chosen)
+        assertTrue(advice.isRare)
+        assertEquals(setOf("shut"), advice.remove)
+        assertEquals(1, ranking.advise(burst.map { it.of(it.photo.copy(isRare = false)) }).chosen.size)
     }
 
     @Test

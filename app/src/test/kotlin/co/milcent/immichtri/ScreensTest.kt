@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getBoundsInRoot
@@ -51,6 +52,7 @@ import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Reason
 import co.milcent.immichtri.engine.Score
 import co.milcent.immichtri.engine.Verdict
+import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.ConnectionProblem
 import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
@@ -84,10 +86,12 @@ class ScreensTest {
     private var offline = false
     private var solid: ((String) -> Bitmap)? = null
     private var checkUpdates: Boolean? = null
+    private val done = ArrayList<Any>()
 
     private val actions =
         Actions(
             signIn = { address, email, password -> signedIn = listOf(address, email, password) },
+            signInWithKey = { address, key -> signedIn = listOf(address, key) },
             accept = { accepted = it },
             change = { scene, photos ->
                 changed = scene.key to photos
@@ -108,6 +112,13 @@ class ScreensTest {
             setTrash = {},
             forgetTrash = {},
             applyTrial = {},
+            tidy = { done += it },
+            leaveTidy = { done += "leave" },
+            keepTidy = { done += it },
+            acceptTidy = { done += it.size },
+            backTidy = { done += "back" },
+            showRemoved = { done += "removed" },
+            recover = { done += it },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -782,7 +793,7 @@ class ScreensTest {
         show(withTrash.copy(aside = 131, pending = 2, trashTrouble = TrashTrouble.OFF, checkUpdates = true))
         compose.onNodeWithText("Options").performClick()
         compose.onNodeWithText("La corbeille d’Immich est désactivée", substring = true).assertExists()
-        compose.onNodeWithText("2 séries restent à envoyer à Immich.").assertExists()
+        compose.onNodeWithText("2 choix restent à envoyer à Immich.").assertExists()
         compose.onNodeWithText("Les mettre à la corbeille").performScrollTo()
         save("15-corbeille-options")
         compose.onNodeWithText("Chercher une nouvelle version").performScrollTo()
@@ -796,5 +807,82 @@ class ScreensTest {
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput("secret")
         save("17-corbeille-connexion")
+    }
+
+    private val tidy = TidyState(Clutter.SCREENSHOTS, series.map { it.best } + series.take(2).map { it.photos[0] })
+
+    @Test
+    fun `the cleaning has its own menu, and the last removed photos are at the very end`() {
+        show(withTrash)
+        save("18-accueil-menage")
+        compose.onNodeWithText("Dernières photos écartées").performScrollTo().assertIsDisplayed()
+        save("19-accueil-bas")
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        save("20-menage")
+        compose.onNodeWithText("Tickets et factures").performClick()
+        assertEquals(listOf<Any>(Clutter.RECEIPTS), done)
+        shown = shown.copy(trash = false)
+        compose.onNodeWithText("Activer la corbeille").assertIsDisplayed()
+        compose.onNodeWithText("Tickets et factures").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page of the cleaning says what goes, and each photo can be seen large`() {
+        show(withTrash)
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        shown = shown.copy(tidy = tidy.copy(kept = setOf("b1"), canGoBack = true))
+        compose.onNodeWithText("11 photos iront à la corbeille").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo 2").assertIsOn()
+        save("21-menage-page")
+        compose.onNodeWithContentDescription("Agrandir Photo 1").performClick()
+        compose.onNodeWithText("Photo 1 sur 12").assertIsDisplayed()
+        compose.onNodeWithText("La garder").performClick()
+        compose.onNodeWithText("Fermer").performClick()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("OK pour ces photos").performClick()
+        assertEquals(listOf<Any>("b0", 12), done)
+        shown = shown.copy(tidy = tidy.copy(kept = tidy.page.mapTo(HashSet()) { it.id }))
+        compose.onNodeWithText("Garder toutes ces photos").assertIsDisplayed()
+        shown = shown.copy(tidy = TidyState(Clutter.BLURRED, connectionLost = true))
+        compose.onNodeWithText("Je réessaie tout seul", substring = true).assertIsDisplayed()
+        shown = shown.copy(tidy = TidyState(Clutter.BLURRED, finished = true))
+        compose.onNodeWithText("Rien d’autre à ranger ici !").assertIsDisplayed()
+        save("22-menage-fini")
+    }
+
+    @Test
+    fun `a removed photo comes back with one touch, once`() {
+        show(withTrash)
+        compose.onNodeWithText("Dernières photos écartées").performScrollTo().performClick()
+        shown = shown.copy(removed = listOf(Removed("a"), Removed("b", isBack = true), Removed("c")))
+        save("23-ecartees")
+        compose.onNodeWithContentDescription("Photo 1").performClick()
+        compose.onNodeWithContentDescription("Photo 2").performClick()
+        assertEquals(listOf<Any>("removed", "a"), done)
+        shown = shown.copy(removed = emptyList())
+        compose.onNodeWithText("Aucune photo à reprendre ici.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an API key takes the place of the email and the password`() {
+        show(UiState(address = "https://photos.exemple.fr"))
+        compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().performClick()
+        compose.onNodeWithText("Adresse e-mail").assertDoesNotExist()
+        compose.onNodeWithText("user.read", substring = true).assertExists()
+        compose.onNodeWithText("asset.delete", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("abc")
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        assertEquals(listOf("https://photos.exemple.fr", "abc"), signedIn)
+        shown = shown.copy(problem = ConnectionProblem.MISSING_RIGHTS, missingRights = listOf("face.read"))
+        compose.onNodeWithText("Il manque des droits à cette clé :\nface.read").performScrollTo().assertIsDisplayed()
+        save("24-cle")
+    }
+
+    @Test
+    fun `for the trash, the key in use may be kept`() {
+        show(withTrash.copy(trash = false, asksTrash = true, byKey = true, address = "https://photos.exemple.fr"))
+        compose.onNodeWithText("asset.delete", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        assertEquals(listOf("https://photos.exemple.fr", ""), signedIn)
     }
 }

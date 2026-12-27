@@ -242,6 +242,7 @@ private fun Verdict.text() =
         Verdict.KEPT_NO_REASON -> R.string.verdict_no_reason
         Verdict.KEPT_PROTECTED -> R.string.verdict_protected
         Verdict.KEPT_ALBUM -> R.string.verdict_album
+        Verdict.KEPT_RARE -> R.string.verdict_rare
         Verdict.KEPT_SERIES -> R.string.verdict_series
     }
 

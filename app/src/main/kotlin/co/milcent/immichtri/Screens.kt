@@ -27,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,6 +48,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,12 +78,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Confidence
+import co.milcent.immichtri.engine.Photo
 import co.milcent.immichtri.engine.Score
+import co.milcent.immichtri.immich.Clutter
 import co.milcent.immichtri.immich.ConnectionProblem
+import co.milcent.immichtri.immich.Connector
 import co.milcent.immichtri.immich.Order
 
 class Actions(
     val signIn: (address: String, email: String, password: String) -> Unit,
+    val signInWithKey: (address: String, apiKey: String) -> Unit,
     val accept: (series: List<Advice>) -> Unit,
     val change: (scene: Advice, kept: Set<String>) -> Unit,
     val goBack: () -> Unit,
@@ -98,6 +105,13 @@ class Actions(
     val setTrash: (Boolean) -> Unit,
     val forgetTrash: () -> Unit,
     val applyTrial: () -> Unit,
+    val tidy: (Clutter) -> Unit,
+    val leaveTidy: () -> Unit,
+    val keepTidy: (id: String) -> Unit,
+    val acceptTidy: (page: List<Photo>) -> Unit,
+    val backTidy: () -> Unit,
+    val showRemoved: () -> Unit,
+    val recover: (id: String) -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -115,6 +129,8 @@ fun TriApp(
     var started by rememberSaveable { mutableStateOf(false) }
     var showResults by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
+    var showTidy by rememberSaveable { mutableStateOf(false) }
+    var showRemoved by rememberSaveable { mutableStateOf(false) }
     // The top of the next series is ready before it shows up.
     val next = state.waiting.drop(state.seriesSize).take(3)
     LaunchedEffect(next) { next.forEach { actions.prepare(it) } }
@@ -141,8 +157,24 @@ fun TriApp(
                 ResultsScreen(state, actions, leave)
             }
 
+            showTidy -> {
+                TidyScreen(state, actions) { showTidy = false }
+            }
+
+            showRemoved -> {
+                RemovedScreen(state, actions) { showRemoved = false }
+            }
+
             !started -> {
-                HomeScreen(state, actions, { started = true }, { showResults = true }) { showOptions = true }
+                HomeScreen(
+                    state,
+                    actions,
+                    onStart = { started = true },
+                    onResults = { showResults = true },
+                    onOptions = { showOptions = true },
+                    onTidy = { showTidy = true },
+                    onRemoved = { showRemoved = true },
+                )
             }
 
             state.reward != null -> {
@@ -326,11 +358,19 @@ private fun LoginScreen(
     var email by rememberSaveable { mutableStateOf("") }
     // Not saveable: a password does not belong in the saved state of the system.
     val password = remember { TextFieldState() }
-    // The usual outline is a little pale for old eyes.
-    val colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant)
-    var visible by remember { mutableStateOf(false) }
-    val ready = address.isNotBlank() && email.isNotBlank() && password.text.isNotEmpty() && !state.signingIn
-    val submit = { if (ready) actions.signIn(address, email, password.text.toString()) }
+    var withKey by rememberSaveable { mutableStateOf(state.byKey) }
+    // Immich shows a key only once: the one in use may have been given more rights there.
+    val sameKey = withKey && state.byKey && state.asksTrash
+    val secretGiven = password.text.isNotEmpty()
+    val ready =
+        address.isNotBlank() && (if (withKey) secretGiven || sameKey else secretGiven && email.isNotBlank()) &&
+            !state.signingIn
+    val submit = {
+        if (ready) {
+            val secret = password.text.toString()
+            if (withKey) actions.signInWithKey(address, secret) else actions.signIn(address, email, secret)
+        }
+    }
     Page {
         if (state.asksTrash) {
             Header(R.string.trash_title, R.string.back, actions.forgetTrash)
@@ -339,8 +379,10 @@ private fun LoginScreen(
         }
         // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
-        if (state.asksTrash) Text(stringResource(R.string.trash_sign_in))
-        Text(stringResource(R.string.login_text))
+        if (state.asksTrash && !sameKey) Text(stringResource(R.string.trash_sign_in))
+        Text(stringResource(if (withKey) R.string.login_key_text else R.string.login_text))
+        if (withKey) KeyRights(state.asksTrash)
+        if (sameKey) Text(stringResource(R.string.login_key_same))
         OutlinedTextField(
             value = address,
             onValueChange = { address = it },
@@ -348,7 +390,7 @@ private fun LoginScreen(
             label = { Text(stringResource(R.string.login_address)) },
             placeholder = { Text(stringResource(R.string.login_address_hint)) },
             isError = state.problem in ADDRESS_PROBLEMS,
-            colors = colors,
+            colors = fieldColors(),
             singleLine = true,
             keyboardOptions =
                 KeyboardOptions(
@@ -357,49 +399,94 @@ private fun LoginScreen(
                     imeAction = ImeAction.Next,
                 ),
         )
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            modifier =
-                Modifier.fillMaxWidth().semantics {
-                    contentType = ContentType.Username + ContentType.EmailAddress
-                },
-            label = { Text(stringResource(R.string.login_email)) },
-            isError = state.problem == ConnectionProblem.WRONG_PASSWORD,
-            colors = colors,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-        )
-        OutlinedSecureTextField(
-            state = password,
-            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
-            label = { Text(stringResource(R.string.login_password)) },
-            isError = state.problem == ConnectionProblem.WRONG_PASSWORD,
-            colors = colors,
-            trailingIcon = {
-                IconButton({ visible = !visible }) {
-                    Icon(
-                        painterResource(if (visible) R.drawable.ic_hide else R.drawable.ic_show),
-                        stringResource(if (visible) R.string.login_hide else R.string.login_show),
-                    )
-                }
-            },
-            textObfuscationMode =
-                if (visible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-            onKeyboardAction = { submit() },
-        )
+        if (!withKey) EmailField(email, state.problem == ConnectionProblem.WRONG_PASSWORD) { email = it }
+        SecretField(password, withKey, state.problem, submit)
         state.problem?.let {
             Text(
-                stringResource(it.message()),
+                stringResource(it.message()) + state.missingRights.joinToString("") { right -> "\n$right" },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error,
             )
         }
         BigButton(if (state.signingIn) R.string.login_wait else R.string.login_button, ready) { submit() }
-        Text(stringResource(R.string.login_privacy), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(if (withKey) R.string.login_key_privacy else R.string.login_privacy),
+            style = MaterialTheme.typography.bodyMedium,
+        )
         if (!state.asksTrash) SafetyNote(state)
+        TextButton({
+            password.clearText()
+            withKey = !withKey
+        }, Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(if (withKey) R.string.login_with_password else R.string.login_with_key))
+        }
     }
+}
+
+/** What to tick in Immich, in its own words, to be copied. */
+@Composable
+private fun KeyRights(canTrash: Boolean) =
+    SelectionContainer {
+        Text(Connector.needed(canTrash).joinToString("\n"), style = MaterialTheme.typography.bodyMedium)
+    }
+
+// The usual outline is a little pale for old eyes.
+@Composable
+private fun fieldColors() =
+    OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun EmailField(
+    email: String,
+    isWrong: Boolean,
+    onChange: (String) -> Unit,
+) = OutlinedTextField(
+    value = email,
+    onValueChange = onChange,
+    modifier =
+        Modifier.fillMaxWidth().semantics {
+            contentType = ContentType.Username + ContentType.EmailAddress
+        },
+    label = { Text(stringResource(R.string.login_email)) },
+    isError = isWrong,
+    colors = fieldColors(),
+    singleLine = true,
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+)
+
+/** The password, or the key of who prefers to make one. */
+@Composable
+private fun SecretField(
+    secret: TextFieldState,
+    isKey: Boolean,
+    problem: ConnectionProblem?,
+    onDone: () -> Unit,
+) {
+    var visible by remember(isKey) { mutableStateOf(false) }
+    OutlinedSecureTextField(
+        state = secret,
+        // A key is no password: the password manager has nothing to offer, nor to keep.
+        modifier =
+            if (isKey) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier.fillMaxWidth().semantics { contentType = ContentType.Password }
+            },
+        label = { Text(stringResource(if (isKey) R.string.login_key else R.string.login_password)) },
+        isError = problem == if (isKey) ConnectionProblem.WRONG_KEY else ConnectionProblem.WRONG_PASSWORD,
+        colors = fieldColors(),
+        trailingIcon = {
+            IconButton({ visible = !visible }) {
+                Icon(
+                    painterResource(if (visible) R.drawable.ic_hide else R.drawable.ic_show),
+                    stringResource(if (visible) R.string.login_hide else R.string.login_show),
+                )
+            }
+        },
+        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+        onKeyboardAction = { onDone() },
+    )
 }
 
 @Composable
@@ -432,6 +519,8 @@ private fun ConnectionProblem.message() =
         ConnectionProblem.NOT_FOUND -> R.string.problem_not_found
         ConnectionProblem.TOO_OLD -> R.string.problem_too_old
         ConnectionProblem.WRONG_PASSWORD -> R.string.problem_password
+        ConnectionProblem.WRONG_KEY -> R.string.problem_key
+        ConnectionProblem.MISSING_RIGHTS -> R.string.problem_rights
         ConnectionProblem.PASSWORD_LOGIN_OFF -> R.string.problem_password_off
         ConnectionProblem.REFUSED -> R.string.problem_refused
         ConnectionProblem.TRASH_OFF -> R.string.trash_off

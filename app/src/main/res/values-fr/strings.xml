@@ -264,9 +264,9 @@
         <item quantity="other">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jours.</item>
     </plurals>
     <plurals name="trash_pending">
-        <item quantity="one">%1$d série reste à envoyer à Immich.</item>
-        <item quantity="many">%1$d séries restent à envoyer à Immich.</item>
-        <item quantity="other">%1$d séries restent à envoyer à Immich.</item>
+        <item quantity="one">%1$d choix reste à envoyer à Immich.</item>
+        <item quantity="many">%1$d choix restent à envoyer à Immich.</item>
+        <item quantity="other">%1$d choix restent à envoyer à Immich.</item>
     </plurals>
     <plurals name="trash_aside">
         <item quantity="one">Pendant l’essai, vous avez écarté %1$d photo. Elle est toujours dans Immich.</item>
@@ -288,4 +288,37 @@
         <item quantity="many">photos à la corbeille</item>
         <item quantity="other">photos à la corbeille</item>
     </plurals>
+    <string name="verdict_rare">Gardée : vous avez peu de photos de cette personne</string>
+    <string name="series_rare">. Personne qu’on voit peu : j’en garde plus</string>
+    <string name="tidy_title">Ménage</string>
+    <string name="tidy_home">Captures d’écran, vieux tickets, photos floues</string>
+    <string name="tidy_text">Que voulez-vous ranger ? Rien ne part sans votre accord.</string>
+    <string name="tidy_screenshots">Captures d’écran</string>
+    <string name="tidy_screenshots_text">Celles de plus d’un mois</string>
+    <string name="tidy_receipts">Tickets et factures</string>
+    <string name="tidy_receipts_text">Ceux de plus de deux ans : la garantie est passée</string>
+    <string name="tidy_blurred">Photos ratées</string>
+    <string name="tidy_blurred_text">Entièrement floues, noires ou vides</string>
+    <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich.</string>
+    <string name="tidy_needs_trash">Pour faire le ménage, activez d’abord la corbeille d’Immich : ce qui part peut être repris.</string>
+    <string name="tidy_turn_on">Activer la corbeille</string>
+    <string name="tidy_touch">Touchez les photos à garder. Les autres iront à la corbeille.</string>
+    <string name="tidy_ok">OK pour ces photos</string>
+    <string name="tidy_keep_all">Garder toutes ces photos</string>
+    <string name="tidy_searching">Je cherche…</string>
+    <string name="tidy_lost">La connexion est perdue. Je réessaie tout seul.</string>
+    <string name="tidy_done">Rien d’autre à ranger ici !</string>
+    <string name="tidy_other">Voir le reste du ménage</string>
+    <string name="removed_title">Dernières photos écartées</string>
+    <string name="removed_text">Touchez une photo pour la reprendre. Les plus anciennes sont dans la corbeille d’Immich.</string>
+    <string name="removed_none">Aucune photo à reprendre ici.</string>
+    <string name="removed_lost">Immich ne répond pas. Réessayez dans un instant.</string>
+    <string name="login_with_key">Utiliser une clé d’API</string>
+    <string name="login_with_password">Utiliser mon mot de passe</string>
+    <string name="login_key">Clé d’API</string>
+    <string name="login_key_text">Dans Immich, créez une clé d’API (Paramètres du compte), avec ces droits :</string>
+    <string name="login_key_same">Vous pouvez aussi ajouter ces droits à la clé actuelle, puis laisser la case vide.</string>
+    <string name="login_key_privacy">La clé est chiffrée sur ce téléphone. Vous pouvez la supprimer dans Immich à tout moment.</string>
+    <string name="problem_key">Immich ne reconnaît pas cette clé.</string>
+    <string name="problem_rights">Il manque des droits à cette clé :</string>
 </resources>

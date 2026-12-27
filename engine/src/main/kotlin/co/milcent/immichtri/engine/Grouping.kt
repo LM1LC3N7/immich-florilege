@@ -17,8 +17,8 @@ class Shot(
     val text: String = "",
     val composition: Composition = Composition(),
 ) {
-    fun inAlbums(albums: Set<String>) =
-        Shot(photo.copy(albums = albums), fingerprint, quality, faces, readings, text, composition)
+    /** The same shot, with more known of its photo. */
+    fun of(photo: Photo) = Shot(photo, fingerprint, quality, faces, readings, text, composition)
 
     /**
      * With the eyes and the smiles. They only serve to choose inside a scene, and reading them takes longer

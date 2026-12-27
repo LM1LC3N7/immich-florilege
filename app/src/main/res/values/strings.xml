@@ -248,8 +248,8 @@
         <item quantity="other">Photos you don’t keep go to the Immich trash: you have %1$d days to take them back.</item>
     </plurals>
     <plurals name="trash_pending">
-        <item quantity="one">%1$d set still to send to Immich.</item>
-        <item quantity="other">%1$d sets still to send to Immich.</item>
+        <item quantity="one">%1$d choice still to send to Immich.</item>
+        <item quantity="other">%1$d choices still to send to Immich.</item>
     </plurals>
     <plurals name="trash_aside">
         <item quantity="one">During the trial you put aside %1$d photo. It is still in Immich.</item>
@@ -267,4 +267,37 @@
         <item quantity="one">photo in the trash</item>
         <item quantity="other">photos in the trash</item>
     </plurals>
+    <string name="verdict_rare">Kept: you have few photos of this person</string>
+    <string name="series_rare">. Somebody seldom seen: I keep more</string>
+    <string name="tidy_title">Clean up</string>
+    <string name="tidy_home">Screenshots, old receipts, blurred photos</string>
+    <string name="tidy_text">What would you like to clean up? Nothing goes without your OK.</string>
+    <string name="tidy_screenshots">Screenshots</string>
+    <string name="tidy_screenshots_text">More than a month old</string>
+    <string name="tidy_receipts">Receipts and invoices</string>
+    <string name="tidy_receipts_text">More than two years old: the guarantee is over</string>
+    <string name="tidy_blurred">Failed photos</string>
+    <string name="tidy_blurred_text">Blurred all over, black or empty</string>
+    <string name="tidy_spared">I never offer a favorite, a photo in an album, or one with a person that Immich knows.</string>
+    <string name="tidy_needs_trash">To clean up, first turn on the Immich trash: what goes can be taken back.</string>
+    <string name="tidy_turn_on">Turn on the trash</string>
+    <string name="tidy_touch">Touch the photos to keep. The others go to the trash.</string>
+    <string name="tidy_ok">OK for these photos</string>
+    <string name="tidy_keep_all">Keep all these photos</string>
+    <string name="tidy_searching">Searching…</string>
+    <string name="tidy_lost">The connection is lost. I keep trying by myself.</string>
+    <string name="tidy_done">Nothing else to clean up here!</string>
+    <string name="tidy_other">See the rest of the cleaning</string>
+    <string name="removed_title">Last photos put aside</string>
+    <string name="removed_text">Touch a photo to take it back. The older ones are in the Immich trash.</string>
+    <string name="removed_none">No photo to take back here.</string>
+    <string name="removed_lost">Immich does not answer. Try again in a moment.</string>
+    <string name="login_with_key">Use an API key</string>
+    <string name="login_with_password">Use my password</string>
+    <string name="login_key">API key</string>
+    <string name="login_key_text">In Immich, create an API key (Account settings) with these rights:</string>
+    <string name="login_key_same">You can also add these rights to the current key, then leave the field empty.</string>
+    <string name="login_key_privacy">The key is encrypted on this phone. You can delete it in Immich at any time.</string>
+    <string name="problem_key">Immich does not know this key.</string>
+    <string name="problem_rights">This key lacks some rights:</string>
 </resources>

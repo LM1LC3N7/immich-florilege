@@ -3,6 +3,7 @@ package co.milcent.immichtri
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import co.milcent.immichtri.engine.Photo
+import co.milcent.immichtri.immich.Clutter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -43,7 +44,7 @@ class AnswerStoreTest {
         val real = answer.copy(real = true, kept = listOf("a"))
         val sending = Session(listOf(real), rules = AnswerStore.RULES)
         assertEquals(0, sending.applied(real, 1).pending)
-        val back = sending.without(1)
+        val back = sending.without(listOf(setOf("a", "b")))
         assertEquals(listOf(Undone(setOf("a"), setOf("b"))), back.undone)
         val again = back.copy(answers = listOf(real)).applied(real, 1)
         assertEquals(2, again.pending)
@@ -53,8 +54,38 @@ class AnswerStoreTest {
     }
 
     @Test
+    fun `a photo taken back from the trash counts as kept`() {
+        val real = answer.copy(real = true, applied = true, trashed = 2, kept = emptyList(), spareBytes = 100)
+        val session = Session(listOf(answer, real), rules = AnswerStore.RULES)
+        assertEquals(listOf("a", "b"), session.lastTrashed(30))
+        assertEquals(0, session.tagged)
+        val back = session.recovered("a")
+        assertEquals(1, back.trashed)
+        assertEquals(1, back.tagged)
+        assertEquals(50L, back.answers.last().spareBytes)
+        assertEquals(listOf("b"), back.lastTrashed(30))
+        assertEquals("once is enough", back, back.recovered("a"))
+        assertEquals("only what was done", answer, back.answers.first())
+    }
+
+    @Test
+    fun `the cleaning counts as sorted, and says nothing of the engine`() {
+        val photo = Photo("p", "p.png", 0, 10, 10, fileSize = 7)
+        val gone = SavedAnswer(photo, isKept = false, Clutter.SCREENSHOTS, day = 5)
+        val session = Session(listOf(gone, SavedAnswer(photo.copy(id = "q"), true, Clutter.BLURRED, 5)))
+        assertEquals(setOf("p", "q"), session.answered)
+        assertEquals(7L, session.spareBytes)
+        assertEquals(2, session.pending)
+        assertEquals(0, session.agreed)
+        assertEquals(0, session.aside)
+        assertTrue(session.scenes.isEmpty())
+        AnswerStore(context).save(session)
+        assertEquals(session.answers, AnswerStore(context).load().answers)
+    }
+
+    @Test
     fun `an answer of the trial leaves nothing to undo`() {
-        assertEquals(Session(), Session(listOf(answer)).without(1))
+        assertEquals(Session(), Session(listOf(answer)).without(listOf(answer.photos.toSet())))
         assertEquals(2, Session(listOf(answer)).aside)
     }
 

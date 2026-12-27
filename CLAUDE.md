@@ -38,12 +38,15 @@ commands above before pushing.
   step can be done twice. `TrashTest` cuts it at every step: keep it that way.
 - **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
   has them. What is undone goes first. The answers of the trial are never applied without being asked.
+- **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves
+  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine.
 - **Tag** `Trash.TAG`: tells what was sorted, whatever the phone or the installation. Never rename it.
 - **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
   is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
 - **Never make the person wait**: propose from the first page while the rest is listed, download ahead, no file
   write or network on the main thread. Never a large total to do on screen.
 - **Read-only key** (`Connector.READ`) until the person turns the trash on; then `Connector.CHANGE` too, after a new login.
+  A key given by the person (`Connector.needed`) is checked, never changed nor deleted.
 - **The password is never stored or logged.** Clear http only to home addresses (`ServerAddress`). No redirect
   is followed: it could carry the key elsewhere.
 - **Updates** (`Releases`, `ApkInstaller`, docs/release.md): from this repository's GitHub releases only, never
