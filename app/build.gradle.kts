@@ -15,9 +15,6 @@ val appVersionName: String =
         .apply { rootProject.file("version.properties").inputStream().use { load(it) } }
         .getProperty("versionName")
 
-// Signing comes from the environment (the Release workflow), never from a file of the repository.
-val signingStoreFile: String? = System.getenv("SIGNING_STORE_FILE")
-
 android {
     namespace = "co.milcent.immichtri"
     compileSdk {
@@ -41,14 +38,6 @@ android {
             keyAlias = "dev"
             keyPassword = "android"
         }
-        if (signingStoreFile != null) {
-            create("release") {
-                storeFile = file(signingStoreFile)
-                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
-            }
-        }
     }
 
     buildTypes {
@@ -59,7 +48,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (signingStoreFile != null) signingConfig = signingConfigs.getByName("release")
+            // Left unsigned: scripts/release/sign-apk.sh signs it, out of reach of Gradle and its plugins.
             buildConfigField(
                 "String",
                 "UPDATE_URL",

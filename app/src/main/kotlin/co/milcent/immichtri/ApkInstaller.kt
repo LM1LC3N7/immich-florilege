@@ -18,7 +18,7 @@ class ApkInstaller(
     private val context: Context,
 ) {
     /**
-     * Null when [file] is a newer version of this app signed with the same key. Android checks the signature
+     * Null when [file] is a newer version of this app signed with the same key, or a key that it names. Android checks the signature
      * too; doing it first means that a file of somebody else never reaches the installer.
      */
     fun refusal(
@@ -32,7 +32,7 @@ class ApkInstaller(
             new.packageName != own.packageName -> "another app"
             new.longVersionCode <= own.longVersionCode -> "not newer"
             new.versionName?.substringBefore('-') != version -> "another version"
-            signers(new).isEmpty() || signers(new) != signers(own) -> "another signature"
+            !follows(signers(new), history(new), signers(own)) -> "another signature"
             else -> null
         }
     }
@@ -40,6 +40,14 @@ class ApkInstaller(
     private fun signers(info: PackageInfo): Set<String> =
         info.signingInfo
             ?.apkContentsSigners
+            .orEmpty()
+            .mapTo(HashSet()) { it.toCharsString() }
+
+    /** Each key that came before, up to the current one: Android has checked that each named the next. */
+    private fun history(info: PackageInfo): Set<String> =
+        info.signingInfo
+            ?.takeUnless { it.hasMultipleSigners() }
+            ?.signingCertificateHistory
             .orEmpty()
             .mapTo(HashSet()) { it.toCharsString() }
 
@@ -69,8 +77,18 @@ class ApkInstaller(
         }
     }
 
-    private companion object {
-        const val SIGNERS = PackageManager.GET_SIGNING_CERTIFICATES
+    companion object {
+        private const val SIGNERS = PackageManager.GET_SIGNING_CERTIFICATES
+
+        /**
+         * The same key, or the key of the installed app has named its successor (scripts/release/rotate-signing.sh).
+         * Never the other way: once the phone has the new key, the old one, maybe stolen, is worth nothing.
+         */
+        internal fun follows(
+            new: Set<String>,
+            newHistory: Set<String>,
+            own: Set<String>,
+        ): Boolean = own.isNotEmpty() && (new == own || (own.size == 1 && new.size == 1 && own.single() in newHistory))
     }
 }
 

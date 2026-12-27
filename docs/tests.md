@@ -15,6 +15,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Téléphone | Rien ne part sans le même fichier dans la corbeille d'Immich ; refus, puis retour des deux côtés | `PhoneCopiesTest`, `JourneyTest`, émulateur (à la main) |
 | Corbeille | Chaque façon de perdre une photo ; envoi coupé à chaque étape puis repris | `TrashTest`, `JourneyTest` |
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
+| Signature | Changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |
 
 ## Règles
@@ -26,6 +27,20 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 - La couverture (`./gradlew koverHtmlReport`) montre les oublis ; ce n'est pas un objectif chiffré.
 - Aucune photo de personne, aucun résultat d'utilisateur dans le dépôt.
 - La version `debug` signale dans le journal le travail lent sur l'écran et les fichiers oubliés (StrictMode).
+
+## Outils libres, à la main
+
+Essayés sur ce projet ; aucun n'envoie le code ailleurs.
+
+| Outil | Vérifie | Résultat du 27 décembre 2026 |
+|---|---|---|
+| `shellcheck -x -P SCRIPTDIR scripts/release/*.sh` | Scripts | Un piège corrigé |
+| `actionlint` | Syntaxe des workflows | Rien |
+| `zizmor --offline .github/workflows` | Sécurité des workflows | Jeton laissé sur le disque : corrigé |
+| `gitleaks git .` | Secrets, dans tout l'historique | Rien : à refaire avant de rendre le dépôt public |
+| `semgrep --metrics=off --config p/kotlin --config p/secrets` | Failles courantes | SHA-1, imposé par Immich |
+| API OSV sur les dépendances de la release | Failles connues | Rien sur 104 bibliothèques |
+| `detekt` | Complexité du code Kotlin | Surtout du style ; pas retenu, ktlint et Lint suffisent |
 
 ## Laissé de côté
 - Parcours sur émulateur avec la version minifiée : à faire avant chaque release. Il manque ici l'accélération

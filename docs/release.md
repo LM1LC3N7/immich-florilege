@@ -9,33 +9,78 @@ version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `
 1. **Rendre les releases lisibles sans compte.** L'application n'a pas d'accès GitHub, et ne doit pas en contenir :
    tant que le dépôt est privé, elle ne trouve aucune mise à jour.
 2. **Fusionner le travail dans `main`** : GitHub ne montre le workflow Release que s'il est sur cette branche.
-3. **Créer la clé de signature** et la confier à GitHub, sur son propre ordinateur (il faut `keytool`, `openssl` et `gh`) :
+3. **Créer la clé de signature** et la confier à GitHub, sur son propre ordinateur (il faut `keytool`, `openssl`, `gh` et
+   `apksigner`, qui vient avec les outils Android) :
 
    ```bash
    scripts/release/setup-signing.sh ~/tri-photos-key
    ```
 
-   **Sauvegarder ce dossier hors ligne** : sans lui, plus aucune mise à jour possible, il faudrait désinstaller
-   l'application. Ne jamais le committer.
+   **Copier ce dossier hors ligne, à deux endroits**, puis l'effacer de l'ordinateur. Ne jamais le committer.
 
-### Sans le script
+GitHub ne montre plus jamais un secret, même au propriétaire : ces copies sont les seules.
+
+## Changer la clé
+
+### La clé a pu être vue ou volée, et je l'ai encore
 
 ```bash
-keytool -genkeypair -v -keystore tri-photos-release.jks -alias triphotos \
-  -keyalg RSA -keysize 4096 -validity 36500
-base64 -w0 tri-photos-release.jks > tri-photos-release.jks.b64
+scripts/release/rotate-signing.sh ~/tri-photos-key ~/tri-photos-key-2
 ```
 
-Ajouter ensuite les secrets dans GitHub (Settings > Secrets and variables > Actions) :
+Puis lancer le workflow Release. L'ancienne clé signe un certificat qui désigne la nouvelle : les téléphones reçoivent une
+mise à jour ordinaire, sans rien perdre, même ceux qui ont sauté des versions. Ensuite :
 
-| Secret | Valeur |
+- un téléphone à jour **refuse** tout ce que l'ancienne clé signe ;
+- un téléphone pas encore à jour lui fait toujours confiance : faire ouvrir l'application partout, vite ;
+- si c'est le compte GitHub qui a été piraté, changer d'abord son mot de passe et fermer les autres sessions ;
+- garder le **nouveau dossier en entier** (`lineage.bin` compris) : il sert au changement suivant.
+
+On peut recommencer autant de fois que nécessaire, toujours depuis le dernier dossier.
+
+### GitHub a perdu les secrets, ou le dépôt a été recréé
+
+```bash
+scripts/release/send-signing.sh ~/tri-photos-key
+```
+
+### La clé ou son mot de passe est perdu, sans copie
+
+Android n'a aucun recours : personne ne peut prouver que la nouvelle clé remplace l'ancienne. Si GitHub a encore les secrets,
+les releases marchent toujours, mais il devient impossible de changer de clé.
+
+```bash
+scripts/release/setup-signing.sh --lost ~/tri-photos-key-neuve
+```
+
+Lancer ensuite Release en cochant « The key was lost ». Sur chaque téléphone : désinstaller, puis installer cette version. On
+se reconnecte ; l'étiquette « Tri photos » évite de retrier ce qui a été gardé, si la corbeille était active. L'historique des
+réponses et les trophées sont perdus.
+
+### Ce qui protège d'une erreur
+
+| Erreur | Protection |
 |---|---|
-| `SIGNING_KEYSTORE_BASE64` | contenu de `tri-photos-release.jks.b64` |
-| `SIGNING_STORE_PASSWORD` | mot de passe du fichier |
-| `SIGNING_KEY_ALIAS` | `triphotos` |
-| `SIGNING_KEY_PASSWORD` | mot de passe de la clé |
+| Mauvais dossier donné au script | Comparé à la dernière release : refusé avant tout envoi |
+| Secrets envoyés à moitié | Le workflow compare aussi, avant de publier |
+| Écraser une clé | Les scripts exigent un dossier neuf |
+| GitHub ne répond pas | Refusé : ce n'est pas la même chose que « aucune release » |
 
-Puis supprimer le fichier `.b64`, et sauvegarder la clé et ses mots de passe hors ligne.
+`scripts/release/test-signing.sh APK` essaie tout cela avec des clés jetables, sans rien envoyer.
+
+## Un dépôt public, est-ce sûr ?
+
+Oui. Les scripts ne contiennent aucun secret, et les lire n'aide pas à signer. Les secrets sont chiffrés chez GitHub, masqués dans
+les journaux et jamais donnés à la pull request d'un fork. `lineage.bin` n'est pas secret : il est dans chaque APK.
+
+- Le job qui compile n'a **aucun secret** : une dépendance piégée ne peut pas lire la clé. Un second job, sans Gradle, signe.
+- Les actions GitHub sont fixées par empreinte.
+
+Reste le compte GitHub lui-même. À régler une fois :
+
+- double authentification, de préférence une clé d'accès (passkey) ;
+- Settings > Actions > General : approbation obligatoire pour les workflows de tous les contributeurs extérieurs ;
+- ne donner le droit d'écriture à personne sans raison : qui peut écrire dans le dépôt peut lancer un workflow qui lit la clé.
 
 ## Mise à jour automatique
 
@@ -49,7 +94,7 @@ Rien n'est installé si un seul contrôle échoue :
 | Adresse en HTTPS chez GitHub, à chaque redirection | `Releases` |
 | SHA-256 identique à celui que GitHub publie | `Releases` |
 | Même application, version plus récente, celle annoncée | `ApkInstaller` |
-| **Signature identique à celle de l'application installée** | `ApkInstaller`, puis Android |
+| **Signature de l'application installée, ou d'une clé qu'elle a désignée** | `ApkInstaller`, puis Android |
 
 Seule la signature protège d'un compte GitHub piraté : sa clé ne doit servir qu'au workflow.
 

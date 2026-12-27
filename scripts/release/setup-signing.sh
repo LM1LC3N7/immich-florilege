@@ -1,41 +1,33 @@
 #!/usr/bin/env bash
 # Once, on your own computer: makes the signing key of the releases and gives it to GitHub as secrets.
-# Needs keytool (any JDK), openssl and gh, signed in with an account that administers the repository.
+# Needs keytool (any JDK), openssl, apksigner (Android build-tools) and gh, signed in as an administrator of the repository.
 #
-#   scripts/release/setup-signing.sh ~/tri-photos-key
+#   scripts/release/setup-signing.sh ~/tri-photos-key [OWNER/REPO]
 #
-# The folder then holds the key and its password: keep a copy offline. Without them no update is possible any more.
+# The folder then holds the key and its password: keep two copies offline. To change a key that you still have, use
+# rotate-signing.sh. Only when it is lost for good: add --lost, and everyone has to uninstall the app and install it again.
 set -euo pipefail
+. "$(dirname "$0")/signing-lib.sh"
 
-folder=${1:?usage: setup-signing.sh FOLDER (outside the repository)}
+lost=""
+if [ "${1:-}" = --lost ]; then
+    lost=--lost
+    shift
+fi
+[ -n "${1:-}" ] || fail "usage: setup-signing.sh [--lost] FOLDER [OWNER/REPO] (a new folder, outside the repository)"
 repo=${2:-LM1LC3N7/immich-tri}
-for tool in keytool openssl gh; do
-    command -v "$tool" >/dev/null || { echo "Missing: $tool"; exit 1; }
-done
-root=$(cd "$(dirname "$0")/../.." && pwd)
-mkdir -p "$folder"
-folder=$(cd "$folder" && pwd)
-case "$folder/" in "$root"/*) echo "Choose a folder outside the repository"; exit 1 ;; esac
-store="$folder/tri-photos-release.jks"
+need keytool openssl gh
+apksigner --version >/dev/null
+gh auth status >/dev/null || fail "Run first: gh auth login"
 # A second key would lock out every phone that has the first one.
-[ ! -e "$store" ] || { echo "$store exists already: nothing done"; exit 1; }
-gh auth status >/dev/null || { echo "Run first: gh auth login"; exit 1; }
-if gh secret list --repo "$repo" | grep -q '^SIGNING_KEYSTORE_BASE64'; then
-    echo "GitHub has a signing key already: nothing done"
-    exit 1
+secrets=$(gh secret list --repo "$repo") || fail "GitHub does not tell the secrets of $repo"
+if [ -z "$lost" ] && grep -q '^SIGNING_KEYSTORE_BASE64' <<<"$secrets"; then
+    fail "GitHub has a signing key already: nothing done. To change it: rotate-signing.sh"
 fi
 
 umask 077
-password=$(openssl rand -hex 24)
-printf '%s\n' "$password" > "$folder/password.txt"
-# Through a file, not the command line, which other programs can read.
-keytool -genkeypair -keystore "$store" -storetype PKCS12 -alias triphotos -keyalg RSA -keysize 4096 \
-    -validity 36500 -dname "CN=Tri photos" -storepass:file "$folder/password.txt"
-
-openssl base64 -A -in "$store" | gh secret set SIGNING_KEYSTORE_BASE64 --repo "$repo"
-printf '%s' "$password" | gh secret set SIGNING_STORE_PASSWORD --repo "$repo"
-printf '%s' "$password" | gh secret set SIGNING_KEY_PASSWORD --repo "$repo"
-printf '%s' triphotos | gh secret set SIGNING_KEY_ALIAS --repo "$repo"
-
-echo
-echo "Done. Copy this folder somewhere safe and offline, then delete it from here: $folder"
+folder=$(new_folder "$1")
+make_key "$folder"
+# shellcheck disable=SC2086 # empty on purpose when not lost
+"$(dirname "$0")/send-signing.sh" $lost "$folder" "$repo"
+echo "Copy this folder to two safe places, offline, then delete it from here: $folder"

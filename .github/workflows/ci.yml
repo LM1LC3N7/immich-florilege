@@ -32,3 +32,5 @@ jobs:
       # Retried only on HTTP 429 from Maven Central (see the script).
       - run: scripts/ci/gradle-retry.sh spotlessCheck test verifyRoborazziDebug lintRelease assembleRelease
       - run: scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
+      # Throwaway keys: a mistake there locks every phone out.
+      - run: scripts/release/test-signing.sh app/build/outputs/apk/release/app-release-unsigned.apk

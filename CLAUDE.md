@@ -56,7 +56,7 @@ commands above before pushing.
 - **The password is never stored or logged.** Clear http only to home addresses (`ServerAddress`). No redirect
   is followed: it could carry the key elsewhere.
 - **Updates** (`Releases`, `ApkInstaller`, docs/release.md): from this repository's GitHub releases only, never
-  installed unless the signature is the installed app's. No GitHub token in the app. Off in `dev`, whose key is public.
+  installed unless the signature is the installed app's, or a key that it named (`ApkInstaller.follows`), never an older one. No GitHub token in the app. Off in `dev`, whose key is public.
 - **Nothing leaves the home** (the update check aside): no Google SDK that talks to Google (Play Services, Firebase, ML Kit),
   no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime (29 MB, and to Microsoft from 1.29); `scripts/ci/check-privacy.sh`
   checks the APK. Photos are never written on the phone.
@@ -89,7 +89,9 @@ commands above before pushing.
   what the person sends (`Report`), so that nobody needs the log of Android.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
-- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key.
+- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
+  only `publish`, without Gradle, signs. After a change in `scripts/release`: `shellcheck -x -P SCRIPTDIR`, `test-signing.sh`.
+  No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.
 - `applicationId` `co.milcent.immichtri` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
 - **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed

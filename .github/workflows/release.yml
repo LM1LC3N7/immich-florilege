@@ -2,17 +2,16 @@
 # Cut a release from the GitHub UI: Actions -> Release -> Run workflow, pick
 # patch / minor / major.
 #
-#   1. computes the next semver from version.properties;
-#   2. moves the `## [Unreleased]` section of CHANGELOG.md under the version;
-#   3. builds, tests, lints and signs the APK;
-#   4. commits the bump, pushes the `vX.Y.Z` tag;
-#   5. publishes the GitHub Release with the APK and its SHA-256: the app
-#      updates itself from there (Releases.kt, ApkInstaller.kt).
+#   build    next version, tests, lint, unsigned APK. No secret in there: it
+#            runs Gradle, its plugins and every dependency.
+#   publish  signs that APK, checks that the phones will take its key, commits
+#            the version, pushes the `vX.Y.Z` tag and publishes the GitHub
+#            Release: the app updates itself from there (Releases.kt,
+#            ApkInstaller.kt).
 #
-# Signing needs four repository secrets (see docs/release.md):
-#   SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS,
-#   SIGNING_KEY_PASSWORD. Keep the keystore safe: an update signed with another
-#   key cannot be installed over the app.
+# Secrets, given by scripts/release/*-signing.sh (see docs/release.md):
+#   SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, and SIGNING_LINEAGE_BASE64
+#   once the key was changed.
 # -----------------------------------------------------------------------------
 name: Release
 
@@ -28,84 +27,83 @@ on:
           - patch
           - minor
           - major
+      key-lost:
+        description: 'The key was lost: everyone must uninstall, then install again'
+        type: boolean
+        default: false
 
 permissions: {}
 
+concurrency:
+  group: release
+
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Bump the version and the changelog
+        env:
+          RELEASE_TYPE: ${{ inputs.release-type }}
+        run: scripts/release/bump-version.sh "$RELEASE_TYPE"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - run: scripts/ci/gradle-retry.sh spotlessCheck test lintRelease assembleRelease
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
       contents: write # commit the bump, push the tag, publish the release
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
-
-      - name: Check the signing secrets
-        env:
-          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing signing secret ($name), see docs/release.md"
-              exit 1
-            fi
-          done
-
+          persist-credentials: false
       - name: Bump the version and the changelog
         id: bump
         env:
           RELEASE_TYPE: ${{ inputs.release-type }}
         run: |
           set -euo pipefail
-          current="$(sed -n 's/^versionName=//p' version.properties)"
-          IFS=. read -r major minor patch <<< "$current"
-          case "$RELEASE_TYPE" in
-            major) major=$((major + 1)); minor=0; patch=0 ;;
-            minor) minor=$((minor + 1)); patch=0 ;;
-            patch) patch=$((patch + 1)) ;;
-          esac
-          # versionCode = major*10000 + minor*100 + patch must keep growing
-          if [ "$minor" -gt 99 ] || [ "$patch" -gt 99 ]; then
-            echo "::error::minor and patch must stay under 100"; exit 1
-          fi
-          version="$major.$minor.$patch"
-          sed -i "s/^versionName=.*/versionName=$version/" version.properties
-          today="$(date -u +%Y-%m-%d)"
-          sed -i "s/^## \[Unreleased\]$/## [Unreleased]\n\n## [$version] - $today/" CHANGELOG.md
+          version=$(scripts/release/bump-version.sh "$RELEASE_TYPE")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-      - name: Test, lint and build the signed APK
+          name: unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign the APK
         env:
-          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_LINEAGE_BASE64: ${{ secrets.SIGNING_LINEAGE_BASE64 }}
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
           set -euo pipefail
-          export SIGNING_STORE_FILE="$RUNNER_TEMP/release.jks"
-          echo "$KEYSTORE" | base64 -d > "$SIGNING_STORE_FILE"
-          scripts/ci/gradle-retry.sh spotlessCheck test lintRelease assembleRelease
-          rm -f "$SIGNING_STORE_FILE"
-          apk="tri-photos-${{ steps.bump.outputs.version }}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$apk"
-          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
-          "$apksigner" verify --print-certs "$apk" | grep -E 'DN:|SHA-256'
+          apk="tri-photos-$VERSION.apk"
+          scripts/release/sign-apk.sh "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$apk"
           scripts/ci/check-privacy.sh "$apk"
           sha256sum "$apk" > "$apk.sha256"
+      - name: Check that the phones will take this key
+        if: ${{ !inputs.key-lost }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: scripts/release/check-signer.sh "tri-photos-$VERSION.apk" "$GITHUB_REPOSITORY"
 
       - name: Commit, tag and publish
         env:
@@ -118,6 +116,8 @@ jobs:
           git add version.properties CHANGELOG.md
           git commit -m "chore(release): ${VERSION}"
           git tag -a "v${VERSION}" -m "Release ${VERSION}"
+          # Only this step knows the token.
+          gh auth setup-git
           git push origin "HEAD:${GITHUB_REF_NAME}"
           git push origin "v${VERSION}"
           notes="$(mktemp)"
