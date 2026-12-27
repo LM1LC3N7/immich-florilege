@@ -62,11 +62,10 @@ class Tidying(
     fun open(
         clutter: Clutter,
         cleaning: Cleaning,
-        sortedTags: () -> List<String>,
     ) {
         close()
         mutableState.value = TidyState(clutter)
-        search = scope.launch { search(clutter, cleaning, sortedTags) }
+        search = scope.launch { search(clutter, cleaning) }
     }
 
     fun close() {
@@ -99,11 +98,9 @@ class Tidying(
     private suspend fun search(
         clutter: Clutter,
         cleaning: Cleaning,
-        sortedTags: () -> List<String>,
     ) {
         var place = Place()
         var rest = FIRST_REST
-        var tags = emptyList<String>()
         val log = cleared(clutter)
         var size = Cleaning.PAGE
         while (true) {
@@ -111,14 +108,10 @@ class Tidying(
             state.first { it == null || it.found.size < TidyState.PAGE * 2 }
             try {
                 if (state.value?.total == null) {
-                    val total =
-                        withContext(Dispatchers.IO) {
-                            tags = sortedTags()
-                            cleaning.count(clutter, tags)
-                        }
+                    val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }
                     change { it.copy(total = total) }
                 }
-                val finds = cleaning.look(clutter, place, tags, size) { it in log || isTaken(it) }
+                val finds = cleaning.look(clutter, place, size) { it in log || isTaken(it) }
                 // Seen another day: quickly on to where it stopped.
                 size = if (finds.wasKnown) LONG_PAGE else Cleaning.PAGE
                 withContext(Dispatchers.IO) {

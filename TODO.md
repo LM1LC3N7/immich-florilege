@@ -25,6 +25,12 @@
 - [x] Écarter du téléphone ce qui l'est d'Immich, par empreinte SHA-1, dans la corbeille Android
 - [ ] Photos du téléphone : essayer sur un vrai téléphone, et vérifier que l'app Immich ne renvoie pas une photo retirée
 - [x] Trier un album ou une période
+- [x] Sans Immich : trier les photos du téléphone seul, et passer à Immich plus tard sans refaire le tri
+- [x] Un écran d'explication avant chaque autorisation
+- [x] Téléphone à l'horizontale et tablettes
+- [ ] Sans Immich : essayer sur un vrai téléphone, d'abord sur un petit lot
+- [ ] Sans Immich : trouver les visages sur le téléphone (yeux fermés, sourires). À décider, voir docs/reprise.md
+- [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi
 - [x] Workflow de release signée et mise à jour depuis l'application

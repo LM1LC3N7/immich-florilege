@@ -19,6 +19,24 @@ data class Applied(
 /** The server would delete for good what is put in the trash: nothing may be sent there. */
 class TrashOffException : IOException("The trash is turned off on the server")
 
+/** Carries out the decisions, where the photos are. */
+interface Bin {
+    @Throws(IOException::class)
+    fun apply(decision: Decision): Applied
+
+    /** The photos come back, and none of them counts as sorted any more. */
+    @Throws(IOException::class)
+    fun undo(decision: Decision)
+
+    /** One photo comes back, for good: it counts as sorted, and is not proposed again. */
+    @Throws(IOException::class)
+    fun recover(id: String)
+
+    /** Those of [ids] that are still in the trash, in the same order. */
+    @Throws(IOException::class)
+    fun stillThere(ids: List<String>): List<String>
+}
+
 /**
  * Applies the decisions on the server: the kept photos get a tag, the others go to the trash of Immich, where they can
  * be found again for some time. Each step can be done twice without harm, so a lost connection only means starting again.
@@ -26,7 +44,7 @@ class TrashOffException : IOException("The trash is turned off on the server")
 class Trash(
     private val api: ImmichApi,
     private val userId: String,
-) {
+) : Bin {
     private var tag: String? = null
 
     /**
@@ -35,7 +53,7 @@ class Trash(
      * when a photo to keep is gone, for instance sorted differently from another phone.
      */
     @Throws(IOException::class)
-    fun apply(decision: Decision): Applied {
+    override fun apply(decision: Decision): Applied {
         if (api.trashDays() == null) throw TrashOffException()
         val kept = decision.kept.mapNotNull(::own)
         val spare = (decision.spare - decision.kept).mapNotNull(::own)
@@ -59,19 +77,19 @@ class Trash(
 
     /** One photo comes back, for good: it counts as sorted, and is not proposed again. */
     @Throws(IOException::class)
-    fun recover(id: String) {
+    override fun recover(id: String) {
         api.restore(listOf(id))
         api.tag(tagId(), listOf(id))
     }
 
     /** Those of [ids] that are still in the trash, in the same order. */
     @Throws(IOException::class)
-    fun stillThere(ids: List<String>): List<String> =
+    override fun stillThere(ids: List<String>): List<String> =
         ids.filter { id -> unlessGone { api.asset(id) }?.let { it.isTrashed && it.ownerId == userId } == true }
 
     /** The photos come back from the trash, and none of them counts as sorted any more. */
     @Throws(IOException::class)
-    fun undo(decision: Decision) {
+    override fun undo(decision: Decision) {
         // One at a time: a single one that is gone for good would have the server refuse them all.
         decision.spare.forEach { id -> unlessGone { api.restore(listOf(id)) } }
         api.sortedTags().forEach { tag -> api.untag(tag, (decision.kept + decision.spare).toList()) }

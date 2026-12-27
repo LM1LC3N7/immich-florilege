@@ -147,31 +147,19 @@ internal fun SceneScreen(
     val none: @Composable (Modifier) -> Unit = {
         SmallButton(R.drawable.ic_hide, R.string.vote_none, it) { decide(emptySet()) }
     }
-    if (isLow()) {
-        // The phone on its side: the buttons go beside the photos, which keep the height.
-        Row(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+    val wide = isWide()
+    Framed(content = { modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!wide) position()
             photos(Modifier.weight(1f))
-            Column(
-                Modifier.width(SIDE).fillMaxHeight().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            ) {
-                position()
-                done()
-                all(Modifier.fillMaxWidth())
-                none(Modifier.fillMaxWidth())
-            }
         }
-    } else {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            position()
-            photos(Modifier.weight(1f))
-            done()
+    }) {
+        if (wide) position()
+        done()
+        if (wide) {
+            all(Modifier.fillMaxWidth())
+            none(Modifier.fillMaxWidth())
+        } else {
             Pair(all, none)
         }
     }
@@ -188,7 +176,7 @@ private fun SceneGrid(
     onExplain: () -> Unit,
 ) {
     LazyVerticalGrid(
-        GridCells.Adaptive(150.dp),
+        Across(150.dp, maxOf(2, minOf(advice.photos.size, 4))),
         Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

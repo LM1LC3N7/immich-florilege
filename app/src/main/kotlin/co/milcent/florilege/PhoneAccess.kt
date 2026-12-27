@@ -1,5 +1,7 @@
 package co.milcent.florilege
 
+import android.Manifest.permission.ACCESS_LOCAL_NETWORK
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -18,36 +20,41 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 
-/** What Android asks the person for the photos of the phone. To be made before the activity starts. */
+/** The questions of Android, each one after the screen that explains it. To be made before the activity starts. */
 internal class PhoneAccess(
     private val activity: ComponentActivity,
     private val model: () -> TriViewModel,
 ) {
     private val permissions =
-        activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            val phone = PhoneGallery(activity)
-            when {
-                // Refused twice, Android does not ask any more: only its settings can change that.
-                !phone.canRead && !activity.shouldShowRequestPermissionRationale(PhoneGallery.PERMISSIONS[0]) -> {
-                    open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                }
-
-                phone.canRead && !phone.canManage -> {
-                    manage()
-                }
-            }
-            model().setPhone(true)
-        }
+        activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { model().asked() }
 
     private val move =
         activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             model().phoneAnswered(it.resultCode == Activity.RESULT_OK)
         }
 
-    fun allow() = permissions.launch(PhoneGallery.PERMISSIONS)
+    /** The person has read why, and agrees to be asked. For the network, only Android 17 gets here: see [Access]. */
+    @SuppressLint("InlinedApi")
+    fun allow(what: Ask) =
+        when (what) {
+            Ask.PHOTOS -> request(PhoneGallery.PERMISSIONS)
 
-    /** Android then stops asking at each removal. */
-    fun manage() = open(Settings.ACTION_REQUEST_MANAGE_MEDIA)
+            Ask.NETWORK -> request(arrayOf(ACCESS_LOCAL_NETWORK))
+
+            // Android then stops asking at each removal.
+            Ask.MANAGE -> open(Settings.ACTION_REQUEST_MANAGE_MEDIA)
+
+            Ask.INSTALL -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+        }
+
+    private fun request(names: Array<String>) {
+        // Refused twice, Android does not ask any more: only its settings can change that.
+        if (model().state.value.isRefused && !activity.shouldShowRequestPermissionRationale(names[0])) {
+            open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        } else {
+            permissions.launch(names)
+        }
+    }
 
     fun start(state: PhoneState) {
         val request = state.request ?: return
@@ -72,6 +79,10 @@ internal fun PhoneNews(
 ) {
     val phone = state.phone
     when {
+        state.isLocal -> {
+            if (phone.waiting > 0) Waiting(phone, actions)
+        }
+
         // Once there is something to remove, and not at the first start: it would mean nothing yet.
         !state.trash || (phone.on == null && state.trashed == 0) || phone.on == false -> {}
 
@@ -91,16 +102,38 @@ internal fun PhoneNews(
         }
 
         phone.waiting > 0 -> {
-            val title = if (phone.waitingToTrash) R.plurals.phone_waiting else R.plurals.phone_waiting_back
-            PhoneBlock(
-                pluralStringResource(title, phone.waiting, phone.waiting),
-                stringResource(R.string.phone_waiting_text),
-            ) {
-                BigButton(R.string.phone_go, onClick = actions.askPhone)
-                TextButton(actions.managePhone, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.phone_manage))
-                }
-            }
+            Waiting(phone, actions)
+        }
+    }
+}
+
+/** Android asks the person, unless told not to: they choose when. */
+@Composable
+private fun Waiting(
+    phone: PhoneState,
+    actions: Actions,
+) {
+    val title = if (phone.waitingToTrash) R.plurals.phone_waiting else R.plurals.phone_waiting_back
+    PhoneBlock(pluralStringResource(title, phone.waiting, phone.waiting), stringResource(R.string.phone_waiting_text)) {
+        BigButton(R.string.phone_go, onClick = actions.askPhone)
+        if (!phone.canManage) {
+            TextButton(actions.managePhone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.phone_manage)) }
+        }
+    }
+}
+
+/** Put aside before the phone was linked to Immich: the same photos may be there too. */
+@Composable
+internal fun Leftovers(
+    state: UiState,
+    actions: Actions,
+) {
+    if (!state.trash || state.leftovers == 0) return
+    val count = state.leftovers
+    PhoneBlock(pluralStringResource(R.plurals.leftovers, count, count), stringResource(R.string.leftovers_text)) {
+        BigButton(R.string.leftovers_trash) { actions.followLeftovers(true) }
+        TextButton({ actions.followLeftovers(false) }, Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.leftovers_keep))
         }
     }
 }

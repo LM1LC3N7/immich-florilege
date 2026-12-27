@@ -17,6 +17,8 @@ import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.engine.Score
 import co.milcent.florilege.faces.ModelFaceReader
 import co.milcent.florilege.immich.Album
+import co.milcent.florilege.immich.Asset
+import co.milcent.florilege.immich.Bin
 import co.milcent.florilege.immich.Cleaning
 import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.Compared
@@ -28,9 +30,11 @@ import co.milcent.florilege.immich.Credential
 import co.milcent.florilege.immich.Decision
 import co.milcent.florilege.immich.ImmichApi
 import co.milcent.florilege.immich.ImmichException
+import co.milcent.florilege.immich.ImmichSource
 import co.milcent.florilege.immich.LibraryCount
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Pace
+import co.milcent.florilege.immich.PhotoSource
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Simulation
 import co.milcent.florilege.immich.Trash
@@ -51,6 +55,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 data class UiState(
     val signedIn: Boolean = false,
@@ -138,6 +143,20 @@ data class UiState(
     val visitor: Visitor? = null,
     /** Times each one was met. */
     val met: Map<Visitor, Int> = emptyMap(),
+    /** The photos of the phone are sorted, without Immich. */
+    val isLocal: Boolean = false,
+    /** They are to be linked to Immich: the login is on screen. */
+    val asksImmich: Boolean = false,
+    /** Put aside before the phone was linked to Immich, and still in there. */
+    val leftovers: Int = 0,
+    /** What Android is about to be asked for, once the person knows why. */
+    val asking: Ask? = null,
+    /** Android said no to it. */
+    val isRefused: Boolean = false,
+    /** Photos compared since the app was opened. */
+    val looked: Int = 0,
+    /** Of them, those since the last scene that was found. */
+    val lookedInVain: Int = 0,
 ) {
     /** The nearest first: something to win soon. */
     val nextTrophies: List<Trophy> get() =
@@ -191,6 +210,7 @@ class TriViewModel(
     private val connections: Connections,
     private val faces: () -> FaceReader,
     private val gallery: Gallery = PhoneGallery(application),
+    private val access: Access = PhoneAccessRights(application),
 ) : AndroidViewModel(application) {
     /** The one Android calls. */
     constructor(application: Application) : this(application, ConnectionStore(application), ::ModelFaceReader)
@@ -227,6 +247,13 @@ class TriViewModel(
     private val visible = MutableStateFlow(true)
     private var listedAt = 0L
     private var leftAt: Long? = null
+
+    /** What was sorted on the phone, for the day Immich takes over, and those put aside that it still has. */
+    private val sums = SortedSums(File(application.filesDir, "sorted-sums.txt"))
+    private val leftovers = ConcurrentHashMap.newKeySet<String>()
+
+    /** Goes on once Android has answered. */
+    private var afterAsk: (() -> Unit)? = null
 
     /** What can be taken back, the last one at the end. */
     private val doneSeries = ArrayDeque<List<Advice>>()
@@ -288,6 +315,8 @@ class TriViewModel(
         val connection = connections.load()
         if (connection != null) {
             start(connection)
+        } else if (isLocal) {
+            startPhone()
         } else if (connections.address != null) {
             mutableState.update { it.copy(problem = ConnectionProblem.SIGN_IN_AGAIN, address = connections.address) }
         }
@@ -298,7 +327,7 @@ class TriViewModel(
         email: String,
         password: String,
         withTrash: Boolean = false,
-    ) = signIn(byKey = false, withTrash) { canTrash -> connect(address, email, password, canTrash) }
+    ) = signIn(address, byKey = false, withTrash) { canTrash -> connect(address, email, password, canTrash) }
 
     /** For who would rather make the key. [apiKey] is empty when the one in use was given more rights in Immich. */
     fun signInWithKey(
@@ -307,20 +336,43 @@ class TriViewModel(
         withTrash: Boolean = false,
     ) {
         val same = link.takeIf { apiKey.isBlank() }
-        signIn(byKey = true, withTrash) { canTrash ->
+        signIn(same?.origin ?: address, byKey = true, withTrash) { canTrash ->
             // Never the key in use to another address.
             connect(same?.origin ?: address, same?.apiKey ?: apiKey, canTrash)
         }
     }
 
     private fun signIn(
+        address: String,
         byKey: Boolean,
         withTrash: Boolean,
         connect: Connector.(canTrash: Boolean) -> Connection,
     ) {
         if (state.value.signingIn) return
+        mutableState.update {
+            it.copy(
+                signingIn = true,
+                problem = null,
+                missingRights = emptyList(),
+                address = address,
+            )
+        }
+        viewModelScope.launch {
+            if (withContext(Dispatchers.IO) { access.canReach(address) }) {
+                signInNow(byKey, withTrash, connect)
+            } else {
+                mutableState.update { it.copy(signingIn = false) }
+                ask(Ask.NETWORK) { signIn(address, byKey, withTrash, connect) }
+            }
+        }
+    }
+
+    private fun signInNow(
+        byKey: Boolean,
+        withTrash: Boolean,
+        connect: Connector.(canTrash: Boolean) -> Connection,
+    ) {
         val canTrash = withTrash || state.value.asksTrash
-        mutableState.update { it.copy(signingIn = true, problem = null, missingRights = emptyList()) }
         // Its key is about to be replaced: a refusal in the meantime would look like a key removed by somebody.
         val before = listOfNotNull(analysis, homeJob, sending)
         before.forEach { it.cancel() }
@@ -337,36 +389,196 @@ class TriViewModel(
                     putBoolean(TRASH, canTrash)
                 }
                 if (link.let { it != null && it.userId != connection.userId }) forget()
+                if (isLocal) leavePhone()
                 start(connection)
             } catch (e: ConnectionFailure) {
                 log("Sign in failed: ${e.problem}", e)
                 mutableState.update { it.copy(signingIn = false, problem = e.problem, missingRights = e.missing) }
                 // The one in use before still works.
-                if (canTrash) resume()
+                resume()
             }
         }
     }
 
     private fun resume() {
-        val link = link ?: return
-        val pictures = pictures ?: return
-        analyse(ImmichApi(link.origin, Credential.ApiKey(link.apiKey)), pictures, link.userId)
+        if (pictures == null || (link == null && !isLocal)) return
+        analyse()
         send()
+    }
+
+    private val isLocal get() = options.getBoolean(LOCAL, false)
+
+    private fun api(link: Connection) = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
+
+    /** Where the photos are now; null when nobody is signed in. */
+    private fun source(): PhotoSource? =
+        if (isLocal) {
+            PhoneSource(
+                gallery,
+            )
+        } else {
+            link?.let { ImmichSource(api(it), it.userId, isSorted = ::isSortedOnPhone) }
+        }
+
+    private fun isSortedOnPhone(asset: Asset): Boolean {
+        if (sums.isEmpty) return false
+        val isKept = asset.checksum?.let(sums::isKept) ?: return false
+        if (!isKept) leftovers += asset.id
+        return true
     }
 
     private fun start(connection: Connection) {
         link = connection
-        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
-        val pictures = Pictures(api).also { pictures = it }
+        val api = api(connection)
+        open(connection.userName, options.getBoolean(TRASH, false) && connection.canTrash, ServerFrames(api)) {
+            count()
+            countEarlier(api)
+            if (connection.canTrash) readTrashDays(api)
+        }
+        viewModelScope.launch {
+            val canReach = withContext(Dispatchers.IO) { access.canReach(connection.origin) }
+            if (!canReach && link == connection) ask(Ask.NETWORK, ::retry)
+        }
+    }
+
+    /** Without Immich: the photos of this phone, which has a trash of its own. */
+    fun usePhone() {
+        if (gallery.canRead) {
+            options.edit {
+                putBoolean(LOCAL, true)
+                // Chosen for Immich, another time.
+                remove(TRASH)
+            }
+            startPhone()
+            if (!gallery.canManage) ask(Ask.MANAGE)
+        } else {
+            ask(Ask.PHOTOS, ::usePhone)
+        }
+    }
+
+    private fun startPhone() {
+        link = null
+        open("", options.getBoolean(TRASH, true), PhoneFrames(gallery)) { count() }
+        if (gallery.canRead) mutableState.update { it.copy(trashDays = PHONE_TRASH_DAYS) }
+    }
+
+    /** What was sorted counts for ever; the photos have other names in Immich, which knows them by their content. */
+    private fun leavePhone() {
+        listOfNotNull(analysis, homeJob, sending, searchingPhone, removing).forEach { it.cancel() }
+        move = null
+        isAskingPhone = false
+        doneSeries.clear()
+        save(session.settled())
+        options.edit {
+            remove(LOCAL)
+            remove(SELECTION)
+            remove(DONE_ALBUMS)
+            remove(LISTED_AT)
+        }
+        allWaiting.clear()
+        selectionWaiting.clear()
+        selectionWaiting = selectionStore()
+        mutableState.update {
+            it.copy(
+                waiting = emptyList(),
+                later = emptyList(),
+                changes = emptyMap(),
+                selection = null,
+            )
+        }
+    }
+
+    fun linkImmich() = mutableState.update { it.copy(asksImmich = true, problem = null) }
+
+    fun forgetImmich() = mutableState.update { it.copy(asksImmich = false, problem = null) }
+
+    /** Those put aside on the phone go to the trash of Immich too, or stay there for good. */
+    fun followLeftovers(toTrash: Boolean) {
+        val trash = trash() ?: return
+        val ids = leftovers.toSet()
+        mutableState.update { it.copy(leftovers = 0) }
+        viewModelScope.launch {
+            try {
+                ids.chunked(LEFTOVERS).forEach { some ->
+                    val decision =
+                        if (toTrash) Decision(emptySet(), some.toSet()) else Decision(some.toSet(), emptySet())
+                    val done = withContext(Dispatchers.IO) { trash.apply(decision) }
+                    note("Leftovers: ${done.trashed.size} in the trash of ${some.size}")
+                    leftovers -= some.toSet()
+                }
+            } catch (e: TrashOffException) {
+                log("Leftovers not applied", e)
+                mutableState.update { it.copy(trashTrouble = TrashTrouble.OFF, leftovers = leftovers.size) }
+            } catch (e: IOException) {
+                log("Leftovers not applied", e)
+                mutableState.update { it.copy(leftovers = leftovers.size) }
+            }
+        }
+    }
+
+    /** The person is told why first; [then] comes once Android agreed. */
+    fun ask(
+        what: Ask,
+        then: (() -> Unit)? = null,
+    ) {
+        afterAsk = then
+        mutableState.update { it.copy(asking = what, isRefused = false) }
+    }
+
+    /** Not now: nothing else changes. */
+    fun forgetAsk() {
+        afterAsk = null
+        mutableState.update { it.copy(asking = null, isRefused = false) }
+    }
+
+    /** Android has answered, or the person is back from its settings. */
+    fun asked(isAnswer: Boolean = true) {
+        val what = state.value.asking ?: return
+        viewModelScope.launch {
+            val address = state.value.address ?: link?.origin
+            val isAllowed =
+                when (what) {
+                    Ask.PHOTOS -> gallery.canRead
+                    Ask.MANAGE -> gallery.canManage
+                    Ask.INSTALL -> access.canInstall
+                    Ask.NETWORK -> withContext(Dispatchers.IO) { address == null || access.canReach(address) }
+                }
+            if (state.value.asking != what) return@launch
+            if (isAllowed) {
+                val then = afterAsk
+                forgetAsk()
+                mutableState.update { it.copy(phone = phoneState()) }
+                then?.invoke()
+            } else if (isAnswer) {
+                mutableState.update { it.copy(isRefused = true) }
+            }
+        }
+    }
+
+    /** The copies on the phone of what leaves Immich. */
+    fun allowPhone() {
+        if (!gallery.canRead) return ask(Ask.PHOTOS, ::allowPhone)
+        setPhone(true)
+        if (!gallery.canManage) ask(Ask.MANAGE)
+    }
+
+    private fun open(
+        userName: String,
+        withTrash: Boolean,
+        frames: Frames,
+        count: suspend () -> Unit,
+    ) {
+        pictures = Pictures(frames)
         val found = found()
         doneSeries.clear()
         tidying.close()
         mutableState.value =
             emptyState().copy(
                 update = state.value.update,
-                trash = options.getBoolean(TRASH, false) && connection.canTrash,
+                trash = withTrash,
                 signedIn = true,
-                userName = connection.userName,
+                userName = userName,
+                asking = state.value.asking,
             )
         // Found last time: there is something to do at once.
         val ready = if (found.next.isEmpty() && found.later.isEmpty()) waiting.load() else found
@@ -376,12 +588,10 @@ class TriViewModel(
         homeJob?.cancel()
         homeJob =
             viewModelScope.launch {
-                count(api)
-                countEarlier(api)
-                if (connection.canTrash) readTrashDays(api)
-                remember(api, connection.userId)
+                count()
+                remember()
             }
-        analyse(api, pictures, connection.userId)
+        analyse()
         send()
     }
 
@@ -407,7 +617,7 @@ class TriViewModel(
     }
 
     fun setTrash(on: Boolean) {
-        if (on && link?.canTrash != true) {
+        if (on && !isLocal && link?.canTrash != true) {
             mutableState.update { it.copy(asksTrash = true, address = link?.origin, problem = null) }
             return
         }
@@ -431,7 +641,6 @@ class TriViewModel(
      * is saved with the answers.
      */
     private fun send() {
-        val link = link ?: return
         if (sending?.isActive == true || session.pending == 0) return
         val trash = trash() ?: return
         sending =
@@ -449,7 +658,7 @@ class TriViewModel(
                     } catch (e: ImmichException) {
                         log("Decision not applied", e)
                         if (e.status == 401) return@launch signedOut()
-                        if (e.status == 403) return@launch refused(link)
+                        if (e.status == 403) return@launch refused()
                     } catch (e: IOException) {
                         log("Decision not applied", e)
                     }
@@ -461,7 +670,7 @@ class TriViewModel(
             }
     }
 
-    private suspend fun sendNext(trash: Trash) {
+    private suspend fun sendNext(trash: Bin) {
         // First of all: the same photos may have been decided again since.
         val back = session.undone.firstOrNull()
         if (back != null) {
@@ -480,7 +689,7 @@ class TriViewModel(
     private fun Session.onPhone(
         ids: Collection<String>,
         toTrash: Boolean,
-    ) = if (state.value.phone.on == true) copy(phone = phone + ids.associateWith { toTrash }) else this
+    ) = if (isLocal || state.value.phone.on == true) copy(phone = phone + ids.associateWith { toTrash }) else this
 
     /** Also for what was sorted before; the photos of the phone only follow those of Immich. */
     fun setPhone(on: Boolean) {
@@ -495,20 +704,26 @@ class TriViewModel(
 
     private fun phoneState() =
         PhoneState(
-            on = if (options.contains(PHONE)) options.getBoolean(PHONE, false) else null,
+            // Nowhere else to put them.
+            on =
+                if (isLocal) {
+                    true
+                } else if (options.contains(PHONE)) {
+                    options.getBoolean(PHONE, false)
+                } else {
+                    null
+                },
             canRead = gallery.canRead,
             canManage = gallery.canManage,
         )
 
     /** Looks for the copies of what was sorted; [asked]: the person is there to answer Android. */
     fun sortPhone(asked: Boolean = false) {
-        val link = link ?: return
+        val find = finder() ?: return
         val phone = state.value.phone
         if (phone.on != true || !gallery.canRead || searchingPhone?.isActive == true || isAskingPhone) return
         // Already found, and only the person can go on: reading the same files again would change nothing.
-        if (move != null && !asked && !gallery.canManage) return
-        val api = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
-        val copies = PhoneCopies(gallery, link.userId) { id -> api.assetOrNull(id) }
+        if (move != null && !asked && !gallery.canManage && !isLocal) return
         searchingPhone =
             viewModelScope.launch {
                 try {
@@ -520,11 +735,11 @@ class TriViewModel(
                                 .filterValues { it == toTrash }
                                 .keys
                                 .take(PHONE_BATCH)
-                        val found = withContext(Dispatchers.IO) { copies.find(ids, toTrash) }
+                        val found = withContext(Dispatchers.IO) { find(ids, toTrash) }
                         // Nothing to do for the others, unless they were decided again meanwhile.
                         phoneDone(ids - found.found.keys, toTrash)
                         note("On the phone: ${found.photos.size} of ${ids.size}, to the trash: $toTrash")
-                        if (found.found.isNotEmpty()) return@launch ask(found, asked)
+                        if (found.found.isNotEmpty()) return@launch askPhone(found, asked)
                     }
                     mutableState.update { it.copy(phone = phoneState()) }
                 } catch (e: IOException) {
@@ -534,7 +749,21 @@ class TriViewModel(
             }
     }
 
-    private fun ask(
+    /** What to move on the phone, for photos of Immich or of the phone. */
+    private fun finder(): ((List<String>, Boolean) -> PhoneMove)? {
+        if (isLocal) {
+            val bin = PhoneBin(gallery, sums)
+            return { ids, toTrash ->
+                val answers = session.answers
+                bin.move(ids, toTrash) { id -> answers.lastOrNull { id in it.spare }?.kept.orEmpty() }
+            }
+        }
+        val link = link ?: return null
+        val api = api(link)
+        return PhoneCopies(gallery, link.userId) { id -> api.assetOrNull(id) }::find
+    }
+
+    private fun askPhone(
         found: PhoneMove,
         asked: Boolean,
     ) {
@@ -565,7 +794,7 @@ class TriViewModel(
             return mutableState.update { it.copy(phone = waiting) }
         }
         phoneDone(done.found.keys, done.toTrash)
-        mutableState.update { it.copy(phone = phoneState()) }
+        refresh { it.copy(phone = phoneState()) }
         sortPhone()
     }
 
@@ -584,7 +813,8 @@ class TriViewModel(
         mutableState.value = emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
     }
 
-    private fun refused(refused: Connection) {
+    private fun refused() {
+        val refused = link ?: return
         val lesser = refused.copy(canTrash = false)
         link = lesser
         connections.save(lesser)
@@ -614,6 +844,7 @@ class TriViewModel(
     fun update() {
         val update = state.value.update ?: return
         if (update.step == Update.Step.WORKING) return
+        if (!access.canInstall) return ask(Ask.INSTALL, ::update)
         mutableState.update { it.copy(update = update.copy(step = Update.Step.WORKING)) }
         viewModelScope.launch {
             val done = withContext(Dispatchers.IO) { install(update.release) }
@@ -645,14 +876,10 @@ class TriViewModel(
     }
 
     fun retry() {
-        connections.load()?.let(::start)
+        if (isLocal) startPhone() else connections.load()?.let(::start)
     }
 
-    private fun analyse(
-        api: ImmichApi,
-        pictures: Pictures,
-        userId: String,
-    ) {
+    private fun analyse() {
         analysis?.cancel()
         listedAt = SystemClock.elapsedRealtime()
         val previous = analysis
@@ -661,7 +888,7 @@ class TriViewModel(
                 previous?.cancelAndJoin()
                 var rest = FIRST_REST
                 // The network comes and goes: nobody should have to press a button for that.
-                while (!analysed(api, pictures, userId)) {
+                while (!analysed()) {
                     delay(rest)
                     pace.awake()
                     rest = minOf(rest * 2, LONGEST_REST)
@@ -670,13 +897,9 @@ class TriViewModel(
     }
 
     /** False when it is worth another try. */
-    private suspend fun analysed(
-        api: ImmichApi,
-        pictures: Pictures,
-        userId: String,
-    ): Boolean {
+    private suspend fun analysed(): Boolean {
         try {
-            compare(api, pictures, userId)
+            compare(source() ?: return true, pictures ?: return true)
             mutableState.update { it.copy(finished = true, connectionLost = false) }
             bringBack()
             return true
@@ -701,9 +924,10 @@ class TriViewModel(
     }
 
     /** Only for the home screen, which does without when the network is down. */
-    private suspend fun count(api: ImmichApi) {
+    private suspend fun count() {
+        val source = source() ?: return
         try {
-            val count = withContext(Dispatchers.IO) { api.count() }
+            val count = withContext(Dispatchers.IO) { source.count() }
             mutableState.update { it.copy(library = count) }
         } catch (e: IOException) {
             log("Library not counted", e)
@@ -729,13 +953,11 @@ class TriViewModel(
     }
 
     /** The scenes to sort come first: the memory waits until some are ready. */
-    private suspend fun remember(
-        api: ImmichApi,
-        userId: String,
-    ) {
+    private suspend fun remember() {
+        val source = source() ?: return
         state.first { it.waiting.isNotEmpty() || it.finished || it.connectionLost }
         try {
-            val photo = withContext(Dispatchers.IO) { api.memory(userId, LocalDate.now()) }
+            val photo = withContext(Dispatchers.IO) { source.memory(LocalDate.now()) }
             mutableState.update { it.copy(memory = photo) }
         } catch (e: IOException) {
             log("No memory", e)
@@ -743,9 +965,8 @@ class TriViewModel(
     }
 
     private suspend fun compare(
-        api: ImmichApi,
+        source: PhotoSource,
         pictures: Pictures,
-        userId: String,
     ) {
         val start = SystemClock.elapsedRealtime()
         // Loaded at the first face: most starts need none.
@@ -764,11 +985,11 @@ class TriViewModel(
         // Going through a library of 55 000 photos takes 40 seconds: not at each start when there is enough to do.
         val age = System.currentTimeMillis() - options.getLong(LISTED_AT, 0)
         val selection = state.value.selection
-        if (selection == null && age in 0..LISTING_REST) pace.hungry()
+        if (selection == null && !isLocal && age in 0..LISTING_REST) pace.hungry()
         pace.awake()
         val waiting = waitingPhotos()
         val log = comparedNow()
-        Simulation(api, userId, pictures, timed, pace, selection)
+        Simulation(source, pictures, timed, pace, selection)
             .run(state.value.order, { it in waiting || isAnswered(it) }, { it in log }) { photos ->
                 withContext(Dispatchers.Main) { onListed(photos) }
             }.collect {
@@ -829,12 +1050,11 @@ class TriViewModel(
         } ?: emptyMap()
 
     fun showAlbums() {
-        val link = link ?: return
+        val source = source() ?: return
         mutableState.update { it.copy(albumsLost = false) }
         viewModelScope.launch {
             try {
-                val api = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
-                val albums = withContext(Dispatchers.IO) { api.albums() }
+                val albums = withContext(Dispatchers.IO) { source.albums() }
                 // The latest one is the most likely.
                 val (done, left) = albums.filter { it.assetCount > 1 }.partition(::isDone)
                 val sorted = left.sortedByDescending { it.endDate.orEmpty() }
@@ -868,7 +1088,11 @@ class TriViewModel(
 
     /** What waits since the last time may hold photos that were removed in the meantime. */
     private fun onListed(photos: List<Photo>) {
-        if (state.value.selection == null) options.edit { putLong(LISTED_AT, System.currentTimeMillis()) }
+        if (state.value.selection == null) {
+            mutableState.update { it.copy(leftovers = leftovers.size) }
+            // Else they would be forgotten until the next listing.
+            if (leftovers.isEmpty()) options.edit { putLong(LISTED_AT, System.currentTimeMillis()) }
+        }
         val sized = session.sized(photos)
         if (sized !== session) {
             save(sized)
@@ -889,7 +1113,14 @@ class TriViewModel(
     }
 
     private fun onCompared(result: Compared) {
-        if (state.value.connectionLost) mutableState.update { it.copy(connectionLost = false) }
+        val count = result.photoIds.size
+        mutableState.update {
+            it.copy(
+                connectionLost = false,
+                looked = it.looked + count,
+                lookedInVain = if (result.scenes.isEmpty()) it.lookedInVain + count else 0,
+            )
+        }
         if (result.scenes.isEmpty()) {
             if (result.allRead) {
                 val log = comparedNow()
@@ -913,6 +1144,7 @@ class TriViewModel(
         // The server may be right again.
         send()
         // The person may be back from the settings of Android.
+        asked(isAnswer = false)
         if (move == null) mutableState.update { it.copy(phone = phoneState()) }
         sortPhone()
         if (SystemClock.elapsedRealtime() - updateCheckedAt > UPDATE_REST) checkUpdate()
@@ -935,6 +1167,7 @@ class TriViewModel(
             byKey = options.getBoolean(BY_KEY, false),
             phone = phoneState(),
             selection = selection(),
+            isLocal = isLocal,
             order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.RECENT,
         )
 
@@ -1055,11 +1288,9 @@ class TriViewModel(
     }
 
     fun tidy(clutter: Clutter) {
-        val link = link ?: return
+        val source = source() ?: return
         val pictures = pictures ?: return
-        if (!state.value.trash) return
-        val api = ImmichApi(link.origin, Credential.ApiKey(link.apiKey))
-        tidying.open(clutter, Cleaning(api, link.userId, pictures)) { api.sortedTags() }
+        if (state.value.trash) tidying.open(clutter, Cleaning(source, pictures))
     }
 
     fun leaveTidy() = tidying.close()
@@ -1108,7 +1339,8 @@ class TriViewModel(
                 withContext(Dispatchers.IO) { trash.recover(id) }
                 note("Recovered: 1")
                 save(session.recovered(id).onPhone(listOf(id), toTrash = false))
-                sortPhone()
+                // On the phone, only the person can take it back: they are right here.
+                sortPhone(asked = isLocal)
                 refresh {
                     it.copy(
                         removed = it.removed?.map { photo -> if (photo.id == id) photo.copy(isBack = true) else photo },
@@ -1122,10 +1354,8 @@ class TriViewModel(
         }
     }
 
-    private fun trash(): Trash? =
-        link?.takeIf { it.canTrash }?.let {
-            Trash(ImmichApi(it.origin, Credential.ApiKey(it.apiKey)), it.userId)
-        }
+    private fun trash(): Bin? =
+        if (isLocal) PhoneBin(gallery, sums) else link?.takeIf { it.canTrash }?.let { Trash(api(it), it.userId) }
 
     @Throws(IOException::class)
     suspend fun report(): Intent {
@@ -1144,6 +1374,7 @@ class TriViewModel(
         tidying.close()
         connections.clear()
         options.edit {
+            remove(LOCAL)
             remove(TRASH)
             remove(PHONE)
             remove(SELECTION)
@@ -1170,6 +1401,8 @@ class TriViewModel(
             answers.clear()
             allWaiting.clear()
             selectionWaiting.clear()
+            sums.clear()
+            leftovers.clear()
             (cleared.values + past + compared + comparedInSelection).forEach { it.clear() }
         }
     }
@@ -1190,7 +1423,8 @@ class TriViewModel(
                 agreed = session.agreed,
                 scores = scores(),
                 pending = session.pending,
-                trashed = session.trashed,
+                // On the phone, those that Android was not asked for yet are still there.
+                trashed = session.trashed - if (isLocal) session.phone.count { (_, toTrash) -> toTrash } else 0,
                 aside = session.aside,
             )
         }
@@ -1308,6 +1542,13 @@ class TriViewModel(
         private const val TRASH = "trash"
         private const val BY_KEY = "byKey"
         private const val PHONE = "phone"
+        private const val LOCAL = "local"
+
+        /** How long Android keeps what is in its trash. */
+        private const val PHONE_TRASH_DAYS = 30
+
+        /** Photos sent to the trash of Immich at once. */
+        private const val LEFTOVERS = 100
         private const val SELECTION = "selection"
 
         /** With other rules, there may be something to compare again. */

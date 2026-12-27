@@ -66,7 +66,7 @@ internal fun SelectionScreen(
             SecondButton(R.string.selection_other) { showDates = true }
         }
         Block {
-            SectionTitle(R.string.selection_albums)
+            SectionTitle(if (state.isLocal) R.string.selection_folders else R.string.selection_albums)
             val albums = state.albums
             when {
                 albums == null && state.albumsLost -> {
@@ -119,7 +119,15 @@ internal fun SelectionEnd(
             News(if (isSorted) R.string.selection_sorted else R.string.selection_nothing)
             Text(selectionName(selection), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(if (isSorted) R.string.finished_text else R.string.selection_nothing_text))
-            if (selection.album != null) Text(stringResource(R.string.selection_album_leaves))
+            if (selection.album !=
+                null
+            ) {
+                Text(
+                    stringResource(
+                        if (state.isLocal) R.string.selection_folder_leaves else R.string.selection_album_leaves,
+                    ),
+                )
+            }
             BigButton(R.string.finished_all) { actions.select(null) }
             if (isSorted) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
         }

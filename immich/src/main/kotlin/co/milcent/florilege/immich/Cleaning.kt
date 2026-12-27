@@ -9,8 +9,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 /** Photos that seldom matter, whatever they look like. */
 enum class Clutter { SCREENSHOTS, RECEIPTS, BLURRED }
@@ -40,14 +38,11 @@ class Finds(
  * As nothing better stays in their place, whatever says that somebody cares about a photo leaves it out: favorite,
  * rated, edited, in an album, showing somebody that Immich knows, or already looked at here.
  *
- * The library may hold 100 000 photos: the server chooses the candidates, the most likely ones come first, and several
- * are looked at together.
+ * The source chooses the candidates, the most likely ones first, and several are looked at together.
  */
 class Cleaning(
-    private val api: ImmichApi,
-    private val userId: String,
+    private val source: PhotoSource,
     private val pictures: PictureReader,
-    private val now: () -> Instant = Instant::now,
 ) {
     private val looks = Semaphore(TOGETHER)
 
@@ -59,29 +54,18 @@ class Cleaning(
     suspend fun look(
         clutter: Clutter,
         place: Place,
-        sortedTags: List<String>,
         size: Int = PAGE,
         known: (String) -> Boolean = { false },
     ): Finds =
         withContext(Dispatchers.IO) {
-            val passes = filters(clutter, sortedTags)
-            val page = api.search(passes[place.pass], place.cursor, size)
-            val photos =
-                page.items
-                    .filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate }
-                    .map { it.toPhoto() }
-                    .filter { !it.isProtected && !it.isStacked }
+            val page = source.clutter(clutter, place, size)
+            val photos = page.photos.filter { !it.isProtected && !it.isStacked }
             val new = photos.filterNot { known(it.id) }
             val answers = new.map { async { looks.withPermit { isClutter(it, clutter) } } }.awaitAll()
             Finds(
                 photos = new.filterIndexed { i, _ -> answers[i] == true },
-                next =
-                    when {
-                        page.nextCursor != null -> place.copy(cursor = page.nextCursor)
-                        place.pass < passes.lastIndex -> Place(place.pass + 1)
-                        else -> null
-                    },
-                seen = page.items.size,
+                next = page.next,
+                seen = page.seen,
                 cleared = new.filterIndexed { i, _ -> answers[i] == false }.mapTo(HashSet()) { it.id },
                 wasKnown = new.isEmpty(),
             )
@@ -89,49 +73,7 @@ class Cleaning(
 
     /** How many photos [look] will go through. */
     @Throws(IOException::class)
-    fun count(
-        clutter: Clutter,
-        sortedTags: List<String>,
-    ): Int = filters(clutter, sortedTags).sumOf(api::count)
-
-    private fun filters(
-        clutter: Clutter,
-        sortedTags: List<String>,
-    ): List<SearchFilter> =
-        when (clutter) {
-            Clutter.SCREENSHOTS -> {
-                listOf(filter(sortedTags, SCREENSHOT_AGE, hasCamera = false, or = SCREENSHOT_NAMES))
-            }
-
-            Clutter.RECEIPTS -> {
-                listOf(filter(sortedTags, RECEIPT_AGE, or = RECEIPT_WORDS.map { SearchBranch(ocr = Matches(it)) }))
-            }
-
-            // A blurred photo makes a small file: the smallest ones first, so that the first page is soon full.
-            Clutter.BLURRED -> {
-                listOf(Within(lt = TINY_FILE), Within(TINY_FILE, SMALL_FILE)).map {
-                    filter(sortedTags, 0, hasCamera = true, fileSize = it)
-                }
-            }
-        }
-
-    private fun filter(
-        sortedTags: List<String>,
-        age: Long,
-        hasCamera: Boolean? = null,
-        fileSize: Within? = null,
-        or: List<SearchBranch>? = null,
-    ) = SearchFilter(
-        takenAt = Taken(now().minus(age, ChronoUnit.DAYS).toString()),
-        tagIds = sortedTags.ifEmpty { null }?.let { Among(none = it) },
-        trashedAt = IsNull(true),
-        isFavorite = Is(false),
-        hasAlbums = Is(false),
-        hasPeople = Is(false),
-        make = hasCamera?.let { IsNull(!it) },
-        fileSizeInBytes = fileSize,
-        or = or,
-    )
+    fun count(clutter: Clutter): Int = source.count(clutter)
 
     /** Null for a photo that cannot be read. */
     private suspend fun isClutter(
@@ -140,7 +82,7 @@ class Cleaning(
     ): Boolean? =
         when (clutter) {
             Clutter.SCREENSHOTS -> photo.isScreenshot
-            Clutter.RECEIPTS -> read { api.text(photo.id) }?.let { lines -> isReceipt(lines.map { it.text }) }
+            Clutter.RECEIPTS -> read { source.text(photo.id) }?.let(::isReceipt)
             Clutter.BLURRED -> if (isDull(photo)) isBlurred(photo) else false
         }
 
@@ -168,30 +110,19 @@ class Cleaning(
 
     companion object {
         /** Days: a screenshot of this month may still be of use. */
-        private const val SCREENSHOT_AGE = 30L
-
-        /** Two years: the time a receipt serves as a guarantee in Europe. */
-        private const val RECEIPT_AGE = 730L
+        const val SCREENSHOT_AGE = 30L
 
         /** Bytes for each pixel, under which a photo of a camera may be blurred. */
         private const val DULL = 0.15
-        private const val SMALL_FILE = 3_000_000L
-        private const val TINY_FILE = 1_000_000L
+
+        /** Beyond this many bytes a photo of a camera is seldom blurred. */
+        const val SMALL_FILE = 3_000_000L
 
         /** Few enough to show something soon. */
         const val PAGE = 100
 
         /** Photos looked at together: with the rest, no more than [ImmichApi] keeps open. */
         private const val TOGETHER = 8
-
-        private val SCREENSHOT_NAMES =
-            listOf("screenshot", "screen shot", "screen_shot", "capture d", "capture_d", "bildschirmfoto")
-                .map { SearchBranch(Pattern(like = it)) } +
-                // The iPhone.
-                SearchBranch(Pattern(startsWith = "IMG_", endsWith = ".PNG"))
-
-        /** For the search, which is a loose one: [isReceipt] then reads the whole text. */
-        private val RECEIPT_WORDS = listOf("TTC", "TVA", "SIRET", "ticket", "facture", "receipt", "subtotal")
 
         private val PRICE = Regex("""\b\d{1,5}[.,]\d{2}\b""")
         private val WORDS =

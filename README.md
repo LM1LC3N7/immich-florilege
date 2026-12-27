@@ -1,20 +1,21 @@
 # Florilège
 
-Application Android pour trier les photos d'un serveur [Immich](https://immich.app) 4, sans effort :
+Application Android pour trier sans effort les photos d'un serveur [Immich](https://immich.app) 4, ou celles du téléphone :
 elle repère les photos qui se ressemblent, propose la meilleure, et la personne n'a qu'à valider.
 
-Les photos restent entre le téléphone et le serveur Immich de la maison. Pas de cloud, pas de service
+Les photos restent sur le téléphone et, s'il y en a un, sur votre serveur Immich. Pas de cloud, pas de service
 Google, pas de LLM, pas de statistiques d'usage.
 
-> **Rien n'est supprimé pour de bon.** Les photos non gardées vont à la corbeille d'Immich, d'où elles se reprennent.
+> **L'application ne supprime rien pour de bon.** Les photos non gardées vont à la corbeille d'Immich, d'où elles se reprennent.
 > Pour seulement essayer, couper « Mettre à la corbeille » à la connexion : l'application compare alors ses choix aux vôtres,
 > avec une clé Immich en lecture seule.
 
-La suite triera aussi les photos du téléphone, toujours en passant par les corbeilles. Voir [TODO.md](TODO.md).
+La suite est dans [TODO.md](TODO.md), les maquettes dans [docs/maquettes](docs/maquettes/README.md).
 
 ## Utilisation
 
-1. Installer l'APK, puis saisir l'adresse du serveur, l'e-mail et le mot de passe Immich.
+1. Installer l'APK, puis dire où sont les photos : dans Immich (adresse du serveur, e-mail et mot de passe) ou
+   [seulement sur le téléphone](#sans-immich).
 2. L'accueil affiche le nombre de vos photos et vidéos, et tout ce qui a été trié depuis le début.
    Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées. Un souvenir s'y ajoute : une
    photo prise vers la même date une autre année.
@@ -59,6 +60,19 @@ arrière » la remet des deux côtés.
 Android demande deux accords : voir les photos (« Tout autoriser »), puis les gérer. Sans le second, il fait confirmer chaque
 lot depuis l'accueil.
 
+### Sans Immich
+
+« Seulement sur ce téléphone », au premier écran : pas de compte, pas de serveur. L'application trie les photos du téléphone et
+met les autres à sa corbeille.
+
+- **Il n'y a pas d'autre copie.** Android vide sa corbeille après 30 jours : les photos sont alors perdues.
+- « Que trier ? » propose les dossiers du téléphone à la place des albums.
+- Ce qui manque, car c'est Immich qui le calcule : yeux fermés et sourires, personnes rares, tickets et factures, et les photos
+  presque identiques prises à des dates éloignées. Les copies exactes sont trouvées.
+- **Passer à Immich plus tard** : Options > « Passer à Immich », une fois les photos copiées sur le serveur. Celles déjà triées y
+  sont reconnues par leur contenu et ne sont pas proposées à nouveau. L'accueil propose alors de mettre à la corbeille d'Immich
+  celles qu'on avait écartées.
+
 ### Trier un album ou une période
 
 Accueil > « Que trier ? » : toute la photothèque, un été, une année, deux dates au choix, ou un album d'Immich. Seules les photos
@@ -75,7 +89,7 @@ demandent la lecture de texte d'Immich (OCR).
 ### Les petits visiteurs
 
 De temps en temps, un papillon, une coccinelle, un escargot, un chat, un hérisson ou une famille de canards traverse l'accueil,
-l'écran de bravo ou l'attente. On peut les toucher, et le « Carnet de rencontres » de l'accueil garde ceux qu'on a vus. Jamais
+l'écran de bravo ou l'attente. Ils posent aussi pour l'écran de préparation, où l'on voit une petite photo choisie parmi trois. On peut les toucher, et le « Carnet de rencontres » de l'accueil garde ceux qu'on a vus. Jamais
 pendant le choix des photos, ni si les animations d'Android sont coupées. Options > « De petits visiteurs surprises ».
 
 ### Se raviser
@@ -96,7 +110,7 @@ La clé d'API est créée toute seule. Le mot de passe sert une fois et n'est pa
 visible dans Immich (Paramètres du compte > Clés d'API) sous le nom « Florilège - … » ; l'y supprimer
 coupe l'accès de l'application.
 
-**Il faut** Android 12 ou plus récent et Immich 4 avec la connexion par
+**Il faut** Android 12 ou plus récent et, pour trier un serveur, Immich 4 avec la connexion par
 mot de passe. Hors de la maison, l'adresse doit être en `https` : l'application refuse d'envoyer un mot
 de passe en clair sur Internet.
 
@@ -114,8 +128,17 @@ chaque critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi
 
 - Aucun SDK Google qui parle à Google : ni Play Services, ni Firebase, ni ML Kit, ni MediaPipe. L'interface
   utilise AndroidX et Compose, des bibliothèques libres de Google qui fonctionnent sans réseau.
-- Permissions : Internet, pour joindre Immich, et l'installation de ses propres mises à jour. Celles des photos du téléphone
-  ne sont demandées que si l'on active cette option.
+- Chaque autorisation est expliquée sur un écran avant la question d'Android : pourquoi, ce que l'application ne fait jamais, et
+  ce qui marche encore si l'on refuse.
+
+  | Autorisation | Demandée |
+  |---|---|
+  | Voir les photos et leur lieu | Sans Immich, ou pour écarter aussi du téléphone |
+  | Gérer les photos sans confirmer | Dans les mêmes cas ; facultative |
+  | Réseau local (Android 17) | Quand l'adresse d'Immich est à la maison |
+  | Installer des applications | Pour ses propres mises à jour |
+
+  Internet sert à joindre Immich et à chercher les mises à jour ; Android ne demande rien pour cela.
   `scripts/ci/check-privacy.sh` bloque la CI si une
   mise à jour en ajoute une autre ou embarque du code de suivi connu.
 - À l'ouverture, la version finale demande à GitHub s'il existe une version plus récente, sans rien envoyer d'autre
@@ -141,7 +164,7 @@ lignes `Florilege` donnent le type d'erreur, sans adresse, nom ni photo. Les aut
 ./gradlew lintRelease assembleRelease  # Android Lint et APK (non signé)
 ```
 
-Stratégie de test : [docs/tests.md](docs/tests.md). Choix d'ergonomie : [docs/ergonomie.md](docs/ergonomie.md).
+Reprendre le projet : [docs/reprise.md](docs/reprise.md). Stratégie de test : [docs/tests.md](docs/tests.md). Choix d'ergonomie : [docs/ergonomie.md](docs/ergonomie.md).
 
 Tests sur un vrai Immich (de test) : créer un compte, le remplir avec
 `scripts/dev/fake-library.py URL EMAIL MOT_DE_PASSE`, attendre la fin de l'analyse d'Immich, puis lancer

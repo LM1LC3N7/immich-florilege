@@ -82,24 +82,17 @@ internal fun RewardScreen(
         }
     }
     Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(24.dp)
-                .centered(),
-        ) {
-            Box(Modifier.weight(1f)) {
+        Framed(content = { modifier ->
+            Box(modifier.centered()) {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                 ) { Gains(reward, picture) }
                 Visiting(visit)
             }
-            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BigButton(R.string.reward_next) { if (seen) onGoOn() }
-                SmallButton(R.drawable.ic_previous, R.string.reward_stop, Modifier.fillMaxWidth(), onHome)
-            }
+        }) {
+            BigButton(R.string.reward_next) { if (seen) onGoOn() }
+            SmallButton(R.drawable.ic_previous, R.string.reward_stop, Modifier.fillMaxWidth(), onHome)
         }
         Confetti(reward.sorted, reward.isLarge)
     }
@@ -118,7 +111,8 @@ private fun Gains(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.5f)
+                    // On its side, the gains must show without a scroll: this leaves by itself.
+                    .aspectRatio(if (isWide()) 3f else 1.5f)
                     .clip(RoundedCornerShape(36.dp))
                     .background(colors.surfaceContainerHighest),
             ) { Photo(photo.id, false, picture, ContentScale.Crop) }

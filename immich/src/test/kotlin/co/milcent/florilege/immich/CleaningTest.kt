@@ -33,19 +33,24 @@ class CleaningTest {
             Raster(64, 64, IntArray(64 * 64) { if ("blur" in id || (it / 8 + it / 64 / 8) % 2 == 0) -1 else 0 })
         }
     private val cleaning =
-        Cleaning(ImmichApi("http://127.0.0.1:${server.address.port}"), "me", pictures) {
-            Instant.parse("2026-06-15T00:00:00Z")
-        }
+        Cleaning(
+            ImmichSource(ImmichApi("http://127.0.0.1:${server.address.port}"), "me", {
+                Instant.parse("2026-06-15T00:00:00Z")
+            }),
+            pictures,
+        )
 
     init {
         server.createContext("/api/") { exchange ->
             val path = exchange.requestURI.path.removePrefix("/api/")
-            bodies += exchange.requestBody.readBytes().decodeToString()
+            val body = exchange.requestBody.readBytes().decodeToString()
+            if (path != "tags") bodies += body
+            val text = texts[path.removePrefix("assets/").removeSuffix("/ocr")].orEmpty()
             val answer =
-                if (path.endsWith("/ocr")) {
-                    texts[path.split("/")[1]].orEmpty().joinToString(",", "[", "]") { """{"text":"$it"}""" }
-                } else {
-                    """{"assets":{"items":[${items.joinToString(",")}],"nextCursor":$cursor}}"""
+                when {
+                    path == "tags" -> """[{"id":"t","value":"${Trash.TAG}"},{"id":"old","value":"Tri photos"}]"""
+                    path.endsWith("/ocr") -> text.joinToString(",", "[", "]") { """{"text":"$it"}""" }
+                    else -> """{"assets":{"items":[${items.joinToString(",")}],"nextCursor":$cursor}}"""
                 }.encodeToByteArray()
             exchange.sendResponseHeaders(if (refused > 0) refused else 200, answer.size.toLong())
             exchange.responseBody.use { it.write(answer) }
@@ -73,15 +78,14 @@ class CleaningTest {
     private fun look(
         clutter: Clutter,
         cursor: String?,
-        vararg tags: String,
         known: (String) -> Boolean = { false },
-    ) = runBlocking { cleaning.look(clutter, Place(cursor = cursor), tags.toList(), known = known) }
+    ) = runBlocking { cleaning.look(clutter, Place(cursor = cursor), known = known) }
 
-    private fun found(clutter: Clutter) = look(clutter, null, "t").photos.map { it.id }
+    private fun found(clutter: Clutter) = look(clutter, null).photos.map { it.id }
 
     @Test
     fun `the server is asked for what nobody cares about, and not twice`() {
-        look(Clutter.SCREENSHOTS, "here", "t", "old")
+        look(Clutter.SCREENSHOTS, "here")
         val request = Json.parseToJsonElement(bodies.single()).jsonObject
         val filter = request.getValue("filter").jsonObject.mapValues { it.value.toString() }
         assertEquals("\"here\"", request.getValue("cursor").toString())
@@ -92,7 +96,6 @@ class CleaningTest {
         for (kind in listOf("isFavorite", "hasAlbums", "hasPeople")) assertEquals("""{"eq":false}""", filter[kind])
         look(Clutter.RECEIPTS, null)
         assertTrue("two years", """{"lte":"2024-06-15T00:00:00Z"}""" in bodies.last())
-        assertFalse("tagIds" in bodies.last())
         look(Clutter.BLURRED, null)
         assertTrue(""""make":{"ne":null}""" in bodies.last())
     }
@@ -147,7 +150,7 @@ class CleaningTest {
         val second = look(Clutter.BLURRED, null).next
         assertEquals(Place(1), second)
         assertTrue(""""fileSizeInBytes":{"lt":1000000}""" in bodies.last())
-        assertEquals(null, runBlocking { cleaning.look(Clutter.BLURRED, second!!, emptyList()) }.next)
+        assertEquals(null, runBlocking { cleaning.look(Clutter.BLURRED, second!!) }.next)
         assertTrue(""""fileSizeInBytes":{"gte":1000000,"lt":3000000}""" in bodies.last())
     }
 

@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,7 +66,7 @@ internal fun SeriesScreen(
     val series = state.series
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val haptics = LocalHapticFeedback.current
-    val list = remember(series.first().key) { LazyListState() }
+    val list = remember(series.first().key) { LazyGridState() }
     // The next series comes at the same place: a hand that taps twice must not accept it unseen. Coming back from a
     // scene is not another series: there the OK counts at once.
     var seen by remember(series.first().key) { mutableStateOf(false) }
@@ -90,16 +92,15 @@ internal fun SeriesScreen(
         return
     }
     BackHandler(onBack = onHome)
-    Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(16.dp)
-            .centered(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        LazyColumn(Modifier.weight(1f), list, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item {
+    Framed(content = { modifier ->
+        LazyVerticalGrid(
+            GridCells.Adaptive(CARD),
+            modifier,
+            list,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Header(R.string.series_title, R.string.home, onHome)
                     if (state.answered > 0) {
@@ -126,10 +127,11 @@ internal fun SeriesScreen(
                 val position = stringResource(R.string.scene_position, index + 1, series.size)
                 SceneCard(advice, position, state.kept(advice), actions.picture) { opened = advice.key }
             }
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 SafetyNote(state)
             }
         }
+    }) {
         if (!state.seriesReady) {
             LinearProgressIndicator({ series.size.toFloat() / state.seriesSize }, Modifier.fillMaxWidth())
         }
@@ -250,3 +252,6 @@ private const val TILES = 3
 
 /** Time to see that the photos have changed, in milliseconds. */
 internal const val LOOK = 400L
+
+/** Two scenes side by side on a phone on its side, one when it is upright. */
+private val CARD = 240.dp

@@ -5,15 +5,18 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 
 | Niveau | Ce qui est vérifié | Où |
 |---|---|---|
-| Unités | Regroupement, choix, qualité, composition, adresses, versions | `engine`, `immich`, `ReleasesTest` |
+| Unités | Regroupement, ordre des groupes, choix, qualité, composition, adresses, versions | `engine`, `immich`, `ReleasesTest` |
 | Fichiers | Relecture, ancienne version, écriture coupée, fichier abîmé | `AnswerStoreTest`, `PhotoLogTest`, `WaitingStoreTest` |
 | Serveur | Chaque refus à la connexion, redirections, clé remplacée ; ordre de l'analyse | `ConnectorTest`, `SimulationTest` |
 | Écrans | Gestes, retour, rotation, gros texte, petit écran, paysage, thème sombre | `ScreensTest` |
+| Grands écrans | Chaque écran sur téléphone couché, tablette debout et couchée ; bouton principal toujours visible | `ScreensTest` |
 | Accessibilité | Noms lus et contraste, par les règles de Google | `ScreensTest` à chaque `save`, `AccessibilityProbeTest` |
 | Aspect | 5 écrans comparés à des images de référence | `ReferenceTest`, `app/src/test/screenshots` |
 | Parcours | De la connexion aux réponses, avec arrêt de l'application, sur Android 12 et 16 | `JourneyTest` |
 | Téléphone | Rien ne part sans le même fichier dans la corbeille d'Immich ; refus, puis retour des deux côtés | `PhoneCopiesTest`, `JourneyTest`, émulateur (à la main) |
 | Corbeille | Chaque façon de perdre une photo ; envoi coupé à chaque étape puis repris | `TrashTest`, `JourneyTest` |
+| Sans Immich | Photo gardée disparue, favorite, refus d'Android, puis passage à Immich sans refaire le tri | `PhoneSourceTest`, `JourneyTest` |
+| Autorisations | Chacune expliquée avant d'être demandée ; refus, retrait dans les réglages | `ScreensTest`, `JourneyTest` |
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | Signature | Changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
 | Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |

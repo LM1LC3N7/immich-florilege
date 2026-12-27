@@ -316,7 +316,7 @@
     <string name="trophy_twenty_thousand">20,000 photos sorted</string>
     <string name="trophy_twenty_gigabytes">20 GB to spare</string>
     <string name="phone_title">And on this phone?</string>
-    <string name="phone_text">The photos put aside may still be on this phone. They can go to its trash too, including those already put aside, and only when Immich has the very same one. Android will ask twice.</string>
+    <string name="phone_text">The photos put aside may still be on this phone. They can go to its trash too, including those already put aside, and only when Immich has the very same one.</string>
     <string name="phone_yes">Put them aside on the phone too</string>
     <string name="phone_no">No thanks</string>
     <string name="phone_refused">Android does not let me see all of your photos. Choose “Allow all”.</string>
@@ -327,8 +327,8 @@
     <string name="options_phone">Put the photos of this phone aside too</string>
     <string name="options_phone_text">Only those that Immich has in its trash. They stay 30 days in the one of the phone.</string>
     <plurals name="phone_waiting">
-        <item quantity="one">%1$d photo to put aside on the phone too</item>
-        <item quantity="other">%1$d photos to put aside on the phone too</item>
+        <item quantity="one">%1$d photo to put in the trash of the phone</item>
+        <item quantity="other">%1$d photos to put in the trash of the phone</item>
     </plurals>
     <plurals name="phone_waiting_back">
         <item quantity="one">%1$d photo to put back on the phone</item>
@@ -388,4 +388,75 @@
         <item quantity="other">Met %1$d times</item>
     </plurals>
     <string name="visitor_new">New! %1$s</string>
+    <string name="where_title">Where are your photos?</string>
+    <string name="where_immich">In Immich</string>
+    <string name="where_immich_text">Your photos are on an Immich server, at home or elsewhere.</string>
+    <string name="where_phone">Only on this phone</string>
+    <string name="where_phone_text">No account needed. Photos you don’t keep go to the phone’s trash for 30 days, then they are gone.</string>
+    <string name="where_later">You can move to Immich later, in the options, without sorting again.</string>
+    <string name="link_title">Move to Immich</string>
+    <string name="link_question">Are your photos in Immich now?</string>
+    <string name="link_button">Move to Immich</string>
+    <string name="link_option">Your progress is kept, and what is already sorted stays sorted.</string>
+    <string name="link_text">Your photos must already be copied to Immich. Those you sorted here will be recognized there.</string>
+    <string name="start_again">Back to the start</string>
+    <string name="trial_note_phone">Trash turned off: no photo is removed from this phone.</string>
+    <string name="trash_note_phone">Photos you don’t keep go to the trash of this phone: you can take them back for 30 days. Then they are lost.</string>
+    <string name="options_trash_phone">Put the photos I don’t keep in the phone’s trash</string>
+    <string name="tidy_spared_phone">I never offer a favorite or an edited photo.</string>
+    <string name="tidy_needs_trash_phone">To clean up, turn the trash on first: what goes can be taken back for 30 days.</string>
+    <string name="removed_text_phone">Touch a photo to take it back. They stay 30 days in the trash of the phone.</string>
+    <string name="removed_lost_phone">The trash of the phone does not answer. Try again in a moment.</string>
+    <string name="selection_folders">A folder</string>
+    <string name="selection_folder_leaves">This folder leaves the list. It comes back when it gets new photos.</string>
+    <string name="wait_met">%1$s: already in your notebook!</string>
+    <string name="wait_unmet">%1$s: not in your notebook yet.</string>
+    <string name="leftovers_text">You put them aside before moving to Immich. They can go to its trash too.</string>
+    <string name="leftovers_trash">Put them in the Immich trash</string>
+    <string name="leftovers_keep">Keep them in Immich</string>
+    <string name="ask_why">Why</string>
+    <string name="ask_never">What I never do</string>
+    <string name="ask_next">What comes next</string>
+    <string name="ask_later">Not now</string>
+    <string name="ask_photos_title">See your photos</string>
+    <string name="ask_photos_why">To compare your photos and offer you the best ones. I also read where they were taken: two photos from two places are not duplicates.</string>
+    <string name="ask_photos_why_immich">To find on this phone the photos already put aside in Immich. I also read where they were taken: without it, I cannot check that it is the very same file.</string>
+    <string name="ask_photos_never">Your photos do not leave this phone. None is sent over the Internet.</string>
+    <string name="ask_photos_never_immich">A photo that is only on this phone is never touched. No photo is sent anywhere.</string>
+    <string name="ask_photos_next">Android will ask you. Choose “Allow all”: with only a few photos, I could not compare.</string>
+    <string name="ask_photos_without">Without it, I cannot sort the photos of this phone.</string>
+    <string name="ask_photos_without_immich">Without it, sorting in Immich goes on as before.</string>
+    <string name="ask_manage_title">Use the trash without asking again</string>
+    <string name="ask_manage_why">Otherwise Android asks for one more confirmation each time photos go to the trash.</string>
+    <string name="ask_manage_never">I delete nothing for good and change no photo. Only those you did not keep go, to 30 days of trash.</string>
+    <string name="ask_manage_without">Without it everything works too: you will confirm now and then from the home screen.</string>
+    <string name="ask_settings_next">Android will open a setting. Turn the switch on, then come back here.</string>
+    <string name="ask_settings_refused">The switch is not on yet.</string>
+    <string name="ask_network_title">Reach Immich at home</string>
+    <string name="ask_network_why">Your Immich is a device of your home, like a printer. Android wants your consent before an app talks to it.</string>
+    <string name="ask_network_never">I only talk to the Immich address you gave. I look for no other device.</string>
+    <string name="ask_network_next">Android will mention “nearby devices”. Touch “Allow”.</string>
+    <string name="ask_network_refused">Android does not let me reach the devices of your home.</string>
+    <string name="ask_network_without">Without it, Immich does not answer from the Wi-Fi of your home.</string>
+    <string name="ask_install_title">Install the updates</string>
+    <string name="ask_install_why">The app is not in an app store: it installs its new versions itself.</string>
+    <string name="ask_install_never">I install nothing but my own updates, and only when their signature is the right one.</string>
+    <string name="ask_install_without">Without it, the app goes on with its current version.</string>
+    <plurals name="wait_looked">
+        <item quantity="one">%1$d photo looked at</item>
+        <item quantity="other">%1$d photos looked at</item>
+    </plurals>
+    <plurals name="leftovers">
+        <item quantity="one">%1$d photo put aside is still in Immich</item>
+        <item quantity="other">%1$d photos put aside are still in Immich</item>
+    </plurals>
+    <plurals name="trash_aside_phone">
+        <item quantity="one">During the trial you put %1$d photo aside. It is still on this phone.</item>
+        <item quantity="other">During the trial you put %1$d photos aside. They are still on this phone.</item>
+    </plurals>
+    <plurals name="trash_aside_confirm_phone">
+        <item quantity="one">%1$d photo will go to the trash of this phone, for 30 days.</item>
+        <item quantity="other">%1$d photos will go to the trash of this phone, for 30 days.</item>
+    </plurals>
+    <string name="wait_long">Nothing to choose among those: they are all different, or already sorted. I go on further. You can close the app, I will pick up where I left off.</string>
 </resources>

@@ -15,16 +15,8 @@ import java.io.IOException
  * kept, so that the photos of the next scenes show up at once.
  */
 class Pictures(
-    private val api: ImmichApi,
+    private val frames: Frames,
 ) : PictureReader {
-    private val files =
-        object : LruCache<String, ByteArray>(minOf(48 * MB, (Runtime.getRuntime().maxMemory() / 6).toInt())) {
-            override fun sizeOf(
-                key: String,
-                value: ByteArray,
-            ) = value.size
-        }
-
     private val bitmaps =
         object : LruCache<Pair<String, Boolean>, Bitmap>(96 * MB) {
             override fun sizeOf(
@@ -40,7 +32,7 @@ class Pictures(
     ): Bitmap? =
         bitmaps.get(id to large) ?: withContext(Dispatchers.IO) {
             try {
-                decode(file(id), if (large) 1 else 2)?.also { bitmaps.put(id to large, it) }
+                frames.preview(id, isHalf = !large)?.also { bitmaps.put(id to large, it) }
             } catch (_: IOException) {
                 null
             } catch (_: OutOfMemoryError) {
@@ -52,17 +44,15 @@ class Pictures(
     /** Out of sight, the app is the first that Android closes if it is large: the files are enough to come back. */
     fun forgetScreen() = bitmaps.evictAll()
 
-    override fun prepare(photoId: String) {
-        file(photoId)
-    }
+    override fun prepare(photoId: String) = frames.prepare(photoId)
 
     /** Not kept: thousands of them go by. */
-    override fun glance(photoId: String): Raster? = pixels(api.thumbnail(photoId))
+    override fun glance(photoId: String): Raster? = pixels(frames.thumbnail(photoId))
 
-    override fun read(photoId: String): Raster? = pixels(file(photoId))
+    override fun read(photoId: String): Raster? = pixels(frames.preview(photoId))
 
-    private fun pixels(bytes: ByteArray): Raster? {
-        val bitmap = decode(bytes) ?: return null
+    private fun pixels(bitmap: Bitmap?): Raster? {
+        if (bitmap == null) return null
         try {
             val pixels = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
@@ -71,6 +61,52 @@ class Pictures(
             bitmap.recycle()
         }
     }
+
+    private companion object {
+        const val MB = 1024 * 1024
+    }
+}
+
+/** Where the pixels come from. */
+interface Frames {
+    /** Gets the picture ready, without its pixels. */
+    @Throws(IOException::class)
+    fun prepare(id: String) = Unit
+
+    /** 1440 points on the short side, or half of that; null for a format the device does not read. */
+    @Throws(IOException::class)
+    fun preview(
+        id: String,
+        isHalf: Boolean = false,
+    ): Bitmap?
+
+    /** About 250 points wide. */
+    @Throws(IOException::class)
+    fun thumbnail(id: String): Bitmap?
+}
+
+/** The previews that Immich made. Their files are kept a while: they are asked for more than once. */
+class ServerFrames(
+    private val api: ImmichApi,
+) : Frames {
+    private val files =
+        object : LruCache<String, ByteArray>(minOf(48 * MB, (Runtime.getRuntime().maxMemory() / 6).toInt())) {
+            override fun sizeOf(
+                key: String,
+                value: ByteArray,
+            ) = value.size
+        }
+
+    override fun prepare(id: String) {
+        file(id)
+    }
+
+    override fun preview(
+        id: String,
+        isHalf: Boolean,
+    ) = decode(file(id), if (isHalf) 2 else 1)
+
+    override fun thumbnail(id: String) = decode(api.thumbnail(id))
 
     private fun file(id: String): ByteArray = files.get(id) ?: api.preview(id).also { files.put(id, it) }
 
@@ -84,5 +120,22 @@ class Pictures(
 
     private companion object {
         const val MB = 1024 * 1024
+    }
+}
+
+/** The files of the phone, made as large as the previews of Immich: the engine was tuned on those. */
+class PhoneFrames(
+    private val gallery: Gallery,
+) : Frames {
+    override fun preview(
+        id: String,
+        isHalf: Boolean,
+    ) = gallery.picture(id, if (isHalf) PREVIEW / 2 else PREVIEW)
+
+    override fun thumbnail(id: String) = gallery.picture(id, THUMBNAIL)
+
+    private companion object {
+        const val PREVIEW = 1440
+        const val THUMBNAIL = 250
     }
 }

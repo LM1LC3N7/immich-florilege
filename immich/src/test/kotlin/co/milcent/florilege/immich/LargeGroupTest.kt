@@ -56,7 +56,8 @@ class LargeGroupTest {
     fun `a large group does not hold back the quick ones`() =
         runBlocking {
             val api = ImmichApi("http://127.0.0.1:${server.address.port}")
-            val simulation = Simulation(api, "me", ::picture, { _, _ -> null }, now = { end.toEpochMilli() })
+            val simulation =
+                Simulation(ImmichSource(api, "me"), ::picture, { _, _ -> null }, now = { end.toEpochMilli() })
             val sizes = simulation.run(Order.RECENT).toList().map { it.photoIds.size }
             assertEquals(13, sizes.size)
             assertEquals(12, sizes.count { it == 2 })

@@ -82,7 +82,8 @@ private fun TidyMenu(
     Header(R.string.tidy_title, R.string.home, onLeave)
     if (state.trash) {
         Text(stringResource(R.string.tidy_text))
-        Clutter.entries.forEach { clutter ->
+        // Nothing reads text on the phone alone.
+        Clutter.entries.filterNot { state.isLocal && it == Clutter.RECEIPTS }.forEach { clutter ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -104,11 +105,14 @@ private fun TidyMenu(
                 Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text(stringResource(R.string.tidy_spared), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(if (state.isLocal) R.string.tidy_spared_phone else R.string.tidy_spared),
+            style = MaterialTheme.typography.bodyMedium,
+        )
         SafetyNote(state)
     } else {
         // Nothing to try out here: without the trash it would only be a list.
-        Text(stringResource(R.string.tidy_needs_trash))
+        Text(stringResource(if (state.isLocal) R.string.tidy_needs_trash_phone else R.string.tidy_needs_trash))
         BigButton(R.string.tidy_turn_on) { actions.setTrash(true) }
     }
 }
@@ -173,17 +177,10 @@ private fun TidyPage(
         seen = true
     }
     val haptics = LocalHapticFeedback.current
-    Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(16.dp)
-            .centered(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Framed(content = { modifier ->
         PhotoGrid(
             grid,
-            Modifier.weight(1f),
+            modifier,
             header = {
                 Header(tidy.clutter.title(), R.string.back, actions.leaveTidy)
                 Text(stringResource(R.string.tidy_touch))
@@ -211,6 +208,7 @@ private fun TidyPage(
                 }
             }
         }
+    }) {
         if (tidy.isReady) {
             val going = page.count { it.id !in tidy.kept }
             if (going > 0) Text(pluralStringResource(R.plurals.series_to_trash, going, going))
@@ -244,8 +242,8 @@ private fun PhotoGrid(
     header: @Composable () -> Unit,
     photos: LazyGridScope.() -> Unit,
 ) = LazyVerticalGrid(
-    // Three across on a phone: the whole page is seen before the OK.
-    GridCells.Adaptive(110.dp),
+    // Three across on a phone, four in three rows elsewhere: the whole page is seen before the OK.
+    Across(110.dp, 4),
     modifier,
     grid,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -308,10 +306,20 @@ internal fun RemovedScreen(
                 Header(R.string.removed_title, R.string.home, onLeave)
                 Text(
                     stringResource(
-                        if (removed?.isEmpty() == true) R.string.removed_none else R.string.removed_text,
+                        if (removed?.isEmpty() == true) {
+                            R.string.removed_none
+                        } else if (state.isLocal) {
+                            R.string.removed_text_phone
+                        } else {
+                            R.string.removed_text
+                        },
                     ),
                 )
-                if (state.removedLost) Trouble(R.string.removed_lost)
+                if (state.removedLost) {
+                    Trouble(
+                        if (state.isLocal) R.string.removed_lost_phone else R.string.removed_lost,
+                    )
+                }
                 if (removed == null && !state.removedLost) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (removed == null && state.removedLost) SecondButton(R.string.retry, actions.showRemoved)
             },

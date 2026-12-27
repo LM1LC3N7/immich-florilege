@@ -336,7 +336,7 @@
     <string name="trophy_twenty_thousand">20 000 photos triées</string>
     <string name="trophy_twenty_gigabytes">20 Go en trop</string>
     <string name="phone_title">Et sur ce téléphone ?</string>
-    <string name="phone_text">Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre à la corbeille aussi, y compris celles déjà écartées, et seulement si Immich a exactement la même. Android demandera deux accords.</string>
+    <string name="phone_text">Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre à la corbeille aussi, y compris celles déjà écartées, et seulement si Immich a exactement la même.</string>
     <string name="phone_yes">Les écarter aussi du téléphone</string>
     <string name="phone_no">Non merci</string>
     <string name="phone_refused">Android ne me laisse pas voir toutes vos photos. Choisissez « Tout autoriser ».</string>
@@ -347,9 +347,9 @@
     <string name="options_phone">Écarter aussi les photos de ce téléphone</string>
     <string name="options_phone_text">Seulement celles qu’Immich a dans sa corbeille. Elles restent 30 jours dans celle du téléphone.</string>
     <plurals name="phone_waiting">
-        <item quantity="one">%1$d photo à écarter aussi du téléphone</item>
-        <item quantity="many">%1$d photos à écarter aussi du téléphone</item>
-        <item quantity="other">%1$d photos à écarter aussi du téléphone</item>
+        <item quantity="one">%1$d photo à mettre à la corbeille du téléphone</item>
+        <item quantity="many">%1$d photos à mettre à la corbeille du téléphone</item>
+        <item quantity="other">%1$d photos à mettre à la corbeille du téléphone</item>
     </plurals>
     <plurals name="phone_waiting_back">
         <item quantity="one">%1$d photo à remettre sur le téléphone</item>
@@ -415,4 +415,79 @@
         <item quantity="other">Vu %1$d fois</item>
     </plurals>
     <string name="visitor_new">Nouveau ! %1$s</string>
+    <string name="where_title">Où sont vos photos ?</string>
+    <string name="where_immich">Dans Immich</string>
+    <string name="where_immich_text">Vos photos sont sur un serveur Immich, à la maison ou ailleurs.</string>
+    <string name="where_phone">Seulement sur ce téléphone</string>
+    <string name="where_phone_text">Pas besoin de compte. Les photos non gardées vont 30 jours à la corbeille du téléphone, puis disparaissent.</string>
+    <string name="where_later">Vous pourrez passer à Immich plus tard, dans les options, sans refaire le tri.</string>
+    <string name="link_title">Passer à Immich</string>
+    <string name="link_question">Vos photos sont maintenant dans Immich ?</string>
+    <string name="link_button">Passer à Immich</string>
+    <string name="link_option">Votre progression est gardée, et ce qui est déjà trié ne sera pas à refaire.</string>
+    <string name="link_text">Vos photos doivent déjà être copiées dans Immich. Celles que vous avez triées ici y seront reconnues.</string>
+    <string name="start_again">Revenir au début</string>
+    <string name="trial_note_phone">Corbeille désactivée : aucune photo n’est retirée de ce téléphone.</string>
+    <string name="trash_note_phone">Les photos non gardées vont à la corbeille de ce téléphone : on peut les reprendre pendant 30 jours. Ensuite, elles sont perdues.</string>
+    <string name="options_trash_phone">Mettre à la corbeille du téléphone les photos non gardées</string>
+    <string name="tidy_spared_phone">Je ne propose jamais une photo favorite ou retouchée.</string>
+    <string name="tidy_needs_trash_phone">Pour faire le ménage, activez d’abord la corbeille : ce qui part peut être repris pendant 30 jours.</string>
+    <string name="removed_text_phone">Touchez une photo pour la reprendre. Elles restent 30 jours dans la corbeille du téléphone.</string>
+    <string name="removed_lost_phone">La corbeille du téléphone ne répond pas. Réessayez dans un instant.</string>
+    <string name="selection_folders">Un dossier</string>
+    <string name="selection_folder_leaves">Ce dossier quitte la liste. Il y reviendra quand il recevra des photos.</string>
+    <string name="wait_met">%1$s : déjà dans votre carnet !</string>
+    <string name="wait_unmet">%1$s : pas encore dans votre carnet.</string>
+    <string name="leftovers_text">Vous les aviez écartées avant de passer à Immich. Je peux les mettre dans sa corbeille aussi.</string>
+    <string name="leftovers_trash">Les mettre à la corbeille d’Immich</string>
+    <string name="leftovers_keep">Les garder dans Immich</string>
+    <string name="ask_why">Pourquoi</string>
+    <string name="ask_never">Ce que je ne fais jamais</string>
+    <string name="ask_next">Ensuite</string>
+    <string name="ask_later">Pas maintenant</string>
+    <string name="ask_photos_title">Voir vos photos</string>
+    <string name="ask_photos_why">Pour comparer vos photos entre elles et vous proposer les plus belles. Je lis aussi le lieu de prise de vue : deux photos prises à deux endroits ne sont pas des doubles.</string>
+    <string name="ask_photos_why_immich">Pour retrouver sur ce téléphone les photos déjà écartées d’Immich. Je lis aussi le lieu de prise de vue : sans lui, je ne peux pas vérifier que c’est exactement le même fichier.</string>
+    <string name="ask_photos_never">Vos photos ne quittent pas ce téléphone. Aucune n’est envoyée sur Internet.</string>
+    <string name="ask_photos_never_immich">Une photo qui n’est que sur ce téléphone n’est jamais touchée. Aucune photo n’est envoyée.</string>
+    <string name="ask_photos_next">Android va vous poser la question. Choisissez « Tout autoriser » : avec quelques photos seulement, je ne pourrais pas comparer.</string>
+    <string name="ask_photos_without">Sans cela, je ne peux pas trier les photos de ce téléphone.</string>
+    <string name="ask_photos_without_immich">Sans cela, le tri dans Immich continue comme avant.</string>
+    <string name="ask_manage_title">Mettre à la corbeille sans redemander</string>
+    <string name="ask_manage_why">Sinon, Android demande une confirmation de plus chaque fois que des photos vont à la corbeille.</string>
+    <string name="ask_manage_never">Je ne supprime rien pour de bon et je ne modifie aucune photo. Seules partent celles que vous n’avez pas gardées, pour 30 jours de corbeille.</string>
+    <string name="ask_manage_without">Sans cela, tout marche aussi : vous confirmerez de temps en temps depuis l’accueil.</string>
+    <string name="ask_settings_next">Android va ouvrir un réglage. Activez l’interrupteur, puis revenez ici.</string>
+    <string name="ask_settings_refused">L’interrupteur n’est pas encore activé.</string>
+    <string name="ask_network_title">Joindre Immich à la maison</string>
+    <string name="ask_network_why">Votre Immich est un appareil de la maison, comme une imprimante. Android demande votre accord avant de laisser une application lui parler.</string>
+    <string name="ask_network_never">Je ne parle qu’à l’adresse d’Immich que vous avez donnée. Je ne cherche aucun autre appareil.</string>
+    <string name="ask_network_next">Android va vous parler des « appareils à proximité ». Touchez « Autoriser ».</string>
+    <string name="ask_network_refused">Android ne me laisse pas joindre les appareils de la maison.</string>
+    <string name="ask_network_without">Sans cela, Immich ne répond pas depuis le Wi-Fi de la maison.</string>
+    <string name="ask_install_title">Installer les mises à jour</string>
+    <string name="ask_install_why">L’application n’est pas dans un magasin d’applications : elle installe elle-même ses nouvelles versions.</string>
+    <string name="ask_install_never">Je n’installe rien d’autre que mes propres mises à jour, et seulement si leur signature est la bonne.</string>
+    <string name="ask_install_without">Sans cela, l’application continue avec la version actuelle.</string>
+    <plurals name="wait_looked">
+        <item quantity="one">%1$d photo déjà regardée</item>
+        <item quantity="many">%1$d photos déjà regardées</item>
+        <item quantity="other">%1$d photos déjà regardées</item>
+    </plurals>
+    <plurals name="leftovers">
+        <item quantity="one">%1$d photo écartée est encore dans Immich</item>
+        <item quantity="many">%1$d photos écartées sont encore dans Immich</item>
+        <item quantity="other">%1$d photos écartées sont encore dans Immich</item>
+    </plurals>
+    <plurals name="trash_aside_phone">
+        <item quantity="one">Pendant l’essai, vous avez écarté %1$d photo. Elle est toujours sur ce téléphone.</item>
+        <item quantity="many">Pendant l’essai, vous avez écarté %1$d photos. Elles sont toujours sur ce téléphone.</item>
+        <item quantity="other">Pendant l’essai, vous avez écarté %1$d photos. Elles sont toujours sur ce téléphone.</item>
+    </plurals>
+    <plurals name="trash_aside_confirm_phone">
+        <item quantity="one">%1$d photo ira à la corbeille de ce téléphone, pour 30 jours.</item>
+        <item quantity="many">%1$d photos iront à la corbeille de ce téléphone, pour 30 jours.</item>
+        <item quantity="other">%1$d photos iront à la corbeille de ce téléphone, pour 30 jours.</item>
+    </plurals>
+    <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
 </resources>

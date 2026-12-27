@@ -152,7 +152,7 @@ internal fun PhotoViewer(
             Text(stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
         }
     }
-    val low = isLow()
+    val low = isWide()
     val keep: @Composable (Modifier) -> Unit = { modifier ->
         val isKept = id in kept(advice)
         Button(

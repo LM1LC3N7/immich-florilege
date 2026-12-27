@@ -1,6 +1,7 @@
 package co.milcent.florilege.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -22,12 +23,22 @@ class CopiesTest {
     /** A day apart: only their look can bring them together. */
     private fun library(hashes: List<ByteArray>) =
         hashes.mapIndexed { i, bytes ->
-            Photo("p$i", "IMG_$i.jpg", i * 86_400_000L, 4000, 3000, thumbHash = ThumbHash.parse(bytes)!!)
+            // The copies lost their camera on the way, as in a message.
+            val camera = if (i < ORIGINALS) "camera" else null
+            Photo(
+                "p$i",
+                "IMG_$i.jpg",
+                i * 86_400_000L,
+                4000,
+                3000,
+                camera = camera,
+                thumbHash = ThumbHash.parse(bytes)!!,
+            )
         }
 
     @Test
     fun `the same copies as by comparing each photo with all the others`() {
-        val hashes = List(1500) { hash() }
+        val hashes = List(ORIGINALS) { hash() }
         // Saved again: the main figures move by a step.
         val copies =
             hashes.take(300).map { bytes ->
@@ -38,7 +49,8 @@ class CopiesTest {
         for (i in photos.indices) {
             for (j in 0 until i) {
                 val (a, b) = photos[i].thumbHash!! to photos[j].thumbHash!!
-                if (kotlin.math.abs(a.brightness - b.brightness) < 1.5f / 63 && a.distance(b) <= 0.12) links.union(i, j)
+                val isNear = kotlin.math.abs(a.brightness - b.brightness) < 1.5f / 63 && a.distance(b) <= 0.12
+                if (isNear && photos[i].camera != photos[j].camera) links.union(i, j)
             }
         }
         val expected =
@@ -46,11 +58,38 @@ class CopiesTest {
                 .groupBy(links::find)
                 .values
                 .filter { it.size > 1 }
-        assertTrue(expected.size > 200)
+        assertTrue("${expected.size}", expected.size > 100)
         assertEquals(
             expected.map { group -> group.map { "p$it" }.toSet() }.toSet(),
             Candidates.find(photos).map { group -> group.map { it.id }.toSet() }.toSet(),
         )
+    }
+
+    @Test
+    fun `what cannot be one scene is not even downloaded`() {
+        val hash = hash()
+        val (a, last) = library(listOf(hash, hash))
+        val b = last.copy(camera = null)
+        assertEquals("a copy without its camera", 1, Candidates.find(listOf(a, b)).size)
+        val taken = b.copy(camera = "camera")
+        assertEquals("the same sky another day", 0, Candidates.find(listOf(a, taken)).size)
+        val now = taken.copy(takenAt = a.takenAt + 3_000)
+        assertEquals(1, Candidates.find(listOf(a, now)).size)
+        assertEquals("cropped", 0, Candidates.find(listOf(a, now.copy(width = 3000))).size)
+    }
+
+    @Test
+    fun `the look and the time tell which groups promise something`() {
+        val hash = hash()
+        val (a, b) = library(listOf(hash, hash)).map { it.copy(camera = "camera") }
+        val other = ThumbHash.parse(hash.copyOf().also { it[0] = (it[0] - 20).toByte() })
+        val now = b.copy(takenAt = a.takenAt + 60_000)
+        assertTrue(Candidates.isLikely(listOf(a, now)))
+        assertFalse(Candidates.isLikely(listOf(a, now.copy(thumbHash = other))))
+        assertFalse(Candidates.isLikely(listOf(a, now.copy(width = 3000))))
+        assertFalse("without a thumbhash, only a burst", Candidates.isLikely(listOf(a, now.copy(thumbHash = null))))
+        assertTrue(Candidates.isLikely(listOf(a, now.copy(thumbHash = null, takenAt = a.takenAt + 2_000))))
+        assertTrue("found by the server", Candidates.isLikely(listOf(a, b).map { it.copy(serverGroup = "g") }))
     }
 
     @Test(timeout = 20_000)
@@ -59,5 +98,9 @@ class CopiesTest {
         val start = System.nanoTime()
         Candidates.find(photos)
         println("55 000 photos: ${(System.nanoTime() - start) / 1_000_000} ms")
+    }
+
+    private companion object {
+        const val ORIGINALS = 1500
     }
 }

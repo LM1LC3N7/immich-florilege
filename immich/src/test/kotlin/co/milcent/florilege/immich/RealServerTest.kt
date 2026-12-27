@@ -69,7 +69,7 @@ class RealServerTest {
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val found: List<Advice> =
             runBlocking {
-                Simulation(api, connection.userId, { decode(api.preview(it)) }, ModelFaceReader())
+                Simulation(ImmichSource(api, connection.userId), { decode(api.preview(it)) }, ModelFaceReader())
                     .run(Order.RECENT)
                     .toList()
                     .flatMap { it.scenes }
@@ -178,13 +178,12 @@ class RealServerTest {
         assumeNotNull(url)
         val connection = connector.connect(url!!, email, password)
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
-        val cleaning = Cleaning(api, connection.userId, { decode(api.preview(it)) })
+        val cleaning = Cleaning(ImmichSource(api, connection.userId), { decode(api.preview(it)) })
         for (clutter in Clutter.entries) {
-            val tag = api.sortedTags()
-            val count = cleaning.count(clutter, tag)
+            val count = cleaning.count(clutter)
             val pages =
-                generateSequence(runBlocking { cleaning.look(clutter, Place(), tag) }) { finds ->
-                    finds.next?.let { runBlocking { cleaning.look(clutter, it, tag) } }
+                generateSequence(runBlocking { cleaning.look(clutter, Place()) }) { finds ->
+                    finds.next?.let { runBlocking { cleaning.look(clutter, it) } }
                 }.toList()
             assertEquals(count, pages.sumOf { it.seen })
             assertTrue("$clutter", pages.none { page -> page.photos.any { it.isProtected } })

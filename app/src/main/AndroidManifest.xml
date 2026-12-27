@@ -6,7 +6,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
-    <!-- Only if the person wants the photos removed from the phone too: see PhoneCopies. -->
+    <!-- Android 17: an Immich at home is a device of the local network. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- Only to sort the photos of the phone (PhoneSource), or to remove from it what left Immich (PhoneCopies). -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />

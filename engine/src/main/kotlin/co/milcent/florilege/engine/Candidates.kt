@@ -19,6 +19,12 @@ object Candidates {
     private const val BURST_HASH = 1.2
     private const val SCENE_HASH = 0.9
     private const val COPY_HASH = 0.12
+
+    /** One scene taken again by hand: 0.16 at most, when two pictures without a link are at 0.3 for one half of them. */
+    private const val LIKELY_HASH = 0.2
+
+    /** Without a thumbhash, only the time tells. */
+    private const val LIKELY_GAP = 10_000L
     private const val BRIGHTNESS_STEPS = 63
 
     /** Photos compared after each one, in time order: enough for a long burst. */
@@ -39,6 +45,29 @@ object Candidates {
             .filter { it.size > 1 }
             .flatMap { group -> cut(group.map(photos::get)) }
             .filter { it.size > 1 }
+    }
+
+    /**
+     * Two of these photos look like one scene, as far as can be told without a download. The other groups may hold one too,
+     * but few do: they come last, or the person would wait for minutes in a library that was already sorted.
+     */
+    fun isLikely(group: List<Photo>): Boolean {
+        val photos = group.sortedBy { it.takenAt }
+        return photos.indices.any { i ->
+            (i + 1..minOf(i + LOOK_AHEAD, photos.lastIndex)).any { j -> isLikely(photos[i], photos[j]) }
+        }
+    }
+
+    private fun isLikely(
+        a: Photo,
+        b: Photo,
+    ): Boolean {
+        if (a.checksum != null && a.checksum == b.checksum) return true
+        if (a.serverGroup != null && a.serverGroup == b.serverGroup) return true
+        if (!Grouping.sameShape(a, b)) return false
+        val gap = b.takenAt - a.takenAt
+        if (a.thumbHash == null || b.thumbHash == null) return gap <= LIKELY_GAP
+        return (gap <= SCENE_GAP || Grouping.isSavedAgain(a, b)) && a.thumbHash.isWithin(LIKELY_HASH, b.thumbHash)
     }
 
     /** Where the most time passes: cut after a fixed number of photos, a scene of a party would end up in two groups. */
@@ -71,7 +100,10 @@ object Candidates {
                 val gap = photos[j].takenAt - photos[i].takenAt
                 if (gap > SCENE_GAP) break
                 val limit = if (gap <= BURST_GAP) BURST_HASH else SCENE_HASH
-                if (hashDistance(photos[i], photos[j]) <= limit) links.union(i, j)
+                // Two shapes are never one scene: no need to download them to know.
+                if (Grouping.sameShape(photos[i], photos[j]) && hashDistance(photos[i], photos[j]) <= limit) {
+                    links.union(i, j)
+                }
             }
         }
     }
@@ -90,12 +122,21 @@ object Candidates {
             val box = Box(hash)
             box.around { near ->
                 boxes[near]?.forEach { j ->
-                    if (photos[j].thumbHash!!.isWithin(COPY_HASH, hash)) links.union(j, i)
+                    if (photos[j].thumbHash!!.isWithin(COPY_HASH, hash) && mayBeOne(photos[j], photos[i])) {
+                        links.union(j, i)
+                    }
                 }
             }
             boxes.getOrPut(box) { ArrayList() } += i
         }
     }
+
+    /** The same moment, or saved again: a blue sky looks like that of another year without being its copy. */
+    private fun mayBeOne(
+        a: Photo,
+        b: Photo,
+    ) = Grouping.isSavedAgain(a, b) ||
+        (abs(a.takenAt - b.takenAt) <= Grouping.SCENE_GAP && Grouping.sameShape(a, b))
 
     private data class Box(
         val brightness: Int,

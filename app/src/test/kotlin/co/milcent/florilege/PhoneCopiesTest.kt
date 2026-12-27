@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.content.IntentSender
+import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Asset
 import co.milcent.florilege.immich.Exif
 import org.junit.Assert.assertEquals
@@ -26,6 +27,17 @@ class PhoneCopiesTest {
             }
 
             override fun sha1(photo: String) = sha1Of(files.getValue(photo))
+
+            override fun all() = error("Not here")
+
+            override fun get(ids: Collection<String>) = error("Not here")
+
+            override fun detailed(photo: Photo) = photo
+
+            override fun picture(
+                id: String,
+                side: Int,
+            ) = null
 
             override fun request(
                 photos: List<String>,

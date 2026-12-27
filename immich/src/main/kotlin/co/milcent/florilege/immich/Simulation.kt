@@ -87,9 +87,7 @@ interface Pace {
  * others arrive in the meantime.
  */
 class Simulation(
-    private val api: ImmichApi,
-    /** The library may show the photos of a partner too: they are not ours to sort. */
-    private val userId: String,
+    private val source: PhotoSource,
     private val pictures: PictureReader,
     private val faceReader: FaceReader,
     private val pace: Pace = object : Pace {},
@@ -207,44 +205,26 @@ class Simulation(
         order: Order,
         onListed: suspend (List<Photo>) -> Unit,
     ) = coroutineScope {
-        // Sorted already, maybe from another phone or before the app was installed again.
-        val sorted = optional { api.sortedTags() }
         // A selection is short: no need to dip into it.
-        if (order == Order.SURPRISE && selection == null) {
-            library.value = Library(api.randomPhotos(userId, DIPS, DIP_SIZE, sorted).map(::usable))
-        }
-        val duplicates = async { api.duplicates() }
+        if (order == Order.SURPRISE && selection == null) library.value = Library(source.dips(DIPS, DIP_SIZE))
+        val copies = async { source.copies() }
         var photos = emptyList<Photo>()
         var cursor: String? = null
         do {
             pace.awake()
-            val page = api.photos(cursor, sorted, selection)
-            photos = photos + usable(page.items)
-            cursor = page.nextCursor
+            val page = source.photos(cursor, selection)
+            photos = photos + page.photos.filter { selection?.holds(it) != false }
+            cursor = page.next
             if (cursor != null && order == Order.RECENT) library.value = Library(listOf(photos))
         } while (cursor != null)
-        val serverGroups =
-            duplicates.await().flatMap { group -> group.assets.map { it.id to group.duplicateId } }.toMap()
+        val groups = copies.await()
         onListed(photos)
         library.value =
             Library(
-                listOf(
-                    photos.map { photo ->
-                        serverGroups[photo.id]?.let { photo.copy(serverGroup = it) } ?: photo
-                    },
-                ),
+                listOf(photos.map { photo -> groups[photo.id]?.let { photo.copy(serverGroup = it) } ?: photo }),
                 complete = true,
             )
     }
-
-    private fun usable(assets: List<Asset>) =
-        assets
-            .filter { it.ownerId == userId && !it.isTrashed && !it.isOffline && it.hasDate }
-            .map { it.toPhoto() }
-            .filter {
-                selection?.holds(it) !=
-                    false
-            }
 
     private fun groups(
         library: Library,
@@ -263,7 +243,18 @@ class Simulation(
                     }
                 Candidates.find(run).filter { group -> group.all { it.takenAt in from..to } }
             }
-        return when (order) {
+        val sorted = sorted(groups, order, library.complete)
+        // Most groups hold nothing to choose, and all of them do where somebody has already been: first those that promise.
+        val (likely, others) = sorted.partition(Candidates::isLikely)
+        return likely + others
+    }
+
+    private fun sorted(
+        groups: List<List<Photo>>,
+        order: Order,
+        isComplete: Boolean,
+    ): List<List<Photo>> =
+        when (order) {
             Order.SURPRISE -> {
                 groups.shuffled(random)
             }
@@ -272,10 +263,9 @@ class Simulation(
                 val recent = now() - RECENT
                 val (latest, older) = groups.sortedByDescending(::date).partition { date(it) >= recent }
                 // While listing, the older ones are not all there: the largest come once they are.
-                latest + if (library.complete) older.sortedByDescending { it.size } else older
+                latest + if (isComplete) older.sortedByDescending { it.size } else older
             }
         }
-    }
 
     private fun date(group: List<Photo>) = group.maxOf { it.takenAt }
 
@@ -309,13 +299,13 @@ class Simulation(
 
     /** Only for the scenes: asking for each photo of the library would take too long. */
     private fun known(shot: Shot): Shot {
-        val albums = known { api.albums(shot.photo.id) }.orEmpty()
+        val albums = known { source.albumsOf(shot.photo.id) }.orEmpty()
         return shot.of(shot.photo.copy(albums = albums, isRare = isRare(shot)))
     }
 
     private fun isRare(shot: Shot) =
         shot.faces.mapNotNull { it.personId }.filter { it in named }.any { person ->
-            val count = photosOf[person] ?: known { api.countPerson(person) }?.also { photosOf[person] = it }
+            val count = photosOf[person] ?: known { source.countPerson(person) }?.also { photosOf[person] = it }
             count != null && count <= RARE
         }
 
@@ -351,16 +341,16 @@ class Simulation(
     /** A photo that cannot be read takes no part in the comparison, so nothing is proposed for it. */
     private suspend fun measure(photo: Photo): Shot? {
         pace.awake()
-        val found = optional { api.faces(photo.id) }
-        found.mapNotNull { it.person }.filterNot { it.name.isNullOrBlank() }.forEach { named += it.id }
-        val faces = found.mapNotNull { it.toBox() }
-        val text = optional { api.text(photo.id) }.joinToString(" ") { it.text }
+        val found = optional { source.faces(photo.id) }
+        found.filter { it.isNamed }.mapNotNullTo(named) { it.box.personId }
+        val text = optional { source.text(photo.id) }.joinToString(" ")
+        val detailed = source.detailed(photo)
         return withPixels(photo) { image ->
             Shot(
-                photo = photo,
+                photo = detailed,
                 fingerprint = Fingerprint.of(image),
                 quality = Quality.of(image),
-                faces = faces,
+                faces = found.map { it.box },
                 text = text,
                 composition = Composition.of(image),
             )

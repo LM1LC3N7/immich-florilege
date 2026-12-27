@@ -7,8 +7,16 @@ Module `engine`, en Kotlin pur. Il propose, il n'applique jamais rien.
 `Candidates` lit seulement les métadonnées et le *thumbhash* (aperçu d'environ 25 octets envoyé par Immich) :
 
 - photos prises à moins de 5 minutes d'écart et d'aspect proche (critère plus large sous 2 minutes) ;
-- photos au *thumbhash* presque identique, quelle que soit la date (copies reçues par messagerie) ;
+- photos au *thumbhash* presque identique, quelle que soit la date, si la taille, l'appareil ou le nom montrent une copie
+  (messagerie, export) ;
 - groupes de doublons déjà trouvés par Immich.
+
+Deux photos de formats différents ne sont jamais rapprochées : elles ne feraient pas une scène.
+
+**L'ordre.** D'abord les groupes prometteurs (`isLikely`) : deux photos au *thumbhash* à moins de 0,2 l'une de l'autre et prises à
+moins de 5 minutes, une copie probable, ou un doublon trouvé par Immich. Les autres viennent après, jamais oubliés. Mesuré sur 6
+images libres reprises 6 fois par calcul : 0,16 au plus pour une même scène, 0,30 en médiane pour deux images sans rapport.
+À l'origine : après une réinstallation sur une photothèque déjà triée, plus de cent groupes comparés de suite sans une seule scène.
 
 La comparaison commence dès les premières photos connues, pendant que la liste complète se charge : les 250 plus
 récentes, ou 100 photos autour de 5 dates au hasard en mode « Surprise ». Un groupe au bord de cette première

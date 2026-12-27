@@ -46,7 +46,7 @@ enum class Difference { CONTENT, MOMENT, SHAPE, PEOPLE, FRAMING, PLACE, TEXT }
  */
 object Grouping {
     private const val BURST_GAP = 10_000L
-    private const val SCENE_GAP = 10 * 60_000L
+    internal const val SCENE_GAP = 10 * 60_000L
     private const val SAME_MOMENT = 2 * 60_000L
     private const val SAME_FRAME = 0.97
 
@@ -191,14 +191,21 @@ object Grouping {
         val pa = a.photo
         val pb = b.photo
         if (pa.checksum != null && pa.checksum == pb.checksum) return true
-        if (similarity < COPY || !sameShape(pa, pb) || otherScreen(a, b)) return false
+        if (similarity < COPY || otherScreen(a, b)) return false
+        return isSavedAgain(pa, pb) && sameDetails(a, b, COPY_DETAILS)
+    }
+
+    /** What a copy leaves in the size, the camera, the date or the name: known before any download. */
+    internal fun isSavedAgain(
+        pa: Photo,
+        pb: Photo,
+    ): Boolean {
+        if (!sameShape(pa, pb)) return false
         val resized = pa.pixels != pb.pixels
         val stripped = pa.camera == null || pb.camera == null
         val sameInstant = abs(pa.takenAt - pb.takenAt) < 1_000
-        val saved =
-            (resized && (stripped || sameInstant)) || (stripped && pa.camera != pb.camera) ||
-                (sameInstant && pa.stem == pb.stem) || isReduced(pa, pb)
-        return saved && sameDetails(a, b, COPY_DETAILS)
+        return (resized && (stripped || sameInstant)) || (stripped && pa.camera != pb.camera) ||
+            (sameInstant && pa.stem == pb.stem) || isReduced(pa, pb)
     }
 
     /** Made for a message or a web page: no camera takes so small a picture next to a large one. */
@@ -235,7 +242,7 @@ object Grouping {
         return ln(f * f / t * 100 / iso) / ln(2.0)
     }
 
-    private fun sameShape(
+    internal fun sameShape(
         a: Photo,
         b: Photo,
     ): Boolean {

@@ -12,11 +12,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 status=0
 
-# Installing is for the updates of the app itself, the media ones to remove from the phone what left Immich. The last one
+# Installing is for the updates of the app itself, the media ones to sort the photos of the phone, the local network to reach
+# an Immich at home. The last one
 # is AndroidX's own, internal to the app.
 media='READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|ACCESS_MEDIA_LOCATION|MANAGE_MEDIA'
 extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" |
-    grep -vxE "android\.permission\.(INTERNET|$media|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION)|co\.milcent\.florilege(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)
+    grep -vxE "android\.permission\.(INTERNET|ACCESS_LOCAL_NETWORK|$media|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION)|co\.milcent\.florilege(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)
 if [ -n "$extra" ]; then
     echo "Unexpected permissions: $extra"
     status=1

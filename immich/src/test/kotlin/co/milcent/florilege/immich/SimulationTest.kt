@@ -16,6 +16,7 @@ import org.junit.Test
 import java.net.InetSocketAddress
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -28,6 +29,10 @@ class SimulationTest {
 
     @Volatile
     private var person = ""
+
+    /** Brightness of the thumbhash; none by default. */
+    @Volatile
+    private var hashOf: ((String) -> Int)? = null
 
     @Volatile
     private var photosOfPerson = 12
@@ -120,7 +125,13 @@ class SimulationTest {
     } else {
         "me"
     }}","originalFileName":"$name.jpg","localDateTime":"$time",""" +
-        """"fileCreatedAt":"$time","width":80,"height":60}"""
+        """"fileCreatedAt":"$time","width":80,"height":60${hash(name)}}"""
+
+    private fun hash(name: String): String {
+        val light = hashOf?.invoke(name) ?: return ""
+        val bytes = ByteArray(25) { 0x77 }.also { it[0] = light.toByte() }
+        return ""","thumbhash":"${Base64.getEncoder().encodeToString(bytes)}""""
+    }
 
     /** Large random patches: alike for one subject, unlike for two. */
     private fun picture(id: String): Raster {
@@ -138,8 +149,7 @@ class SimulationTest {
         pace: Pace = object : Pace {},
         onFace: () -> Unit = {},
     ) = Simulation(
-        ImmichApi("http://127.0.0.1:${server.address.port}"),
-        "me",
+        ImmichSource(ImmichApi("http://127.0.0.1:${server.address.port}"), "me"),
         pictures,
         { _, _ ->
             onFace()
@@ -285,6 +295,16 @@ class SimulationTest {
             val scenes = simulation.run(Order.RECENT).toList().flatMap { it.names() }
             // Nothing from the partner, whose photos the server lists too.
             assertEquals(listOf("cat", "dog", "sea", "owl", "car"), scenes.map { it.first().take(3) })
+        }
+
+    @Test
+    fun `what looks alike comes before what only shares its time`() =
+        runBlocking {
+            secondPage.countDown()
+            // The subject gives the color of the thumbhash; the two cats have nothing in common.
+            hashOf = { name -> if (name == "cat1") 8 else 40 }
+            val order = simulation.run(Order.RECENT).toList().map { it.photoIds.first().take(3) }
+            assertEquals("cat", order.last())
         }
 
     @Test

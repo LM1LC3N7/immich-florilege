@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            TriRoot(model, ::share, phone::allow, phone::manage)
+            TriRoot(model, ::share, phone::allow)
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { phone.start(it.phone) } }
@@ -78,8 +78,7 @@ class MainActivity : ComponentActivity() {
 internal fun TriRoot(
     model: TriViewModel,
     onShare: () -> Unit,
-    onAllowPhone: () -> Unit,
-    onManagePhone: () -> Unit,
+    onAllow: (Ask) -> Unit,
 ) {
     val state = model.state.collectAsStateWithLifecycle().value
     TriTheme {
@@ -119,8 +118,14 @@ internal fun TriRoot(
                     select = model::select,
                     showAlbums = model::showAlbums,
                     setPhone = model::setPhone,
-                    allowPhone = onAllowPhone,
-                    managePhone = onManagePhone,
+                    allowPhone = model::allowPhone,
+                    managePhone = { model.ask(Ask.MANAGE) },
+                    allow = onAllow,
+                    forgetAsk = model::forgetAsk,
+                    usePhone = model::usePhone,
+                    linkImmich = model::linkImmich,
+                    forgetImmich = model::forgetImmich,
+                    followLeftovers = model::followLeftovers,
                     askPhone = { model.sortPhone(asked = true) },
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),

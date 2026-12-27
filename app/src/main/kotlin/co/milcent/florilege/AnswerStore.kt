@@ -209,6 +209,12 @@ data class Session(
         return copy(answers = waiting + all.drop(old.size), past = past + done)
     }
 
+    /**
+     * The sum alone, for photos that get other names. What was only tried out, or not done yet, leaves the count: those photos
+     * come back.
+     */
+    fun settled() = Session(rules = rules, past = (past + answers.filter { it.applied }).copy(tagged = 0))
+
     /** Photos sorted on each of the last seven days, [today] at the end. */
     fun week(today: Long): List<Int> = List(7) { n -> byDay[today - 6 + n] ?: 0 }
 

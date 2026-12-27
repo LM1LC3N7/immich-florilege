@@ -3,6 +3,14 @@
 ## [Unreleased]
 
 ### Ajouté
+- Sans Immich : l'application trie les photos du téléphone seul, avec la corbeille d'Android. On peut passer à Immich plus tard
+  dans les options, sans refaire le tri.
+- Un écran explique chaque autorisation avant la question d'Android, et ce qui marche encore si l'on refuse.
+- Android 17 : l'autorisation de joindre un Immich à la maison est demandée ; sans elle, il ne répondait pas.
+- Téléphone à l'horizontale et tablettes : boutons à côté des photos, plusieurs séries de front, accueil en deux colonnes.
+- L'attente dit pourquoi elle dure quand rien n'est trouvé.
+- Les maquettes de l'habillage et de l'icône sont dans `docs/maquettes`.
+- L'écran d'attente montre un tri en petit, avec les petits visiteurs, et le nombre de photos déjà regardées.
 - Six petits visiteurs traversent parfois l'écran, répondent quand on les touche et remplissent un carnet de rencontres.
 - La corbeille d'Immich est active dès la connexion ; un interrupteur permet de seulement essayer.
 - Les versions de test affichent leur numéro dans les options.
@@ -83,6 +91,8 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Photothèque déjà triée avec une autre installation : la première série se faisait attendre des minutes. Les groupes prometteurs
+  passent d'abord, et les paires impossibles ne sont plus téléchargées.
 - Photos d'un même moment éparpillées dans plusieurs séries : regroupement plus souple, surtout entre mêmes personnes.
 - « OK » sans effet juste après le retour d'une série ; chaque appui a maintenant une réponse visible.
 - La mention « Gardée » ne cache plus le bas de la photo.

@@ -124,9 +124,16 @@ class Actions(
     val select: (Selection?) -> Unit,
     val showAlbums: () -> Unit,
     val setPhone: (Boolean) -> Unit,
-    /** Asks Android for the photos of the phone, then turns this on. */
+    /** Says why, asks Android for the photos of the phone, then turns this on. */
     val allowPhone: () -> Unit,
     val managePhone: () -> Unit,
+    /** Why was read: Android may ask. */
+    val allow: (Ask) -> Unit,
+    val forgetAsk: () -> Unit,
+    val usePhone: () -> Unit,
+    val linkImmich: () -> Unit,
+    val forgetImmich: () -> Unit,
+    val followLeftovers: (toTrash: Boolean) -> Unit,
     val askPhone: () -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
@@ -156,7 +163,22 @@ fun TriApp(
     LaunchedEffect(next) { next.forEach { actions.prepare(it) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
+            state.asking != null -> {
+                BackHandler(onBack = actions.forgetAsk)
+                PermissionScreen(state.asking, state, actions)
+            }
+
+            // Taken back in the settings of Android: nothing works without it.
+            state.isLocal && state.signedIn && !state.phone.canRead -> {
+                PermissionScreen(Ask.PHOTOS, state, actions, canRefuse = false)
+            }
+
             !state.signedIn -> {
+                FirstScreens(state, actions)
+            }
+
+            state.asksImmich -> {
+                BackHandler(onBack = actions.forgetImmich)
                 LoginScreen(state, actions)
             }
 
@@ -277,20 +299,7 @@ internal fun Page(content: @Composable ColumnScope.() -> Unit) =
         content = content,
     )
 
-/** Lines that cross a whole tablet are hard to follow. */
 internal fun Modifier.centered() = wrapContentWidth().widthIn(max = WIDEST).fillMaxWidth()
-
-internal val WIDEST = 640.dp
-
-/** Width of the buttons beside the photos. */
-internal val SIDE = 280.dp
-
-/** A phone on its side: too low for buttons above and below the photos. */
-@Composable
-internal fun isLow(): Boolean {
-    val size = LocalWindowInfo.current.containerDpSize
-    return size.height < 480.dp && size.width > size.height
-}
 
 /** Side by side, or one above the other when the text is large. */
 @Composable
@@ -396,6 +405,38 @@ internal fun SmallButton(
     )
 }
 
+/** Where the photos are, then the login if they are in Immich. */
+@Composable
+private fun FirstScreens(
+    state: UiState,
+    actions: Actions,
+) {
+    // Known already, or tried a moment ago: no need to ask again.
+    var hasImmich by rememberSaveable { mutableStateOf(state.address != null || state.problem != null) }
+    if (hasImmich || state.signingIn) {
+        BackHandler { hasImmich = false }
+        LoginScreen(state, actions)
+        return
+    }
+    Page {
+        Welcome()
+        state.update?.let { UpdateBlock(it.step, actions.update) }
+        Text(stringResource(R.string.where_title), style = MaterialTheme.typography.titleLarge)
+        Choices({
+            Block(it) {
+                Text(stringResource(R.string.where_immich_text))
+                BigButton(R.string.where_immich) { hasImmich = true }
+            }
+        }) {
+            Block(it) {
+                Text(stringResource(R.string.where_phone_text))
+                BigButton(R.string.where_phone, onClick = actions.usePhone)
+            }
+        }
+        Text(stringResource(R.string.where_later), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 @Composable
 private fun LoginScreen(
     state: UiState,
@@ -427,6 +468,9 @@ private fun LoginScreen(
     Page {
         if (state.asksTrash) {
             Header(R.string.trash_title, R.string.back, actions.forgetTrash)
+        } else if (state.asksImmich) {
+            Header(R.string.link_title, R.string.back, actions.forgetImmich)
+            Text(stringResource(R.string.link_text))
         } else {
             Welcome()
         }
@@ -457,7 +501,7 @@ private fun LoginScreen(
         if (!state.asksTrash) {
             Block {
                 Toggle(R.string.options_trash, withTrash) { withTrash = it }
-                SafetyNote(state.copy(trash = withTrash))
+                SafetyNote(state.copy(trash = withTrash, isLocal = false, trashDays = null))
             }
         }
         state.problem?.let {
@@ -571,7 +615,8 @@ internal fun SafetyNote(state: UiState) {
     val days = state.trashDays
     Text(
         when {
-            !state.trash -> stringResource(R.string.trial_note)
+            !state.trash -> stringResource(if (state.isLocal) R.string.trial_note_phone else R.string.trial_note)
+            state.isLocal -> stringResource(R.string.trash_note_phone)
             days == null -> stringResource(R.string.trash_note)
             else -> pluralStringResource(R.plurals.trash_note_days, days, days)
         },
@@ -607,8 +652,7 @@ private fun WaitScreen(
             News(R.string.wait_selection)
             Text(selectionName(state.selection), style = MaterialTheme.typography.titleLarge)
         }
-        LinearProgressIndicator(Modifier.fillMaxWidth())
-        Text(stringResource(R.string.wait_text))
+        SortingShow(state)
         SafetyNote(state)
     }
     Visiting(visit, Modifier.safeDrawingPadding())
@@ -654,6 +698,13 @@ private fun OptionsScreen(
             Toggle(R.string.options_visits, state.visits, actions.setVisits)
         }
         TrashBlock(state, actions)
+        if (state.isLocal) {
+            Block {
+                SectionTitle(R.string.link_question)
+                Text(stringResource(R.string.link_option))
+                SecondButton(R.string.link_button, actions.linkImmich)
+            }
+        }
         Block(Modifier.selectableGroup()) {
             SectionTitle(R.string.options_order)
             Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
@@ -672,7 +723,7 @@ private fun OptionsScreen(
             stringResource(R.string.options_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodyMedium,
         )
-        SecondButton(R.string.sign_out) { confirm = true }
+        SecondButton(if (state.isLocal) R.string.start_again else R.string.sign_out) { confirm = true }
     }
     if (confirm) {
         AlertDialog(
@@ -682,7 +733,7 @@ private fun OptionsScreen(
                     confirm = false
                     onLeave()
                     actions.signOut()
-                }) { Text(stringResource(R.string.sign_out)) }
+                }) { Text(stringResource(if (state.isLocal) R.string.start_again else R.string.sign_out)) }
             },
             dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
             text = { Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge) },
@@ -696,11 +747,16 @@ private fun TrashBlock(
     actions: Actions,
 ) = Block {
     var confirm by rememberSaveable { mutableStateOf(false) }
-    Toggle(R.string.options_trash, state.trash, actions.setTrash)
+    Toggle(if (state.isLocal) R.string.options_trash_phone else R.string.options_trash, state.trash, actions.setTrash)
     SafetyNote(state)
     state.trashTrouble?.let { Text(stringResource(it.message()), color = MaterialTheme.colorScheme.error) }
-    if (state.pending > 0) Text(pluralStringResource(R.plurals.trash_pending, state.pending, state.pending))
-    if (state.trash) {
+    if (state.pending > 0 &&
+        !state.isLocal
+    ) {
+        Text(pluralStringResource(R.plurals.trash_pending, state.pending, state.pending))
+    }
+    if (state.trash && state.isLocal && !state.phone.canManage) SecondButton(R.string.phone_manage, actions.managePhone)
+    if (state.trash && !state.isLocal) {
         Toggle(R.string.options_phone, state.phone.on == true) {
             if (it) actions.allowPhone() else actions.setPhone(false)
         }
@@ -710,7 +766,13 @@ private fun TrashBlock(
         }
     }
     if (state.trash && state.aside > 0) {
-        Text(pluralStringResource(R.plurals.trash_aside, state.aside, state.aside))
+        Text(
+            pluralStringResource(
+                if (state.isLocal) R.plurals.trash_aside_phone else R.plurals.trash_aside,
+                state.aside,
+                state.aside,
+            ),
+        )
         SecondButton(R.string.trash_aside_send) { confirm = true }
     }
     if (confirm) {
@@ -725,7 +787,11 @@ private fun TrashBlock(
             dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
             text = {
                 Text(
-                    pluralStringResource(R.plurals.trash_aside_confirm, state.aside, state.aside),
+                    pluralStringResource(
+                        if (state.isLocal) R.plurals.trash_aside_confirm_phone else R.plurals.trash_aside_confirm,
+                        state.aside,
+                        state.aside,
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },

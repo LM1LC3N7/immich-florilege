@@ -77,14 +77,13 @@ internal fun HomeScreen(
     onSelect: () -> Unit,
     onTrophies: () -> Unit,
     onMeetings: () -> Unit,
-) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-    Box(Modifier.weight(1f)) {
+) = Framed(content = { modifier ->
+    Box(modifier) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .centered(),
+                .padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.userName.isBlank()) {
@@ -93,22 +92,30 @@ internal fun HomeScreen(
                 Title(stringResource(R.string.home_name, state.userName))
             }
             Text(dayName(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            state.update?.let { UpdateBlock(it.step, actions.update) }
-            PhoneNews(state, actions)
-            Progress(state)
-            Ready(state, actions.picture, onStart)
-            HomeRow(stringResource(R.string.selection_title), selectionName(state.selection), onSelect)
-            HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home), onTidy)
-            if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
-            NextTrophies(state, onTrophies)
-            // Not before the first one: it is a surprise.
-            if (state.met.isNotEmpty()) {
-                val met =
-                    pluralStringResource(R.plurals.meetings_met, state.met.size, state.met.size, Visitor.entries.size)
-                HomeRow(stringResource(R.string.meetings_title), met, onMeetings)
+            Blocks {
+                state.update?.let { UpdateBlock(it.step, actions.update) }
+                PhoneNews(state, actions)
+                Leftovers(state, actions)
+                Progress(state)
+                Ready(state, actions.picture, onStart)
+                HomeRow(stringResource(R.string.selection_title), selectionName(state.selection), onSelect)
+                HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home), onTidy)
+                if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
+                NextTrophies(state, onTrophies)
+                // Not before the first one: it is a surprise.
+                if (state.met.isNotEmpty()) {
+                    val met =
+                        pluralStringResource(
+                            R.plurals.meetings_met,
+                            state.met.size,
+                            state.met.size,
+                            Visitor.entries.size,
+                        )
+                    HomeRow(stringResource(R.string.meetings_title), met, onMeetings)
+                }
+                Figures(state)
+                state.memory?.let { Memory(it, actions.picture) }
             }
-            Figures(state)
-            state.memory?.let { Memory(it, actions.picture) }
             state.trashTrouble?.let { Trouble(it.message()) }
             SafetyNote(state)
             // At the very end: there when a photo is missed, not an invitation to look for one.
@@ -119,12 +126,11 @@ internal fun HomeScreen(
         // On top of the buttons, never over them.
         Visiting(visit)
     }
-    Column(Modifier.padding(20.dp, 8.dp, 20.dp, 16.dp).centered(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton(R.drawable.ic_results, R.string.results, Modifier.weight(1f), onResults)
-            SmallButton(R.drawable.ic_options, R.string.options, Modifier.weight(1f), onOptions)
-        }
+}) {
+    BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SmallButton(R.drawable.ic_results, R.string.results, Modifier.weight(1f), onResults)
+        SmallButton(R.drawable.ic_options, R.string.options, Modifier.weight(1f), onOptions)
     }
 }
 
@@ -344,7 +350,11 @@ private fun Figures(state: UiState) {
             }
             state.library?.let {
                 add(number(it.images) to pluralStringResource(R.plurals.home_photos_label, it.images))
-                add(number(it.videos) to pluralStringResource(R.plurals.home_videos_label, it.videos))
+                if (it.videos >
+                    0
+                ) {
+                    add(number(it.videos) to pluralStringResource(R.plurals.home_videos_label, it.videos))
+                }
             }
         }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

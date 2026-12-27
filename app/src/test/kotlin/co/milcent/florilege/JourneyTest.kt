@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import co.milcent.florilege.engine.FaceReader
+import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Connection
 import co.milcent.florilege.immich.Connector
@@ -107,20 +108,44 @@ class JourneyTest {
     /** Holds the same photos as Immich: the size tells which one. */
     private val phone =
         object : Gallery {
+            /** Photos that are only there, as Android names them. */
+            val own = CopyOnWriteArrayList<PhonePhoto>()
+
+            @Volatile
+            var readable = true
             val trash = CopyOnWriteArrayList<String>()
             var asked = emptyList<String>()
 
             @Volatile
             var allowed = true
-            override val canRead = true
+            override val canRead get() = readable
             override val canManage get() = allowed
+
+            override fun all() = own.filter { it.photo.id !in trash }.sortedByDescending { it.photo.takenAt }
+
+            override fun get(ids: Collection<String>) =
+                own
+                    .filter { it.photo.id in ids }
+                    .associate { it.photo.id to PhonePhoto(it.photo, it.folder, it.folderName, it.photo.id in trash) }
+
+            override fun detailed(photo: Photo) = photo
+
+            override fun picture(
+                id: String,
+                side: Int,
+            ) = drawing(id)
 
             override fun find(
                 size: Long,
                 inTrash: Boolean,
             ) = PHOTOS.filter { size(it) == size && (it in trash) == inTrash }
 
-            override fun sha1(photo: String) = ByteArray(20) { photo[0].code.toByte() }
+            override fun sha1(photo: String) =
+                photo.substringAfterLast('/').let { name ->
+                    ByteArray(20) {
+                        name[it % 2].code.toByte()
+                    }
+                }
 
             override fun request(
                 photos: List<String>,
@@ -143,6 +168,18 @@ class JourneyTest {
         }
     }
 
+    @Volatile
+    private var homeAllowed = true
+    private val access =
+        object : Access {
+            override val canInstall = true
+
+            override fun canReach(address: String) = homeAllowed
+        }
+
+    /** What Android was asked, once the person knew why. */
+    private val asked = ArrayList<Ask>()
+
     private lateinit var model: TriViewModel
     private var start by mutableStateOf(0)
 
@@ -154,8 +191,8 @@ class JourneyTest {
                 override fun dispatch(request: RecordedRequest) = answer(request)
             }
         server.start()
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone)
-        compose.setContent { TriTheme { key(start) { TriRoot(model, {}, { model.setPhone(true) }, {}) } } }
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access)
+        compose.setContent { TriTheme { key(start) { TriRoot(model, {}, { asked += it }) } } }
     }
 
     @After
@@ -294,17 +331,23 @@ class JourneyTest {
     }
 
     private fun picture(name: String): MockResponse {
+        val bitmap = drawing(name)
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        return MockResponse.Builder().body(Buffer().write(out.toByteArray())).build()
+    }
+
+    /** The same one for the photos of the same subject: the first letter tells it. */
+    private fun drawing(name: String): Bitmap {
         val bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val random = Random(name[0].code)
+        val random = Random(name.substringAfterLast('/')[0].code)
         val paint = Paint()
         for (i in 0 until 48) {
             paint.color = Color.rgb(random.nextInt(256), random.nextInt(256), random.nextInt(256))
             canvas.drawRect(i % 8 * 40f, i / 8 * 40f, i % 8 * 40f + 40, i / 8 * 40f + 40, paint)
         }
-        val out = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
-        return MockResponse.Builder().body(Buffer().write(out.toByteArray())).build()
+        return bitmap
     }
 
     private fun waitFor(
@@ -317,6 +360,7 @@ class JourneyTest {
         password: String = "secret",
         withTrash: Boolean = false,
     ) {
+        if (Memory.kept == null && !model.state.value.isLocal) compose.onNodeWithText("Dans Immich").performClick()
         if (!withTrash) {
             compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().performClick()
         }
@@ -329,7 +373,7 @@ class JourneyTest {
     /** Android closed the app in the background; the person opens it again. */
     private fun restart() {
         model.viewModelScope.cancel()
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone)
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access)
         compose.runOnIdle { start++ }
     }
 
@@ -522,6 +566,7 @@ class JourneyTest {
     @Test
     fun `with a key, and what was sorted before the installation counts`() {
         tagged += listOf("old1", "old2", "old3")
+        compose.onNodeWithText("Dans Immich").performClick()
         compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().performClick()
         compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.port}")
         compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("my key")
@@ -622,7 +667,7 @@ class JourneyTest {
         compose.runOnIdle { model.accept(model.state.value.series) }
         until { model.state.value.phone.waiting == 2 }
         assertEquals(1, phone.trash.size)
-        waitFor("2 photos à écarter aussi du téléphone")
+        waitFor("2 photos à mettre à la corbeille du téléphone")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
         answerPhone(isDone = false)
         assertEquals("refused: offered again", 2, model.state.value.phone.waiting)
@@ -635,6 +680,119 @@ class JourneyTest {
         answerPhone()
         assertEquals(1, trashed.size)
         assertEquals(trashed.toSet(), phone.trash.toSet())
+    }
+
+    /** Same names and same files as in Immich, for the day they are there too. */
+    private fun fillPhone() {
+        phone.own +=
+            (PHOTOS - "x1").map { name ->
+                val taken =
+                    Instant.parse("2020-01-01T10:00:00Z").plusSeconds(86_400L * name[0].code + name[1].digitToInt())
+                val time = taken.toEpochMilli()
+                PhonePhoto(Photo("content://media/$name", "$name.jpg", time, 4000, 3000, fileSize = size(name)))
+            }
+    }
+
+    private fun usePhone() {
+        fillPhone()
+        compose.onNodeWithText("Seulement sur ce téléphone").performClick()
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+    }
+
+    @Test
+    fun `without Immich the phone has its own trash, and all of it is known the day Immich comes`() {
+        usePhone()
+        waitFor("Ensuite, elles sont perdues")
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        answerPhone()
+        until { model.state.value.trashed == 3 }
+        compose.runOnIdle { model.goBack() }
+        answerPhone()
+        until { model.state.value.waiting.size == 3 && phone.trash.isEmpty() }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        answerPhone()
+        until { model.state.value.trashed == 3 }
+        val aside = phone.trash.map { it.substringAfterLast('/') }.toSet()
+        assertEquals("nothing leaves the phone", emptyList<String>(), calls)
+        restart()
+        until { model.state.value.finished }
+        assertEquals("nothing twice", emptyList<Any>(), model.state.value.waiting)
+
+        compose.runOnIdle { model.linkImmich() }
+        signIn(withTrash = true)
+        until { model.state.value.run { !isLocal && finished && leftovers == 3 } }
+        assertEquals(6, model.state.value.sorted)
+        assertEquals("sorted on the phone", emptyList<Any>(), model.state.value.waiting)
+        waitFor("3 photos écartées sont encore dans Immich")
+        compose.onNodeWithText("Les mettre à la corbeille d’Immich").performScrollTo().performClick()
+        until { trashed.size == 3 }
+        assertEquals(aside, trashed.toSet())
+    }
+
+    @Test
+    fun `without Immich and without the right to do it alone, the photos wait for the person`() {
+        phone.allowed = false
+        usePhone()
+        assertEquals(Ask.MANAGE, model.state.value.asking)
+        compose.onNodeWithText("Pas maintenant").performScrollTo().performClick()
+        compose.runOnIdle {
+            model.accept(
+                model.state.value.series
+                    .take(1),
+            )
+        }
+        until { model.state.value.phone.waiting == 1 }
+        assertEquals("still there", 0, model.state.value.trashed)
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        until { model.state.value.phone.waiting == 3 }
+        // Meanwhile somebody removed the photo that was kept: the other one of the scene stays.
+        until { ":true}" in session().substringAfter("\"phone\":") }
+        val aside = Regex("""content://media/..(?=":true)""").findAll(session()).mapTo(HashSet()) { it.value }
+        val kept = phone.own.first { it.photo.id !in aside }
+        phone.own -= kept
+        compose.runOnIdle { model.sortPhone(asked = true) }
+        answerPhone()
+        assertEquals(2, phone.trash.size)
+        assertTrue(phone.trash.none { it.substringAfterLast('/')[0] == kept.photo.id.substringAfterLast('/')[0] })
+    }
+
+    private fun session() = File(context.filesDir, "answers.json").readText()
+
+    @Test
+    fun `each question of Android is explained first, and a no is respected`() {
+        fillPhone()
+        phone.readable = false
+        compose.onNodeWithText("Seulement sur ce téléphone").performClick()
+        compose.onNodeWithText("Voir vos photos").assertExists()
+        assertEquals("not yet", emptyList<Ask>(), asked)
+        compose.onNodeWithText("Pas maintenant").performScrollTo().performClick()
+        compose.onNodeWithText("Où sont vos photos ?").assertExists()
+
+        compose.onNodeWithText("Seulement sur ce téléphone").performClick()
+        compose.onNodeWithText("Continuer").performScrollTo().performClick()
+        assertEquals(listOf(Ask.PHOTOS), asked)
+        compose.runOnIdle { model.asked() }
+        waitFor("Android ne me laisse pas voir toutes vos photos")
+        assertTrue(!model.state.value.signedIn)
+        phone.readable = true
+        compose.runOnIdle { model.asked() }
+        until { model.state.value.waiting.size == 3 }
+
+        // Taken back in the settings.
+        phone.readable = false
+        restart()
+        waitFor("Voir vos photos")
+    }
+
+    @Test
+    fun `an Immich at home needs the word of the person on the newest Android`() {
+        homeAllowed = false
+        signIn()
+        waitFor("Joindre Immich à la maison")
+        assertEquals("not even tried", emptyList<String>(), calls)
+        homeAllowed = true
+        compose.runOnIdle { model.asked() }
+        waitFor("Commencer")
     }
 
     @Test

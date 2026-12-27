@@ -130,6 +130,12 @@ class ScreensTest {
             setPhone = { done += it },
             allowPhone = { done += "allow" },
             managePhone = { done += "manage" },
+            allow = { done += it },
+            forgetAsk = { done += "not now" },
+            usePhone = { done += "phone" },
+            linkImmich = { done += "link" },
+            forgetImmich = {},
+            followLeftovers = { done += "leftovers $it" },
             askPhone = { done += "ask" },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
@@ -290,6 +296,53 @@ class ScreensTest {
         compose.onNodeWithText("Fermer").performScrollTo().assertIsDisplayed()
     }
 
+    @Test
+    @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")
+    fun `every screen works on a phone on its side`() = everywhere("paysage")
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h800dp-land-240dpi")
+    fun `every screen works on a tablet on its side`() = everywhere("tablette-paysage")
+
+    @Test
+    @Config(qualifiers = "fr-w800dp-h1280dp-port-240dpi")
+    fun `every screen works on a tablet`() = everywhere("tablette")
+
+    /** The main button of each screen is there without a scroll, and leaves most of the screen to what is looked at. */
+    private fun everywhere(name: String) {
+        fun check(
+            screen: String,
+            button: String,
+        ) {
+            save("40-$name-$screen")
+            compose.onNodeWithText(button).assertIsDisplayed()
+        }
+        show(UiState())
+        save("40-$name-debut")
+        val home = withTrash.copy(waiting = series, sorted = 87, answered = 30, week = List(7) { it })
+        shown = home
+        check("accueil", "Continuer le tri")
+        compose.onNodeWithText("Continuer le tri").performClick()
+        check("series", "OK pour ces 10 séries")
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
+        check("serie", "Garder ce choix")
+        compose.onAllNodesWithText("Agrandir")[0].performScrollTo().performClick()
+        save("40-$name-plein-ecran")
+        compose.runOnIdle { back.onBackPressed() }
+        compose.runOnIdle { back.onBackPressed() }
+        val best = advice.best
+        // It leaves by itself.
+        compose.mainClock.autoAdvance = false
+        shown = home.copy(reward = Reward(sorted = 120, photos = 20, spareBytes = 48_000_000, best = best, run = 3))
+        compose.mainClock.advanceTimeBy(300)
+        check("bravo", "Continuer")
+        compose.onNodeWithText("+20 photos triées").assertIsDisplayed()
+        shown = home.copy(waiting = emptyList(), finished = false, looked = 128, lookedInVain = 128)
+        compose.mainClock.advanceTimeBy(3_000)
+        save("40-$name-attente")
+        compose.onNodeWithText("Je continue plus loin", substring = true).assertExists()
+    }
+
     private fun save(name: String) {
         compose.onRoot().checkAccessibility()
         val dir = System.getenv("SCREENSHOT_DIR") ?: return
@@ -298,8 +351,76 @@ class ScreensTest {
     }
 
     @Test
+    fun `the first question is where the photos are`() {
+        show(UiState())
+        save("0-ou-sont-les-photos")
+        compose.onNodeWithText("Seulement sur ce téléphone").performScrollTo().performClick()
+        assertEquals(listOf<Any>("phone"), done)
+        compose.onNodeWithText("Dans Immich").performScrollTo().performClick()
+        compose.onNodeWithText("Me connecter").assertExists()
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Où sont vos photos ?").assertExists()
+    }
+
+    @Test
+    fun `each permission says why, what is never done, and lets go`() {
+        show(UiState(asking = Ask.PHOTOS))
+        for (what in Ask.entries) {
+            shown = UiState(asking = what, isRefused = what == Ask.MANAGE)
+            compose.onNodeWithText("Pourquoi").assertExists()
+            compose.onNodeWithText("Ce que je ne fais jamais").assertExists()
+            save("33-permission-${what.name.lowercase()}")
+        }
+        for (what in Ask.entries) {
+            shown = UiState(asking = what)
+            compose.onNodeWithText("Continuer").performScrollTo().performClick()
+            compose.onNodeWithText("Pas maintenant").performScrollTo().performClick()
+            assertEquals(listOf(what, "not now"), done.takeLast(2))
+        }
+        shown = UiState(signedIn = true, asking = Ask.PHOTOS)
+        compose
+            .onNodeWithText(
+                "Une photo qui n’est que sur ce téléphone n’est jamais touchée",
+                substring = true,
+            ).assertExists()
+    }
+
+    @Test
+    fun `without Immich, nothing speaks of it but the way to it`() {
+        val phone = PhoneState(on = true, canRead = true, waiting = 4)
+        val state = UiState(signedIn = true, isLocal = true, trash = true, trashDays = 30, phone = phone, trashed = 3)
+        show(one(state))
+        compose.onNodeWithText("4 photos à mettre à la corbeille du téléphone").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("Immich", substring = true).assertCountEquals(0)
+        save("34-accueil-local")
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        compose.onNodeWithText("Tickets", substring = true).assertDoesNotExist()
+        compose.onAllNodesWithText("Immich", substring = true).assertCountEquals(0)
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Options").performClick()
+        save("35-options-local")
+        compose.onNodeWithText("Passer à Immich").performScrollTo().performClick()
+        assertEquals("link", done.last())
+    }
+
+    @Test
+    fun `the wait shows a sorting in small, and how far it is`() {
+        compose.mainClock.autoAdvance = false
+        show(UiState(signedIn = true, looked = 128, met = mapOf(Visitor.CAT to 2)))
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Commencer").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        for ((index, step) in listOf(400L, 1100, 1700, 900, 900, 2800, 4600, 4600, 4600).withIndex()) {
+            compose.mainClock.advanceTimeBy(step)
+            save("36-attente-$index")
+        }
+        compose.onNodeWithText("128 photos déjà regardées").assertExists()
+    }
+
+    @Test
     fun `signing in needs the three fields`() {
         show(UiState())
+        compose.onNodeWithText("Dans Immich").performClick()
         compose.onNodeWithText("Me connecter").assertIsNotEnabled()
         compose.onNodeWithText("Adresse de vos photos").performTextInput("photos.exemple.fr")
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
@@ -316,6 +437,7 @@ class ScreensTest {
     @Test
     fun `the trash is on unless turned off, and what is said follows`() {
         show(UiState())
+        compose.onNodeWithText("Dans Immich").performClick()
         compose.onNodeWithText("aucune photo n’est retirée", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Mettre à la corbeille", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("aucune photo n’est retirée", substring = true).assertExists()
@@ -1041,7 +1163,7 @@ class ScreensTest {
         shown = none.copy(phone = PhoneState(on = true, canRead = false))
         compose.onNodeWithText("Autoriser").performScrollTo().performClick()
         shown = none.copy(phone = PhoneState(on = true, canRead = true, waiting = 3))
-        compose.onNodeWithText("3 photos à écarter aussi du téléphone").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("3 photos à mettre à la corbeille du téléphone").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Ne plus me le demander à chaque fois").performScrollTo().performClick()
         assertEquals(listOf<Any>(false, "allow", "manage"), done)
         for (quiet in listOf(PhoneState(on = false), PhoneState(on = true, canRead = true, canManage = true))) {

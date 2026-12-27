@@ -90,6 +90,12 @@ class ReferenceTest {
             setPhone = {},
             allowPhone = {},
             managePhone = {},
+            allow = {},
+            forgetAsk = {},
+            usePhone = {},
+            linkImmich = {},
+            forgetImmich = {},
+            followLeftovers = {},
             askPhone = {},
             picture = { id, _ -> stripes(id) },
         )
