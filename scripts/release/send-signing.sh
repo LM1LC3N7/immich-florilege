@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gives a key folder to GitHub: used by the two other scripts, and by hand when the secrets of GitHub are lost.
 #
-#   scripts/release/send-signing.sh ~/tri-photos-key [OWNER/REPO]
+#   scripts/release/send-signing.sh ~/florilege-key [OWNER/REPO]
 #
 # Refuses a key that the phones would not follow. With --lost it goes on: everyone then has to install the app again.
 set -euo pipefail

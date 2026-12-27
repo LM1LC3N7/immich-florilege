@@ -6,7 +6,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-out="$root/faces/src/main/resources/co/milcent/immichtri/faces"
+out="$root/faces/src/main/resources/co/milcent/florilege/faces"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

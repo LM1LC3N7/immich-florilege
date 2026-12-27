@@ -16,7 +16,7 @@
 - [x] Temps de lecture des visages sur un vrai téléphone : 68 ms par visage (Pixel 8 Pro)
 
 ## Étape 2 : application
-- [x] Corbeille Immich, étiquette « Tri photos », report des albums, reprise après coupure
+- [x] Corbeille Immich, étiquette « Florilège », report des albums, reprise après coupure
 - [x] Annuler plusieurs OK de suite
 - [x] Refuser si la corbeille du serveur est désactivée
 - [x] Essayer la corbeille sur un vrai téléphone : 20 séries, 17 photos à la corbeille

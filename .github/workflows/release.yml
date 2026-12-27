@@ -94,7 +94,7 @@ jobs:
           VERSION: ${{ steps.bump.outputs.version }}
         run: |
           set -euo pipefail
-          apk="tri-photos-$VERSION.apk"
+          apk="florilege-$VERSION.apk"
           scripts/release/sign-apk.sh "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$apk"
           scripts/ci/check-privacy.sh "$apk"
           sha256sum "$apk" > "$apk.sha256"
@@ -103,7 +103,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.bump.outputs.version }}
-        run: scripts/release/check-signer.sh "tri-photos-$VERSION.apk" "$GITHUB_REPOSITORY"
+        run: scripts/release/check-signer.sh "florilege-$VERSION.apk" "$GITHUB_REPOSITORY"
 
       - name: Commit, tag and publish
         env:
@@ -127,4 +127,4 @@ jobs:
             on { print }
           ' CHANGELOG.md > "$notes"
           gh release create "v${VERSION}" --verify-tag --title "v${VERSION}" --notes-file "$notes" \
-            "tri-photos-${VERSION}.apk" "tri-photos-${VERSION}.apk.sha256"
+            "florilege-${VERSION}.apk" "florilege-${VERSION}.apk.sha256"

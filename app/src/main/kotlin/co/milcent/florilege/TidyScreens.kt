@@ -1,0 +1,327 @@
+package co.milcent.florilege
+
+import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import co.milcent.florilege.engine.Advice
+import co.milcent.florilege.engine.Confidence
+import co.milcent.florilege.engine.Photo
+import co.milcent.florilege.immich.Clutter
+import kotlinx.coroutines.delay
+
+/** The cleaning: what to clean, then page after page. */
+@Composable
+internal fun TidyScreen(
+    state: UiState,
+    actions: Actions,
+    onLeave: () -> Unit,
+) {
+    val tidy = state.tidy
+    BackHandler(onBack = if (tidy == null) onLeave else actions.leaveTidy)
+    when {
+        tidy == null -> TidyMenu(state, actions, onLeave)
+        tidy.found.isEmpty() && tidy.finished -> TidyEnd(tidy, actions)
+        else -> TidyPage(state, tidy, actions)
+    }
+}
+
+@Composable
+private fun TidyMenu(
+    state: UiState,
+    actions: Actions,
+    onLeave: () -> Unit,
+) = Page {
+    Header(R.string.tidy_title, R.string.home, onLeave)
+    if (state.trash) {
+        Text(stringResource(R.string.tidy_text))
+        Clutter.entries.forEach { clutter ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(role = Role.Button) { actions.tidy(clutter) }
+                    .padding(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(clutter.title()), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(clutter.text()),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(stringResource(R.string.tidy_spared), style = MaterialTheme.typography.bodyMedium)
+        SafetyNote(state)
+    } else {
+        // Nothing to try out here: without the trash it would only be a list.
+        Text(stringResource(R.string.tidy_needs_trash))
+        BigButton(R.string.tidy_turn_on) { actions.setTrash(true) }
+    }
+}
+
+private fun Clutter.title() =
+    when (this) {
+        Clutter.SCREENSHOTS -> R.string.tidy_screenshots
+        Clutter.RECEIPTS -> R.string.tidy_receipts
+        Clutter.BLURRED -> R.string.tidy_blurred
+    }
+
+private fun Clutter.text() =
+    when (this) {
+        Clutter.SCREENSHOTS -> R.string.tidy_screenshots_text
+        Clutter.RECEIPTS -> R.string.tidy_receipts_text
+        Clutter.BLURRED -> R.string.tidy_blurred_text
+    }
+
+@Composable
+private fun TidyEnd(
+    tidy: TidyState,
+    actions: Actions,
+) = Page {
+    Header(tidy.clutter.title(), R.string.back, actions.leaveTidy)
+    if (tidy.connectionLost) {
+        News(R.string.lost_title)
+    } else {
+        Tick(88.dp)
+        News(R.string.tidy_done)
+    }
+    if (tidy.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.backTidy)
+    BigButton(R.string.tidy_other, onClick = actions.leaveTidy)
+}
+
+@Composable
+private fun TidyPage(
+    state: UiState,
+    tidy: TidyState,
+    actions: Actions,
+) {
+    val page = tidy.page
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val open = page.indexOfFirst { it.id == opened }
+    if (open >= 0) {
+        val all = remember(page) { listOf(asScene(page)) }
+        PhotoViewer(
+            all,
+            0 to open,
+            { tidy.kept },
+            actions.picture,
+            onToggle = { _, id -> actions.keepTidy(id) },
+            onClose = { opened = null },
+        )
+        return
+    }
+    val first = page.firstOrNull()?.id
+    val grid = remember(first) { LazyGridState() }
+    // As for the scenes: the next page comes at the same place, and must be seen before it is accepted.
+    var seen by remember(first) { mutableStateOf(false) }
+    LaunchedEffect(first) {
+        delay(LOOK)
+        seen = true
+    }
+    val haptics = LocalHapticFeedback.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(16.dp)
+            .centered(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PhotoGrid(
+            grid,
+            Modifier.weight(1f),
+            header = {
+                Header(tidy.clutter.title(), R.string.back, actions.leaveTidy)
+                Text(stringResource(R.string.tidy_touch))
+                if (state.notSaved) Trouble(R.string.not_saved)
+                state.trashTrouble?.let { Trouble(it.message()) }
+                if (tidy.connectionLost) Trouble(R.string.tidy_lost)
+                if (tidy.canGoBack) {
+                    SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), actions.backTidy)
+                }
+            },
+        ) {
+            itemsIndexed(page, key = { _, it -> it.id }) { index, photo ->
+                val isKept = photo.id in tidy.kept
+                Box {
+                    GridPhoto(photo.id, index + 1, isKept, actions.picture) {
+                        haptics.performHapticFeedback(toggleFeedback(!isKept))
+                        actions.keepTidy(photo.id)
+                    }
+                    val name =
+                        stringResource(R.string.photo_zoom) + " " + stringResource(R.string.photo_name, index + 1)
+                    FilledTonalIconButton(
+                        { opened = photo.id },
+                        Modifier.align(Alignment.TopEnd).size(36.dp),
+                    ) { Icon(painterResource(R.drawable.ic_enlarge), name) }
+                }
+            }
+        }
+        if (tidy.isReady) {
+            val going = page.count { it.id !in tidy.kept }
+            if (going > 0) Text(pluralStringResource(R.plurals.series_to_trash, going, going))
+            BigButton(if (going > 0) R.string.tidy_ok else R.string.tidy_keep_all) {
+                if (seen) {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    actions.acceptTidy(page)
+                }
+            }
+        } else {
+            val total = tidy.total?.coerceAtLeast(tidy.seen) ?: 0
+            if (total > 0) {
+                Text(pluralStringResource(R.plurals.tidy_seen, tidy.seen, tidy.seen, total))
+                LinearProgressIndicator({ tidy.seen / total.toFloat() }, Modifier.fillMaxWidth())
+            } else {
+                Text(stringResource(R.string.tidy_searching))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** For the full screen, which goes through the photos of a scene. */
+private fun asScene(page: List<Photo>) =
+    Advice(page, page.first(), page.mapTo(HashSet()) { it.id }, Confidence.UNSURE, emptyList(), emptyMap())
+
+@Composable
+private fun PhotoGrid(
+    grid: LazyGridState,
+    modifier: Modifier,
+    header: @Composable () -> Unit,
+    photos: LazyGridScope.() -> Unit,
+) = LazyVerticalGrid(
+    // Three across on a phone: the whole page is seen before the OK.
+    GridCells.Adaptive(110.dp),
+    modifier,
+    grid,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    item(span = { GridItemSpan(maxLineSpan) }) {
+        Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { header() }
+    }
+    photos()
+}
+
+/** Pale unless it is kept, like the photos of the scenes. */
+@Composable
+private fun GridPhoto(
+    id: String,
+    number: Int,
+    isKept: Boolean,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onToggle: (Boolean) -> Unit,
+) {
+    val name = stringResource(R.string.photo_name, number)
+    val state = stringResource(if (isKept) R.string.photo_kept else R.string.photo_not_kept)
+    Box(
+        Modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .toggleable(isKept, role = Role.Checkbox, onValueChange = onToggle)
+            .semantics {
+                contentDescription = name
+                stateDescription = state
+            },
+    ) {
+        Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (isKept) 1f else 0.55f))
+        if (isKept) Tick(32.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+    }
+}
+
+/** The way back for one photo. Discreet on purpose: looking for regrets would undo the sorting. */
+@Composable
+internal fun RemovedScreen(
+    state: UiState,
+    actions: Actions,
+    onLeave: () -> Unit,
+) {
+    BackHandler(onBack = onLeave)
+    LaunchedEffect(Unit) { actions.showRemoved() }
+    val removed = state.removed
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(16.dp)
+            .centered(),
+    ) {
+        PhotoGrid(
+            remember { LazyGridState() },
+            Modifier.weight(1f),
+            header = {
+                Header(R.string.removed_title, R.string.home, onLeave)
+                Text(
+                    stringResource(
+                        if (removed?.isEmpty() == true) R.string.removed_none else R.string.removed_text,
+                    ),
+                )
+                if (state.removedLost) Trouble(R.string.removed_lost)
+                if (removed == null && !state.removedLost) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (removed == null && state.removedLost) SecondButton(R.string.retry, actions.showRemoved)
+            },
+        ) {
+            items(removed.orEmpty(), key = { it.id }) { photo ->
+                val number = removed.orEmpty().indexOf(photo) + 1
+                GridPhoto(photo.id, number, photo.isBack, actions.picture) {
+                    if (!photo.isBack) actions.recover(photo.id)
+                }
+            }
+        }
+    }
+}

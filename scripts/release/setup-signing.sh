@@ -2,7 +2,7 @@
 # Once, on your own computer: makes the signing key of the releases and gives it to GitHub as secrets.
 # Needs keytool (any JDK), openssl, apksigner (Android build-tools) and gh, signed in as an administrator of the repository.
 #
-#   scripts/release/setup-signing.sh ~/tri-photos-key [OWNER/REPO]
+#   scripts/release/setup-signing.sh ~/florilege-key [OWNER/REPO]
 #
 # The folder then holds the key and its password: keep two copies offline. To change a key that you still have, use
 # rotate-signing.sh. Only when it is lost for good: add --lost, and everyone has to uninstall the app and install it again.

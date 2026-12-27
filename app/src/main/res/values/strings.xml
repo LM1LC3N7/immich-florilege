@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Photo sort</string>
+    <string name="app_name" translatable="false">Florilège</string>
     <string name="login_title">Welcome</string>
     <string name="login_text">Use the same email and password as in Immich.</string>
     <string name="login_address">Address of your photos</string>

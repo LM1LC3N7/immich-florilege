@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "immich-tri"
+rootProject.name = "florilege"
 include(":engine", ":faces", ":immich", ":app")

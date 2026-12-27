@@ -86,14 +86,14 @@ commands above before pushing.
   black and white around a full screen photo.
 - User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
   English that explain why.
-- **Logs** (tag `TriPhotos`): error types and status codes only, never an address, a name or a file name. They are part of
+- **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
   what the person sends (`Report`), so that nobody needs the log of Android.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
 - Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
   only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.
-- `applicationId` `co.milcent.immichtri` is forever.
+- `applicationId` `co.milcent.florilege` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
 - **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed
   proves nothing: see it fail once (`AccessibilityProbeTest`).

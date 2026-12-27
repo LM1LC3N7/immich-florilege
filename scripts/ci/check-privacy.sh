@@ -16,7 +16,7 @@ status=0
 # is AndroidX's own, internal to the app.
 media='READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|ACCESS_MEDIA_LOCATION|MANAGE_MEDIA'
 extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" |
-    grep -vxE "android\.permission\.(INTERNET|$media|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION)|co\.milcent\.immichtri(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)
+    grep -vxE "android\.permission\.(INTERNET|$media|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION)|co\.milcent\.florilege(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)
 if [ -n "$extra" ]; then
     echo "Unexpected permissions: $extra"
     status=1

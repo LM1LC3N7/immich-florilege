@@ -1,4 +1,4 @@
-# Tri photos
+# Florilège
 
 Application Android pour trier les photos d'un serveur [Immich](https://immich.app) 4, sans effort :
 elle repère les photos qui se ressemblent, propose la meilleure, et la personne n'a qu'à valider.
@@ -39,9 +39,9 @@ alors une clé qui peut mettre à la corbeille et étiqueter.
   suite si besoin ; ensuite, elles se reprennent dans Immich (Corbeille), 30 jours avec ses réglages d'origine.
 - Rien ne part si la corbeille d'Immich est désactivée, si la photo est à un partenaire, favorite, notée ou retouchée, ni si la
   photo à garder a disparu entre-temps.
-- Les photos gardées reçoivent l'étiquette **« Tri photos »** dans Immich. L'application réinstallée, ou installée sur un
+- Les photos gardées reçoivent l'étiquette **« Florilège »** dans Immich. L'application réinstallée, ou installée sur un
   autre téléphone, ne les propose plus. Le fichier de la photo ne change pas : Immich range l'étiquette à côté (`.xmp`).
-  Supprimer cette étiquette dans Immich fait tout recommencer.
+  Supprimer cette étiquette dans Immich fait tout recommencer. Celle des versions d'essai, « Tri photos », compte toujours.
 - Si la photo retirée était dans un album, la photo gardée y prend sa place.
 - Les réponses données pendant l'essai ne sont appliquées que si on le demande, au même endroit.
 
@@ -86,7 +86,7 @@ dans Immich, et dit lesquels manquent. L'application ne modifie ni ne supprime j
 On peut aussi y choisir de valider 5 ou 20 séries d'un coup.
 
 La clé d'API est créée toute seule. Le mot de passe sert une fois et n'est pas conservé. La clé est
-visible dans Immich (Paramètres du compte > Clés d'API) sous le nom « Tri photos - … » ; l'y supprimer
+visible dans Immich (Paramètres du compte > Clés d'API) sous le nom « Florilège - … » ; l'y supprimer
 coupe l'accès de l'application.
 
 **Il faut** Android 12 ou plus récent et Immich 4 avec la connexion par
@@ -120,10 +120,10 @@ chaque critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi
 ## Version de test
 
 `./gradlew assembleDev` produit `app/build/outputs/apk/dev/app-dev.apk`. Elle s'installe à côté de la version
-finale (`co.milcent.immichtri.dev`). Sa clé de signature est publique (`app/dev.jks`) : elle ne sert qu'aux tests.
+finale (`co.milcent.florilege.dev`). Sa clé de signature est publique (`app/dev.jks`) : elle ne sert qu'aux tests.
 
 En cas de problème sur GrapheneOS : appui long sur l'icône > Infos sur l'appli > Afficher les journaux. Les
-lignes `TriPhotos` donnent le type d'erreur, sans adresse, nom ni photo. Les autres lignes viennent d'Android :
+lignes `Florilege` donnent le type d'erreur, sans adresse, nom ni photo. Les autres lignes viennent d'Android :
 à relire avant de les partager.
 
 ## Développement

@@ -2,7 +2,7 @@
 # Changes the signing key, on your own computer: after a leak, or when in doubt. The old key signs a statement that names the
 # new one, so phones take the next release as a usual update, and then refuse whatever the old key signs.
 #
-#   scripts/release/rotate-signing.sh ~/tri-photos-key ~/tri-photos-key-2 [OWNER/REPO]
+#   scripts/release/rotate-signing.sh ~/florilege-key ~/florilege-key-2 [OWNER/REPO]
 #
 # Needs the folder of the current key. Then run the Release workflow: phones are protected once they have that version.
 set -euo pipefail

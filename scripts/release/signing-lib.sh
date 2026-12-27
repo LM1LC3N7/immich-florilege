@@ -1,11 +1,11 @@
 # Shared by the signing scripts (sourced, not run). A key folder holds:
-#   tri-photos-release.jks   the signing key
+#   florilege-release.jks   the signing key
 #   password.txt             its password
 #   lineage.bin              only after a change of key: the older keys, each naming the next one. Not a secret.
 # shellcheck shell=bash
 
-STORE=tri-photos-release.jks
-ALIAS=triphotos
+STORE=florilege-release.jks
+ALIAS=florilege
 
 fail() {
     echo "$*" >&2
@@ -95,7 +95,7 @@ published_keys() {
 make_key() {
     openssl rand -hex 24 >"$1/password.txt"
     keytool -genkeypair -keystore "$1/$STORE" -storetype PKCS12 -alias "$ALIAS" -keyalg RSA -keysize 4096 \
-        -validity 36500 -dname "CN=Tri photos" -storepass:file "$1/password.txt"
+        -validity 36500 -dname "CN=Florilege" -storepass:file "$1/password.txt"
 }
 
 new_folder() {

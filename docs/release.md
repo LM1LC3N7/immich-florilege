@@ -2,7 +2,7 @@
 
 Les versions sortent uniquement par le workflow **Release** (Actions > Release > Run workflow, puis patch, minor ou
 major). Il incrémente `version.properties`, range la partie `## [Unreleased]` de `CHANGELOG.md` sous la nouvelle
-version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `tri-photos-X.Y.Z.apk`.
+version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `florilege-X.Y.Z.apk`.
 
 ## À faire une seule fois
 
@@ -13,7 +13,7 @@ version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `
    `apksigner`, qui vient avec les outils Android) :
 
    ```bash
-   scripts/release/setup-signing.sh ~/tri-photos-key
+   scripts/release/setup-signing.sh ~/florilege-key
    ```
 
    **Copier ce dossier hors ligne, à deux endroits**, puis l'effacer de l'ordinateur. Ne jamais le committer.
@@ -25,7 +25,7 @@ GitHub ne montre plus jamais un secret, même au propriétaire : ces copies sont
 ### La clé a pu être vue ou volée, et je l'ai encore
 
 ```bash
-scripts/release/rotate-signing.sh ~/tri-photos-key ~/tri-photos-key-2
+scripts/release/rotate-signing.sh ~/florilege-key ~/florilege-key-2
 ```
 
 Puis lancer le workflow Release. L'ancienne clé signe un certificat qui désigne la nouvelle : les téléphones reçoivent une
@@ -41,7 +41,7 @@ On peut recommencer autant de fois que nécessaire, toujours depuis le dernier d
 ### GitHub a perdu les secrets, ou le dépôt a été recréé
 
 ```bash
-scripts/release/send-signing.sh ~/tri-photos-key
+scripts/release/send-signing.sh ~/florilege-key
 ```
 
 ### La clé ou son mot de passe est perdu, sans copie
@@ -50,11 +50,11 @@ Android n'a aucun recours : personne ne peut prouver que la nouvelle clé rempla
 les releases marchent toujours, mais il devient impossible de changer de clé.
 
 ```bash
-scripts/release/setup-signing.sh --lost ~/tri-photos-key-neuve
+scripts/release/setup-signing.sh --lost ~/florilege-key-neuve
 ```
 
 Lancer ensuite Release en cochant « The key was lost ». Sur chaque téléphone : désinstaller, puis installer cette version. On
-se reconnecte ; l'étiquette « Tri photos » évite de retrier ce qui a été gardé, si la corbeille était active. L'historique des
+se reconnecte ; l'étiquette « Florilège » évite de retrier ce qui a été gardé, si la corbeille était active. L'historique des
 réponses et les trophées sont perdus.
 
 ### Ce qui protège d'une erreur

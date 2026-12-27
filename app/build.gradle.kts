@@ -16,13 +16,13 @@ val appVersionName: String =
         .getProperty("versionName")
 
 android {
-    namespace = "co.milcent.immichtri"
+    namespace = "co.milcent.florilege"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "co.milcent.immichtri"
+        applicationId = "co.milcent.florilege"
         minSdk = 31
         targetSdk = 37
         // 1.2.3 -> 10203

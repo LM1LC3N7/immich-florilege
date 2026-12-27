@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Ajouté
+- L'application s'appelle Florilège. L'étiquette « Tri photos » des versions d'essai reste reconnue dans Immich.
 - Changement de clé de signature sans réinstaller l'application (`scripts/release/rotate-signing.sh`), et procédure en cas de
   clé volée ou perdue. La compilation des releases n'a plus accès à la clé.
 - La CI vérifie aussi les scripts, les workflows et l'absence de secret dans l'historique.
@@ -22,7 +23,7 @@
 - Mise à la corbeille d'Immich, à activer dans les options (une reconnexion) : après chaque OK, les photos non gardées y
   vont, et peuvent être reprises. Refusé si la corbeille du serveur est désactivée. Ce qui n'a pas pu être envoyé repart seul.
 - Annulation de plusieurs OK de suite ; les photos reviennent de la corbeille.
-- Étiquette « Tri photos » dans Immich sur les photos gardées : après une réinstallation ou sur un autre téléphone, elles
+- Étiquette « Florilège » dans Immich sur les photos gardées : après une réinstallation ou sur un autre téléphone, elles
   ne sont plus proposées.
 - Albums : une photo rangée dans un album est gardée ; sinon la photo gardée prend la place de celle qui part.
 - « Attitudes différentes » : signale les séries où garder deux photos peut avoir du sens.
