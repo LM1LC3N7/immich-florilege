@@ -106,6 +106,8 @@ data class UiState(
     val updateSearch: UpdateSearch? = null,
     /** Option: what is not kept goes to the trash of Immich, else this is only a trial. */
     val trash: Boolean = false,
+    /** What the login proposes: the trash, unless the person did without it the last time. */
+    val wantsTrash: Boolean = true,
     /** Days in the trash; null until the server tells it. */
     val trashDays: Int? = null,
     /** The person wants the trash, and must sign in once more for that. */
@@ -130,6 +132,12 @@ data class UiState(
     val removedLost: Boolean = false,
     /** Option: the details of the choice are open from the start. */
     val alwaysExplain: Boolean = false,
+    /** Option: small animals come by now and then. */
+    val visits: Boolean = true,
+    /** On its way, until it was seen. */
+    val visitor: Visitor? = null,
+    /** Times each one was met. */
+    val met: Map<Visitor, Int> = emptyMap(),
 ) {
     /** The nearest first: something to win soon. */
     val nextTrophies: List<Trophy> get() =
@@ -189,6 +197,7 @@ class TriViewModel(
 
     private val answers = AnswerStore(application)
     private val options = application.getSharedPreferences("options", Context.MODE_PRIVATE)
+    private val visits = Visits(options)
     private val allWaiting = WaitingStore(application, installedAt(application))
 
     /** Apart: the scenes of the whole library are still there after a detour. */
@@ -217,6 +226,7 @@ class TriViewModel(
     private var homeJob: Job? = null
     private val visible = MutableStateFlow(true)
     private var listedAt = 0L
+    private var leftAt: Long? = null
 
     /** What can be taken back, the last one at the end. */
     private val doneSeries = ArrayDeque<List<Advice>>()
@@ -287,15 +297,17 @@ class TriViewModel(
         address: String,
         email: String,
         password: String,
-    ) = signIn(byKey = false) { canTrash -> connect(address, email, password, canTrash) }
+        withTrash: Boolean = false,
+    ) = signIn(byKey = false, withTrash) { canTrash -> connect(address, email, password, canTrash) }
 
     /** For who would rather make the key. [apiKey] is empty when the one in use was given more rights in Immich. */
     fun signInWithKey(
         address: String,
         apiKey: String,
+        withTrash: Boolean = false,
     ) {
         val same = link.takeIf { apiKey.isBlank() }
-        signIn(byKey = true) { canTrash ->
+        signIn(byKey = true, withTrash) { canTrash ->
             // Never the key in use to another address.
             connect(same?.origin ?: address, same?.apiKey ?: apiKey, canTrash)
         }
@@ -303,10 +315,11 @@ class TriViewModel(
 
     private fun signIn(
         byKey: Boolean,
+        withTrash: Boolean,
         connect: Connector.(canTrash: Boolean) -> Connection,
     ) {
         if (state.value.signingIn) return
-        val canTrash = state.value.asksTrash
+        val canTrash = withTrash || state.value.asksTrash
         mutableState.update { it.copy(signingIn = true, problem = null, missingRights = emptyList()) }
         // Its key is about to be replaced: a refusal in the meantime would look like a key removed by somebody.
         val before = listOfNotNull(analysis, homeJob, sending)
@@ -321,7 +334,7 @@ class TriViewModel(
                     }
                 options.edit {
                     putBoolean(BY_KEY, byKey)
-                    if (canTrash) putBoolean(TRASH, true)
+                    putBoolean(TRASH, canTrash)
                 }
                 if (link.let { it != null && it.userId != connection.userId }) forget()
                 start(connection)
@@ -893,6 +906,8 @@ class TriViewModel(
 
     fun onStart() {
         visible.value = true
+        // A short detour through another app is not another opening.
+        if (leftAt.let { it == null || SystemClock.elapsedRealtime() - it > VISIT_REST }) welcome(visits.opened())
         // The phone may have been left on the home screen since yesterday.
         if (LocalDate.now() != state.value.today) refresh { it }
         // The server may be right again.
@@ -905,12 +920,16 @@ class TriViewModel(
 
     fun onStop() {
         visible.value = false
+        leftAt = SystemClock.elapsedRealtime()
         pictures?.forgetScreen()
     }
 
     private fun emptyState() =
         UiState(
             alwaysExplain = options.getBoolean(ALWAYS_EXPLAIN, false),
+            wantsTrash = options.getBoolean(TRASH, true),
+            visits = visits.isOn,
+            met = visits.met(),
             seriesSize = options.getInt(SERIES_SIZE, SERIES_SIZES[1]),
             checkUpdates = if (BuildConfig.UPDATE_URL.isEmpty()) null else options.getBoolean(CHECK_UPDATES, true),
             byKey = options.getBoolean(BY_KEY, false),
@@ -940,6 +959,23 @@ class TriViewModel(
         mutableState.update { it.copy(alwaysExplain = on) }
     }
 
+    /** The one that was not seen yet comes first. */
+    private fun welcome(visitor: Visitor?) {
+        if (visitor != null) mutableState.update { it.copy(visitor = it.visitor ?: visitor) }
+    }
+
+    fun setVisits(on: Boolean) {
+        visits.isOn = on
+        mutableState.update { it.copy(visits = on, visitor = null) }
+    }
+
+    fun meet(visitor: Visitor) {
+        visits.meet(visitor)
+        mutableState.update { it.copy(met = visits.met()) }
+    }
+
+    fun visitorGone() = mutableState.update { it.copy(visitor = null) }
+
     fun change(
         scene: Advice,
         kept: Set<String>,
@@ -963,6 +999,8 @@ class TriViewModel(
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
         val keys = shown.mapTo(HashSet()) { it.key }
         refresh { it.copy(waiting = it.waiting.filter { scene -> scene.key !in keys }, canGoBack = true) }
+        // First: the reward stays a little longer for a visitor.
+        welcome(visits.sorted())
         mutableState.update { it.copy(reward = reward(now, it, shown)) }
         bringBack()
         saveWaiting()
@@ -1285,6 +1323,9 @@ class TriViewModel(
         private const val REMOVED = 30
         private const val CHECK_UPDATES = "checkUpdates"
         private const val ALWAYS_EXPLAIN = "alwaysExplain"
+
+        /** Away for this long, it is another opening for the visitors. */
+        private const val VISIT_REST = 30 * 60_000L
         private const val TAG = "Florilege"
     }
 }

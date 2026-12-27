@@ -38,6 +38,8 @@
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
 - [x] Trophées avec progression
+- [x] Six petits visiteurs et leur carnet de rencontres
+- [ ] Visiteurs rares (renard, montgolfière) et de saison (flocons, chouette la nuit), si les six premiers plaisent
 - [ ] Plus tard, se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider

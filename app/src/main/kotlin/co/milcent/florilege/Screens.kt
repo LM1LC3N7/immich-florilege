@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -91,8 +92,8 @@ import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
 
 class Actions(
-    val signIn: (address: String, email: String, password: String) -> Unit,
-    val signInWithKey: (address: String, apiKey: String) -> Unit,
+    val signIn: (address: String, email: String, password: String, withTrash: Boolean) -> Unit,
+    val signInWithKey: (address: String, apiKey: String, withTrash: Boolean) -> Unit,
     val accept: (series: List<Advice>) -> Unit,
     val change: (scene: Advice, kept: Set<String>) -> Unit,
     val goBack: () -> Unit,
@@ -102,6 +103,9 @@ class Actions(
     val signOut: () -> Unit,
     val share: () -> Unit,
     val setAlwaysExplain: (Boolean) -> Unit,
+    val setVisits: (Boolean) -> Unit,
+    val meet: (Visitor) -> Unit,
+    val visitorGone: () -> Unit,
     val setSeriesSize: (Int) -> Unit,
     val setOrder: (Order) -> Unit,
     val update: () -> Unit,
@@ -145,6 +149,8 @@ fun TriApp(
     var showRemoved by rememberSaveable { mutableStateOf(false) }
     var showSelection by rememberSaveable { mutableStateOf(false) }
     var showTrophies by rememberSaveable { mutableStateOf(false) }
+    var showMeetings by rememberSaveable { mutableStateOf(false) }
+    val visit = visit(state, actions)
     // The top of the next series is ready before it shows up.
     val next = state.waiting.drop(state.seriesSize).take(3)
     LaunchedEffect(next) { next.forEach { actions.prepare(it) } }
@@ -194,10 +200,15 @@ fun TriApp(
                 TrophiesScreen(state) { showTrophies = false }
             }
 
+            showMeetings -> {
+                MeetingsScreen(state) { showMeetings = false }
+            }
+
             !started -> {
                 HomeScreen(
                     state,
                     actions,
+                    visit,
                     onStart = { started = true },
                     onResults = { showResults = true },
                     onOptions = { showOptions = true },
@@ -205,11 +216,12 @@ fun TriApp(
                     onRemoved = { showRemoved = true },
                     onSelect = { showSelection = true },
                     onTrophies = { showTrophies = true },
+                    onMeetings = { showMeetings = true },
                 )
             }
 
             state.reward != null -> {
-                RewardScreen(state.reward, actions.picture, actions.rewardSeen) {
+                RewardScreen(state.reward, visit, actions.picture, actions.rewardSeen) {
                     actions.rewardSeen()
                     started = false
                 }
@@ -246,7 +258,7 @@ fun TriApp(
 
             else -> {
                 BackHandler { started = false }
-                WaitScreen(state)
+                WaitScreen(state, visit)
             }
         }
     }
@@ -394,6 +406,8 @@ private fun LoginScreen(
     // Not saveable: a password does not belong in the saved state of the system.
     val password = remember { TextFieldState() }
     var withKey by rememberSaveable { mutableStateOf(state.byKey) }
+    // Chosen here, there is no need to sign in twice.
+    var withTrash by rememberSaveable { mutableStateOf(state.asksTrash || state.wantsTrash) }
     // Immich shows a key only once: the one in use may have been given more rights there.
     val sameKey = withKey && state.byKey && state.asksTrash
     val secretGiven = password.text.isNotEmpty()
@@ -403,7 +417,11 @@ private fun LoginScreen(
     val submit = {
         if (ready) {
             val secret = password.text.toString()
-            if (withKey) actions.signInWithKey(address, secret) else actions.signIn(address, email, secret)
+            if (withKey) {
+                actions.signInWithKey(address, secret, withTrash)
+            } else {
+                actions.signIn(address, email, secret, withTrash)
+            }
         }
     }
     Page {
@@ -416,7 +434,7 @@ private fun LoginScreen(
         state.update?.let { UpdateBlock(it.step, actions.update) }
         if (state.asksTrash && !sameKey) Text(stringResource(R.string.trash_sign_in))
         Text(stringResource(if (withKey) R.string.login_key_text else R.string.login_text))
-        if (withKey) KeyRights(state.asksTrash)
+        if (withKey) KeyRights(withTrash)
         if (sameKey) Text(stringResource(R.string.login_key_same))
         OutlinedTextField(
             value = address,
@@ -436,6 +454,12 @@ private fun LoginScreen(
         )
         if (!withKey) EmailField(email, state.problem == ConnectionProblem.WRONG_PASSWORD) { email = it }
         SecretField(password, withKey, state.problem, submit)
+        if (!state.asksTrash) {
+            Block {
+                Toggle(R.string.options_trash, withTrash) { withTrash = it }
+                SafetyNote(state.copy(trash = withTrash))
+            }
+        }
         state.problem?.let {
             Text(
                 stringResource(it.message()) + state.missingRights.joinToString("") { right -> "\n$right" },
@@ -448,7 +472,6 @@ private fun LoginScreen(
             stringResource(if (withKey) R.string.login_key_privacy else R.string.login_privacy),
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (!state.asksTrash) SafetyNote(state)
         TextButton({
             password.clearText()
             withKey = !withKey
@@ -573,7 +596,10 @@ private fun ConnectionProblem.message() =
     }
 
 @Composable
-private fun WaitScreen(state: UiState) =
+private fun WaitScreen(
+    state: UiState,
+    visit: Visit?,
+) = Box(Modifier.fillMaxSize()) {
     Page {
         if (state.selection == null) {
             News(if (state.answered == 0) R.string.wait_title else R.string.wait_next_title)
@@ -585,6 +611,8 @@ private fun WaitScreen(state: UiState) =
         Text(stringResource(R.string.wait_text))
         SafetyNote(state)
     }
+    Visiting(visit, Modifier.safeDrawingPadding())
+}
 
 @Composable
 private fun ResultsScreen(
@@ -623,6 +651,7 @@ private fun OptionsScreen(
         Header(R.string.options, R.string.back, onLeave)
         Block {
             Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain)
+            Toggle(R.string.options_visits, state.visits, actions.setVisits)
         }
         TrashBlock(state, actions)
         Block(Modifier.selectableGroup()) {

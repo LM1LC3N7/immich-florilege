@@ -68,6 +68,7 @@ import java.time.format.TextStyle as DayStyle
 internal fun HomeScreen(
     state: UiState,
     actions: Actions,
+    visit: Visit?,
     onStart: () -> Unit,
     onResults: () -> Unit,
     onOptions: () -> Unit,
@@ -75,37 +76,48 @@ internal fun HomeScreen(
     onRemoved: () -> Unit,
     onSelect: () -> Unit,
     onTrophies: () -> Unit,
+    onMeetings: () -> Unit,
 ) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-    Column(
-        Modifier
-            .weight(1f)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp)
-            .centered(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (state.userName.isBlank()) {
-            Title(R.string.home_hello)
-        } else {
-            Title(stringResource(R.string.home_name, state.userName))
+    Box(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .centered(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (state.userName.isBlank()) {
+                Title(R.string.home_hello)
+            } else {
+                Title(stringResource(R.string.home_name, state.userName))
+            }
+            Text(dayName(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            state.update?.let { UpdateBlock(it.step, actions.update) }
+            PhoneNews(state, actions)
+            Progress(state)
+            Ready(state, actions.picture, onStart)
+            HomeRow(stringResource(R.string.selection_title), selectionName(state.selection), onSelect)
+            HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home), onTidy)
+            if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
+            NextTrophies(state, onTrophies)
+            // Not before the first one: it is a surprise.
+            if (state.met.isNotEmpty()) {
+                val met =
+                    pluralStringResource(R.plurals.meetings_met, state.met.size, state.met.size, Visitor.entries.size)
+                HomeRow(stringResource(R.string.meetings_title), met, onMeetings)
+            }
+            Figures(state)
+            state.memory?.let { Memory(it, actions.picture) }
+            state.trashTrouble?.let { Trouble(it.message()) }
+            SafetyNote(state)
+            // At the very end: there when a photo is missed, not an invitation to look for one.
+            if (state.trash && state.trashed > 0) {
+                TextButton(onRemoved, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.removed_title)) }
+            }
         }
-        Text(dayName(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        state.update?.let { UpdateBlock(it.step, actions.update) }
-        PhoneNews(state, actions)
-        Progress(state)
-        Ready(state, actions.picture, onStart)
-        HomeRow(stringResource(R.string.selection_title), selectionName(state.selection), onSelect)
-        HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home), onTidy)
-        if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
-        NextTrophies(state, onTrophies)
-        Figures(state)
-        state.memory?.let { Memory(it, actions.picture) }
-        state.trashTrouble?.let { Trouble(it.message()) }
-        SafetyNote(state)
-        // At the very end: there when a photo is missed, not an invitation to look for one.
-        if (state.trash && state.trashed > 0) {
-            TextButton(onRemoved, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.removed_title)) }
-        }
+        // On top of the buttons, never over them.
+        Visiting(visit)
     }
     Column(Modifier.padding(20.dp, 8.dp, 20.dp, 16.dp).centered(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)

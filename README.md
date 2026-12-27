@@ -6,8 +6,9 @@ elle repère les photos qui se ressemblent, propose la meilleure, et la personne
 Les photos restent entre le téléphone et le serveur Immich de la maison. Pas de cloud, pas de service
 Google, pas de LLM, pas de statistiques d'usage.
 
-> **Au départ, c'est un essai.** L'application compare ses choix aux vôtres. Elle ne supprime **rien** et
-> n'en a pas le droit : sa clé Immich est en lecture seule. La mise à la corbeille s'active ensuite dans les options.
+> **Rien n'est supprimé pour de bon.** Les photos non gardées vont à la corbeille d'Immich, d'où elles se reprennent.
+> Pour seulement essayer, couper « Mettre à la corbeille » à la connexion : l'application compare alors ses choix aux vôtres,
+> avec une clé Immich en lecture seule.
 
 La suite triera aussi les photos du téléphone, toujours en passant par les corbeilles. Voir [TODO.md](TODO.md).
 
@@ -30,10 +31,10 @@ Options > « Quelles photos d'abord ? » :
 - **Les plus récentes** (par défaut) : les trois derniers mois, puis les groupes qui ont le plus de semblables ;
 - **Surprise** : des souvenirs de toutes les années, dans un ordre différent à chaque fois.
 
-### Mettre vraiment à la corbeille
+### La corbeille
 
-Options > « Mettre à la corbeille d'Immich les photos non gardées », puis se reconnecter une fois : l'application demande
-alors une clé qui peut mettre à la corbeille et étiqueter.
+Active par défaut : l'interrupteur est sur l'écran de connexion, puis dans les options. L'activer plus tard demande de se
+reconnecter une fois, car il faut une clé qui peut mettre à la corbeille et étiqueter.
 
 - Après chaque OK, les photos non gardées vont à la corbeille d'Immich. « Revenir en arrière » les en ressort, plusieurs OK de
   suite si besoin ; ensuite, elles se reprennent dans Immich (Corbeille), 30 jours avec ses réglages d'origine.
@@ -70,6 +71,12 @@ Accueil > « Ménage » : captures d'écran (plus d'un mois), tickets et facture
 noires. L'application en montre 12 à la fois. On touche celles à garder, et un OK envoie les autres à la corbeille. Une photo
 favorite, notée, retouchée, rangée dans un album ou avec une personne reconnue par Immich n'est jamais proposée. Les tickets
 demandent la lecture de texte d'Immich (OCR).
+
+### Les petits visiteurs
+
+De temps en temps, un papillon, une coccinelle, un escargot, un chat, un hérisson ou une famille de canards traverse l'accueil,
+l'écran de bravo ou l'attente. On peut les toucher, et le « Carnet de rencontres » de l'accueil garde ceux qu'on a vus. Jamais
+pendant le choix des photos, ni si les animations d'Android sont coupées. Options > « De petits visiteurs surprises ».
 
 ### Se raviser
 

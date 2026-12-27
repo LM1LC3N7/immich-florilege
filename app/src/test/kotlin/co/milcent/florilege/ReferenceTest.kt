@@ -56,8 +56,8 @@ class ReferenceTest {
 
     private val actions =
         Actions(
-            signIn = { _, _, _ -> },
-            signInWithKey = { _, _ -> },
+            signIn = { _, _, _, _ -> },
+            signInWithKey = { _, _, _ -> },
             accept = {},
             change = { _, _ -> },
             goBack = {},
@@ -67,6 +67,9 @@ class ReferenceTest {
             signOut = {},
             share = {},
             setAlwaysExplain = {},
+            setVisits = {},
+            meet = {},
+            visitorGone = {},
             setSeriesSize = {},
             setOrder = {},
             update = {},

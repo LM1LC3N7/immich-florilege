@@ -64,6 +64,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
@@ -92,8 +93,8 @@ class ScreensTest {
 
     private val actions =
         Actions(
-            signIn = { address, email, password -> signedIn = listOf(address, email, password) },
-            signInWithKey = { address, key -> signedIn = listOf(address, key) },
+            signIn = { address, email, password, trash -> signedIn = listOf(address, email, password, "$trash") },
+            signInWithKey = { address, key, trash -> signedIn = listOf(address, key, "$trash") },
             accept = { accepted = it },
             change = { scene, photos ->
                 changed = scene.key to photos
@@ -106,6 +107,9 @@ class ScreensTest {
             signOut = {},
             share = {},
             setAlwaysExplain = { explain = it },
+            setVisits = { done += it },
+            meet = { done += it },
+            visitorGone = { shown = shown.copy(visitor = null) },
             setSeriesSize = { size = it },
             setOrder = { order = it },
             update = { updated = true },
@@ -306,7 +310,21 @@ class ScreensTest {
             .performScrollTo()
             .assertIsEnabled()
             .performClick()
-        assertEquals(listOf("photos.exemple.fr", "mamie@exemple.fr", "secret"), signedIn)
+        assertEquals(listOf("photos.exemple.fr", "mamie@exemple.fr", "secret", "true"), signedIn)
+    }
+
+    @Test
+    fun `the trash is on unless turned off, and what is said follows`() {
+        show(UiState())
+        compose.onNodeWithText("aucune photo n’est retirée", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Mettre à la corbeille", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("aucune photo n’est retirée", substring = true).assertExists()
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("photos.exemple.fr")
+        compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
+        compose.onNodeWithText("Mot de passe").performTextInput("secret")
+        save("1-connexion-essai")
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        assertEquals("false", signedIn?.last())
     }
 
     @Test
@@ -747,7 +765,7 @@ class ScreensTest {
         compose.onNodeWithText("Mettre à jour").performClick()
         assertTrue(updated)
         compose.onNodeWithText("Options").performClick()
-        compose.onNodeWithText("GitHub", substring = true).performClick()
+        compose.onNodeWithText("GitHub", substring = true).performScrollTo().performClick()
         assertEquals(false, checkUpdates)
     }
 
@@ -881,10 +899,12 @@ class ScreensTest {
         compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().performClick()
         compose.onNodeWithText("Adresse e-mail").assertDoesNotExist()
         compose.onNodeWithText("user.read", substring = true).assertExists()
+        compose.onNodeWithText("asset.delete", substring = true).assertExists()
+        compose.onNodeWithText("Mettre à la corbeille", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("asset.delete", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("abc")
         compose.onNodeWithText("Me connecter").performScrollTo().performClick()
-        assertEquals(listOf("https://photos.exemple.fr", "abc"), signedIn)
+        assertEquals(listOf("https://photos.exemple.fr", "abc", "false"), signedIn)
         shown = shown.copy(problem = ConnectionProblem.MISSING_RIGHTS, missingRights = listOf("face.read"))
         compose.onNodeWithText("Il manque des droits à cette clé :\nface.read").performScrollTo().assertIsDisplayed()
         save("24-cle")
@@ -895,7 +915,7 @@ class ScreensTest {
         show(withTrash.copy(trash = false, asksTrash = true, byKey = true, address = "https://photos.exemple.fr"))
         compose.onNodeWithText("asset.delete", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Me connecter").performScrollTo().performClick()
-        assertEquals(listOf("https://photos.exemple.fr", ""), signedIn)
+        assertEquals(listOf("https://photos.exemple.fr", "", "true"), signedIn)
     }
 
     @Test
@@ -908,6 +928,66 @@ class ScreensTest {
         compose.onNodeWithContentDescription("100 Mo en trop, gagné").assertIsDisplayed()
         save("26-trophees")
         compose.onNodeWithContentDescription("20 Go en trop, 10", substring = true).assertExists()
+    }
+
+    /** Until this many seconds after it came in. */
+    private fun follow(
+        visitor: Visitor,
+        seconds: Int,
+    ) {
+        compose.mainClock.autoAdvance = false
+        shown = shown.copy(visitor = visitor)
+        compose.mainClock.advanceTimeUntil(20_000) {
+            compose.onNodeWithContentDescription(visitor.french).run { exists() && getBoundsInRoot().right > 60.dp }
+        }
+        compose.mainClock.advanceTimeBy(seconds * 1_000L)
+    }
+
+    private val Visitor.french get() = RuntimeEnvironment.getApplication().getString(title)
+
+    private fun SemanticsNodeInteraction.exists() = runCatching { assertExists() }.isSuccess
+
+    @Test
+    fun `a visitor crosses the home screen, is met once, answers to a touch and leaves`() {
+        for (visitor in Visitor.entries) {
+            done.clear()
+            if (visitor == Visitor.entries.first()) show(withTrash) else shown = withTrash
+            follow(visitor, 2)
+            save("30-visite-${visitor.name.lowercase()}")
+            compose.onNodeWithContentDescription(visitor.french).performClick()
+            compose.mainClock.advanceTimeBy(700)
+            compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(visitor.answer)).assertExists()
+            save("31-touche-${visitor.name.lowercase()}")
+            compose.mainClock.advanceTimeBy(60_000)
+            assertEquals(null, shown.visitor)
+            assertEquals(listOf<Any>(visitor), done)
+        }
+    }
+
+    @Test
+    fun `the button under a visitor still works, and nobody comes beside the photos`() {
+        show(withTrash.copy(waiting = series))
+        follow(Visitor.CAT, 5)
+        val cat = compose.onNodeWithContentDescription("Un chat").getBoundsInRoot()
+        val button = compose.onNodeWithText("Continuer le tri")
+        assertTrue("never over it", cat.bottom <= button.getBoundsInRoot().top)
+        button.performClick()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithContentDescription("Un chat").assertDoesNotExist()
+        compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the notebook shows who was met, and hides the others`() {
+        show(withTrash)
+        compose.onNodeWithText("Carnet de rencontres").assertDoesNotExist()
+        shown = withTrash.copy(met = mapOf(Visitor.CAT to 3, Visitor.SNAIL to 1))
+        compose.onNodeWithText("Carnet de rencontres").performScrollTo().performClick()
+        compose.onNodeWithText("Vu 3 fois").assertIsDisplayed()
+        compose.onNodeWithText("Un hérisson").assertDoesNotExist()
+        save("32-carnet")
+        shown = withTrash.copy(met = Visitor.entries.associateWith { 2 })
+        save("32-carnet-plein")
     }
 
     @Test

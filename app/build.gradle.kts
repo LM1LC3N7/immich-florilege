@@ -10,10 +10,8 @@ plugins {
 // The reference pictures belong to the tests: recordRoborazziDebug writes them, verifyRoborazziDebug compares.
 roborazzi { outputDir.set(file("src/test/screenshots")) }
 
-val appVersionName: String =
-    Properties()
-        .apply { rootProject.file("version.properties").inputStream().use { load(it) } }
-        .getProperty("versionName")
+val versions = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+val appVersionName: String = versions.getProperty("versionName")
 
 android {
     namespace = "co.milcent.florilege"
@@ -59,7 +57,8 @@ android {
         create("dev") {
             initWith(getByName("release"))
             applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
+            // Tells apart the test versions handed out between two releases.
+            versionNameSuffix = "-dev${versions.getProperty("devBuild")}"
             signingConfig = signingConfigs.getByName("dev")
             matchingFallbacks += "release"
             // Its key is public, so a matching signature would prove nothing: no update, except to test

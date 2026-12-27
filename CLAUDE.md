@@ -4,9 +4,9 @@ Rules for coding assistants and human contributors.
 
 ## What this is
 
-An Android app that helps an elderly person sort an Immich 4 library. By default it is a
-**trial**: it shows the engine's choices, records the corrections of the person and never changes anything. Once the person
-turns the trash on, what is not kept goes to the trash of Immich (`Trash`). See TODO.md for the stages.
+An Android app that helps an elderly person sort an Immich 4 library. What is not kept goes to the trash of Immich (`Trash`),
+which is on from the sign in. Turned off there or in the options, it is a **trial**: the app shows the engine's choices,
+records the corrections of the person and never changes anything. See TODO.md for the stages.
 
 ## Commands
 
@@ -90,6 +90,9 @@ commands above before pushing.
   what the person sends (`Report`), so that nobody needs the log of Android.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
+- **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.
+- **Visitors** (`Visits.kt`, `VisitScreens.kt`, `VisitorDrawings.kt`): never beside photos to sort, never over the main buttons,
+  nobody when animations are off, nothing to miss. Drawn in code; enum names are stored, never rename them.
 - Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
   only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.

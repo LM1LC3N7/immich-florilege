@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Ajouté
+- Six petits visiteurs traversent parfois l'écran, répondent quand on les touche et remplissent un carnet de rencontres.
+- La corbeille d'Immich est active dès la connexion ; un interrupteur permet de seulement essayer.
+- Les versions de test affichent leur numéro dans les options.
 - L'application s'appelle Florilège. L'étiquette « Tri photos » des versions d'essai reste reconnue dans Immich.
 - Changement de clé de signature sans réinstaller l'application (`scripts/release/rotate-signing.sh`), et procédure en cas de
   clé volée ou perdue. La compilation des releases n'a plus accès à la clé.
@@ -20,7 +23,7 @@
 - « Dernières photos écartées », tout en bas de l'accueil : reprendre une photo sans ouvrir Immich.
 - Le nombre de photos triées survit à une réinstallation : les photos gardées sont comptées grâce à l'étiquette.
 - Connexion avec une clé d'API, pour qui préfère la créer. Les droits qui manquent sont nommés.
-- Mise à la corbeille d'Immich, à activer dans les options (une reconnexion) : après chaque OK, les photos non gardées y
+- Mise à la corbeille d'Immich : après chaque OK, les photos non gardées y
   vont, et peuvent être reprises. Refusé si la corbeille du serveur est désactivée. Ce qui n'a pas pu être envoyé repart seul.
 - Annulation de plusieurs OK de suite ; les photos reviennent de la corbeille.
 - Étiquette « Florilège » dans Immich sur les photos gardées : après une réinstallation ou sur un autre téléphone, elles

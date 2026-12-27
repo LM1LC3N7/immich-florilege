@@ -18,7 +18,7 @@
     <string name="problem_password">The email or the password is wrong.</string>
     <string name="problem_password_off">This Immich does not allow signing in with a password.</string>
     <string name="problem_refused">Immich refused. Try again in a moment.</string>
-    <string name="trial_note">This is a trial: no photo is deleted.</string>
+    <string name="trial_note">Trash turned off: no photo is removed from Immich.</string>
     <string name="wait_title">I am preparing your first photos</string>
     <string name="wait_next_title">I am preparing the next ones</string>
     <string name="wait_text">Just a moment…</string>
@@ -232,7 +232,7 @@
     <string name="trash_title">Using the trash</string>
     <string name="trash_sign_in">To put photos in the trash, the app needs one more permission. Please sign in once more.</string>
     <string name="trash_note">Photos you don’t keep go to the Immich trash, where you can take them back.</string>
-    <string name="trash_off">The Immich trash is turned off: photos would be lost for good. Nothing is removed. Turn it on in the Immich administration.</string>
+    <string name="trash_off">The Immich trash is turned off: photos would be lost for good. Nothing is removed. Turn it on in the Immich administration, or go on without it.</string>
     <string name="trash_refused">Immich no longer lets the app use the trash. Turn it on again in the options.</string>
     <string name="trash_aside_send">Put them in the trash</string>
     <string name="options_trash">Put the photos I don’t keep in the Immich trash</string>
@@ -363,4 +363,29 @@
         <item quantity="one">%1$d album already sorted is left out.</item>
         <item quantity="other">%1$d albums already sorted are left out.</item>
     </plurals>
+    <string name="visitor_butterfly">A butterfly</string>
+    <string name="visitor_butterfly_answer">Off it goes!</string>
+    <string name="visitor_ladybug">A ladybird</string>
+    <string name="visitor_ladybug_answer">Off it goes!</string>
+    <string name="visitor_snail">A snail</string>
+    <string name="visitor_snail_answer">Peekaboo!</string>
+    <string name="visitor_cat">A cat</string>
+    <string name="visitor_cat_answer">Purr, purr…</string>
+    <string name="visitor_hedgehog">A hedgehog</string>
+    <string name="visitor_hedgehog_answer">Rolled up!</string>
+    <string name="visitor_ducks">A family of ducks</string>
+    <string name="visitor_ducks_answer">Quack quack!</string>
+    <string name="meetings_title">Who I met</string>
+    <string name="meetings_text">Small visitors come by now and then. Touch them!</string>
+    <string name="meetings_unknown">Not met yet</string>
+    <string name="options_visits">Small surprise visitors, now and then</string>
+    <plurals name="meetings_met">
+        <item quantity="one">%1$d visitor met, of %2$d</item>
+        <item quantity="other">%1$d visitors met, of %2$d</item>
+    </plurals>
+    <plurals name="meetings_times">
+        <item quantity="one">Met %1$d time</item>
+        <item quantity="other">Met %1$d times</item>
+    </plurals>
+    <string name="visitor_new">New! %1$s</string>
 </resources>

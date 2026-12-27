@@ -312,7 +312,14 @@ class JourneyTest {
         part: Boolean = true,
     ) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text, part).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun signIn(password: String = "secret") {
+    /** The trash is proposed; most of these tests begin with a trial. */
+    private fun signIn(
+        password: String = "secret",
+        withTrash: Boolean = false,
+    ) {
+        if (!withTrash) {
+            compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().performClick()
+        }
         compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.port}")
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput(password)
@@ -418,6 +425,17 @@ class JourneyTest {
         assertEquals(3, trashed.size)
         assertEquals((PHOTOS - "x1").toSet(), trashed + tagged)
         assertEquals(3, model.state.value.trashed)
+    }
+
+    @Test
+    fun `the trash is on from the first sign in`() {
+        signIn(withTrash = true)
+        waitFor("Commencer")
+        compose.onNodeWithText("Commencer").performClick()
+        waitFor("OK pour ces 3 séries")
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("OK pour ces 3 séries").performClick()
+        until { trashed.isNotEmpty() }
     }
 
     @Test
@@ -633,6 +651,18 @@ class JourneyTest {
         compose.runOnIdle { model.accept(model.state.value.series) }
         assertEquals(0, model.state.value.pending)
         assertEquals(3, model.state.value.aside)
+    }
+
+    @Test
+    fun `without a trash on the server, the sign in says so, and works once it is turned off`() {
+        hasTrash = false
+        signIn(withTrash = true)
+        waitFor("continuez sans elle")
+        assertEquals(null, Memory.kept)
+        compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        waitFor("Commencer")
+        assertEquals(false, model.state.value.trash)
     }
 
     @Test

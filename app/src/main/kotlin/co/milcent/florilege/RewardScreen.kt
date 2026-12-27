@@ -60,6 +60,7 @@ import kotlin.random.Random
 @Composable
 internal fun RewardScreen(
     reward: Reward,
+    visit: Visit?,
     picture: suspend (String, Boolean) -> Bitmap?,
     onGoOn: () -> Unit,
     onHome: () -> Unit,
@@ -68,13 +69,15 @@ internal fun RewardScreen(
     val goOn by rememberUpdatedState(onGoOn)
     var seen by remember(reward) { mutableStateOf(false) }
     val access = LocalAccessibilityManager.current
+    // Time to see who passes by.
+    val shown = remember(reward) { if (visit == null) SHOWN else VISITED }
     LaunchedEffect(reward) {
         delay(LOOK)
         seen = true
         if (!reward.isLarge) {
             // Longer for who asked Android for more time, or has the screen read out.
-            val time = access?.calculateRecommendedTimeoutMillis(SHOWN, containsText = true, containsControls = true)
-            delay(time ?: SHOWN)
+            val time = access?.calculateRecommendedTimeoutMillis(shown, containsText = true, containsControls = true)
+            delay(time ?: shown)
             goOn()
         }
     }
@@ -86,10 +89,13 @@ internal fun RewardScreen(
                 .padding(24.dp)
                 .centered(),
         ) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            ) { Gains(reward, picture) }
+            Box(Modifier.weight(1f)) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                ) { Gains(reward, picture) }
+                Visiting(visit)
+            }
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BigButton(R.string.reward_next) { if (seen) onGoOn() }
                 SmallButton(R.drawable.ic_previous, R.string.reward_stop, Modifier.fillMaxWidth(), onHome)
@@ -218,3 +224,4 @@ internal fun Confetti(
 private const val TURN = 6.28f
 private const val TURN_DEGREES = 360
 private const val SHOWN = 3_000L
+private const val VISITED = 12_000L
