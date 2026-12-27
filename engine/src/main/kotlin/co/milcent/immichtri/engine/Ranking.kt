@@ -59,6 +59,9 @@ enum class Verdict {
     /** A lower score that no plain reason explains. */
     KEPT_NO_REASON,
     KEPT_PROTECTED,
+
+    /** In an album where the best one is not. */
+    KEPT_ALBUM,
     KEPT_SERIES,
 }
 
@@ -99,8 +102,21 @@ data class Advice(
     /** The choice was a narrow one: [chosen] leaves out photos that [remove] does not. */
     val isNarrow: Boolean get() = chosen.size < keep.size
 
+    /**
+     * The same people, but another look: turned elsewhere, or serious and then laughing. The engine cannot tell whether
+     * both matter to the person, only that this scene deserves a second glance.
+     */
+    val isVaried: Boolean get() = spread(Criterion.FRONTAL) >= OTHER_WAY || spread(Criterion.SMILE) >= OTHER_MOOD
+
+    private fun spread(criterion: Criterion): Double {
+        val values = details.values.mapNotNull { it.values[criterion] }
+        return if (values.isEmpty()) 0.0 else values.max() - values.min()
+    }
+
     private companion object {
         val CLOSE = setOf(Verdict.KEPT_CLOSE, Verdict.KEPT_NO_REASON)
+        const val OTHER_WAY = 0.2
+        const val OTHER_MOOD = 0.5
     }
 }
 
@@ -207,10 +223,12 @@ class Ranking(
         val limits = limits(values[0].keys, uneven)
         val scores = values.map { Detail(Verdict.BEST, it, limits).score }
         val top = scores.indices.maxBy { scores[it] }
+        val chosen = chosenForAlbums(measures.map { it.shot.photo }, scores, top)
         val verdicts =
             measures.mapIndexed { i, m ->
                 when {
                     i == top -> Verdict.BEST
+                    i in chosen -> Verdict.KEPT_ALBUM
                     m.shot.photo.isProtected -> Verdict.KEPT_PROTECTED
                     scores[top] - scores[i] < weights.margin -> Verdict.KEPT_CLOSE
                     advantages(measures[top], listOf(m)).isEmpty() -> Verdict.KEPT_NO_REASON
@@ -235,6 +253,18 @@ class Ranking(
                     measures[it].shot.photo.id to Detail(verdicts[it], values[it], limits)
                 },
         )
+    }
+
+    /** For each album without the best photo, the best one of those that somebody put there. */
+    private fun chosenForAlbums(
+        photos: List<Photo>,
+        scores: List<Double>,
+        top: Int,
+    ): Set<Int> {
+        val served = photos[top].albums.toHashSet()
+        return photos.indices
+            .sortedByDescending { scores[it] }
+            .filterTo(HashSet()) { it != top && served.addAll(photos[it].albums) }
     }
 
     private fun isUneven(scene: List<Shot>): Boolean {

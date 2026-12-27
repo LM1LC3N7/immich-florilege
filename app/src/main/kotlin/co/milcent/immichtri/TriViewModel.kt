@@ -22,12 +22,15 @@ import co.milcent.immichtri.immich.ConnectionFailure
 import co.milcent.immichtri.immich.ConnectionProblem
 import co.milcent.immichtri.immich.Connector
 import co.milcent.immichtri.immich.Credential
+import co.milcent.immichtri.immich.Decision
 import co.milcent.immichtri.immich.ImmichApi
 import co.milcent.immichtri.immich.ImmichException
 import co.milcent.immichtri.immich.LibraryCount
 import co.milcent.immichtri.immich.Order
 import co.milcent.immichtri.immich.Pace
 import co.milcent.immichtri.immich.Simulation
+import co.milcent.immichtri.immich.Trash
+import co.milcent.immichtri.immich.TrashOffException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,6 +91,19 @@ data class UiState(
     val update: Update? = null,
     /** Option: look for updates; null when this build has none. */
     val checkUpdates: Boolean? = null,
+    /** The last look for updates, when the person asked for it. */
+    val updateSearch: UpdateSearch? = null,
+    /** Option: what is not kept goes to the trash of Immich, else this is only a trial. */
+    val trash: Boolean = false,
+    /** Days in the trash; null until the server tells it. */
+    val trashDays: Int? = null,
+    /** The person wants the trash, and must sign in once more for that. */
+    val asksTrash: Boolean = false,
+    val trashTrouble: TrashTrouble? = null,
+    /** Answers that Immich does not know yet, photos in its trash, and photos put aside during the trial. */
+    val pending: Int = 0,
+    val trashed: Int = 0,
+    val aside: Int = 0,
     /** Option: the details of the choice are open from the start. */
     val alwaysExplain: Boolean = false,
 ) {
@@ -106,6 +122,17 @@ data class UiState(
     val canAccept: Boolean get() = seriesReady || waiting.size >= TriViewModel.ENOUGH
 
     fun kept(scene: Advice): Set<String> = changes[scene.key] ?: scene.chosen
+}
+
+enum class UpdateSearch { RUNNING, NONE, FAILED }
+
+/** Nothing goes to the trash meanwhile. */
+enum class TrashTrouble {
+    /** Turned off on the server, which would delete for good. */
+    OFF,
+
+    /** The key lost its rights. */
+    REFUSED,
 }
 
 data class Update(
@@ -139,7 +166,12 @@ class TriViewModel(
     private var saving: Job? = null
     private val visible = MutableStateFlow(true)
     private var listedAt = 0L
-    private var lastSeries: List<Advice> = emptyList()
+
+    /** What can be taken back, the last one at the end. */
+    private val doneSeries = ArrayDeque<List<Advice>>()
+    private var link: Connection? = null
+    private var sending: Job? = null
+    private var updateCheckedAt = 0L
     private var seriesInARow = 0
 
     /** One write at a time, away from the screen, and not cut short when the app closes. */
@@ -181,30 +213,48 @@ class TriViewModel(
         password: String,
     ) {
         if (state.value.signingIn) return
+        val canTrash = state.value.asksTrash
         mutableState.update { it.copy(signingIn = true, problem = null) }
+        // Its key is about to be replaced: a refusal in the meantime would look like a key removed by somebody.
+        val before = listOfNotNull(analysis, homeJob, sending)
+        before.forEach { it.cancel() }
         viewModelScope.launch {
+            before.forEach { it.join() }
             try {
                 val connector = Connector("Tri photos - ${Build.MODEL} - ${connections.installation}")
                 val connection =
                     withContext(Dispatchers.IO) {
-                        connector.connect(address, email, password).also(connections::save)
+                        connector.connect(address, email, password, canTrash).also(connections::save)
                     }
+                if (canTrash) options.edit { putBoolean(TRASH, true) }
+                if (link.let { it != null && it.userId != connection.userId }) forget()
                 start(connection)
             } catch (e: ConnectionFailure) {
                 log("Sign in failed: ${e.problem}", e)
                 mutableState.update { it.copy(signingIn = false, problem = e.problem) }
+                // The one in use before still works.
+                if (canTrash) resume()
             }
         }
     }
 
+    private fun resume() {
+        val link = link ?: return
+        val pictures = pictures ?: return
+        analyse(ImmichApi(link.origin, Credential.ApiKey(link.apiKey)), pictures, link.userId)
+        send()
+    }
+
     private fun start(connection: Connection) {
+        link = connection
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         val pictures = Pictures(api).also { pictures = it }
         val found = found()
-        lastSeries = emptyList()
+        doneSeries.clear()
         mutableState.value =
             emptyState().copy(
                 update = state.value.update,
+                trash = options.getBoolean(TRASH, false) && connection.canTrash,
                 signedIn = true,
                 userName = connection.userName,
             )
@@ -218,20 +268,134 @@ class TriViewModel(
         homeJob =
             viewModelScope.launch {
                 count(api)
+                if (connection.canTrash) readTrashDays(api)
                 remember(api, connection.userId)
             }
         analyse(api, pictures, connection.userId)
+        send()
     }
 
-    private fun checkUpdate() {
-        if (state.value.checkUpdates != true) return
-        viewModelScope.launch {
-            try {
-                val release = withContext(Dispatchers.IO) { releases.newerThan(BuildConfig.VERSION_NAME) }
-                mutableState.update { it.copy(update = release?.let(::Update)) }
-            } catch (e: IOException) {
-                log("No update found", e)
+    private suspend fun readTrashDays(api: ImmichApi) {
+        try {
+            val days = withContext(Dispatchers.IO) { api.trashDays() }
+            mutableState.update {
+                it.copy(
+                    trashDays = days,
+                    trashTrouble =
+                        if (days ==
+                            null
+                        ) {
+                            TrashTrouble.OFF
+                        } else {
+                            null
+                        },
+                )
             }
+        } catch (e: IOException) {
+            log("Trash not read", e)
+        }
+    }
+
+    fun setTrash(on: Boolean) {
+        if (on && link?.canTrash != true) {
+            mutableState.update { it.copy(asksTrash = true, address = link?.origin, problem = null) }
+            return
+        }
+        options.edit { putBoolean(TRASH, on) }
+        mutableState.update { it.copy(trash = on) }
+        if (on) send()
+    }
+
+    fun forgetTrash() = mutableState.update { it.copy(asksTrash = false, problem = null) }
+
+    /** The answers of the trial are done for real too. */
+    fun applyTrial() {
+        if (!state.value.trash) return
+        save(session.copy(answers = session.answers.map { it.copy(real = true) }))
+        refresh { it }
+        send()
+    }
+
+    /**
+     * Tells Immich what was decided, one scene at a time, and starts again for as long as it takes: what is not done yet
+     * is saved with the answers.
+     */
+    private fun send() {
+        val link = link ?: return
+        if (sending?.isActive == true || session.pending == 0 || !link.canTrash) return
+        val trash = Trash(ImmichApi(link.origin, Credential.ApiKey(link.apiKey)), link.userId)
+        sending =
+            viewModelScope.launch {
+                var rest = FIRST_REST
+                while (session.pending > 0) {
+                    try {
+                        sendNext(trash)
+                        rest = FIRST_REST
+                        continue
+                    } catch (e: TrashOffException) {
+                        log("Nothing sent to the trash", e)
+                        mutableState.update { it.copy(trashTrouble = TrashTrouble.OFF) }
+                        return@launch
+                    } catch (e: ImmichException) {
+                        log("Decision not applied", e)
+                        if (e.status == 401) return@launch signedOut()
+                        if (e.status == 403) return@launch refused(link)
+                    } catch (e: IOException) {
+                        log("Decision not applied", e)
+                    }
+                    delay(rest)
+                    pace.awake()
+                    rest = minOf(rest * 2, LONGEST_REST)
+                }
+            }
+    }
+
+    private suspend fun sendNext(trash: Trash) {
+        // First of all: the same photos may have been decided again since.
+        val back = session.undone.firstOrNull()
+        if (back != null) {
+            withContext(Dispatchers.IO) { trash.undo(Decision(back.kept, back.spare)) }
+            note("Undone: ${back.spare.size}")
+            save(session.copy(undone = session.undone.drop(1)))
+        } else {
+            val answer = session.answers.first { it.isWaiting }
+            val done = withContext(Dispatchers.IO) { trash.apply(answer.decision) }
+            note("Applied: ${done.trashed.size} in the trash, ${done.spared} spared, ${answer.kept.size} kept")
+            save(session.applied(answer, done.trashed.size))
+        }
+        refresh { it.copy(trashTrouble = null) }
+    }
+
+    /** The key was removed in Immich. */
+    private fun signedOut() {
+        analysis?.cancel()
+        connections.clear()
+        mutableState.value = emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
+    }
+
+    private fun refused(refused: Connection) {
+        val lesser = refused.copy(canTrash = false)
+        link = lesser
+        connections.save(lesser)
+        mutableState.update { it.copy(trash = false, trashTrouble = TrashTrouble.REFUSED) }
+    }
+
+    /** Not at each return to the app; [asked]: the person wants an answer now. */
+    fun checkUpdate(asked: Boolean = false) {
+        if (state.value.checkUpdates != true || state.value.update != null) return
+        updateCheckedAt = SystemClock.elapsedRealtime()
+        if (asked) mutableState.update { it.copy(updateSearch = UpdateSearch.RUNNING) }
+        viewModelScope.launch {
+            val result =
+                try {
+                    val release = withContext(Dispatchers.IO) { releases.newerThan(BuildConfig.VERSION_NAME) }
+                    mutableState.update { it.copy(update = release?.let(::Update)) }
+                    UpdateSearch.NONE
+                } catch (e: IOException) {
+                    log("No update found", e)
+                    UpdateSearch.FAILED
+                }
+            if (asked) mutableState.update { it.copy(updateSearch = result) }
         }
     }
 
@@ -308,10 +472,8 @@ class TriViewModel(
         } catch (e: ImmichException) {
             log("Analysis stopped", e)
             if (e.status == 401) {
-                // The key was removed in Immich.
-                connections.clear()
-                mutableState.value =
-                    emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
+                sending?.cancel()
+                signedOut()
                 return true
             }
             mutableState.update { it.copy(connectionLost = true) }
@@ -426,6 +588,9 @@ class TriViewModel(
         visible.value = true
         // The phone may have been left on the home screen since yesterday.
         if (LocalDate.now() != state.value.today) refresh { it }
+        // The server may be right again.
+        send()
+        if (SystemClock.elapsedRealtime() - updateCheckedAt > UPDATE_REST) checkUpdate()
     }
 
     fun onStop() {
@@ -479,14 +644,16 @@ class TriViewModel(
         note("OK for ${series.size}, ${shown.size} there, ${now.waiting.size} waiting")
         if (shown.isEmpty()) return
         val today = LocalDate.now().toEpochDay()
-        val given = shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today) }
+        val given = shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today, now.trash) }
         save(session.copy(answers = session.answers + given))
-        lastSeries = shown
+        doneSeries += shown
+        if (doneSeries.size > UNDO) doneSeries.removeFirst()
         val keys = shown.mapTo(HashSet()) { it.key }
         refresh { it.copy(waiting = it.waiting.filter { scene -> scene.key !in keys }, canGoBack = true) }
         mutableState.update { it.copy(reward = reward(now, it, shown)) }
         bringBack()
         saveWaiting()
+        send()
     }
 
     private fun reward(
@@ -529,11 +696,11 @@ class TriViewModel(
     private fun bringBack() = mutableState.update { it.broughtBack() }
 
     fun goBack() {
-        val series = lastSeries.ifEmpty { return }
-        lastSeries = emptyList()
-        save(session.copy(answers = session.answers.dropLast(series.size)))
-        refresh { it.copy(waiting = series + it.waiting, canGoBack = false, reward = null) }
+        val series = doneSeries.removeLastOrNull() ?: return
+        save(session.without(series.size))
+        refresh { it.copy(waiting = series + it.waiting, canGoBack = doneSeries.isNotEmpty(), reward = null) }
         saveWaiting()
+        send()
     }
 
     @Throws(IOException::class)
@@ -547,17 +714,26 @@ class TriViewModel(
     fun signOut() {
         analysis?.cancel()
         homeJob?.cancel()
-        saving?.cancel()
+        sending?.cancel()
         connections.clear()
+        options.edit { remove(TRASH) }
+        forget()
+        link = null
+        pictures = null
+        mutableState.value = emptyState().copy(update = state.value.update)
+    }
+
+    /** What was sorted belongs to one account. */
+    private fun forget() {
+        saving?.cancel()
         session = Session(rules = AnswerStore.RULES)
         seriesInARow = 0
+        doneSeries.clear()
+        mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
         writer.launch {
             answers.clear()
             waiting.clear()
         }
-        lastSeries = emptyList()
-        pictures = null
-        mutableState.value = emptyState().copy(update = state.value.update)
     }
 
     private fun refresh(change: (UiState) -> UiState) {
@@ -574,6 +750,9 @@ class TriViewModel(
                 trophies = Trophy.of(session),
                 agreed = session.agreed,
                 scores = scores(),
+                pending = session.pending,
+                trashed = session.trashed,
+                aside = session.aside,
             )
         }
     }
@@ -666,6 +845,9 @@ class TriViewModel(
         /** Scenes that can be validated while the others are being looked for. */
         const val ENOUGH = 3
 
+        /** Series that can be taken back one after the other. */
+        private const val UNDO = 20
+
         private const val FIRST_REST = 5_000L
         private const val LONGEST_REST = 60_000L
 
@@ -678,6 +860,8 @@ class TriViewModel(
         private const val SAVE_DELAY = 5_000L
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"
+        private const val UPDATE_REST = 12 * 3_600_000L
+        private const val TRASH = "trash"
         private const val CHECK_UPDATES = "checkUpdates"
         private const val ALWAYS_EXPLAIN = "alwaysExplain"
         private const val TAG = "TriPhotos"

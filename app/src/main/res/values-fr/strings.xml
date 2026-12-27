@@ -245,4 +245,47 @@
     <string name="flaw_placement">visage trop bas ou trop sur le côté</string>
     <string name="flaw_level">horizon penché</string>
     <string name="flaw_balance">image déséquilibrée</string>
+    <string name="trash_title">Mise à la corbeille</string>
+    <string name="trash_sign_in">Pour mettre des photos à la corbeille, l’application a besoin d’un droit de plus. Reconnectez-vous une fois.</string>
+    <string name="trash_note">Les photos non gardées vont à la corbeille d’Immich, d’où l’on peut les reprendre.</string>
+    <string name="trash_off">La corbeille d’Immich est désactivée : les photos seraient perdues pour de bon. Rien n’est retiré. Activez-la dans l’administration d’Immich.</string>
+    <string name="trash_refused">Immich ne permet plus à l’application d’utiliser la corbeille. Réactivez-la dans les options.</string>
+    <string name="trash_aside_send">Les mettre à la corbeille</string>
+    <string name="options_trash">Mettre à la corbeille d’Immich les photos non gardées</string>
+    <string name="options_version">Version %1$s</string>
+    <string name="update_search">Chercher une nouvelle version</string>
+    <string name="update_none">Aucune version plus récente.</string>
+    <string name="update_lost">Impossible de le savoir pour l’instant. Vérifiez la connexion.</string>
+    <string name="series_varied">. Attitudes différentes : gardez-en deux si vous les aimez</string>
+    <string name="verdict_album">Gardée : elle est dans un de vos albums</string>
+    <plurals name="trash_note_days">
+        <item quantity="one">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jour.</item>
+        <item quantity="many">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jours.</item>
+        <item quantity="other">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jours.</item>
+    </plurals>
+    <plurals name="trash_pending">
+        <item quantity="one">%1$d série reste à envoyer à Immich.</item>
+        <item quantity="many">%1$d séries restent à envoyer à Immich.</item>
+        <item quantity="other">%1$d séries restent à envoyer à Immich.</item>
+    </plurals>
+    <plurals name="trash_aside">
+        <item quantity="one">Pendant l’essai, vous avez écarté %1$d photo. Elle est toujours dans Immich.</item>
+        <item quantity="many">Pendant l’essai, vous avez écarté %1$d photos. Elles sont toujours dans Immich.</item>
+        <item quantity="other">Pendant l’essai, vous avez écarté %1$d photos. Elles sont toujours dans Immich.</item>
+    </plurals>
+    <plurals name="trash_aside_confirm">
+        <item quantity="one">%1$d photo ira à la corbeille d’Immich. Ensuite, on ne peut la reprendre que dans Immich.</item>
+        <item quantity="many">%1$d photos iront à la corbeille d’Immich. Ensuite, on ne peut les reprendre que dans Immich.</item>
+        <item quantity="other">%1$d photos iront à la corbeille d’Immich. Ensuite, on ne peut les reprendre que dans Immich.</item>
+    </plurals>
+    <plurals name="series_to_trash">
+        <item quantity="one">%1$d photo ira à la corbeille</item>
+        <item quantity="many">%1$d photos iront à la corbeille</item>
+        <item quantity="other">%1$d photos iront à la corbeille</item>
+    </plurals>
+    <plurals name="home_trashed_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo à la corbeille</item>
+        <item quantity="many">photos à la corbeille</item>
+        <item quantity="other">photos à la corbeille</item>
+    </plurals>
 </resources>

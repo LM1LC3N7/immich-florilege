@@ -110,6 +110,7 @@ internal fun SeriesScreen(
                     }
                     Text(stringResource(R.string.series_text))
                     if (state.notSaved) Trouble(R.string.not_saved)
+                    state.trashTrouble?.let { Trouble(it.message()) }
                     if (state.connectionLost) Trouble(R.string.series_lost)
                     val renew: @Composable (Modifier) -> Unit = {
                         SmallButton(R.drawable.ic_renew, R.string.series_renew, it, actions.renew)
@@ -126,13 +127,16 @@ internal fun SeriesScreen(
                 SceneCard(advice, position, state.kept(advice), actions.picture) { opened = advice.key }
             }
             item {
-                Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+                SafetyNote(state)
             }
         }
         if (!state.seriesReady) {
             LinearProgressIndicator({ series.size.toFloat() / state.seriesSize }, Modifier.fillMaxWidth())
         }
         if (state.canAccept) {
+            // Said before the OK, not after.
+            val spare = series.sumOf { it.photos.size - state.kept(it).size }
+            if (state.trash && spare > 0) Text(pluralStringResource(R.plurals.series_to_trash, spare, spare))
             BigButton(pluralStringResource(R.plurals.series_ok, series.size, series.size)) {
                 if (seen) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -150,7 +154,7 @@ internal fun SeriesScreen(
 
 /** What goes wrong, without stopping anything. */
 @Composable
-private fun Trouble(text: Int) =
+internal fun Trouble(text: Int) =
     Text(
         stringResource(text),
         Modifier
@@ -204,7 +208,8 @@ private fun SceneCard(
                     } else {
                         pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size)
                     } +
-                        if (advice.isNarrow) stringResource(R.string.series_narrow) + tipping(advice) else "",
+                        (if (advice.isNarrow) stringResource(R.string.series_narrow) + tipping(advice) else "") +
+                        if (advice.isVaried) stringResource(R.string.series_varied) else "",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

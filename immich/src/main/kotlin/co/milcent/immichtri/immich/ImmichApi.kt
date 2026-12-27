@@ -61,9 +61,15 @@ class ImmichApi(
         request("DELETE", "api-keys/$id")
     }
 
-    /** One page of the photos of the timeline, those of a partner included, the latest first. The first page is short: it comes fast. */
-    fun photos(cursor: String?): AssetPage {
-        val request = SearchRequest(cursor, size = if (cursor == null) 250 else 1000)
+    /**
+     * One page of the photos of the timeline, those of a partner included, the latest first. The first page is short: it
+     * comes fast. Those that carry the tag [without] are left out.
+     */
+    fun photos(
+        cursor: String?,
+        without: String? = null,
+    ): AssetPage {
+        val request = SearchRequest(cursor, size = if (cursor == null) 250 else 1000, filter = filter(without))
         return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
     }
 
@@ -72,6 +78,7 @@ class ImmichApi(
         owner: String,
         places: Int,
         size: Int,
+        without: String? = null,
     ): List<List<Asset>> {
         val picked =
             send(
@@ -83,11 +90,16 @@ class ImmichApi(
             )
         return picked.filter { it.ownerId == owner }.take(places).mapNotNull { it.created() }.map { date ->
             // A few hours later than the photo, to have what comes just after it too.
-            val filter = SearchFilter(takenAt = Until(date.plus(6, ChronoUnit.HOURS).toString()))
+            val filter = filter(without, Until(date.plus(6, ChronoUnit.HOURS).toString()))
             val request = SearchRequest(cursor = null, size = size, filter = filter)
             send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets.items
         }
     }
+
+    private fun filter(
+        without: String?,
+        takenAt: Until? = null,
+    ) = SearchFilter(takenAt = takenAt, tagIds = without?.let { NoneOf(listOf(it)) })
 
     /**
      * A photo of [owner] taken around this day of an earlier year, else any old one, else null. Only what
@@ -131,6 +143,56 @@ class ImmichApi(
     fun text(assetId: String): List<TextLine> = get("assets/$assetId/ocr", ListSerializer(TextLine.serializer()))
 
     fun preview(assetId: String): ByteArray = request("GET", "assets/$assetId/thumbnail?size=preview")
+
+    fun asset(id: String): Asset = get("assets/$id", Asset.serializer())
+
+    /** Albums that hold this photo, those shared by others included. */
+    fun albums(assetId: String): Set<String> =
+        get("albums?assetId=$assetId", ListSerializer(AssetId.serializer())).mapTo(HashSet()) { it.id }
+
+    /** Days during which a photo can be taken out of the trash; null when there is no trash. */
+    fun trashDays(): Int? {
+        if (!get("server/features", ServerFeatures.serializer()).trash) return null
+        return get("server/config", ServerConfig.serializer()).trashDays.takeIf { it > 0 }
+    }
+
+    /** To the trash. This app never asks for more than that. */
+    fun trash(ids: List<String>) = change("DELETE", "assets", TrashRequest.serializer(), TrashRequest(ids))
+
+    fun restore(ids: List<String>) = change("POST", "trash/restore/assets", Ids.serializer(), Ids(ids))
+
+    fun findTag(name: String): String? =
+        get("tags", ListSerializer(Tag.serializer())).firstOrNull { it.value == name }?.id
+
+    /** The tag of this name, made if it does not exist. */
+    fun createTag(name: String): String =
+        send("PUT", "tags", TagRequest.serializer(), TagRequest(listOf(name)), ListSerializer(Tag.serializer()))
+            .first()
+            .id
+
+    fun tag(
+        tag: String,
+        ids: List<String>,
+    ) = change("PUT", "tags/$tag/assets", Ids.serializer(), Ids(ids))
+
+    fun untag(
+        tag: String,
+        ids: List<String>,
+    ) = change("DELETE", "tags/$tag/assets", Ids.serializer(), Ids(ids))
+
+    fun addToAlbum(
+        album: String,
+        ids: List<String>,
+    ) = change("PUT", "albums/$album/assets", Ids.serializer(), Ids(ids))
+
+    private fun <B> change(
+        method: String,
+        path: String,
+        type: KSerializer<B>,
+        body: B,
+    ) {
+        request(method, path, JSON.encodeToString(type, body).encodeToByteArray())
+    }
 
     private fun <T> get(
         path: String,

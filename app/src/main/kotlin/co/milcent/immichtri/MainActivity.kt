@@ -93,6 +93,10 @@ internal fun TriRoot(
                     setOrder = model::setOrder,
                     update = model::update,
                     setCheckUpdates = model::setCheckUpdates,
+                    searchUpdate = { model.checkUpdate(asked = true) },
+                    setTrash = model::setTrash,
+                    forgetTrash = model::forgetTrash,
+                    applyTrial = model::applyTrial,
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),
         )

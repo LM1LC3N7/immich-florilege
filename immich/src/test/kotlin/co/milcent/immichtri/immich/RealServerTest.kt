@@ -46,7 +46,7 @@ class RealServerTest {
         connector.connect(url!!, email, password)
         val connection = connector.connect(url, email, password)
         val key = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey)).currentApiKey()
-        assertEquals(Connector.PERMISSIONS.toSet(), key.permissions.toSet())
+        assertEquals(Connector.READ.toSet(), key.permissions.toSet())
 
         val login = ImmichApi(connection.origin).login(email, password)
         val session = ImmichApi(connection.origin, Credential.Session(login.accessToken))
@@ -102,14 +102,63 @@ class RealServerTest {
         assertEquals(LibraryCount(images = 13, videos = 0), api.count())
     }
 
+    /** Ends as it began: this library serves for the other tests. */
+    @Test
+    fun `sorted photos go to the trash and come back, and are not proposed again`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password, canTrash = true)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        assertEquals((Connector.READ + Connector.CHANGE).toSet(), api.currentApiKey().permissions.toSet())
+        val pages = generateSequence(api.photos(null)) { page -> page.nextCursor?.let { api.photos(it) } }
+        val assets = pages.flatMap { it.items }.toList()
+
+        fun id(name: String) = assets.single { it.ownerId == connection.userId && it.originalFileName == name }.id
+        val decision = Decision(setOf(id("cat-sharp.jpg")), setOf(id("cat-soft.jpg"), id("favorite-soft.jpg")))
+        val partner = assets.first { it.ownerId != connection.userId }.id
+        val trash = Trash(api, connection.userId)
+        try {
+            val loved = api.asset(id("favorite-soft.jpg")).isFavorite
+            val done = trash.apply(decision.copy(spare = decision.spare + partner))
+            assertEquals(if (loved) 1 else 2, done.trashed.size)
+            assertTrue(api.asset(id("cat-soft.jpg")).isTrashed)
+            assertEquals(false, api.asset(partner).isTrashed)
+            val file = assets.single { it.id == id("cat-sharp.jpg") }.checksum
+            assertEquals("the file itself is not changed", file, api.asset(id("cat-sharp.jpg")).checksum)
+            // As a phone where the app was just installed.
+            val sorted = api.findTag(Trash.TAG)
+            val fresh =
+                generateSequence(api.photos(null, sorted)) {
+                    it.nextCursor?.let { next ->
+                        api.photos(next, sorted)
+                    }
+                }
+            val left =
+                fresh
+                    .flatMap { it.items }
+                    .filter { it.ownerId == connection.userId && !it.isTrashed }
+                    .map { it.originalFileName }
+                    .toList()
+            assertTrue(left.none { it.startsWith("cat") })
+            // Twice changes nothing.
+            trash.apply(decision)
+        } finally {
+            trash.undo(decision)
+        }
+        assertEquals(false, api.asset(id("cat-soft.jpg")).isTrashed)
+        assertEquals(assets.size, pages.sumOf { it.items.size })
+        val tag = api.findTag(Trash.TAG)
+        val untagged = generateSequence(api.photos(null, tag)) { page -> page.nextCursor?.let { api.photos(it, tag) } }
+        assertEquals(assets.size, untagged.sumOf { it.items.size })
+    }
+
     @Test
     fun `a memory is an old photo of the person`() {
         assumeNotNull(url)
         val connection = connector.connect(url!!, email, password)
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
         // As if a year had gone by since the first photo of the library.
-        val pages = generateSequence(api.photos(null)) { page -> page.nextCursor?.let(api::photos) }
-        val own = pages.flatMap { it.items }.filter { it.ownerId == connection.userId }
+        val pages = generateSequence(api.photos(null)) { page -> page.nextCursor?.let { api.photos(it) } }
+        val own = pages.flatMap { it.items }.filter { it.ownerId == connection.userId && !it.isTrashed }
         val first = own.minOf { it.localDateTime }
         val day = LocalDate.parse(first.take(10))
         assertEquals(day, LocalDate.ofEpochDay(api.memory(connection.userId, day.plusYears(1))!!.takenAt / 86_400_000L))

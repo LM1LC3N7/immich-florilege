@@ -4,8 +4,9 @@ Rules for coding assistants and human contributors.
 
 ## What this is
 
-An Android app that helps an elderly person sort an Immich 4 library. Stage 1 is a **simulation**: it
-shows the engine's choices, records the corrections of the person and never changes anything. See TODO.md for the stages.
+An Android app that helps an elderly person sort an Immich 4 library. By default it is a
+**trial**: it shows the engine's choices, records the corrections of the person and never changes anything. Once the person
+turns the trash on, what is not kept goes to the trash of Immich (`Trash`). See TODO.md for the stages.
 
 ## Commands
 
@@ -31,13 +32,18 @@ commands above before pushing.
 
 - **Never lose a photo.** Favorites, rated or edited photos and exposure series are always kept. Removing always means a trash that can be undone: the
   Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
-- **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too. Check it again before any
-  removal in stage 2.
+- **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too.
+- **`Trash` is the only code that changes anything in Immich.** It looks at each photo again just before (owner, favorite, kept
+  photo still there, trash turned on), tags what is kept first, and never sends `force`. In doubt the scene stays whole. Each
+  step can be done twice. `TrashTest` cuts it at every step: keep it that way.
+- **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
+  has them. What is undone goes first. The answers of the trial are never applied without being asked.
+- **Tag** `Trash.TAG`: tells what was sorted, whatever the phone or the installation. Never rename it.
 - **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
   is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
 - **Never make the person wait**: propose from the first page while the rest is listed, download ahead, no file
   write or network on the main thread. Never a large total to do on screen.
-- **Read-only key** during stage 1 (`Connector.PERMISSIONS`): do not widen it.
+- **Read-only key** (`Connector.READ`) until the person turns the trash on; then `Connector.CHANGE` too, after a new login.
 - **The password is never stored or logged.** Clear http only to home addresses (`ServerAddress`). No redirect
   is followed: it could carry the key elsewhere.
 - **Updates** (`Releases`, `ApkInstaller`, docs/release.md): from this repository's GitHub releases only, never
@@ -73,6 +79,7 @@ commands above before pushing.
   what the person sends (`Report`), so that nobody needs the log of Android.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
+- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key.
 - `applicationId` `co.milcent.immichtri` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
 - **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed

@@ -91,7 +91,8 @@ internal fun HomeScreen(
         Trophies(state.trophies)
         Figures(state)
         state.memory?.let { Memory(it, actions.picture) }
-        Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+        state.trashTrouble?.let { Trouble(it.message()) }
+        SafetyNote(state)
     }
     Column(Modifier.padding(20.dp, 8.dp, 20.dp, 16.dp).centered(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
@@ -326,6 +327,9 @@ private fun Figures(state: UiState) {
                     number(state.spare) to
                         if (state.spareBytes > 0) stringResource(R.string.home_spare_size, label, size) else label,
                 )
+            }
+            if (state.trashed > 0) {
+                add(number(state.trashed) to pluralStringResource(R.plurals.home_trashed_label, state.trashed))
             }
             // Before that one answer would change it too much.
             if (state.answered >= ENOUGH) {

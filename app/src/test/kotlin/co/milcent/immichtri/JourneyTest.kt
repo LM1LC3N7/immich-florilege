@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -35,10 +36,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
 
@@ -59,6 +63,16 @@ class JourneyTest {
 
     @Volatile
     private var broken = false
+
+    /** What Immich holds in its trash, whether it has one, and whether it answers. */
+    private val trashed = ConcurrentHashMap.newKeySet<String>()
+    private val tagged = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile
+    private var hasTrash = true
+
+    @Volatile
+    private var trashDown = false
 
     private object Memory : Connections {
         var kept: Connection? = null
@@ -103,18 +117,72 @@ class JourneyTest {
         val key = request.headers["x-api-key"]
         if (key != null && keyRefused) return MockResponse(code = 401)
         if (broken && path == "search/metadata") return MockResponse(body = "<html>Bad gateway</html>")
+        if (path == "assets" || path.startsWith("trash/") || path.startsWith("tags/")) return change(path, request)
         val body =
             when (path) {
-                "server/ping" -> """{"res":"pong"}"""
-                "server/version" -> """{"major":4,"minor":0,"patch":1}"""
-                "auth/login" -> return login(request)
-                "auth/logout" -> "{}"
-                "api-keys" -> if (request.method == "GET") "[]" else """{"id":"k","secret":"$KEY"}"""
-                "assets/statistics" -> """{"images":6,"videos":1}"""
-                "search/metadata" -> """{"assets":{"items":[${PHOTOS.joinToString(",", transform = ::item)}]}}"""
-                else -> if (path.endsWith("/thumbnail")) return picture(path.split("/")[1]) else "[]"
+                "server/features" -> {
+                    """{"trash":$hasTrash}"""
+                }
+
+                "server/config" -> {
+                    """{"trashDays":30}"""
+                }
+
+                "tags" -> {
+                    """[{"id":"t","value":"Tri photos"}]"""
+                }
+
+                "server/ping" -> {
+                    """{"res":"pong"}"""
+                }
+
+                "server/version" -> {
+                    """{"major":4,"minor":0,"patch":1}"""
+                }
+
+                "auth/login" -> {
+                    return login(request)
+                }
+
+                "auth/logout" -> {
+                    "{}"
+                }
+
+                "api-keys" -> {
+                    if (request.method == "GET") "[]" else """{"id":"k","secret":"$KEY"}"""
+                }
+
+                "assets/statistics" -> {
+                    """{"images":6,"videos":1}"""
+                }
+
+                "search/metadata" -> {
+                    """{"assets":{"items":[${PHOTOS.joinToString(",", transform = ::item)}]}}"""
+                }
+
+                else -> {
+                    if (path.endsWith("/thumbnail")) return picture(path.split("/")[1])
+                    if (path.matches(Regex("assets/..")) && request.method == "GET") item(path.takeLast(2)) else "[]"
+                }
             }
         return MockResponse(body = body)
+    }
+
+    private fun change(
+        path: String,
+        request: RecordedRequest,
+    ): MockResponse {
+        if (trashDown) return MockResponse(code = 503)
+        val body = request.body!!.utf8()
+        assertTrue("never for good", "\"force\":true" !in body)
+        val ids = PHOTOS.filter { "\"$it\"" in body }
+        when {
+            path == "assets" -> trashed += ids
+            path.startsWith("trash/") -> trashed -= ids.toSet()
+            request.method == "PUT" -> tagged += ids
+            else -> tagged -= ids.toSet()
+        }
+        return MockResponse(body = "[]")
     }
 
     private fun login(request: RecordedRequest): MockResponse {
@@ -144,8 +212,10 @@ class JourneyTest {
         return MockResponse.Builder().body(Buffer().write(out.toByteArray())).build()
     }
 
-    private fun waitFor(text: String) =
-        compose.waitUntil(20_000) { compose.onAllNodesWithText(text, true).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(
+        text: String,
+        part: Boolean = true,
+    ) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text, part).fetchSemanticsNodes().isNotEmpty() }
 
     private fun signIn(password: String = "secret") {
         compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.port}")
@@ -202,6 +272,107 @@ class JourneyTest {
                 .filter { it.isFile }
                 .map { it.readText() }
         assertTrue(files.none { KEY in it || "\"secret\"" in it })
+    }
+
+    /** For what no text shows: the main thread of Android only moves on when it is asked to. */
+    private fun until(done: () -> Boolean) =
+        compose.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            done()
+        }
+
+    private fun turnTrashOn() {
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().performClick()
+        waitFor("Reconnectez-vous une fois")
+        compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
+        compose.onNodeWithText("Mot de passe").performTextInput("secret")
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+    }
+
+    @Test
+    fun `with the trash on, each OK is done in Immich, survives a cut and can be taken back`() {
+        signIn()
+        waitFor("Commencer")
+        turnTrashOn()
+        until { model.state.value.trash }
+        waitFor("on peut les reprendre pendant 30 jours")
+        compose.runOnIdle { model.setSeriesSize(5) }
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        trashDown = true
+        compose.runOnIdle {
+            model.accept(
+                model.state.value.series
+                    .take(2),
+            )
+        }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        until { calls.any { it.startsWith("PUT tags/") } }
+        assertEquals(3, model.state.value.pending)
+        waitForFile(File(context.filesDir, "answers.json"), "\"real\":true")
+
+        // Closed before Immich answered.
+        restart()
+        assertEquals(3, model.state.value.pending)
+        trashDown = false
+        until { model.state.value.pending == 0 }
+        assertEquals(3, trashed.size)
+        assertEquals((PHOTOS - "x1").toSet(), trashed + tagged)
+        assertEquals(3, model.state.value.trashed)
+    }
+
+    @Test
+    fun `several OK are taken back one after the other`() {
+        signIn()
+        waitFor("Commencer")
+        turnTrashOn()
+        until { model.state.value.trash && model.state.value.waiting.size == 3 }
+        repeat(3) {
+            compose.runOnIdle {
+                model.accept(
+                    model.state.value.series
+                        .take(1),
+                )
+            }
+        }
+        until { trashed.size == 3 && model.state.value.pending == 0 }
+        repeat(3) { compose.runOnIdle { model.goBack() } }
+        assertEquals(3, model.state.value.waiting.size)
+        assertEquals(false, model.state.value.canGoBack)
+        until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
+    }
+
+    @Test
+    fun `without a trash on the server, the option stays off and the trial goes on`() {
+        hasTrash = false
+        signIn()
+        waitFor("Commencer")
+        val key = Memory.kept
+        turnTrashOn()
+        waitFor("La corbeille d’Immich est désactivée")
+        assertEquals("the key that works is kept", key, Memory.kept)
+        compose.runOnIdle { model.forgetTrash() }
+        until { model.state.value.waiting.size == 3 }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        assertEquals(0, model.state.value.pending)
+        assertEquals(3, model.state.value.aside)
+    }
+
+    @Test
+    fun `the answers of the trial are only done once asked`() {
+        signIn()
+        waitFor("Commencer")
+        until { model.state.value.waiting.size == 3 }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        turnTrashOn()
+        until { model.state.value.trash }
+        waitFor("Pendant l’essai, vous avez écarté 3 photos")
+        assertTrue(trashed.isEmpty())
+        compose.onNodeWithText("Les mettre à la corbeille").performScrollTo().performClick()
+        waitFor("iront à la corbeille")
+        assertTrue(trashed.isEmpty())
+        compose.onAllNodesWithText("Les mettre à la corbeille")[1].performClick()
+        until { trashed.size == 3 && model.state.value.aside == 0 }
     }
 
     @Test

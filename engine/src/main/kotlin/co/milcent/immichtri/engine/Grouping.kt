@@ -17,6 +17,9 @@ class Shot(
     val text: String = "",
     val composition: Composition = Composition(),
 ) {
+    fun inAlbums(albums: Set<String>) =
+        Shot(photo.copy(albums = albums), fingerprint, quality, faces, readings, text, composition)
+
     /**
      * With the eyes and the smiles. They only serve to choose inside a scene, and reading them takes longer
      * than all the rest: do it once the scenes are known. The faces that do not count are left out.

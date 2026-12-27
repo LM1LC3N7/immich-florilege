@@ -26,6 +26,8 @@ data class Photo(
     val thumbHash: ThumbHash? = null,
     /** Group already found by the server, whatever the dates. */
     val serverGroup: String? = null,
+    /** Albums it is in: somebody chose it for them. */
+    val albums: Set<String> = emptySet(),
 ) {
     val pixels: Long get() = width.toLong() * height
     val stem: String get() = fileName.substringBeforeLast('.').lowercase()

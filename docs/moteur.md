@@ -112,6 +112,15 @@ et les séries d'expositions. Les retraits sûrs (`remove`) restent distingués 
 Chaque photo garde son détail (`Detail`) : verdict et points par critère, affichables dans l'application et
 présents dans les résultats envoyés.
 
+### Ce que la personne a déjà dit
+Le moteur ne sait pas pourquoi une photo compte. Il se fie donc à ce qui a été fait dans Immich :
+- favorite, notée ou retouchée : jamais retirée ;
+- dans un album où la meilleure n'est pas : gardée elle aussi (`KEPT_ALBUM`), la mieux notée s'il y en a plusieurs.
+
+Quand les visages changent d'attitude (tournés de 0,2 ou sourire différent de 0,5, `Advice.isVaried`), l'écran le signale sans
+changer le choix. Mesuré sur 96 séries réelles : 12 ont deux photos gardées, dont 4 avec des personnes ; le signal couvre
+ces 4, sur 16 séries signalées. Seuils choisis sur ces mêmes réponses, à confirmer sur de nouvelles.
+
 ## 4. Lire les visages
 
 Immich dit où sont les visages. Le module `faces` y lit les yeux et le sourire avec deux petits modèles

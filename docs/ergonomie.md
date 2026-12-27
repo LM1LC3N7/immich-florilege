@@ -34,7 +34,11 @@ Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais puni
 Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, notification, bouton d'arrêt caché. « Ça
 suffit pour l'instant » est toujours là.
 
-## Pour l'étape 2
-- Annuler plusieurs fois de suite, avec le nom de ce qui revient (Apple, Undo and redo).
-- Mise à la corbeille : pas d'alerte de l'application, puisque cela s'annule ; Android pose déjà sa question.
+## Corbeille
+- Pas d'alerte à chaque OK, puisque cela s'annule ; mais le nombre de photos qui partent est écrit juste au-dessus du bouton.
+- Une vraie question seulement pour appliquer d'un coup toutes les réponses de l'essai.
+- Un envoi en attente se fait seul ; la personne n'a rien à relancer.
+
+## Pour la suite
+- Photos du téléphone : pas d'alerte de l'application, Android pose déjà sa question.
 - Vider la corbeille ou retirer une photo non sauvegardée : jamais sans une vraie confirmation.

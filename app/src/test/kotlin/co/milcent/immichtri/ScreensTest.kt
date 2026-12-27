@@ -104,6 +104,10 @@ class ScreensTest {
             setOrder = { order = it },
             update = { updated = true },
             setCheckUpdates = { checkUpdates = it },
+            searchUpdate = {},
+            setTrash = {},
+            forgetTrash = {},
+            applyTrial = {},
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -746,5 +750,51 @@ class ScreensTest {
         show(UiState(problem = ConnectionProblem.SIGN_IN_AGAIN, address = "https://photos.exemple.fr"))
         compose.onNodeWithText("https://photos.exemple.fr").assertIsDisplayed()
         compose.onNodeWithText("reconnectez-vous", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    private val withTrash =
+        UiState(
+            signedIn = true,
+            waiting = series,
+            finished = true,
+            userName = "Mamie",
+            answered = 40,
+            sorted = 87,
+            spare = 47,
+            trash = true,
+            trashDays = 30,
+            trashed = 35,
+        )
+
+    @Test
+    fun `with the trash on, the number of photos that go is said before the OK`() {
+        show(withTrash)
+        compose.onNodeWithContentDescription("35 photos à la corbeille").assertExists()
+        compose.onNodeWithText("Continuer le tri").performClick()
+        compose.onNodeWithText("20 photos iront à la corbeille").assertIsDisplayed()
+        save("14-corbeille-series")
+        shown = shown.copy(trash = false)
+        compose.onNodeWithText("20 photos iront à la corbeille").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the options say what the trash does, and what is wrong with it`() {
+        show(withTrash.copy(aside = 131, pending = 2, trashTrouble = TrashTrouble.OFF, checkUpdates = true))
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("La corbeille d’Immich est désactivée", substring = true).assertExists()
+        compose.onNodeWithText("2 séries restent à envoyer à Immich.").assertExists()
+        compose.onNodeWithText("Les mettre à la corbeille").performScrollTo()
+        save("15-corbeille-options")
+        compose.onNodeWithText("Chercher une nouvelle version").performScrollTo()
+        save("16-mise-a-jour")
+    }
+
+    @Test
+    fun `the trash asks to sign in once more`() {
+        show(withTrash.copy(trash = false, asksTrash = true, address = "https://photos.exemple.fr"))
+        compose.onNodeWithText("Mise à la corbeille").assertIsDisplayed()
+        compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
+        compose.onNodeWithText("Mot de passe").performTextInput("secret")
+        save("17-corbeille-connexion")
     }
 }

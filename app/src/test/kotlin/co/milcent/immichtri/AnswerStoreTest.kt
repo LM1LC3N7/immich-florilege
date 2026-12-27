@@ -39,6 +39,26 @@ class AnswerStoreTest {
     }
 
     @Test
+    fun `an answer taken back while it was sent, then given again, is sent again`() {
+        val real = answer.copy(real = true, kept = listOf("a"))
+        val sending = Session(listOf(real), rules = AnswerStore.RULES)
+        assertEquals(0, sending.applied(real, 1).pending)
+        val back = sending.without(1)
+        assertEquals(listOf(Undone(setOf("a"), setOf("b"))), back.undone)
+        val again = back.copy(answers = listOf(real)).applied(real, 1)
+        assertEquals(2, again.pending)
+        assertEquals(0, again.copy(undone = emptyList()).applied(real, 1).pending)
+        AnswerStore(context).save(again)
+        assertEquals(again, AnswerStore(context).load())
+    }
+
+    @Test
+    fun `an answer of the trial leaves nothing to undo`() {
+        assertEquals(Session(), Session(listOf(answer)).without(1))
+        assertEquals(2, Session(listOf(answer)).aside)
+    }
+
+    @Test
     fun `the days fill the week`() {
         val session =
             Session(

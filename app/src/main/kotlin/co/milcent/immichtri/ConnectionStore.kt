@@ -63,7 +63,13 @@ class ConnectionStore(
                 // The secure chip does not answer.
                 return null
             }
-        return Connection(origin, secret, userId, preferences.getString(NAME, null).orEmpty())
+        return Connection(
+            origin,
+            secret,
+            userId,
+            preferences.getString(NAME, null).orEmpty(),
+            preferences.getBoolean(TRASH, false),
+        )
     }
 
     override fun save(connection: Connection) {
@@ -80,6 +86,7 @@ class ConnectionStore(
             putString(SECRET, sealed)
             putString(USER, connection.userId)
             putString(NAME, connection.userName)
+            putBoolean(TRASH, connection.canTrash)
         }
     }
 
@@ -89,6 +96,7 @@ class ConnectionStore(
             remove(SECRET)
             remove(USER)
             remove(NAME)
+            remove(TRASH)
         }
     }
 
@@ -130,5 +138,6 @@ class ConnectionStore(
         const val SECRET = "secret"
         const val USER = "user"
         const val NAME = "name"
+        const val TRASH = "trash"
     }
 }

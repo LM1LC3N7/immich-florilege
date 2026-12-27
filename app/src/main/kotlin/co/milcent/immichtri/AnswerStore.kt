@@ -7,6 +7,7 @@ import co.milcent.immichtri.engine.Advice
 import co.milcent.immichtri.engine.Answer
 import co.milcent.immichtri.engine.Confidence
 import co.milcent.immichtri.engine.Photo
+import co.milcent.immichtri.immich.Decision
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -37,8 +38,16 @@ data class SavedAnswer(
     val day: Long? = null,
     /** Size of the photos not kept, in bytes; null until the library tells it. */
     val spareBytes: Long? = null,
+    /** Seconds between each photo and the first one: two moments or one burst. */
+    val seconds: List<Long> = emptyList(),
+    /** To be done in Immich, and not only an answer of the trial. */
+    val real: Boolean = false,
+    /** Done in Immich. */
+    val applied: Boolean = false,
+    /** How many are in the trash, once [applied]. */
+    val trashed: Int = 0,
 ) {
-    constructor(advice: Advice, kept: Set<String>, opened: Boolean, day: Long) : this(
+    constructor(advice: Advice, kept: Set<String>, opened: Boolean, day: Long, real: Boolean = false) : this(
         confidence = advice.confidence.name,
         photos = advice.photos.map { it.id },
         advisedRemoval = advice.remove.toList(),
@@ -53,9 +62,15 @@ data class SavedAnswer(
         opened = opened,
         day = day,
         spareBytes = advice.photos.filter { it.id !in kept }.sumOf { it.fileSize },
+        seconds = advice.photos.map { (it.takenAt - advice.photos.minOf { first -> first.takenAt }) / 1_000 },
+        real = real,
     )
 
     val spare: Set<String> get() = photos.toSet() - kept.toSet()
+
+    val decision: Decision get() = Decision(kept.toSet(), spare)
+
+    val isWaiting: Boolean get() = real && !applied
 
     fun toAnswer() =
         Answer(
@@ -67,6 +82,13 @@ data class SavedAnswer(
         )
 }
 
+/** An answer taken back, that Immich may already know. */
+@Serializable
+data class Undone(
+    val kept: Set<String>,
+    val spare: Set<String>,
+)
+
 @Serializable
 data class Session(
     val answers: List<SavedAnswer> = emptyList(),
@@ -74,6 +96,8 @@ data class Session(
     val nothing: Set<String> = emptySet(),
     /** Rules of the engine that found [nothing]: others may see a scene there. */
     val rules: Int = 0,
+    /** To be put back in Immich, before anything else is done there. */
+    val undone: List<Undone> = emptyList(),
 ) {
     val answered: Set<String> get() = answers.flatMapTo(HashSet()) { it.photos }
 
@@ -88,6 +112,35 @@ data class Session(
 
     /** The most photos sorted in one day. */
     val bestDay: Int get() = byDay.values.maxOrNull() ?: 0
+
+    /** What Immich does not know yet. */
+    val pending: Int get() = undone.size + answers.count { it.isWaiting }
+
+    val trashed: Int get() = answers.sumOf { it.trashed }
+
+    /** Photos put aside during the trial, still in the library. */
+    val aside: Int get() = answers.filter { !it.real }.flatMapTo(HashSet()) { it.spare }.size
+
+    /** Without the last [count] answers; what Immich was to do of them is to be undone. */
+    fun without(count: Int): Session {
+        val back = answers.takeLast(count).filter { it.real }.map { Undone(it.kept.toSet(), it.spare) }
+        return copy(answers = answers.dropLast(count), undone = undone + back)
+    }
+
+    /**
+     * [answer] is done; it may have been taken back in the meantime. Even given again since, it is then not done: the
+     * photos are about to come back first.
+     */
+    fun applied(
+        answer: SavedAnswer,
+        trashed: Int,
+    ): Session {
+        if (undone.any { it.kept + it.spare == answer.photos.toSet() }) return this
+        val index = answers.indexOfFirst { it.isWaiting && it.photos == answer.photos && it.kept == answer.kept }
+        if (index < 0) return this
+        val done = answers[index].copy(applied = true, trashed = trashed)
+        return copy(answers = answers.toMutableList().also { it[index] = done })
+    }
 
     val spareBytes: Long get() = answers.sumOf { it.spareBytes ?: 0 }
 

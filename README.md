@@ -6,11 +6,10 @@ elle repère les photos qui se ressemblent, propose la meilleure, et la personne
 Les photos restent entre le téléphone et le serveur Immich de la maison. Pas de cloud, pas de service
 Google, pas de LLM, pas de statistiques d'usage.
 
-> **Étape 1 : simulation.** L'application compare ses choix aux vôtres. Elle ne supprime **rien** et
-> n'en a pas le droit : sa clé Immich est en lecture seule.
+> **Au départ, c'est un essai.** L'application compare ses choix aux vôtres. Elle ne supprime **rien** et
+> n'en a pas le droit : sa clé Immich est en lecture seule. La mise à la corbeille s'active ensuite dans les options.
 
-La suite (étape 2) triera à la fois les photos du téléphone et celles d'Immich, toujours en passant par les
-corbeilles. Voir [TODO.md](TODO.md).
+La suite triera aussi les photos du téléphone, toujours en passant par les corbeilles. Voir [TODO.md](TODO.md).
 
 ## Utilisation
 
@@ -18,8 +17,8 @@ corbeilles. Voir [TODO.md](TODO.md).
 2. L'accueil affiche le nombre de vos photos et vidéos, et tout ce qui a été trié depuis le début.
    Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées. Un souvenir s'y ajoute : une
    photo prise vers la même date une autre année.
-3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler »
-   revient sur le dernier OK. « D'autres photos » en montre 10 autres ; les premières reviendront à la fin.
+3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Revenir en
+   arrière » reprend les derniers OK. « D'autres photos » en montre 10 autres ; les premières reviendront à la fin.
 4. Pour changer une série, la toucher ; glisser passe à la série suivante. On peut n'en garder aucune. Chaque
    changement compte tout de suite, même en revenant en arrière. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
    pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour comparer le même détail.
@@ -30,6 +29,26 @@ Options > « Quelles photos d'abord ? » :
 
 - **Les plus récentes** (par défaut) : les trois derniers mois, puis les groupes qui ont le plus de semblables ;
 - **Surprise** : des souvenirs de toutes les années, dans un ordre différent à chaque fois.
+
+### Mettre vraiment à la corbeille
+
+Options > « Mettre à la corbeille d'Immich les photos non gardées », puis se reconnecter une fois : l'application demande
+alors une clé qui peut mettre à la corbeille et étiqueter.
+
+- Après chaque OK, les photos non gardées vont à la corbeille d'Immich. « Revenir en arrière » les en ressort, plusieurs OK de
+  suite si besoin ; ensuite, elles se reprennent dans Immich (Corbeille), 30 jours avec ses réglages d'origine.
+- Rien ne part si la corbeille d'Immich est désactivée, si la photo est à un partenaire, favorite, notée ou retouchée, ni si la
+  photo à garder a disparu entre-temps.
+- Les photos gardées reçoivent l'étiquette **« Tri photos »** dans Immich. L'application réinstallée, ou installée sur un
+  autre téléphone, ne les propose plus. Le fichier de la photo ne change pas : Immich range l'étiquette à côté (`.xmp`).
+  Supprimer cette étiquette dans Immich fait tout recommencer.
+- Si la photo retirée était dans un album, la photo gardée y prend sa place.
+- Les réponses données pendant l'essai ne sont appliquées que si on le demande, au même endroit.
+
+Immich n'a pas de droit limité à la corbeille : cette clé permettrait aussi de supprimer pour de bon. L'application ne le
+demande jamais (`Trash.kt`, vérifié par les tests).
+
+### Autres options
 
 On peut aussi y choisir de valider 5 ou 20 séries d'un coup.
 

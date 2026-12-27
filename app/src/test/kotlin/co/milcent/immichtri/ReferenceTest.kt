@@ -70,6 +70,10 @@ class ReferenceTest {
             setOrder = {},
             update = {},
             setCheckUpdates = {},
+            searchUpdate = {},
+            setTrash = {},
+            forgetTrash = {},
+            applyTrial = {},
             picture = { id, _ -> stripes(id) },
         )
 

@@ -230,4 +230,41 @@
     <string name="flaw_placement">face too low or too far aside</string>
     <string name="flaw_level">leaning horizon</string>
     <string name="flaw_balance">unbalanced picture</string>
+    <string name="trash_title">Using the trash</string>
+    <string name="trash_sign_in">To put photos in the trash, the app needs one more permission. Please sign in once more.</string>
+    <string name="trash_note">Photos you don’t keep go to the Immich trash, where you can take them back.</string>
+    <string name="trash_off">The Immich trash is turned off: photos would be lost for good. Nothing is removed. Turn it on in the Immich administration.</string>
+    <string name="trash_refused">Immich no longer lets the app use the trash. Turn it on again in the options.</string>
+    <string name="trash_aside_send">Put them in the trash</string>
+    <string name="options_trash">Put the photos I don’t keep in the Immich trash</string>
+    <string name="options_version">Version %1$s</string>
+    <string name="update_search">Look for a new version</string>
+    <string name="update_none">There is no newer version.</string>
+    <string name="update_lost">No answer for now. Check the connection.</string>
+    <string name="series_varied">. Different expressions: keep two if you like both</string>
+    <string name="verdict_album">Kept: it is in one of your albums</string>
+    <plurals name="trash_note_days">
+        <item quantity="one">Photos you don’t keep go to the Immich trash: you have %1$d day to take them back.</item>
+        <item quantity="other">Photos you don’t keep go to the Immich trash: you have %1$d days to take them back.</item>
+    </plurals>
+    <plurals name="trash_pending">
+        <item quantity="one">%1$d set still to send to Immich.</item>
+        <item quantity="other">%1$d sets still to send to Immich.</item>
+    </plurals>
+    <plurals name="trash_aside">
+        <item quantity="one">During the trial you put aside %1$d photo. It is still in Immich.</item>
+        <item quantity="other">During the trial you put aside %1$d photos. They are still in Immich.</item>
+    </plurals>
+    <plurals name="trash_aside_confirm">
+        <item quantity="one">%1$d photo will go to the Immich trash. After that, you can only take it back in Immich.</item>
+        <item quantity="other">%1$d photos will go to the Immich trash. After that, you can only take them back in Immich.</item>
+    </plurals>
+    <plurals name="series_to_trash">
+        <item quantity="one">%1$d photo will go to the trash</item>
+        <item quantity="other">%1$d photos will go to the trash</item>
+    </plurals>
+    <plurals name="home_trashed_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo in the trash</item>
+        <item quantity="other">photos in the trash</item>
+    </plurals>
 </resources>

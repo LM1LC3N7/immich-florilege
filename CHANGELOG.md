@@ -3,6 +3,16 @@
 ## [Unreleased]
 
 ### Ajouté
+- Mise à la corbeille d'Immich, à activer dans les options (une reconnexion) : après chaque OK, les photos non gardées y
+  vont, et peuvent être reprises. Refusé si la corbeille du serveur est désactivée. Ce qui n'a pas pu être envoyé repart seul.
+- Annulation de plusieurs OK de suite ; les photos reviennent de la corbeille.
+- Étiquette « Tri photos » dans Immich sur les photos gardées : après une réinstallation ou sur un autre téléphone, elles
+  ne sont plus proposées.
+- Albums : une photo rangée dans un album est gardée ; sinon la photo gardée prend la place de celle qui part.
+- « Attitudes différentes » : signale les séries où garder deux photos peut avoir du sens.
+- Options : version installée et « Chercher une nouvelle version ». Recherche aussi au retour dans l'application, au plus
+  toutes les 12 heures.
+- Script `scripts/release/setup-signing.sh` : crée la clé de signature et la confie à GitHub.
 - Connexion avec les identifiants Immich ; la clé d'API en lecture seule se crée toute seule.
 - Moteur de tri local : copies, rafales, scènes distinctes, meilleure photo et raison.
 - Détail du choix pour chaque photo, caché par défaut, avec une option pour l'afficher d'office.

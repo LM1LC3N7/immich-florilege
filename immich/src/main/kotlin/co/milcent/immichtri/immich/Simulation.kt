@@ -76,7 +76,7 @@ interface Pace {
 }
 
 /**
- * Goes through the library and proposes, scene by scene. Only ever reads.
+ * Goes through the library and proposes, scene by scene. Only ever reads: what is decided goes through [Trash].
  *
  * The person must not wait for thousands of photos to be listed: the first page is enough to start, the
  * others arrive in the meantime.
@@ -184,13 +184,17 @@ class Simulation(
         order: Order,
         onListed: suspend (List<Photo>) -> Unit,
     ) = coroutineScope {
-        if (order == Order.SURPRISE) library.value = Library(api.randomPhotos(userId, DIPS, DIP_SIZE).map(::usable))
+        // Sorted already, maybe from another phone or before the app was installed again.
+        val sorted = known { api.findTag(Trash.TAG) }
+        if (order == Order.SURPRISE) {
+            library.value = Library(api.randomPhotos(userId, DIPS, DIP_SIZE, sorted).map(::usable))
+        }
         val duplicates = async { api.duplicates() }
         var photos = emptyList<Photo>()
         var cursor: String? = null
         do {
             pace.awake()
-            val page = api.photos(cursor)
+            val page = api.photos(cursor, sorted)
             photos = photos + usable(page.items)
             cursor = page.nextCursor
             if (cursor != null && order == Order.RECENT) library.value = Library(listOf(photos))
@@ -257,7 +261,7 @@ class Simulation(
                 val scenes = Grouping.scenes(shots).filter { it.size > 1 }
                 Compared(
                     photoIds = group.mapTo(HashSet()) { it.id },
-                    scenes = scenes.map { scene -> ranking.advise(scene.map { readFaces(it) }) },
+                    scenes = scenes.map { scene -> ranking.advise(scene.map { readFaces(it) }.map(::withAlbums)) },
                     allRead = shots.size == group.size,
                     listed = listed,
                     apart = Grouping.apart(shots),
@@ -272,6 +276,12 @@ class Simulation(
             // Android refused one large array: what this group held is free again.
             leftOut(group, listed, e)
         }
+
+    /** Only for the scenes: asking for each photo of the library would take too long. */
+    private fun withAlbums(shot: Shot): Shot {
+        val albums = known { api.albums(shot.photo.id) }.orEmpty()
+        return if (albums.isEmpty()) shot else shot.inAlbums(albums)
+    }
 
     private fun leftOut(
         group: List<Photo>,
@@ -321,12 +331,16 @@ class Simulation(
 
     /** Faces and text may be turned off on the server; a lost network still stops everything. */
     @Throws(IOException::class)
-    private fun <T> optional(call: () -> List<T>): List<T> =
+    private fun <T> optional(call: () -> List<T>): List<T> = known(call).orEmpty()
+
+    /** Null for what the server does not give: a key made by an older version has fewer rights. */
+    @Throws(IOException::class)
+    private fun <T> known(call: () -> T): T? =
         try {
             call()
         } catch (e: ImmichException) {
             if (e.status == 401) throw e
-            emptyList()
+            null
         }
 
     private companion object {

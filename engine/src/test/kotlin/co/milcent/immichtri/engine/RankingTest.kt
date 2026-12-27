@@ -90,6 +90,28 @@ class RankingTest {
     }
 
     @Test
+    fun `a photo that somebody put in an album stays, unless the best one is in it too`() {
+        fun scene(vararg albumsOfBest: String) =
+            listOf(
+                portrait("best", reading()).inAlbums(albumsOfBest.toSet()),
+                portrait("second", reading(eyes = 0.3)).inAlbums(setOf("holidays")),
+                portrait("third", reading(eyes = 0.2)).inAlbums(setOf("holidays")),
+            )
+        val advice = ranking.advise(scene())
+        assertEquals(setOf("best", "second"), advice.chosen)
+        assertEquals(Verdict.KEPT_ALBUM, advice.details.getValue("second").verdict)
+        assertEquals(setOf("third"), advice.remove)
+        assertEquals(setOf("best"), ranking.advise(scene("holidays", "other")).chosen)
+    }
+
+    @Test
+    fun `a serious and a laughing face deserve a second look`() {
+        val serious = portrait("serious", reading(smile = 0.1))
+        assertTrue(ranking.advise(listOf(serious, portrait("laughing", reading(smile = 0.9)))).isVaried)
+        assertFalse(ranking.advise(listOf(serious, portrait("same", reading(smile = 0.2)))).isVaried)
+    }
+
+    @Test
     fun `an unreadable face forbids face comparisons`() {
         val unread = shot(photo("a"), image, listOf(face()), listOf(null))
         val advice = ranking.advise(listOf(unread, portrait("b", reading())))

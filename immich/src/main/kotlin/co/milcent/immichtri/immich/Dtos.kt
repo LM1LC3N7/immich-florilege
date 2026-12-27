@@ -61,6 +61,45 @@ internal class SearchFilter(
     val type: Equals = Equals("IMAGE"),
     val visibility: Equals = Equals("timeline"),
     val takenAt: Until? = null,
+    val tagIds: NoneOf? = null,
+)
+
+@Serializable
+internal class NoneOf(
+    val none: List<String>,
+)
+
+@Serializable
+internal class Ids(
+    val ids: List<String>,
+)
+
+/** [force] would delete for good: always said, never true. */
+@Serializable
+internal class TrashRequest(
+    val ids: List<String>,
+    val force: Boolean = false,
+)
+
+@Serializable
+internal class TagRequest(
+    val tags: List<String>,
+)
+
+@Serializable
+class Tag(
+    val id: String,
+    val value: String,
+)
+
+@Serializable
+internal class ServerFeatures(
+    val trash: Boolean = false,
+)
+
+@Serializable
+internal class ServerConfig(
+    val trashDays: Int = 0,
 )
 
 /** What the user owns, without what others share. */

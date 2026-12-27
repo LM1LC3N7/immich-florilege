@@ -15,9 +15,12 @@
 - [x] Temps de lecture des visages sur un vrai téléphone : 68 ms par visage (Pixel 8 Pro)
 
 ## Étape 2 : application
-- [ ] Relier le OK (déjà en place) aux corbeilles
-- [ ] Annuler plusieurs OK de suite, pas seulement le dernier
-- [ ] Corbeille Immich (`duplicates/resolve` reporte albums, favoris et tags ; encore « Alpha » en 4.0.1)
+- [x] Corbeille Immich, étiquette « Tri photos », report des albums, reprise après coupure
+- [x] Annuler plusieurs OK de suite
+- [x] Refuser si la corbeille du serveur est désactivée
+- [ ] Essayer la corbeille sur un vrai téléphone, avec quelques séries, puis reprendre les photos dans Immich
+- [ ] Retrouver le nombre de photos triées après une réinstallation (compter les photos étiquetées)
+- [ ] Écran « Dernières photos écartées » pour en reprendre une seule sans ouvrir Immich
 - [ ] Trier aussi les photos du téléphone, et supprimer des deux côtés en une seule validation :
   - lire la galerie (`READ_MEDIA_IMAGES`) et relier chaque photo à sa copie Immich par son empreinte SHA-1
   - mettre à la corbeille Android (`MediaStore.createTrashRequest`, confirmation du système, 30 jours)
@@ -25,11 +28,11 @@
   - photo présente seulement sur le téléphone : prévenir qu'elle n'est pas sauvegardée avant de la retirer
   - annuler doit restaurer des deux côtés, même si l'un des deux a échoué
   - vérifier que la sauvegarde de l'app Immich ne renvoie pas une photo retirée
-- [ ] Refuser de trier si la corbeille du serveur est désactivée
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi
 - [x] Workflow de release signée et mise à jour depuis l'application
-- [ ] Avant la première release : fixer les actions GitHub de `release.yml` par leur empreinte (elles côtoient la clé)
+- [x] Actions GitHub fixées par leur empreinte
+- [ ] Tester soi-même la mise à jour automatique (docs/release.md) avant de donner l'application
 - [ ] Clé de signature, secrets GitHub et releases publiques (docs/release.md)
 
 ## Étape 3 : souvenirs et jeu
@@ -37,6 +40,13 @@
 - [x] Récompense après chaque OK, niveaux, trophées, jours de suite
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
+- [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
+      les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider
+- [ ] « Ranger derrière » : empiler (pile Immich) au lieu de retirer, pour les séries où l'on hésite
+- [ ] Personnes rares : garder plus de photos de quelqu'un que l'on voit peu dans la photothèque
+- [ ] Une fois le tri fini, un souvenir partagé : l'album des plus belles photos de l'année
+- [ ] Ménage simple : captures d'écran, tickets et photos floues seules, toujours à valider
+- [ ] Vidéos en double
 
 ## Tests
 - [ ] Parcours complet de la version minifiée sur un émulateur, avant chaque release (docs/tests.md)

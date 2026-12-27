@@ -12,7 +12,8 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Accessibilité | Noms lus et contraste, par les règles de Google | `ScreensTest` à chaque `save`, `AccessibilityProbeTest` |
 | Aspect | 5 écrans comparés à des images de référence | `ReferenceTest`, `app/src/test/screenshots` |
 | Parcours | De la connexion aux réponses, avec arrêt de l'application, sur Android 12 et 16 | `JourneyTest` |
-| Vrai Immich | Clé en lecture seule, analyse réelle (à la main) | `RealServerTest` |
+| Corbeille | Chaque façon de perdre une photo ; envoi coupé à chaque étape puis repris | `TrashTest`, `JourneyTest` |
+| Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |
 
 ## Règles

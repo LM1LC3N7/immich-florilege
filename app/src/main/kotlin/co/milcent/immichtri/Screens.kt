@@ -94,6 +94,10 @@ class Actions(
     val setOrder: (Order) -> Unit,
     val update: () -> Unit,
     val setCheckUpdates: (Boolean) -> Unit,
+    val searchUpdate: () -> Unit,
+    val setTrash: (Boolean) -> Unit,
+    val forgetTrash: () -> Unit,
+    val applyTrial: () -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -117,6 +121,11 @@ fun TriApp(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
             !state.signedIn -> {
+                LoginScreen(state, actions)
+            }
+
+            state.asksTrash -> {
+                BackHandler(onBack = actions.forgetTrash)
                 LoginScreen(state, actions)
             }
 
@@ -170,7 +179,7 @@ fun TriApp(
 
             else -> {
                 BackHandler { started = false }
-                WaitScreen(first = state.answered == 0)
+                WaitScreen(state)
             }
         }
     }
@@ -323,13 +332,14 @@ private fun LoginScreen(
     val ready = address.isNotBlank() && email.isNotBlank() && password.text.isNotEmpty() && !state.signingIn
     val submit = { if (ready) actions.signIn(address, email, password.text.toString()) }
     Page {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // The icon just touched on the phone: this is the right place.
-            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(84.dp))
-            Title(R.string.login_title)
+        if (state.asksTrash) {
+            Header(R.string.trash_title, R.string.back, actions.forgetTrash)
+        } else {
+            Welcome()
         }
         // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
+        if (state.asksTrash) Text(stringResource(R.string.trash_sign_in))
         Text(stringResource(R.string.login_text))
         OutlinedTextField(
             value = address,
@@ -388,8 +398,30 @@ private fun LoginScreen(
         }
         BigButton(if (state.signingIn) R.string.login_wait else R.string.login_button, ready) { submit() }
         Text(stringResource(R.string.login_privacy), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+        if (!state.asksTrash) SafetyNote(state)
     }
+}
+
+@Composable
+private fun Welcome() =
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The icon just touched on the phone: this is the right place.
+        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(84.dp))
+        Title(R.string.login_title)
+    }
+
+/** What becomes of the photos that are not kept. */
+@Composable
+internal fun SafetyNote(state: UiState) {
+    val days = state.trashDays
+    Text(
+        when {
+            !state.trash -> stringResource(R.string.trial_note)
+            days == null -> stringResource(R.string.trash_note)
+            else -> pluralStringResource(R.plurals.trash_note_days, days, days)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 private val ADDRESS_PROBLEMS = setOf(ConnectionProblem.BAD_ADDRESS, ConnectionProblem.NOT_FOUND)
@@ -402,16 +434,17 @@ private fun ConnectionProblem.message() =
         ConnectionProblem.WRONG_PASSWORD -> R.string.problem_password
         ConnectionProblem.PASSWORD_LOGIN_OFF -> R.string.problem_password_off
         ConnectionProblem.REFUSED -> R.string.problem_refused
+        ConnectionProblem.TRASH_OFF -> R.string.trash_off
         ConnectionProblem.SIGN_IN_AGAIN -> R.string.problem_again
     }
 
 @Composable
-private fun WaitScreen(first: Boolean) =
+private fun WaitScreen(state: UiState) =
     Page {
-        News(if (first) R.string.wait_title else R.string.wait_next_title)
+        News(if (state.answered == 0) R.string.wait_title else R.string.wait_next_title)
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(stringResource(R.string.wait_text))
-        Text(stringResource(R.string.trial_note), style = MaterialTheme.typography.bodyMedium)
+        SafetyNote(state)
     }
 
 @Composable
@@ -451,8 +484,8 @@ private fun OptionsScreen(
         Header(R.string.options, R.string.back, onLeave)
         Block {
             Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain)
-            state.checkUpdates?.let { Toggle(R.string.options_updates, it, actions.setCheckUpdates) }
         }
+        TrashBlock(state, actions)
         Block(Modifier.selectableGroup()) {
             SectionTitle(R.string.options_order)
             Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
@@ -466,6 +499,11 @@ private fun OptionsScreen(
                 }
             }
         }
+        state.checkUpdates?.let { UpdateOptions(state, it, actions) }
+        Text(
+            stringResource(R.string.options_version, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodyMedium,
+        )
         SecondButton(R.string.sign_out) { confirm = true }
     }
     if (confirm) {
@@ -481,6 +519,67 @@ private fun OptionsScreen(
             dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
             text = { Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge) },
         )
+    }
+}
+
+@Composable
+private fun TrashBlock(
+    state: UiState,
+    actions: Actions,
+) = Block {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    Toggle(R.string.options_trash, state.trash, actions.setTrash)
+    SafetyNote(state)
+    state.trashTrouble?.let { Text(stringResource(it.message()), color = MaterialTheme.colorScheme.error) }
+    if (state.pending > 0) Text(pluralStringResource(R.plurals.trash_pending, state.pending, state.pending))
+    if (state.trash && state.aside > 0) {
+        Text(pluralStringResource(R.plurals.trash_aside, state.aside, state.aside))
+        SecondButton(R.string.trash_aside_send) { confirm = true }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            confirmButton = {
+                Button({
+                    confirm = false
+                    actions.applyTrial()
+                }) { Text(stringResource(R.string.trash_aside_send)) }
+            },
+            dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
+            text = {
+                Text(
+                    pluralStringResource(R.plurals.trash_aside_confirm, state.aside, state.aside),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+        )
+    }
+}
+
+internal fun TrashTrouble.message() =
+    when (this) {
+        TrashTrouble.OFF -> R.string.trash_off
+        TrashTrouble.REFUSED -> R.string.trash_refused
+    }
+
+@Composable
+private fun UpdateOptions(
+    state: UiState,
+    on: Boolean,
+    actions: Actions,
+) = Block {
+    Toggle(R.string.options_updates, on, actions.setCheckUpdates)
+    val update = state.update
+    if (update != null) {
+        UpdateBlock(update.step, actions.update)
+    } else if (state.updateSearch == UpdateSearch.RUNNING) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else if (on) {
+        state.updateSearch?.let {
+            val answer = if (it == UpdateSearch.NONE) R.string.update_none else R.string.update_lost
+            Text(stringResource(answer), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        SecondButton(R.string.update_search, actions.searchUpdate)
     }
 }
 
