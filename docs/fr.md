@@ -7,8 +7,8 @@ ressemblent, choisit la meilleure de chaque série, et vous validez d'un seul bo
 
 - **Quelles photos ?** Les vôtres seulement, sur votre propre serveur Immich. Celles qu'un partenaire partage ne sont ni comptées ni
   proposées.
-- **Où vont-elles ?** Nulle part : elles sont comparées sur le téléphone. Pas d'autre compte que celui d'Immich, pas de cloud, pas de
-  service Google, pas de statistiques d'usage.
+- **Où vont-elles ?** Nulle part : elles sont comparées sur le téléphone, par des mesures et de petits modèles de visage, sans aucun
+  LLM. Pas d'autre compte que celui d'Immich, pas de cloud, pas de service Google, pas de statistiques d'usage.
 - **Peut-on revenir en arrière ?** Oui, tant que la corbeille n'est pas vidée. Immich la garde 30 jours par défaut, **puis les photos
   sont supprimées**.
 - **Qu'est-ce qui n'est jamais proposé ?** Les photos favorites, notées ou retouchées, et les pages d'un document.

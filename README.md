@@ -6,8 +6,8 @@ An Android app to sort the photos of an [Immich](https://immich.app) server with
 picks the best one of each set, and you confirm with one button. The others go to the trash.
 
 - **Whose photos?** Yours only, on your own Immich server. Photos shared by a partner are neither counted nor offered.
-- **Where do they go?** Nowhere: they are compared on the phone. No account other than Immich, no cloud, no Google service, no usage
-  statistics.
+- **Where do they go?** Nowhere: they are compared on the phone, by measures and small face models, without any LLM. No account other
+  than Immich, no cloud, no Google service, no usage statistics.
 - **Can I undo?** Yes, as long as the trash is not emptied. Immich keeps it for 30 days by default, **then the photos are deleted**.
 - **What is never offered?** Favorites, rated or edited photos, and the pages of a document.
 
