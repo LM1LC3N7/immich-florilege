@@ -17,7 +17,6 @@ records the corrections of the person and never changes anything. See TODO.md fo
 scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
 scripts/ci/check-scripts.sh   # ShellCheck, actionlint, zizmor, Gitleaks (Docker)
 ./gradlew recordRoborazziDebug                   # after a wanted change of look; then look at the pictures
-./gradlew koverHtmlReport                        # coverage
 ```
 
 Kotlin and lint warnings are errors. The CI does not run on each push: run the

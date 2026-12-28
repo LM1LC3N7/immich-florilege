@@ -4,15 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.roborazzi) apply false
-    alias(libs.plugins.kover)
     alias(libs.plugins.spotless)
-}
-
-// Coverage of all the modules together: ./gradlew koverHtmlReport
-subprojects { apply(plugin = "org.jetbrains.kotlinx.kover") }
-
-dependencies {
-    subprojects.forEach { kover(it) }
 }
 
 // The tests of a module are apart from each other: several at a time, and a core left for the rest of the build.

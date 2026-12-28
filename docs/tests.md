@@ -30,7 +30,6 @@ l'ordinateur, sans téléphone, en deux minutes environ.
   désactive sous Robolectric et réussit toujours ; Roborazzi contourne cela.
 - Peu d'images de référence, sans date qui change avec les années. Après un changement voulu :
   `./gradlew recordRoborazziDebug`, regarder les images, les valider avec le code.
-- La couverture (`./gradlew koverHtmlReport`) montre les oublis ; ce n'est pas un objectif chiffré.
 - Aucune photo de personne, aucun résultat d'utilisateur dans le dépôt.
 - La version `debug` signale dans le journal le travail lent sur l'écran et les fichiers oubliés (StrictMode).
 
