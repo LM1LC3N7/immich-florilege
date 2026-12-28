@@ -49,6 +49,7 @@ internal fun Framed(
     content: @Composable (Modifier) -> Unit,
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
+    NewPlace()
     val frame = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)
     if (isWide()) {
         Row(
@@ -73,6 +74,19 @@ internal fun Framed(
         }
     }
 }
+
+/** The end of something, or a stop on the way: what is said, and what comes next at the usual place. */
+@Composable
+internal fun Ending(
+    text: @Composable ColumnScope.() -> Unit,
+    buttons: @Composable ColumnScope.() -> Unit,
+) = Framed(content = { modifier ->
+    Column(
+        modifier.verticalScroll(rememberScrollState()).centered(),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        content = text,
+    )
+}, buttons)
 
 /** Two choices of the same weight: both on screen at once, whichever way it is held. */
 @Composable

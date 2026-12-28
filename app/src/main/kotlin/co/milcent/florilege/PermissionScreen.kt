@@ -57,7 +57,14 @@ internal fun PermissionScreen(
             )
         }
         BigButton(R.string.phone_go) { actions.allow(what) }
-        if (canRefuse) SmallButton(null, R.string.ask_later, Modifier.fillMaxWidth(), actions.forgetAsk)
+        if (canRefuse) {
+            SmallButton(null, R.string.ask_later, Modifier.fillMaxWidth(), actions.forgetAsk)
+        } else {
+            // Without the photos of the phone, these are the only ways on.
+            Pair({ SmallButton(null, R.string.link_button, it, actions.linkImmich) }) {
+                SmallButton(null, R.string.help_button, it, actions.askHelp)
+            }
+        }
     }
 }
 
@@ -119,6 +126,17 @@ private fun Ask.words(state: UiState): Words {
                 R.string.ask_settings_next,
                 R.string.ask_settings_refused,
                 R.string.ask_install_without,
+            )
+        }
+
+        Ask.NOTIFY -> {
+            Words(
+                R.string.ask_notify_title,
+                R.string.ask_notify_why,
+                R.string.ask_notify_never,
+                R.string.ask_notify_next,
+                R.string.ask_notify_refused,
+                R.string.ask_notify_without,
             )
         }
     }

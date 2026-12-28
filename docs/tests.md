@@ -21,6 +21,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Signature | Changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
 | Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |
 | Petits visiteurs | Fréquence, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
+| Première recherche | Hors de l'application, une seule fois, une heure au plus ; arrêt avant le départ | `FirstSearchTest`, `JourneyTest` |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |
 
 ## Règles

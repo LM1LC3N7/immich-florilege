@@ -24,6 +24,7 @@
 - [x] Écran « Corbeille » pour reprendre une photo sans ouvrir Immich
 - [x] Audit d'ergonomie (`docs/audit-ux.md`, demande de fusion n° 2) : points 1 à 8, 10 et 17, et les quatre décisions
 - [x] Audit d'ergonomie : les autres points P2 et P3, et le tableau des intitulés (sauf la transition du retour, point 35)
+- [x] Deuxième audit d'ergonomie (`docs/audit-ux.md`) : points 39 à 61 et le tableau des intitulés
 - [x] Ne jamais proposer les pages d'un document
 - [ ] Pages de documents : vérifier sur de vraies photos qu'aucune ne passe, et qu'aucune vraie série n'est écartée
 - [ ] Essayer avec TalkBack et le texte au plus grand sur un vrai téléphone
@@ -39,6 +40,8 @@
 - [x] Sans Immich : prévenir que les visages ne sont pas pris en charge (pas de détecteur, décidé)
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
+- [x] La première recherche continue quand on quitte l'application
+- [ ] L'essayer sur un vrai téléphone, écran éteint (Android 17)
 - [ ] Analyse la nuit, en charge et en Wi-Fi
 - [x] Workflow de release signée et mise à jour depuis l'application
 - [x] Actions GitHub fixées par leur empreinte
@@ -51,7 +54,7 @@
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
 - [x] Trophées avec progression
-- [x] Six petits visiteurs et leur carnet de rencontres
+- [x] Six petits visiteurs et leur carnet des visiteurs
 - [ ] Visiteurs rares (renard, montgolfière) et de saison (flocons, chouette la nuit), si les six premiers plaisent
 - [ ] Plus tard, se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;

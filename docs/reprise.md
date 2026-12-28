@@ -9,9 +9,10 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (28 décembre 2026, version de test 30)
+## Où en est-on (28 décembre 2026, version de test 32)
 
-- Tout est dans la demande de fusion n° 1, branche `claude/etape-1-simulation`. Rien n'est encore sur `main`, aucune version finale.
+- `main` contient la version de test 30 et l'audit de sécurité (demandes n° 1, 2, 3 et 6). Les versions 31 et 32 sont dans une demande en
+  brouillon, branche `claude/version-31`. Aucune version finale.
 - La CI a tourné une première fois sur la version de test 27, sans erreur, en 14 minutes. Les minutes sont comptées : la relancer
   demande un accord explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`).
 - Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs.
@@ -33,16 +34,21 @@ une grande photothèque, et renvoie ses journaux.
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
 | Les doublons d'Immich servent au départ, pas au choix | Il en manque beaucoup et se trompe parfois : voir [moteur.md](moteur.md) |
 | Bravo qui attend, « Résultats » dans les options, accueil inchangé, bouton « Corbeille » | Les quatre décisions de l'audit d'ergonomie (demande de fusion n° 2, documentation seule) |
+| ONNX Runtime des tests reste en 1.28 | La suite contient la télémétrie de Microsoft ; Dependabot ne la propose plus |
+| Toutes les photos d'une série sur sa carte, jusqu'à 9 | Décision E du deuxième audit d'ergonomie : l'OK jetait des photos jamais montrées |
 | Deux pages de document ne vont jamais ensemble | Demandé ; deux pages différentes se ressemblent autant que deux photos de la même |
+| La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois. Les autres séries se préparent pendant le tri |
+| `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |
+| « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
 ## En attente d'une réponse
 
-- **Fusionner** la demande n° 1, après l'essai de la version 30 sur un vrai téléphone.
+- **Fusionner** les versions 31 et 32, après son essai sur un vrai téléphone. La CI attend que la demande ne soit plus un brouillon.
 
 ## Ensuite
 
-1. Retours sur la version de test 30 (l'audit d'ergonomie est fait, sauf le point 35).
+1. Retours sur la version de test 32 : la première recherche hors de l'application, écran éteint ; et de la 31 : surtout les doubles appuis et les cartes de plus de 3 photos.
 2. Fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
    ne passe jamais par un assistant.
 3. Deux versions de suite pour essayer la mise à jour automatique, puis donner l'application à la famille.

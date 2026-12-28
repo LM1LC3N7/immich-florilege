@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -44,6 +45,8 @@ internal class PhoneAccess(
             // Android then stops asking at each removal.
             Ask.MANAGE -> open(Settings.ACTION_REQUEST_MANAGE_MEDIA)
 
+            Ask.NOTIFY -> request(arrayOf(POST_NOTIFICATIONS))
+
             Ask.INSTALL -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
         }
 
@@ -67,6 +70,7 @@ internal class PhoneAccess(
             activity.startActivity(Intent(screen, Uri.fromParts("package", activity.packageName, null)))
         } catch (e: ActivityNotFoundException) {
             Log.w("Florilege", "No such screen in the settings: ${e.javaClass.simpleName}")
+            model().tell(Mishap.NO_SETTINGS)
         }
     }
 }
@@ -88,7 +92,8 @@ internal fun PhoneNews(
 
         phone.on == null -> {
             PhoneBlock(stringResource(R.string.phone_title), stringResource(R.string.phone_text)) {
-                BigButton(R.string.phone_yes, onClick = actions.allowPhone)
+                // The main button of the home screen is the one that sorts.
+                SecondButton(R.string.phone_yes, actions.allowPhone)
                 SmallButton(null, R.string.phone_no, Modifier.fillMaxWidth()) { actions.setPhone(false) }
             }
         }
@@ -140,6 +145,7 @@ private fun PhoneBlock(
     text: String,
     buttons: @Composable () -> Unit,
 ) = Block {
+    NewPlace(title)
     Text(title, fontWeight = FontWeight.SemiBold)
     Text(text)
     buttons()

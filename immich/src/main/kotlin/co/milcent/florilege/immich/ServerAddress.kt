@@ -16,12 +16,17 @@ object ServerAddress {
         if (uri.userInfo != null) return emptyList()
         val port = uri.port
         val https = "https://$host" + if (port > 0) ":$port" else ""
-        // Without encryption the password would travel in clear: only inside the home.
-        // Never either for who typed https: somebody on the same network could block it to read the password.
-        if (scheme == "https" || !isHome(host)) return listOf(https)
-        val http = if (port > 0) listOf("http://$host:$port") else listOf("http://$host:$IMMICH_PORT", "http://$host")
-        return if (scheme == "http") http else listOf(https) + http
+        // Without encryption the password would travel in clear: only for who asks for it, and only inside the home.
+        // Never in silence: somebody on the same network could block https to read the password.
+        if (scheme != "http" || !isHome(host)) return listOf(https)
+        return if (port > 0) listOf("http://$host:$port") else listOf("http://$host", "http://$host:$IMMICH_PORT")
     }
+
+    /** An Immich at home seldom has https, and only the person can ask to do without: worth telling when it fails. */
+    fun mayNeedHttp(typed: String): Boolean =
+        "://" !in typed && candidates(typed).any { isHome(it.substringAfter("://").replace(PORT, "")) }
+
+    private val PORT = Regex(":\\d+$")
 
     /** Private addresses and the names that only exist on a home network. */
     fun isHome(host: String): Boolean {

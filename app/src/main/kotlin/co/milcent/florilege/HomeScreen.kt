@@ -74,7 +74,6 @@ internal fun HomeScreen(
     /** The person has just stopped: a second touch at the same place must not start again. */
     hasStopped: Boolean,
     onStart: () -> Unit,
-    onUndo: () -> Unit,
     onOptions: () -> Unit,
     onTidy: () -> Unit,
     onRemoved: () -> Unit,
@@ -105,7 +104,7 @@ internal fun HomeScreen(
                             stringResource(trouble.message()),
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        SecondButton(R.string.trash_see_options, onOptions)
+                        SecondButton(R.string.help_button, actions.askHelp)
                     }
                 }
                 state.update?.let { UpdateBlock(it.step, actions.update) }
@@ -143,7 +142,6 @@ internal fun HomeScreen(
         delay(LOOK)
         isReady = true
     }
-    if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), onUndo)
     BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on) { if (isReady) onStart() }
     val options: @Composable (Modifier) -> Unit = {
         SmallButton(R.drawable.ic_options, R.string.options, it, onOptions)
@@ -200,7 +198,7 @@ private fun Progress(state: UiState) {
                 if (state.sorted == 0) {
                     pluralStringResource(R.plurals.home_first_goal, goal, goal)
                 } else {
-                    stringResource(R.string.home_goal, goal - state.sorted, goal)
+                    pluralStringResource(R.plurals.home_goal, goal - state.sorted, goal - state.sorted, goal)
                 },
                 color = colors.onPrimaryContainer,
                 style = MaterialTheme.typography.bodyMedium,

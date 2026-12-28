@@ -99,8 +99,11 @@ internal fun SceneScreen(
     }
     val advice = series[current]
     val haptics = LocalHapticFeedback.current
+    val taps = LocalTaps.current
     // On to the next scene, as a slide does; after the last one, the series is ready for its OK.
     val decide: (Set<String>) -> Unit = { choice ->
+        // The same buttons, but for a scene that nobody has seen yet.
+        taps.changed()
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onChange(advice, choice)
         if (current < series.lastIndex) {
@@ -150,6 +153,7 @@ internal fun SceneScreen(
                 series[page],
                 kept(series[page]),
                 explain,
+                series.size > 1,
                 picture,
                 onToggle = { toggle(series[page], it) },
                 onEnlarge = { enlarged = page to it },
@@ -187,6 +191,7 @@ private fun SceneGrid(
     advice: Advice,
     kept: Set<String>,
     explain: Boolean,
+    canSlide: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     onToggle: (String) -> Unit,
     onEnlarge: (Int) -> Unit,
@@ -205,7 +210,8 @@ private fun SceneGrid(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 header()
                 Text(moment(advice.photos.first().takenAt), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.vote_text))
+                val text = stringResource(R.string.vote_text)
+                Text(if (canSlide) text + " " + stringResource(R.string.vote_slide) else text)
             }
         }
         itemsIndexed(advice.photos, key = { _, photo -> photo.id }) { index, photo ->

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,6 +77,7 @@ internal fun SeriesScreen(
         delay(LOOK)
         seen = true
     }
+    NewPlace(series.first().key)
     val scene = series.indexOfFirst { it.key == opened }
     if (scene >= 0) {
         SceneScreen(
@@ -98,9 +100,12 @@ internal fun SeriesScreen(
     // The way back stays in sight, unless the height is all for the photos.
     val header = @Composable { Header(R.string.series_title, R.string.home, onHome) }
     // Those the person has not come to yet: the OK is for them too.
-    var end by remember(series.first().key) { mutableIntStateOf(0) }
-    LaunchedEffect(list) { snapshotFlow { list.lastSeen() }.collect { end = maxOf(end, it) } }
-    val below = series.size - end
+    var end by remember(series.first().key) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(list) {
+        snapshotFlow { list.lastSeen() }.collect { if (it != null) end = maxOf(end ?: 0, it) }
+    }
+    // Nothing is said for the instant before the list is laid out.
+    val below = end?.let { series.size - it } ?: 0
     Framed(content = { modifier ->
         Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!wide) header()
@@ -118,6 +123,8 @@ internal fun SeriesScreen(
                             Text(partName(it, state.isLocal), style = MaterialTheme.typography.titleLarge)
                         }
                         Text(stringResource(R.string.series_text))
+                        if (state.albumGone) Trouble(R.string.album_gone)
+                        if (state.tellsLater) Trouble(R.string.series_later)
                         if (state.notSaved) Trouble(R.string.not_saved)
                         state.trashTrouble?.let { Trouble(it.message()) }
                         if (state.connectionLost) Trouble(R.string.series_lost)
@@ -151,11 +158,17 @@ internal fun SeriesScreen(
         }
         if (state.canAccept) {
             // Said before the OK, not after.
-            if (below in 1..<series.size) Text(pluralStringResource(R.plurals.series_below, below, below))
+            if (below > 0) Text(pluralStringResource(R.plurals.series_below, below, below))
             if (!state.trash) Text(stringResource(R.string.series_trial))
             val spare = series.sumOf { it.photos.size - state.kept(it).size }
             if (state.trash && spare > 0) Text(pluralStringResource(R.plurals.series_to_trash, spare, spare))
-            BigButton(pluralStringResource(R.plurals.series_ok, series.size, series.size)) {
+            BigButton(
+                if (series.size == 1) {
+                    stringResource(R.string.series_ok_one)
+                } else {
+                    pluralStringResource(R.plurals.series_ok, series.size, series.size)
+                },
+            ) {
                 if (seen) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     actions.accept(series)
@@ -211,17 +224,37 @@ private fun SceneCard(
             // The first one is larger, so that it can be judged without opening the scene. Upright photos get an upright
             // place: cut to a square, they often lose a head.
             val isTall = photos[0].isTall
+            val beside = photos.subList(1, minOf(1 + BESIDE, photos.size))
+            val under = photos.drop(1 + BESIDE).take(MOST - 1 - BESIDE)
             val shape = Modifier.fillMaxWidth().aspectRatio(if (isTall) 1.125f else 1.6f)
             Row(shape, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val large = Modifier.weight(if (isTall) 2f else 2.1f).fillMaxHeight()
-                Tile(photos[0], photos[0].id in kept, toTrash, 0, picture, large, 24.dp, isTall)
+                Tile(photos[0], photos[0].id in kept, toTrash, picture, large, 24.dp, isTall)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    photos.subList(1, minOf(TILES, photos.size)).forEachIndexed { index, photo ->
-                        val more = if (index == TILES - 2) photos.size - TILES else 0
+                    beside.forEach { photo ->
                         val small = Modifier.weight(1f).fillMaxWidth()
-                        Tile(photo, photo.id in kept, toTrash, more, picture, small, 16.dp, isTall)
+                        Tile(photo, photo.id in kept, toTrash, picture, small, 16.dp, isTall)
                     }
                 }
+            }
+            // The OK is for these too: they are all here.
+            under.chunked(ACROSS).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { photo ->
+                        val small = Modifier.weight(1f).aspectRatio(if (isTall) 0.8f else 1.25f)
+                        Tile(photo, photo.id in kept, toTrash, picture, small, 16.dp, isTall)
+                    }
+                    repeat(ACROSS - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            // Too many for a card: a real button, for a small number in a corner is easily missed.
+            if (photos.size > MOST) {
+                SmallButton(
+                    R.drawable.ic_enlarge,
+                    pluralStringResource(R.plurals.series_all, photos.size, photos.size),
+                    Modifier.fillMaxWidth(),
+                    onOpen,
+                )
             }
             Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(position, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -257,7 +290,6 @@ private fun Tile(
     photo: Photo,
     kept: Boolean,
     toTrash: Boolean,
-    more: Int,
     picture: suspend (String, Boolean) -> Bitmap?,
     modifier: Modifier,
     corner: Dp,
@@ -271,33 +303,29 @@ private fun Tile(
         val mark = Modifier.align(Alignment.BottomEnd).padding(8.dp)
         val size = if (corner > 20.dp) 32.dp else 24.dp
         if (kept) Tick(size, mark) else Leaving(size, toTrash, mark)
-        if (more > 0) {
-            Text(
-                "+$more",
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .background(colors.surface, RoundedCornerShape(bottomStart = 12.dp))
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                color = colors.onSurface,
-                fontWeight = FontWeight.Bold,
-            )
-        }
     }
 }
 
 internal val Photo.isTall: Boolean get() = height > width
 
-/** How many scenes were on screen up to now, the title being the first line. */
-private fun LazyGridState.lastSeen(): Int {
+/** How many scenes were on screen up to now, the title being the first line; null before the list is laid out. */
+private fun LazyGridState.lastSeen(): Int? {
     val end = layoutInfo.viewportEndOffset
-    return layoutInfo.visibleItemsInfo.lastOrNull { it.offset.y + it.size.height / 2 <= end }?.index ?: 0
+    val items = layoutInfo.visibleItemsInfo
+    if (items.isEmpty()) return null
+    // The photos are at the top of the card, up to nine of them: most of it must have been there.
+    return items.lastOrNull { it.offset.y + it.size.height * 3 / 4 <= end }?.index ?: 0
 }
 
 /** Photos that are not kept: pale, but still to be judged. */
 internal const val PALE = 0.6f
 
-/** Photos shown for a scene without opening it. */
-private const val TILES = 3
+/** Photos shown for a scene without opening it: nothing goes to the trash unseen. */
+private const val MOST = 9
+
+/** Of these, beside the large one, then across in the rows below. */
+private const val BESIDE = 2
+private const val ACROSS = 3
 
 /** Time to see that the photos have changed, in milliseconds. Old hands tap twice slowly. */
 internal const val LOOK = 1_000L
