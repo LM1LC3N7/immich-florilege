@@ -31,12 +31,13 @@ et de photothèques.
 
 ## Installer
 
-Il faut **Android 12** ou plus récent, et **Immich 4** ou plus récent avec la connexion par mot de passe (ou une clé d'API).
+Il faut **Android 12** ou plus récent, et **Immich 4** ou plus récent avec un mot de passe, un SSO (OAuth) ou une clé d'API.
 
 1. Sur le téléphone, ouvrir la [dernière version](https://github.com/LM1LC3N7/immich-florilege/releases/latest) et télécharger le fichier
    qui finit par `.apk`.
 2. L'ouvrir. Android demande d'autoriser le navigateur à installer des applications : accepter, puis revenir et installer.
 3. Ouvrir Florilège, choisir « Dans Immich », puis écrire l'adresse de votre Immich, votre e-mail et votre mot de passe.
+   Sans mot de passe dans Immich : « Passer par le navigateur (SSO) ».
 
 L'adresse est en `https`, sauf si vous écrivez `http://` devant, ce qui n'est accepté qu'à la maison (`http://192.168.1.20`) : un mot de
 passe ne passe jamais en clair sur Internet. Le port 2283 est essayé aussi.
@@ -49,6 +50,11 @@ téléphone :
 Le lien passe par le site d'Obtainium, qui affiche des publicités et compte les visites. Pour l'éviter, coller
 `https://github.com/LM1LC3N7/immich-florilege` dans Obtainium > « Ajouter une application ». Couper ensuite la recherche automatique dans
 Florilège : une seule suffit.
+
+**SSO.** Votre page de connexion habituelle s'ouvre dans le navigateur : l'application ne voit jamais le mot de passe, et les clés d'accès
+(passkeys) fonctionnent. Si l'application Immich se connecte déjà ainsi, il n'y a rien à régler : l'adresse de retour est la même,
+`app.immich:///oauth-callback`. Le navigateur doit connaître « Auth Tab » (Chrome 137 ou plus récent, et ceux qui en dérivent) ; sinon,
+utiliser une clé d'API. Fermer un compte dans le SSO ne supprime pas la clé de l'application : la supprimer aussi dans Immich.
 
 **Mises à jour.** À l'ouverture, l'application cherche une nouvelle version sur GitHub et propose « Mettre à jour ». Pour chercher tout de
 suite : Options > « Chercher une nouvelle version ». Android demande une autorisation la première fois. La recherche automatique se coupe

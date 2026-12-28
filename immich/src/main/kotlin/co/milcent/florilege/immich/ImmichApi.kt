@@ -43,6 +43,16 @@ class ImmichApi(
         password: String,
     ): Login = send("POST", "auth/login", Credentials.serializer(), Credentials(email, password), Login.serializer())
 
+    internal fun takesPasswords(): Boolean = get("server/features", ServerFeatures.serializer()).passwordLogin
+
+    internal fun hasSso(): Boolean = get("server/features", ServerFeatures.serializer()).oauth
+
+    internal fun ssoPage(request: SsoRequest): String =
+        send("POST", "oauth/authorize", SsoRequest.serializer(), request, SsoPage.serializer()).url
+
+    internal fun loginWithSso(answer: SsoAnswer): Login =
+        send("POST", "oauth/callback", SsoAnswer.serializer(), answer, Login.serializer())
+
     fun logout() {
         request("POST", "auth/logout")
     }

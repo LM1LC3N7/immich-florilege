@@ -28,12 +28,13 @@ libraries.
 
 ## Install
 
-You need **Android 12** or later, and **Immich 4** or later with password sign-in (or an API key).
+You need **Android 12** or later, and **Immich 4** or later with a password, an SSO (OAuth) or an API key.
 
 1. On the phone, open the [latest release](https://github.com/LM1LC3N7/immich-florilege/releases/latest) and download the file ending
    in `.apk`.
 2. Open it. Android asks to allow your browser to install apps: allow it, then go back and install.
 3. Open Florilège, choose “In Immich”, then type the address of your Immich, your email and your password.
+   Without a password in Immich: “Go through the browser (SSO)”.
 
 The address uses `https` unless you write `http://` in front, which is accepted only at home (`http://192.168.1.20`): a password never
 travels in clear over the Internet. Port 2283 is tried too.
@@ -44,6 +45,11 @@ travels in clear over the Internet. Port 2283 is tried too.
 
 The link goes through the site of Obtainium, which has ads and counts visits. To avoid it, paste
 `https://github.com/LM1LC3N7/immich-florilege` in Obtainium > “Add app”. Then turn off the automatic search in Florilège: one is enough.
+
+**SSO.** Your usual sign-in page opens in the browser: the app never sees the password, and passkeys work. If the Immich app already
+signs in this way, there is nothing to set up: the return address is the same, `app.immich:///oauth-callback`. The browser must know
+“Auth Tab” (Chrome 137 or later, and those built on it); otherwise, use an API key. Closing an account in the SSO does not remove the key
+of the app: delete it in Immich too.
 
 **Updates.** The app looks for a new version on GitHub when it opens and offers “Update”. To look right now: Options > “Look for a new
 version”. Android asks for a permission the first time. The automatic search can be turned off in the options.

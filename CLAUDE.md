@@ -65,6 +65,8 @@ commands above before pushing.
   write or network on the main thread. Never a large total to do on screen.
 - **Read-only key** (`Connector.READ`) until the person turns the trash on; then `Connector.CHANGE` too, after a new login.
   A key given by the person (`Connector.needed`) is checked, never changed nor deleted.
+- **SSO** (`Connector.startSso`/`finishSso`, `SsoTab`): in an Auth Tab only, never a WebView nor an ordinary tab. The return address is
+  that of the Immich app, the one that services already accept; an intent filter for it would take answers meant for that app.
 - **The password is never stored or logged.** Https unless the person typed `http://`, and clear http only to home
   addresses (`ServerAddress`); never a silent step down to http. No redirect
   is followed: it could carry the key elsewhere.

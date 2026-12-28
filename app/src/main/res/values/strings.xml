@@ -16,7 +16,10 @@
     <string name="problem_not_found">Your photos cannot be reached. Check the address and the Wi-Fi.</string>
     <string name="problem_too_old">Immich is too old: version 4 is needed.</string>
     <string name="problem_password">The email or the password is wrong.</string>
-    <string name="problem_password_off">This Immich does not allow signing in with a password. Use an API key.</string>
+    <string name="problem_password_off">This Immich does not allow signing in with a password. Go through the browser (SSO), or use an API key.</string>
+    <string name="problem_sso_off">This Immich has no sign-in through the browser (SSO). Use your password.</string>
+    <string name="problem_sso_refused">Immich did not accept this account. Check with the person who installed Immich.</string>
+    <string name="problem_sso_browser">No browser on this phone allows this sign-in. Update Chrome, or use an API key.</string>
     <string name="problem_refused">Immich refused. Try again in a moment.</string>
     <string name="trial_note">Trash turned off: no photo is removed from Immich.</string>
     <string name="wait_title">I am preparing your first photos</string>
@@ -295,6 +298,10 @@
     <string name="removed_none">No photo to take back here.</string>
     <string name="removed_lost">Immich does not answer. Try again in a moment.</string>
     <string name="login_with_key">Use an API key</string>
+    <string name="login_with_sso">Go through the browser (SSO)</string>
+    <string name="login_sso_text">The address is enough. Your usual sign-in page then opens in the browser.</string>
+    <string name="login_sso_button">Open the sign-in page</string>
+    <string name="login_sso_privacy">Florilège does not see your password: it stays in the browser.</string>
     <string name="login_with_password">Use a password</string>
     <string name="login_key">API key</string>
     <string name="login_key_text">In Immich, create an API key (Account settings) with these rights:</string>

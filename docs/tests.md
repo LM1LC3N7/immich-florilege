@@ -55,6 +55,10 @@ Un serveur de test, jamais celui de quelqu'un. Créer un compte, le remplir avec
 attendre la fin de l'analyse d'Immich, puis lancer `./gradlew :immich:test` avec `IMMICH_TEST_URL`, `IMMICH_TEST_EMAIL` et
 `IMMICH_TEST_PASSWORD`.
 
+**SSO** : lancer `scripts/dev/fake-sso.py`, puis dans les réglages de cet Immich activer OAuth vers son adresse, autoriser les demandes
+en http et couper la connexion par mot de passe. `IMMICH_TEST_SSO_URL` donne alors l'adresse d'Immich à `RealServerTest`. Le navigateur
+lui-même (Auth Tab) ne s'essaie que sur un téléphone.
+
 ## Laissé de côté
 - Parcours sur émulateur avec la version minifiée : à faire avant chaque release. Il manque ici l'accélération
   matérielle, et sur GitHub il coûterait des minutes à chaque passage.

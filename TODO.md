@@ -17,6 +17,7 @@ Sur un vrai téléphone :
 
 ## Avant de l'annoncer à la communauté
 
+- [ ] SSO : essayer sur un vrai téléphone, avec un vrai service (Authelia, Authentik...)
 - [ ] Sans Immich : essayer sur un vrai téléphone, d'abord sur un petit lot
 - [ ] Essayer la première recherche écran éteint, sur un vrai téléphone (Android 17)
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
@@ -32,7 +33,6 @@ Sur un vrai téléphone :
 - [ ] Proposer aussi la copie ancienne d'une photo vue au démarrage
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [ ] Analyse la nuit, en charge et en Wi-Fi
-- [ ] Connexion OAuth et passkey
 - [ ] Autorités de certification privées
 - [ ] Ménage : mesurer sur de vraies photos la part de celles que la personne garde ; flou de bougé et flou partiel
 - [ ] Personnes rares : mesurer le seuil de 30 photos, choisi à la main ; seules comptent les personnes nommées
@@ -60,6 +60,7 @@ Sur un vrai téléphone :
 
 ### Application
 
+- [x] Connexion par SSO (OAuth), dans le navigateur
 - [x] Corbeille Immich, étiquette « Florilège », report des albums, reprise après coupure
 - [x] Annuler plusieurs OK de suite
 - [x] Refuser si la corbeille du serveur est désactivée

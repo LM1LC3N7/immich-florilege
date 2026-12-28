@@ -68,6 +68,7 @@ class ReferenceTest {
         Actions(
             signIn = { _, _, _, _ -> },
             signInWithKey = { _, _, _ -> },
+            signInWithSso = { _, _ -> },
             accept = {},
             change = { _, _ -> },
             goBack = {},

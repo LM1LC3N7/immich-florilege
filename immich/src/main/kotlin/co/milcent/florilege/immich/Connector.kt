@@ -27,6 +27,15 @@ enum class ConnectionProblem {
     /** The key given by the person lacks some rights: see [ConnectionFailure.missing]. */
     MISSING_RIGHTS,
     PASSWORD_LOGIN_OFF,
+
+    /** This Immich signs in without any other service. */
+    SSO_OFF,
+
+    /** The service knows the person, but Immich does not let them in; or the service itself said no. */
+    SSO_REFUSED,
+
+    /** No browser of the phone can give the answer back to the app. */
+    SSO_NO_BROWSER,
     REFUSED,
 
     /** Asked to use the trash of a server that has none. */
@@ -46,7 +55,7 @@ class ConnectionFailure(
 ) : Exception(problem.name, cause)
 
 /**
- * Signs in once with the usual Immich email and password, has the server create a key limited to
+ * Signs in once, with the usual Immich email and password or through a browser ([startSso]), has the server create a key limited to
  * [READ], and to [CHANGE] if asked, then closes the session. Nobody has to know what an API key is.
  */
 class Connector(
@@ -69,17 +78,84 @@ class Connector(
                 throw ConnectionFailure(
                     when (e.status) {
                         // 400: the server found the email malformed.
-                        400, 401 -> ConnectionProblem.WRONG_PASSWORD
+                        // 401 too when no password is taken at all: the person would look for a mistake of theirs.
+                        400, 401, 403 -> {
+                            if (takesPasswords(origin)) {
+                                ConnectionProblem.WRONG_PASSWORD
+                            } else {
+                                ConnectionProblem.PASSWORD_LOGIN_OFF
+                            }
+                        }
 
-                        403 -> ConnectionProblem.PASSWORD_LOGIN_OFF
-
-                        else -> ConnectionProblem.REFUSED
+                        else -> {
+                            ConnectionProblem.REFUSED
+                        }
                     },
                     e,
                 )
             } catch (e: IOException) {
                 throw ConnectionFailure(ConnectionProblem.NOT_FOUND, e)
             }
+        return keep(origin, login, canTrash)
+    }
+
+    /**
+     * First half of a sign in through the service that Immich trusts (OAuth). The password is typed in the browser, on the
+     * page of that service: the app never sees it. Then [finishSso], with what the browser gave back.
+     */
+    fun startSso(
+        address: String,
+        canTrash: Boolean = false,
+    ): Sso {
+        val origin = findServer(address)
+        val api = ImmichApi(origin)
+        try {
+            if (canTrash && api.trashDays() == null) throw ConnectionFailure(ConnectionProblem.TRASH_OFF)
+            if (!api.hasSso()) throw ConnectionFailure(ConnectionProblem.SSO_OFF)
+            val state = random()
+            val verifier = random()
+            val page = api.ssoPage(SsoRequest(Sso.RETURN, state, challenge(verifier)))
+            // It goes to the browser: nothing else may be opened from there.
+            if (!page.startsWith("https://") && !page.startsWith("http://")) {
+                throw ConnectionFailure(ConnectionProblem.REFUSED)
+            }
+            return Sso(origin, page, state, verifier)
+        } catch (e: ImmichException) {
+            throw ConnectionFailure(ConnectionProblem.REFUSED, e)
+        } catch (e: IOException) {
+            throw ConnectionFailure(ConnectionProblem.NOT_FOUND, e)
+        }
+    }
+
+    /** [answer] is the address where the browser was sent back: [Sso.RETURN], and a code that is good once. */
+    fun finishSso(
+        sso: Sso,
+        answer: String,
+        canTrash: Boolean = false,
+    ): Connection {
+        if (!sso.isAnswer(answer)) throw ConnectionFailure(ConnectionProblem.SSO_REFUSED)
+        val url = Sso.RETURN + "?" + answer.substringAfter('?')
+        val login =
+            try {
+                ImmichApi(sso.origin).loginWithSso(SsoAnswer(url, sso.state, sso.verifier))
+            } catch (e: ImmichException) {
+                throw ConnectionFailure(
+                    // 400: nobody of that name in Immich, and it does not add them by itself.
+                    if (e.status in 400..403) ConnectionProblem.SSO_REFUSED else ConnectionProblem.REFUSED,
+                    e,
+                )
+            } catch (e: IOException) {
+                throw ConnectionFailure(ConnectionProblem.NOT_FOUND, e)
+            }
+        return keep(sso.origin, login, canTrash)
+    }
+
+    /** Leaves the session for a key that can do little. */
+    private fun keep(
+        origin: String,
+        login: Login,
+        canTrash: Boolean,
+    ): Connection {
         val session = ImmichApi(origin, Credential.Session(login.accessToken))
         try {
             // Signing in again on this phone replaces its key instead of piling them up.
@@ -136,6 +212,13 @@ class Connector(
         } catch (_: IOException) {
         }
     }
+
+    private fun takesPasswords(origin: String) =
+        try {
+            ImmichApi(origin).takesPasswords()
+        } catch (_: IOException) {
+            true
+        }
 
     private fun hasTrash(origin: String) =
         try {

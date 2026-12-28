@@ -15,7 +15,10 @@
     <string name="problem_not_found">Impossible de joindre vos photos. Vérifiez l’adresse et le Wi-Fi.</string>
     <string name="problem_too_old">Immich est trop ancien : il faut la version 4.</string>
     <string name="problem_password">L’adresse e-mail ou le mot de passe est incorrect.</string>
-    <string name="problem_password_off">Cet Immich n’autorise pas la connexion par mot de passe. Utilisez une clé d’API.</string>
+    <string name="problem_password_off">Cet Immich n’autorise pas la connexion par mot de passe. Passez par le navigateur (SSO), ou utilisez une clé d’API.</string>
+    <string name="problem_sso_off">Cet Immich n’a pas de connexion par le navigateur (SSO). Utilisez votre mot de passe.</string>
+    <string name="problem_sso_refused">Immich n’a pas accepté ce compte. Vérifiez avec la personne qui a installé Immich.</string>
+    <string name="problem_sso_browser">Aucun navigateur de ce téléphone ne permet cette connexion. Mettez Chrome à jour, ou utilisez une clé d’API.</string>
     <string name="problem_refused">Immich a refusé. Réessayez dans un instant.</string>
     <string name="trial_note">Corbeille éteinte : aucune photo n’est retirée d’Immich.</string>
     <string name="wait_title">Je prépare vos premières photos</string>
@@ -317,6 +320,10 @@
     <string name="removed_none">Aucune photo à reprendre ici.</string>
     <string name="removed_lost">Immich ne répond pas. Réessayez dans un instant.</string>
     <string name="login_with_key">Utiliser une clé d’API</string>
+    <string name="login_with_sso">Passer par le navigateur (SSO)</string>
+    <string name="login_sso_text">L’adresse suffit. Votre page de connexion habituelle s’ouvre ensuite dans le navigateur.</string>
+    <string name="login_sso_button">Ouvrir la page de connexion</string>
+    <string name="login_sso_privacy">Florilège ne voit pas votre mot de passe : il reste dans le navigateur.</string>
     <string name="login_with_password">Utiliser un mot de passe</string>
     <string name="login_key">Clé d’API</string>
     <string name="login_key_text">Dans Immich, créez une clé d’API (Paramètres du compte), avec ces droits :</string>

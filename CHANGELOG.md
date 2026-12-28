@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Connexion par SSO (OAuth), pour les Immich sans mot de passe : la page habituelle s'ouvre dans le navigateur, et l'application ne voit
+  jamais le mot de passe.
+
+### Corrigé
+- Quand Immich n'accepte pas les mots de passe, l'application le dit, au lieu d'annoncer un mot de passe incorrect.
+
 ## [0.3.2] - 2026-12-28
 
 ### Modifié

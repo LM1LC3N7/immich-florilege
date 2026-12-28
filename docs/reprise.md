@@ -9,17 +9,19 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (28 décembre 2026, version 0.3.1)
+## Où en est-on (28 décembre 2026, version 0.3.2)
 
 - `main` contient tout. Rien n'attend dans une autre branche.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
-- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0 et 0.3.1. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
+- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0, 0.3.1 et 0.3.2. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
   à la 0.2.1.
 - 0.3.1 : prénom seul à l'accueil, anneau corrigé, captures dans les deux README (faites par `ReferenceTest`, voir
   [tests.md](tests.md)).
-- Après la 0.3.1 : une seule photo gardée quand deux presque identiques sont dans des albums différents.
+- Après la 0.3.2 : connexion par SSO, essayée avec un vrai Immich 4.0.1 et un faux service, pas encore sur un
+  téléphone (Vanadium compris).
+- 0.3.2 : une seule photo gardée quand deux presque identiques sont dans des albums différents.
 - La 0.3.0 suit un audit complet (dépendances, chaîne de fabrication, liste des tâches, annonce) : piles et légendes protégées,
   dépendances réduites et vérifiées par empreinte, APK compilé à part, nouvelle icône, README en anglais ([fr.md](fr.md) en français).
 - La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord
@@ -34,6 +36,7 @@ une grande photothèque, et renvoie ses journaux.
 | Décision | Raison |
 |---|---|
 | Pas de LLM, pas de SDK Google, pas d'ONNX Runtime | Vie privée ; 29 Mo de moins avec un petit moteur maison (`faces`) |
+| SSO dans un Auth Tab, avec l'adresse de retour de l'appli Immich | Rien à régler dans le service ; le navigateur rend la réponse à Florilège, pas à l'appli Immich |
 | Corbeille active dès la connexion | Demandé ; l'essai sans effet reste possible en la coupant |
 | Jamais de suppression définitive | Une erreur doit toujours pouvoir se reprendre |
 | Étiquette « Florilège » sur les photos gardées | Seule mémoire du tri qui survit à une réinstallation ; ne jamais la renommer |
