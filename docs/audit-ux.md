@@ -55,8 +55,8 @@ appui** : dans une série ouverte, le deuxième appui décide pour des photos qu
 - [ ] **42. Un OK peut jeter des photos jamais montrées.** Une carte montre 3 photos (`TILES`, `SeriesScreen.kt:300`). Au-delà,
   un petit « +5 » dit seulement qu'il y en a d'autres. Pour 10 séries de 8 photos : 70 photos partent, dont 50 que rien
   n'a montrées. La règle du projet dit « never more than what is on screen ».
-  → À trancher : [décision E](#décision-à-prendre). Proposé : toutes les photos sur la carte jusqu'à 9, en vignettes sous la
-  grande ; au-delà, un vrai bouton « Voir les 14 photos ».
+  → Décidé (E) : toutes les photos sur la carte jusqu'à 9, la gardée en grand et les autres en vignettes dessous ; au-delà,
+  un vrai bouton « Voir les 14 photos » à la place du « +5 ».
   *Contrôle : pour une série de 3 à 9 photos, la carte contient autant d'images que de photos.*
 
 ### P2
@@ -156,15 +156,17 @@ appui** : dans une série ouverte, le deuxième appui décide pour des photos qu
 
 Deux textes à couper en phrases plus courtes : `how_doubt_text` et `ask_photos_why_immich` (plus de 20 mots par phrase).
 
-### Décision à prendre
+### Décision du deuxième audit
 
-| | Question | Choix possibles |
+Prise par l'utilisateur le 28 décembre 2026.
+
+| | Question | Décision |
 |---|---|---|
-| E | Une série de plus de 3 photos : que montrer avant l'OK (point 42) ? | **Toutes les photos sur la carte, jusqu'à 9** (proposé) ; ou la carte actuelle avec un bouton « Voir les 8 photos » ; ou ne pas compter ces séries dans l'OK tant qu'elles n'ont pas été ouvertes |
+| E | Une série de plus de 3 photos : que montrer avant l'OK (point 42) ? | Toutes sur la carte, jusqu'à 9 ; au-delà, un bouton « Voir les 14 photos » |
 
 ### Dans quel ordre
 1. Points 39, 40, 41 et 44 ensemble : un seul mécanisme, un seul test.
-2. Point 42, une fois la décision E prise, puis 43.
+2. Point 42, puis 43 : les cartes seront plus hautes, la phrase « Encore N séries plus bas » comptera davantage.
 3. Points 45 à 49, le tableau des intitulés, puis les P3.
 
 Ensuite, mettre à jour `docs/ergonomie.md` (ligne « Prévenir l'erreur », qui ne parle que de l'OK).

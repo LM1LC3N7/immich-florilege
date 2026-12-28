@@ -33,13 +33,13 @@ une grande photothèque, et renvoie ses journaux.
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
 | Les doublons d'Immich servent au départ, pas au choix | Il en manque beaucoup et se trompe parfois : voir [moteur.md](moteur.md) |
 | Bravo qui attend, « Résultats » dans les options, accueil inchangé, bouton « Corbeille » | Les quatre décisions de l'audit d'ergonomie (demande de fusion n° 2, documentation seule) |
+| Toutes les photos d'une série sur sa carte, jusqu'à 9 | Décision E du deuxième audit d'ergonomie : l'OK jetait des photos jamais montrées |
 | Deux pages de document ne vont jamais ensemble | Demandé ; deux pages différentes se ressemblent autant que deux photos de la même |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
 ## En attente d'une réponse
 
 - **Fusionner** la demande n° 1, après l'essai de la version 30 sur un vrai téléphone.
-- **Décision E** de l'audit d'ergonomie : que montrer avant l'OK d'une série de plus de 3 photos ([audit-ux.md](audit-ux.md)).
 
 ## Ensuite
 
