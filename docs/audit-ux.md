@@ -10,6 +10,10 @@ TalkBack.
 - **P3** : finitions.
 - Les quatre points à trancher l'ont été par l'utilisateur (voir [Décisions](#décisions)) : tout peut être fait.
 
+**État au 28 décembre 2026, version 29 (`dbe36cf`)** : les points cochés sont faits. Vérifié en relisant le code, en
+regardant les nouveaux écrans et en lançant les tests des écrans et du parcours (115, tous réussis). Reste à faire : les
+points non cochés, dont le nouveau point 38, et le tableau des intitulés.
+
 Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros de ligne sont ceux de `837d167`.
 
 ## Ce qui est bien, à ne pas toucher
@@ -26,17 +30,18 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
 
 ## P1
 
-- [ ] **1. Un appui un peu tardif sur « Ça suffit » valide 10 séries jamais vues.** Le bravo s'en va seul après 3 s
+- [x] **1. Un appui un peu tardif sur « Ça suffit » valide 10 séries jamais vues.** Le bravo s'en va seul après 3 s
   (`RewardScreen.kt:220`). « OK pour ces 10 séries » arrive alors exactement sous « Ça suffit pour l'instant » (796 à
   844 dp contre 788 à 844 dp). La protection ne dure que 400 ms (`LOOK`, `SeriesScreen.kt:254`). Mesuré : un appui
   450 ms après le départ du bravo valide les 10 séries. Les personnes âgées sont [43 % plus
   lentes](https://www.nngroup.com/articles/usability-for-senior-citizens/), et Apple recommande de [limiter les écrans
   qui partent seuls](https://developer.apple.com/design/human-interface-guidelines/accessibility).
-  → Décidé : le bravo ne part plus seul, il attend « Continuer ». Retirer `SHOWN`, `VISITED` et les
-  deux commentaires qui disent le contraire (`RewardScreen.kt:57` et `114`). Ne pas mettre « Ça suffit » à la place où l'OK arrive ensuite.
+  → Décidé : le bravo ne part plus seul, il attend « Continuer ». Retirer `SHOWN`, `VISITED` et
+  les deux commentaires qui disent le contraire (`RewardScreen.kt:57` et `114`). Ne pas mettre « Ça suffit » à la place
+  où l'OK arrive ensuite.
   *Contrôle : après une minute sans rien toucher, le bravo est toujours là et rien n'est validé.*
 
-- [ ] **2. On ne peut pas annuler juste après l'OK.** C'est là que l'on voit son erreur. « Revenir en arrière » n'est ni
+- [x] **2. On ne peut pas annuler juste après l'OK.** C'est là que l'on voit son erreur. « Revenir en arrière » n'est ni
   sur le bravo ni sur l'accueil après « Ça suffit » (mesuré : 0 et 0) ; il faut relancer le tri puis remonter en haut de
   la liste. Et ce nom se confond avec « Retour ».
   → « Annuler le dernier OK » : sur le bravo, sur l'accueil tant que c'est possible, et dans la série. Android fait de
@@ -44,29 +49,29 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   bas](https://developer.android.com/develop/ui/views/notifications/snackbar/action). Apple : [dire ce qui sera
   annulé](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo).
 
-- [ ] **3. La flèche « ‹ » en haut à gauche change de sens.** Partout elle veut dire « retour ». Dans une série ouverte,
+- [x] **3. La flèche « ‹ » en haut à gauche change de sens.** Partout elle veut dire « retour ». Dans une série ouverte,
   même dessin et même place, elle veut dire « série précédente » (`SceneScreen.kt:113`), et aucun bouton ne ramène à la
   liste (mesuré : 0). `ic_previous` sert à quatre choses : retour (`Screens.kt:343`), série précédente, photo précédente
   (`PhotoViewer.kt:172`), « Ça suffit » (`RewardScreen.kt:95`).
   → `Header` avec le retour en haut à gauche ; « ‹ Série 2 sur 10 › » sur sa propre ligne, au-dessus de « Garder ce
   choix ». Flèche avec une tige pour le retour, chevron pour précédent et suivant.
 
-- [ ] **4. Quatre écrans sans retour visible.** Attente, connexion perdue, tri terminé, album terminé (`Screens.kt`,
+- [x] **4. Quatre écrans sans retour visible.** Attente, connexion perdue, tri terminé, album terminé (`Screens.kt`,
   `SelectionScreen.kt`) : seul le geste d'Android en fait sortir. `docs/ergonomie.md` promet le contraire.
   → `Header` vers l'accueil sur les quatre. *Contrôle : un test qui cherche le retour sur chaque écran hors accueil.*
 
-- [ ] **5. Clé refusée : l'adresse est effacée et le message trompe.** Sur une erreur 401, `signedOut()`
+- [x] **5. Clé refusée : l'adresse est effacée et le message trompe.** Sur une erreur 401, `signedOut()`
   (`TriViewModel.kt:807`) vide la connexion et affiche « Immich a refusé. Réessayez dans un instant. » Réessayer ne sert
   à rien, et la personne ne connaît pas l'adresse.
   → Garder l'adresse dans le champ, et une erreur à part : « Immich ne reconnaît plus ce téléphone. Reconnectez-vous :
   votre tri est gardé. » (vérifier que c'est bien le cas).
 
-- [ ] **6. La panne de corbeille est cachée tout en bas de l'accueil.** `trashTrouble` s'affiche à 5 726 px, soit deux
+- [x] **6. La panne de corbeille est cachée tout en bas de l'accueil.** `trashTrouble` s'affiche à 5 726 px, soit deux
   écrans et demi plus bas (`HomeScreen.kt:121`), sans bouton, et demande d'aller « dans l'administration d'Immich ».
   → Premier bloc de l'accueil, avec un bouton « Voir les options » : « La corbeille d'Immich est éteinte. Vos photos ne
   risquent rien : aucune n'est retirée. Demandez à la personne qui a installé Immich de la rallumer. »
 
-- [ ] **7. « Changer de compte » ne dit pas ce que l'on perd.** « Vos réponses seront effacées », sans titre
+- [x] **7. « Changer de compte » ne dit pas ce que l'on perd.** « Vos réponses seront effacées », sans titre
   (`Screens.kt`, `sign_out_text`). `forget()` (`TriViewModel.kt:1390`) efface aussi les trophées, les jours de suite, la
   liste des photos à reprendre et les choix pas encore envoyés à Immich. Seuls restent le carnet de rencontres et, avec
   Immich, les photos gardées déjà étiquetées.
@@ -74,7 +79,7 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   dernières photos à reprendre. Vos photos ne changent pas. » Si des choix attendent : « 2 choix ne sont pas encore
   envoyés à Immich : ils seront perdus. » Bouton « Effacer et changer ». En local : « Effacer et recommencer ».
 
-- [ ] **8. « Tickets et factures : la garantie est passée » est faux dans certains cas.** Deux ans, c'est la garantie
+- [x] **8. « Tickets et factures : la garantie est passée » est faux dans certains cas.** Deux ans, c'est la garantie
   courante ; pour de gros travaux il faut garder la facture [dix
   ans](https://www.service-public.gouv.fr/particuliers/vosdroits/F19134).
   → « Ceux de plus de deux ans. Gardez ceux des travaux et des gros achats. »
@@ -89,10 +94,10 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   → La règle de `CLAUDE.md` est la bonne : « je » est l'application qui raconte ce qu'elle fait, jamais dans ce que l'on
   touche ni dans les options. Reste à l'appliquer aux titres de page et aux boutons où « me » et « mon » sont la personne
   (tableau plus bas).
-- [ ] **10. « Résultats » est un outil de testeur, à une place de choix.** Et il parle d'essai même quand la corbeille
+- [x] **10. « Résultats » est un outil de testeur, à une place de choix.** Et il parle d'essai même quand la corbeille
   marche : « L'essai devient fiable vers 200 », « Vous avez assez répondu pour l'essai » (mesuré).
   → Décidé : une ligne dans les options, plus de bouton sur l'accueil ni sur la page « tri terminé ». Aucun mot d'essai
-  quand la corbeille est active ; de même « Serait retirée », dans le détail d'une photo, devient « Ira à la corbeille ».
+  quand la corbeille est active. Reste « Serait retirée », dans le détail d'une photo (`verdict_removed`, tableau).
 - [x] **11. Accueil long** : 208 mots, 12 zones à toucher, 3 écrans de haut (6 à 200 %).
   → Décidé : ne rien changer, ni les blocs ni leur ordre. Seules les alertes remontent en haut (point 6).
 - [ ] **12. Rien n'indique les photos qui partent, sauf leur pâleur** (0,4 dans les séries, `SeriesScreen.kt:234` ; 0,55
@@ -111,20 +116,20 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   série (mesuré : 0), et en essai rien près de l'OK ne dit que rien n'est retiré.
   → « Album Bretagne » sous le titre ; « Essai : aucune photo n'est retirée » à la place de « 20 photos iront à la
   corbeille ».
-- [ ] **17. La corbeille est difficile à trouver.** « Dernières photos écartées » est le tout dernier lien de l'accueil,
+- [x] **17. La corbeille est difficile à trouver.** « Dernières photos écartées » est le tout dernier lien de l'accueil,
   limité aux 30 dernières, sans agrandissement, et un seul appui reprend la photo (`TidyScreens.kt:294`).
-  → Décidé : bouton « Corbeille » en bas de l'accueil, à la place de « Résultats », quand la corbeille est active. Toucher
-  une photo l'agrandit, puis « Reprendre cette photo ». Le lien du bas disparaît. Le texte dit où sont les plus anciennes.
+  → Décidé : bouton « Corbeille » en bas de l'accueil, à la place de « Résultats », quand la corbeille est active.
+  Toucher une photo l'agrandit, puis « Reprendre cette photo ». Le lien du bas disparaît. Le texte dit où sont les plus
+  anciennes.
 - [ ] **18. Œil et œil barré pour « Les garder toutes » et « N'en garder aucune »** (`SceneScreen.kt:145` et `148`). Les
   mêmes dessins montrent et cachent le mot de passe.
   → Double coche et corbeille.
 - [ ] **19. « ✓ Gardée » est un état, et c'est aussi le bouton** en plein écran.
   → L'état en texte sous « Photo 2 sur 3 » ; le bouton dit l'action : « La garder » ou « Ne pas la garder ».
-- [ ] **20. Textes coupés à 200 %** sur un téléphone de 360 dp : « Résultats » (accueil, `HomeScreen.kt:133` ;
-  « Corbeille » le serait aussi) et
-  « Agrandir » (série ouverte). `SmallButton` tient sur une ligne et ne descend pas sous 12 sp.
-  → `Pair` à l'accueil, et deux lignes permises. Toujours à 200 %, la série ouverte ne montre que 77 dp de photo sur
-  640 : faire défiler « Les garder toutes » et « N'en garder aucune » avec les photos.
+- [ ] **20. Textes coupés à 200 %** sur un téléphone de 360 dp. L'accueil et le bravo sont corrigés (`Pair`, deux lignes
+  permises, test « the new buttons are whole »). Reste « Agrandir » (série ouverte), un seul mot, donc une seule ligne.
+  → Toujours à 200 %, la série ouverte ne montre presque rien des photos (77 dp sur 640 au premier passage) : faire
+  défiler « Les garder toutes » et « N'en garder aucune » avec elles.
 - [ ] **21. Erreurs de connexion loin du champ.** Le message est sous le bloc de la corbeille.
   → `supportingText` du champ en cause. Et « Cet Immich n'autorise pas la connexion par mot de passe » ne mène nulle
   part : ajouter « Utilisez une clé d'API » avec le bouton.
@@ -145,6 +150,12 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   et à quelle adresse on est connecté (mesuré : 0). Changer « Quelles photos d'abord ? » efface sans le dire les
   corrections en cours (`TriViewModel.kt:1185`) : les garder, ou n'appliquer qu'à la série suivante.
 
+- [ ] **38. Un double appui sur « Ça suffit » ramène dans le tri.** Nouveau en version 29 : « Continuer le tri » de
+  l'accueil arrive exactement à la même place (728 à 784 dp contre 728 à 776). Mesuré : un second appui 300 ms après le
+  premier rouvre les séries. Rien n'est perdu, l'OK étant protégé une seconde, mais on croit que l'arrêt n'a pas marché.
+  → En arrivant du bravo, ignorer « Continuer le tri » pendant `LOOK`, comme les autres boutons.
+  *Contrôle : deux appuis au même endroit, à 300 ms ; l'accueil est toujours là.*
+
 ## P3
 
 - [ ] 27. « Du 1 juin » et « 1 janvier » : en français, « 1er » (`SceneScreen.kt:228`, `SelectionScreen.kt:224`).
@@ -153,8 +164,8 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   par défaut comme aujourd'hui, réglable dans les options, et gardé sur la page de la clé d'API.
 - [ ] 30. Agrandir dans le ménage : 36 dp dessinés sur une photo qui réagit aussi au toucher (`TidyScreens.kt:213`).
   → 48 dp.
-- [ ] 31. Six `TextButton` sans fond, contre la règle du projet (`HomeScreen.kt:125`, `PermissionScreen.kt:50`,
-  `PhoneAccess.kt:92`, `120`, `135`, `Screens.kt:546`).
+- [ ] 31. Cinq `TextButton` sans fond, contre la règle du projet (`PermissionScreen.kt:50`, `PhoneAccess.kt:92`, `120`,
+  `135`, `Screens.kt:546`).
 - [ ] 32. « Annuler » perdu après un redémarrage : garder au moins le dernier OK.
 - [ ] 33. « Bravo, 30 séries triées ! » reste en haut de chaque série : le bravo suffit.
 - [ ] 34. En-tête fixe dans la série : le retour et l'annulation disparaissent en faisant défiler.
@@ -177,10 +188,8 @@ jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page
 | `series_title` | Voici mon choix | Le choix proposé | Suggested choice |
 | `series_text` | Je garde les photos marquées ✓. Touchez une série pour changer. | Les photos marquées ✓ sont gardées. Touchez une série pour changer. | Photos marked ✓ are kept. Tap a set to change it. |
 | `series_renew` | D'autres photos | Voir d'autres séries | Show other sets |
-| `vote_back` | Revenir en arrière | Annuler le dernier OK | Undo the last OK |
 | `tidy_ok` | OK pour ces photos | Mettre 11 photos à la corbeille (pluriel, avec le nombre) | Put 11 photos in the trash |
 | `tidy_text` | Que voulez-vous ranger ? Rien ne part sans votre accord. | Que voulez-vous nettoyer ? Rien ne part sans votre OK. | What would you like to clean up? Nothing goes without your OK. |
-| `removed_title` | Dernières photos écartées | Corbeille | Trash |
 | `phone_title` | Et sur ce téléphone ? | Libérer aussi ce téléphone ? | Free up this phone too? |
 | `phone_text` | Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre… | Des photos mises à la corbeille d'Immich sont peut-être encore ici. Elles peuvent aller à la corbeille du téléphone, si Immich a exactement la même. | Photos in the Immich trash may still be here. They can go to the trash of the phone, if Immich has the very same one. |
 | `phone_yes`, `options_phone` | Les écarter aussi du téléphone | Les mettre aussi à la corbeille du téléphone | Put them in the phone's trash too |
@@ -209,7 +218,8 @@ Prises par l'utilisateur le 28 décembre 2026.
 | D | La corbeille est-elle plus visible ? | Oui : bouton « Corbeille » en bas de l'accueil, photo agrandie avant de la reprendre |
 
 ## Contrôles à ajouter aux tests
-Quelques lignes chacun dans `ScreensTest`. Tous échouent aujourd'hui, sauf les écrans à 200 %, qui sont à ajouter.
+Quelques lignes chacun dans `ScreensTest`. Faits en version 29 : retour présent, bravo qui reste, et le texte coupé pour
+les nouveaux boutons seulement.
 - **Texte coupé**, que le contrôleur de Google ne voit pas : pour chaque texte, `GetTextLayoutResult`, puis échec si
   `lineCount == 1 && multiParagraph.maxIntrinsicWidth > size.width + 1.5f` ou si
   `multiParagraph.height > size.height + 1.5f`. `hasVisualOverflow` ne convient pas : il est vrai presque partout.

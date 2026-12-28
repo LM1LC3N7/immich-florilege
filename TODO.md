@@ -59,9 +59,6 @@
 - [ ] Ménage : mesurer sur de vraies photos la part de celles que la personne garde ; flou de bougé et flou partiel
 - [ ] Vidéos en double
 
-## Ergonomie
-- [ ] Traiter l'audit : [docs/audit-ux.md](docs/audit-ux.md), les huit points P1 avant de donner l'application
-
 ## Tests
 - [ ] Parcours complet de la version minifiée sur un émulateur, avant chaque release (docs/tests.md)
 - [ ] TalkBack et très gros texte essayés sur un vrai téléphone
