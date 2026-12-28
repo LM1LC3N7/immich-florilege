@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
@@ -92,16 +93,24 @@ class JourneyTest {
     private object Memory : Connections {
         var kept: Connection? = null
         override val installation = "test"
+        override var isExpired = false
         override val address get() = kept?.origin
+        override val userId get() = kept?.userId
 
-        override fun load() = kept
+        override fun load() = kept.takeIf { !isExpired }
 
         override fun save(connection: Connection) {
             kept = connection
+            isExpired = false
+        }
+
+        override fun expire() {
+            isExpired = true
         }
 
         override fun clear() {
             kept = null
+            isExpired = false
         }
     }
 
@@ -524,14 +533,14 @@ class JourneyTest {
         assertEquals(12, model.state.value.sorted)
         assertEquals("not a set", 0, model.state.value.answered)
 
-        compose.onNodeWithText("Revenir en arrière").performClick()
+        compose.onNodeWithText("Annuler le dernier OK").performClick()
         until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
         waitFor("12 photos iront à la corbeille")
         assertEquals(0, model.state.value.sorted)
     }
 
     @Test
-    fun `a missed photo comes back from the end of the home screen`() {
+    fun `a missed photo comes back from the trash, seen large first`() {
         signIn()
         waitFor("Commencer")
         turnTrashOn()
@@ -539,7 +548,7 @@ class JourneyTest {
         compose.runOnIdle { model.accept(model.state.value.series) }
         until { trashed.size == 3 && model.state.value.pending == 0 }
         compose.onNodeWithContentDescription("Retour").performClick()
-        compose.onNodeWithText("Dernières photos écartées").performScrollTo().performClick()
+        compose.onNodeWithText("Corbeille").performClick()
         until {
             model.state.value.removed
                 ?.size == 3
@@ -550,10 +559,12 @@ class JourneyTest {
                 .id
         trashDown = true
         compose.onNodeWithContentDescription("Photo 1").performClick()
+        compose.onNodeWithText("Reprendre cette photo").performClick()
         until { model.state.value.removedLost }
+        compose.onNodeWithText("Immich ne répond pas", substring = true).assertExists()
         assertEquals(3, trashed.size)
         trashDown = false
-        compose.onNodeWithContentDescription("Photo 1").performClick()
+        compose.onNodeWithText("Reprendre cette photo").performClick()
         until {
             model.state.value.removed!!
                 .first()
@@ -853,11 +864,47 @@ class JourneyTest {
 
     @Test
     fun `a key removed on the server asks to sign in again`() {
-        keyRefused = true
         signIn()
-        waitFor("Me connecter")
-        compose.waitUntil(20_000) { model.state.value.problem != null }
-        assertEquals(null, Memory.kept)
+        until { model.state.value.waiting.size == 3 }
+        compose.runOnIdle {
+            model.accept(
+                model.state.value.series
+                    .take(1),
+            )
+        }
+        val sorted = model.state.value.sorted
+        assertTrue(sorted > 0)
+        keyRefused = true
+        restart()
+        waitFor("Immich ne reconnaît plus ce téléphone")
+        // Also the next time: the address is still there, and the reason.
+        restart()
+        waitFor("Immich ne reconnaît plus ce téléphone")
+        compose.onNodeWithText("http://127.0.0.1:${server.port}").assertExists()
+        keyRefused = false
+        // A mistake then says so, and not again that the key is refused.
+        compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
+        compose.onNodeWithText("Mot de passe").performTextInput("wrong")
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        waitFor("mot de passe est incorrect")
+        compose.onNodeWithText("Mot de passe").performTextClearance()
+        compose.onNodeWithText("Mot de passe").performTextInput("secret")
+        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        until { model.state.value.signedIn }
+        assertEquals("the sorting is kept", sorted, model.state.value.sorted)
+    }
+
+    @Test
+    fun `another account after a refused key does not get the sorting of the first`() {
+        signIn()
+        until { model.state.value.waiting.size == 3 }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        Memory.kept = Memory.kept?.copy(userId = "somebody else")
+        Memory.expire()
+        restart()
+        compose.runOnIdle { model.signIn("http://127.0.0.1:${server.port}", "mamie@exemple.fr", "secret") }
+        until { model.state.value.signedIn }
+        assertEquals(0, model.state.value.sorted)
     }
 
     @Test

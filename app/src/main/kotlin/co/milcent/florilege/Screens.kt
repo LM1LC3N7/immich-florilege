@@ -188,21 +188,21 @@ fun TriApp(
                 LoginScreen(state, actions)
             }
 
-            // Above the options, where it opens from too.
+            // Above the options, where these two open from.
             showHow -> {
                 HowScreen(state) { showHow = false }
-            }
-
-            showOptions -> {
-                val leave = { showOptions = false }
-                BackHandler(onBack = leave)
-                OptionsScreen(state, actions, onHow = { showHow = true }, leave)
             }
 
             showResults -> {
                 val leave = { showResults = false }
                 BackHandler(onBack = leave)
                 ResultsScreen(state, actions, leave)
+            }
+
+            showOptions -> {
+                val leave = { showOptions = false }
+                BackHandler(onBack = leave)
+                OptionsScreen(state, actions, onHow = { showHow = true }, onResults = { showResults = true }, leave)
             }
 
             showTidy -> {
@@ -238,7 +238,11 @@ fun TriApp(
                     actions,
                     visit,
                     onStart = { started = true },
-                    onResults = { showResults = true },
+                    onUndo = {
+                        actions.goBack()
+                        // To see what came back.
+                        started = true
+                    },
                     onOptions = { showOptions = true },
                     onTidy = { showTidy = true },
                     onRemoved = { showRemoved = true },
@@ -250,7 +254,14 @@ fun TriApp(
             }
 
             state.reward != null -> {
-                RewardScreen(state.reward, visit, actions.picture, actions.rewardSeen) {
+                RewardScreen(
+                    state.reward,
+                    visit,
+                    actions.picture,
+                    state.canGoBack,
+                    onGoOn = actions.rewardSeen,
+                    onUndo = actions.goBack,
+                ) {
                     actions.rewardSeen()
                     started = false
                 }
@@ -263,6 +274,7 @@ fun TriApp(
             state.connectionLost -> {
                 BackHandler { started = false }
                 Page {
+                    BackButton(R.string.home) { started = false }
                     News(R.string.lost_title)
                     Text(stringResource(R.string.lost_text))
                     BigButton(R.string.retry, onClick = actions.retry)
@@ -276,18 +288,18 @@ fun TriApp(
             state.finished -> {
                 BackHandler { started = false }
                 Page {
+                    BackButton(R.string.home) { started = false }
                     Tick(88.dp)
                     News(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
                     BigButton(R.string.finished_renew, onClick = actions.renew)
-                    SecondButton(R.string.results) { showResults = true }
                     if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
                 }
             }
 
             else -> {
                 BackHandler { started = false }
-                WaitScreen(state, visit)
+                WaitScreen(state, visit) { started = false }
             }
         }
     }
@@ -339,10 +351,17 @@ internal fun Header(
     back: Int,
     onBack: () -> Unit,
 ) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-    FilledTonalIconButton(onBack, Modifier.size(48.dp)) {
-        Icon(painterResource(R.drawable.ic_previous), stringResource(back))
-    }
+    BackButton(back, onBack)
     Title(text)
+}
+
+/** Alone where the title is news, or a welcome. An arrow of its own: the one without a stem goes to the photo before. */
+@Composable
+internal fun BackButton(
+    name: Int,
+    onBack: () -> Unit,
+) = FilledTonalIconButton(onBack, Modifier.size(48.dp)) {
+    Icon(painterResource(R.drawable.ic_back), stringResource(name))
 }
 
 /** For what comes by itself: a screen reader says it at once. */
@@ -403,12 +422,14 @@ internal fun SmallButton(
     Icon(painterResource(icon), null, Modifier.size(20.dp))
     Spacer(Modifier.width(8.dp))
     val style = LocalTextStyle.current
-    // A word cut in two is harder to read than a slightly smaller one.
+    val name = stringResource(text)
+    // A word cut in two is harder to read than a slightly smaller one; several words may take two lines.
+    val isWord = ' ' !in name
     Text(
-        stringResource(text),
+        name,
         autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
-        maxLines = 1,
-        softWrap = false,
+        maxLines = if (isWord) 1 else 2,
+        softWrap = !isWord,
     )
 }
 
@@ -422,7 +443,7 @@ private fun FirstScreens(
     var hasImmich by rememberSaveable { mutableStateOf(state.address != null || state.problem != null) }
     if (hasImmich || state.signingIn) {
         BackHandler { hasImmich = false }
-        LoginScreen(state, actions)
+        LoginScreen(state, actions) { hasImmich = false }
         return
     }
     var warn by rememberSaveable { mutableStateOf(false) }
@@ -468,6 +489,7 @@ private fun NoFaces(
 private fun LoginScreen(
     state: UiState,
     actions: Actions,
+    onBack: () -> Unit = {},
 ) {
     var address by rememberSaveable { mutableStateOf(state.address.orEmpty()) }
     var email by rememberSaveable { mutableStateOf("") }
@@ -499,8 +521,11 @@ private fun LoginScreen(
             Header(R.string.link_title, R.string.back, actions.forgetImmich)
             Text(stringResource(R.string.link_text))
         } else {
+            BackButton(R.string.back, onBack)
             Welcome()
         }
+        // Why this screen is back: before anything is typed.
+        state.problem?.takeIf { it in EXPIRED }?.let { Trouble(it.message()) }
         // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
         if (state.asksTrash && !sameKey) Text(stringResource(R.string.trash_sign_in))
@@ -531,7 +556,7 @@ private fun LoginScreen(
                 SafetyNote(state.copy(trash = withTrash, isLocal = false, trashDays = null))
             }
         }
-        state.problem?.let {
+        state.problem?.takeIf { it !in EXPIRED }?.let {
             Text(
                 stringResource(it.message()) + state.missingRights.joinToString("") { right -> "\n$right" },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -653,6 +678,8 @@ internal fun SafetyNote(state: UiState) {
 
 private val ADDRESS_PROBLEMS = setOf(ConnectionProblem.BAD_ADDRESS, ConnectionProblem.NOT_FOUND)
 
+private val EXPIRED = setOf(ConnectionProblem.SIGNED_OUT, ConnectionProblem.SIGN_IN_AGAIN)
+
 private fun ConnectionProblem.message() =
     when (this) {
         ConnectionProblem.BAD_ADDRESS -> R.string.problem_address
@@ -665,14 +692,17 @@ private fun ConnectionProblem.message() =
         ConnectionProblem.REFUSED -> R.string.problem_refused
         ConnectionProblem.TRASH_OFF -> R.string.trash_off
         ConnectionProblem.SIGN_IN_AGAIN -> R.string.problem_again
+        ConnectionProblem.SIGNED_OUT -> R.string.problem_signed_out
     }
 
 @Composable
 private fun WaitScreen(
     state: UiState,
     visit: Visit?,
+    onHome: () -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
     Page {
+        BackButton(R.string.home, onHome)
         if (state.selection == null) {
             News(if (state.answered == 0) R.string.wait_title else R.string.wait_next_title)
         } else {
@@ -716,6 +746,7 @@ private fun OptionsScreen(
     state: UiState,
     actions: Actions,
     onHow: () -> Unit,
+    onResults: () -> Unit,
     onLeave: () -> Unit,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -727,6 +758,7 @@ private fun OptionsScreen(
         }
         // Something to read, not something to set: no button.
         HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)
+        HomeRow(stringResource(R.string.results), stringResource(R.string.results_row), onResults)
         TrashBlock(state, actions)
         if (state.isLocal) {
             Block {
@@ -756,6 +788,8 @@ private fun OptionsScreen(
         SecondButton(if (state.isLocal) R.string.start_again else R.string.sign_out) { confirm = true }
     }
     if (confirm) {
+        // What is not in Immich yet goes too.
+        val unsent = if (state.isLocal) 0 else state.pending
         AlertDialog(
             onDismissRequest = { confirm = false },
             confirmButton = {
@@ -763,10 +797,24 @@ private fun OptionsScreen(
                     confirm = false
                     onLeave()
                     actions.signOut()
-                }) { Text(stringResource(if (state.isLocal) R.string.start_again else R.string.sign_out)) }
+                }) { Text(stringResource(if (state.isLocal) R.string.start_again_yes else R.string.sign_out_yes)) }
             },
             dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
-            text = { Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge) },
+            title = {
+                Text(stringResource(if (state.isLocal) R.string.start_again_title else R.string.sign_out_title))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge)
+                    if (unsent > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.sign_out_unsent, unsent, unsent),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
         )
     }
 }
@@ -831,7 +879,7 @@ private fun TrashBlock(
 
 internal fun TrashTrouble.message() =
     when (this) {
-        TrashTrouble.OFF -> R.string.trash_off
+        TrashTrouble.OFF -> R.string.trash_trouble_off
         TrashTrouble.REFUSED -> R.string.trash_refused
     }
 

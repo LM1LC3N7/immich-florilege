@@ -9,7 +9,7 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (27 décembre 2026, version de test 28)
+## Où en est-on (28 décembre 2026, version de test 29)
 
 - Tout est dans la demande de fusion n° 1, branche `claude/etape-1-simulation`. Rien n'est encore sur `main`, aucune version finale.
 - La CI a tourné une première fois sur la version de test 27, sans erreur, en 14 minutes. Les minutes sont comptées : la relancer
@@ -32,15 +32,16 @@ une grande photothèque, et renvoie ses journaux.
 | Comparaison en famille : pas encore | À reprendre seulement si on le demande |
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
 | Les doublons d'Immich servent au départ, pas au choix | Il en manque beaucoup et se trompe parfois : voir [moteur.md](moteur.md) |
+| Bravo qui attend, « Résultats » dans les options, accueil inchangé, bouton « Corbeille » | Les quatre décisions de l'audit d'ergonomie (demande de fusion n° 2, documentation seule) |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
 ## En attente d'une réponse
 
-- **Fusionner** la demande n° 1, après l'essai de la version 27 sur un vrai téléphone.
+- **Fusionner** la demande n° 1, après l'essai de la version 29 sur un vrai téléphone.
 
 ## Ensuite
 
-1. Retours sur la version de test 27, corrections.
+1. Retours sur la version de test 29, puis le reste de l'audit d'ergonomie.
 2. Fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
    ne passe jamais par un assistant.
 3. Deux versions de suite pour essayer la mise à jour automatique, puis donner l'application à la famille.

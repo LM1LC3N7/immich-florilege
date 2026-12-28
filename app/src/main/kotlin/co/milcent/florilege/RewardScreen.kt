@@ -28,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +37,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -54,32 +52,24 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * After each OK: it was heard, here is what it brought. A usual one leaves by itself; a goal or a trophy waits.
- * It also keeps a hand that taps twice away from the next series.
+ * After each OK: it was heard, here is what it brought, and it can be undone. It waits for the person: leaving by itself,
+ * it once put the next OK under a finger that was going for another button.
  */
 @Composable
 internal fun RewardScreen(
     reward: Reward,
     visit: Visit?,
     picture: suspend (String, Boolean) -> Bitmap?,
+    canGoBack: Boolean,
     onGoOn: () -> Unit,
+    onUndo: () -> Unit,
     onHome: () -> Unit,
 ) {
     BackHandler(onBack = onHome)
-    val goOn by rememberUpdatedState(onGoOn)
     var seen by remember(reward) { mutableStateOf(false) }
-    val access = LocalAccessibilityManager.current
-    // Time to see who passes by.
-    val shown = remember(reward) { if (visit == null) SHOWN else VISITED }
     LaunchedEffect(reward) {
         delay(LOOK)
         seen = true
-        if (!reward.isLarge) {
-            // Longer for who asked Android for more time, or has the screen read out.
-            val time = access?.calculateRecommendedTimeoutMillis(shown, containsText = true, containsControls = true)
-            delay(time ?: shown)
-            goOn()
-        }
     }
     Box(Modifier.fillMaxSize()) {
         Framed(content = { modifier ->
@@ -91,8 +81,10 @@ internal fun RewardScreen(
                 Visiting(visit)
             }
         }) {
+            if (canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), onUndo)
+            SmallButton(R.drawable.ic_home, R.string.reward_stop, Modifier.fillMaxWidth(), onHome)
+            // Last: the next OK comes at this place, and never under a button that means the opposite.
             BigButton(R.string.reward_next) { if (seen) onGoOn() }
-            SmallButton(R.drawable.ic_previous, R.string.reward_stop, Modifier.fillMaxWidth(), onHome)
         }
         Confetti(reward.sorted, reward.isLarge)
     }
@@ -111,7 +103,7 @@ private fun Gains(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    // On its side, the gains must show without a scroll: this leaves by itself.
+                    // On its side, the gains must show without a scroll.
                     .aspectRatio(if (isWide()) 3f else 1.5f)
                     .clip(RoundedCornerShape(36.dp))
                     .background(colors.surfaceContainerHighest),
@@ -217,5 +209,3 @@ internal fun Confetti(
 
 private const val TURN = 6.28f
 private const val TURN_DEGREES = 360
-private const val SHOWN = 3_000L
-private const val VISITED = 12_000L

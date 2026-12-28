@@ -19,12 +19,12 @@ La suite est dans [TODO.md](TODO.md), les maquettes dans [docs/maquettes](docs/m
 2. L'accueil affiche le nombre de vos photos et vidéos, et tout ce qui a été trié depuis le début.
    Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées. Un souvenir s'y ajoute : une
    photo prise vers la même date une autre année.
-3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Revenir en
-   arrière » reprend les derniers OK. « D'autres photos » en montre 10 autres ; les premières reviendront à la fin.
+3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler le
+   dernier OK » reprend les derniers, un par un. Entre deux lots, le bravo attend « Continuer ». « D'autres photos » en montre 10 autres ; les premières reviendront à la fin.
 4. Pour changer une série, la toucher ; glisser passe à la série suivante. On peut n'en garder aucune. Chaque
    changement compte tout de suite, même en revenant en arrière. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
    pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour comparer le même détail.
-5. « Résultats » montre ce que vous avez corrigé ; l'essai devient fiable vers 200 réponses. « Envoyer les
+5. Options > « Résultats » montre ce que vous avez corrigé ; ces chiffres deviennent fiables vers 200 réponses. « Envoyer les
    résultats » partage les choix et les mesures, jamais les photos.
 
 Options > « Quelles photos d'abord ? » :
@@ -37,7 +37,7 @@ Options > « Quelles photos d'abord ? » :
 Active par défaut : l'interrupteur est sur l'écran de connexion, puis dans les options. L'activer plus tard demande de se
 reconnecter une fois, car il faut une clé qui peut mettre à la corbeille et étiqueter.
 
-- Après chaque OK, les photos non gardées vont à la corbeille d'Immich. « Revenir en arrière » les en ressort, plusieurs OK de
+- Après chaque OK, les photos non gardées vont à la corbeille d'Immich. « Annuler le dernier OK » les en ressort, plusieurs OK de
   suite si besoin ; ensuite, elles se reprennent dans Immich (Corbeille), 30 jours avec ses réglages d'origine.
 - Rien ne part si la corbeille d'Immich est désactivée, si la photo est à un partenaire, favorite, notée ou retouchée, ni si la
   photo à garder a disparu entre-temps.
@@ -54,8 +54,8 @@ demande jamais (`Trash.kt`, vérifié par les tests).
 
 Une fois la corbeille active, l'accueil propose de faire la même chose sur le téléphone. L'application n'y cherche que les
 photos écartées dans Immich, et n'y touche que si Immich a **le même fichier, à l'octet près, dans sa corbeille**. Une photo
-qui n'est que sur le téléphone n'est donc jamais retirée. Elle reste 30 jours dans la corbeille du téléphone, et « Revenir en
-arrière » la remet des deux côtés.
+qui n'est que sur le téléphone n'est donc jamais retirée. Elle reste 30 jours dans la corbeille du téléphone, et « Annuler le
+dernier OK » la remet des deux côtés.
 
 Android demande deux accords : voir les photos (« Tout autoriser »), puis les gérer. Sans le second, il fait confirmer chaque
 lot depuis l'accueil.
@@ -95,8 +95,9 @@ pendant le choix des photos, ni si les animations d'Android sont coupées. Optio
 
 ### Se raviser
 
-« Revenir en arrière » juste après un OK. Plus tard, tout en bas de l'accueil, « Dernières photos écartées » montre les 30
-dernières : une touche les reprend.
+« Annuler le dernier OK », sur le bravo, sur l'accueil et au-dessus des séries, tant que l'application reste ouverte. Plus tard,
+le bouton « Corbeille » de l'accueil montre les 30 dernières photos mises à la corbeille : on en touche une pour l'agrandir,
+puis « Reprendre cette photo ».
 
 ### Se connecter avec une clé d'API
 

@@ -250,8 +250,8 @@ private fun Tile(
 /** Photos shown for a scene without opening it. */
 private const val TILES = 3
 
-/** Time to see that the photos have changed, in milliseconds. */
-internal const val LOOK = 400L
+/** Time to see that the photos have changed, in milliseconds. Old hands tap twice slowly. */
+internal const val LOOK = 1_000L
 
 /** Two scenes side by side on a phone on its side, one when it is upright. */
 private val CARD = 240.dp

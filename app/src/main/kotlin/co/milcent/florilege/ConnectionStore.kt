@@ -25,9 +25,17 @@ interface Connections {
     /** Filled in for the person who has to sign in again. */
     val address: String?
 
+    /** Whose photos were sorted, still known after [expire]. */
+    val userId: String?
+
+    /** The key was refused: only it is forgotten. */
+    val isExpired: Boolean
+
     fun load(): Connection?
 
     fun save(connection: Connection)
+
+    fun expire()
 
     fun clear()
 }
@@ -49,9 +57,13 @@ class ConnectionStore(
 
     override val address: String? get() = preferences.getString(ORIGIN, null)
 
+    override val userId: String? get() = preferences.getString(USER, null)
+
+    override val isExpired: Boolean get() = userId != null && !preferences.contains(SECRET)
+
     override fun load(): Connection? {
         val origin = address ?: return null
-        val userId = preferences.getString(USER, null) ?: return null
+        val userId = userId ?: return null
         val sealed = preferences.getString(SECRET, null) ?: return null
         val secret =
             try {
@@ -89,6 +101,8 @@ class ConnectionStore(
             putBoolean(TRASH, connection.canTrash)
         }
     }
+
+    override fun expire() = preferences.edit { remove(SECRET) }
 
     override fun clear() {
         preferences.edit {

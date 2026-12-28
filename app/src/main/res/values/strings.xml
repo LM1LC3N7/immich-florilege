@@ -26,7 +26,7 @@
     <string name="vote_text">Tap the photos you want to keep. Slide to go to the next set.</string>
     <string name="vote_done">Keep this choice</string>
     <string name="vote_all">Keep them all</string>
-    <string name="vote_back">Go back</string>
+    <string name="vote_back">Undo the last OK</string>
     <string name="photo_kept">Kept</string>
     <string name="photo_not_kept">Not kept</string>
     <string name="photo_zoom">Enlarge</string>
@@ -45,11 +45,11 @@
     <string name="results_share">Send the results</string>
     <string name="results_share_note">A small file, with only choices and figures: never the photos.</string>
     <string name="sign_out">Change account</string>
-    <string name="sign_out_text">Your answers will be erased from this phone. Your photos are not affected.</string>
+    <string name="sign_out_text">Your progress will be erased from this phone: trophies, days in a row, last photos to take back. Your photos are not affected.</string>
     <string name="cancel">Cancel</string>
     <string name="finished_title">Well done, it is finished!</string>
     <string name="finished_text">There are no more look-alikes to compare.</string>
-    <string name="goal_text">You have answered enough for the trial.</string>
+    <string name="goal_text">You have answered enough: these figures are reliable.</string>
     <string name="lost_title">The connection was lost</string>
     <string name="lost_text">Your answers are kept. I keep trying on my own: check the Wi-Fi.</string>
     <string name="retry">Try again</string>
@@ -88,8 +88,8 @@
     <string name="viewer_next">Next photo</string>
     <string name="series_title">Here is my choice</string>
     <plurals name="results_count">
-        <item quantity="one">%1$d answer. The trial becomes reliable at around %2$d.</item>
-        <item quantity="other">%1$d answers. The trial becomes reliable at around %2$d.</item>
+        <item quantity="one">%1$d answer. These figures become reliable at around %2$d.</item>
+        <item quantity="other">%1$d answers. These figures become reliable at around %2$d.</item>
     </plurals>
     <string name="options_series">Sets to approve in one go</string>
     <plurals name="options_series_size">
@@ -274,7 +274,7 @@
     <string name="tidy_screenshots">Screenshots</string>
     <string name="tidy_screenshots_text">More than a month old</string>
     <string name="tidy_receipts">Receipts and invoices</string>
-    <string name="tidy_receipts_text">More than two years old: the guarantee is over</string>
+    <string name="tidy_receipts_text">More than two years old. Keep those of building work and of large purchases.</string>
     <string name="tidy_blurred">Failed photos</string>
     <string name="tidy_blurred_text">Blurred all over, black or empty</string>
     <string name="tidy_spared">I never offer a favorite, a photo in an album, or one with a person that Immich knows.</string>
@@ -287,8 +287,8 @@
     <string name="tidy_lost">The connection is lost. I keep trying by myself.</string>
     <string name="tidy_done">Nothing else to clean up here!</string>
     <string name="tidy_other">See the rest of the cleaning</string>
-    <string name="removed_title">Last photos put aside</string>
-    <string name="removed_text">Touch a photo to take it back. The older ones are in the Immich trash.</string>
+    <string name="removed_title">Trash</string>
+    <string name="removed_text">The last photos put in the trash. Touch one to see it large, then take it back. The older ones are in the Immich trash.</string>
     <string name="removed_none">No photo to take back here.</string>
     <string name="removed_lost">Immich does not answer. Try again in a moment.</string>
     <string name="login_with_key">Use an API key</string>
@@ -408,7 +408,7 @@
     <string name="options_trash_phone">Put the photos I don’t keep in the phone’s trash</string>
     <string name="tidy_spared_phone">I never offer a favorite or an edited photo.</string>
     <string name="tidy_needs_trash_phone">To clean up, turn the trash on first: what goes can be taken back for 30 days.</string>
-    <string name="removed_text_phone">Touch a photo to take it back. They stay 30 days in the trash of the phone.</string>
+    <string name="removed_text_phone">The last photos put in the trash. Touch one to see it large, then take it back. They stay 30 days in the trash of the phone.</string>
     <string name="removed_lost_phone">The trash of the phone does not answer. Try again in a moment.</string>
     <string name="selection_folders">A folder</string>
     <string name="selection_folder_leaves">This folder leaves the list. It comes back when it gets new photos.</string>
@@ -495,4 +495,20 @@
         <item>the place</item>
         <item>the framing: close up or far away</item>
     </string-array>
+    <plurals name="sign_out_unsent">
+        <item quantity="one">%1$d choice is not sent to Immich yet: it will be lost.</item>
+        <item quantity="other">%1$d choices are not sent to Immich yet: they will be lost.</item>
+    </plurals>
+    <string name="removed_take">Take this photo back</string>
+    <string name="removed_wait">One moment…</string>
+    <string name="removed_back">Taken back</string>
+    <string name="results_row">Your choices, and those of the app</string>
+    <string name="sign_out_title">Change account?</string>
+    <string name="sign_out_yes">Erase and change</string>
+    <string name="start_again_title">Back to the start?</string>
+    <string name="start_again_yes">Erase and start again</string>
+    <string name="problem_signed_out">Immich no longer knows this phone. Sign in again: your sorting is kept.</string>
+    <string name="trash_trouble">The trash does not work</string>
+    <string name="trash_trouble_off">The Immich trash is turned off. Your photos are safe: none is removed. Ask the person who set up Immich to turn it on again.</string>
+    <string name="trash_see_options">See the options</string>
 </resources>
