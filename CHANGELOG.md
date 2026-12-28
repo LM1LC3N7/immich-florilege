@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Modifié
+- Accueil : l'application salue par le prénom seul. Le nom complet reste dans les options.
+- Accueil et récompense : dans l'anneau, la partie faite ressort, et non plus ce qui reste.
+
+### Documentation
+- Captures d'écran dans le README, avec des photos de la NASA.
+
 ## [0.3.0] - 2026-12-28
 
 ### Ajouté

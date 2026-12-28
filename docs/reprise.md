@@ -17,6 +17,8 @@ une grande photothèque, et renvoie ses journaux.
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
 - Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
   à la 0.2.1.
+- Après la 0.3.0 : prénom seul à l'accueil, anneau corrigé, captures dans les deux README (faites par `ReferenceTest`, voir
+  [tests.md](tests.md)).
 - La 0.3.0 suit un audit complet (dépendances, chaîne de fabrication, liste des tâches, annonce) : piles et légendes protégées,
   dépendances réduites et vérifiées par empreinte, APK compilé à part, nouvelle icône, README en anglais ([fr.md](fr.md) en français).
 - La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord

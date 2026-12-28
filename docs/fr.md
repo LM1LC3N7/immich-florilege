@@ -7,6 +7,12 @@
 Une application Android pour trier sans effort les photos d'un serveur [Immich](https://immich.app). Elle repère les photos qui se
 ressemblent, choisit la meilleure de chaque série, et vous validez d'un seul bouton. Les autres vont à la corbeille.
 
+<p>
+  <img src="captures/home-fr.webp" width="32%" alt="Accueil : 640 photos triées, 3 séries prêtes">
+  <img src="captures/series-fr.webp" width="32%" alt="Le choix proposé : une photo gardée par série">
+  <img src="captures/scene-fr.webp" width="32%" alt="Que gardez-vous : deux photos et leurs notes">
+</p>
+
 - **Quelles photos ?** Les vôtres seulement, sur votre propre serveur Immich. Celles qu'un partenaire partage ne sont ni comptées ni
   proposées.
 - **Où vont-elles ?** Nulle part : elles sont comparées sur le téléphone, par des mesures et de petits modèles de visage, sans aucun
