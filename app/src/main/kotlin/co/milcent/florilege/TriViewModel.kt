@@ -205,6 +205,7 @@ enum class Mishap(
 ) {
     NO_ROOM(R.string.mishap_room),
     NO_SETTINGS(R.string.mishap_settings),
+    NO_BROWSER(R.string.mishap_browser),
 }
 
 enum class UpdateSearch { RUNNING, NONE, FAILED }
@@ -1502,6 +1503,9 @@ class TriViewModel(
         }
     }
 
+    /** Kept until the app is closed: the person may go back without sending, then send. */
+    private var crash: String? = null
+
     private fun trash(): Bin? =
         if (isLocal) PhoneBin(gallery, sums) else link?.takeIf { it.canTrash }?.let { Trash(api(it), it.userId) }
 
@@ -1509,7 +1513,11 @@ class TriViewModel(
     suspend fun report(): Intent {
         val now = session
         return withContext(Dispatchers.IO) {
-            Report.intent(getApplication(), Report.of(getApplication(), now, journal, compared.size))
+            val file = Crash.file(getApplication())
+            if (file.exists()) crash = file.readText()
+            Report
+                .intent(getApplication(), Report.of(getApplication(), now, journal, compared.size, crash))
+                .also { file.delete() }
         }
     }
 

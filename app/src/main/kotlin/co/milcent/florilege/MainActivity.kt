@@ -1,5 +1,6 @@
 package co.milcent.florilege
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -9,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelLazy
 import androidx.lifecycle.ViewModelStore
@@ -29,11 +31,12 @@ class MainActivity : ComponentActivity() {
     private val phone = PhoneAccess(this) { model }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Crash.watch(applicationContext)
         if (BuildConfig.DEBUG) watchMistakes()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            TriRoot(model, ::share, ::askHelp, phone::allow)
+            TriRoot(model, ::share, ::askHelp, ::reportProblem, phone::allow)
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { phone.start(it.phone) } }
@@ -82,6 +85,16 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent.createChooser(message, null))
     }
 
+    /** Only the page is opened: the person writes there what they want, and nothing goes with it. */
+    private fun reportProblem() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, ISSUES.toUri()))
+        } catch (e: ActivityNotFoundException) {
+            Log.w("Florilege", "No browser: ${e.javaClass.simpleName}")
+            model.tell(Mishap.NO_BROWSER)
+        }
+    }
+
     private fun share() {
         lifecycleScope.launch {
             try {
@@ -97,6 +110,8 @@ class MainActivity : ComponentActivity() {
     private companion object {
         /** Beyond the activity: the first search goes on when the app is swiped away. */
         val kept = ViewModelStore()
+
+        const val ISSUES = "https://github.com/LM1LC3N7/immich-florilege/issues/new/choose"
     }
 }
 
@@ -106,6 +121,7 @@ internal fun TriRoot(
     model: TriViewModel,
     onShare: () -> Unit,
     onAskHelp: () -> Unit,
+    onReport: () -> Unit,
     onAllow: (Ask) -> Unit,
 ) {
     val state = model.state.collectAsStateWithLifecycle().value
@@ -125,6 +141,7 @@ internal fun TriRoot(
                     signOut = model::signOut,
                     share = onShare,
                     askHelp = onAskHelp,
+                    reportProblem = onReport,
                     setAlwaysExplain = model::setAlwaysExplain,
                     setVisits = model::setVisits,
                     meet = model::meet,

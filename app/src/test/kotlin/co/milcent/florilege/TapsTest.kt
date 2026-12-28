@@ -77,6 +77,7 @@ class TapsTest {
             signOut = { done += "sign out" },
             share = { done += "share" },
             askHelp = { done += "help" },
+            reportProblem = { done += "report" },
             setAlwaysExplain = {},
             setVisits = {},
             meet = {},

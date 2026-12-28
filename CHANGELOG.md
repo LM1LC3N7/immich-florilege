@@ -2,8 +2,18 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Options : « Signaler un problème » ouvre la page de GitHub dans le navigateur.
+- Le fichier des résultats dit où l'application s'est arrêtée la dernière fois : l'endroit du programme, jamais le message de
+  l'erreur. Il ne part que si on l'envoie, et la trace est effacée ensuite.
+
 ### Modifié
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
+
+### Corrigé
+- Connexion : un certificat que le téléphone ne reconnaît pas a son propre message, au lieu de « Impossible de joindre ».
+- Une photo avec une légende est toujours gardée, comme une favorite.
+- Une photo rangée dans une pile d'Immich n'est plus jamais proposée ni mise à la corbeille : la recherche ne la signalait pas.
 
 ## [0.2.1] - 2026-12-28
 

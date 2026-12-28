@@ -36,8 +36,8 @@ commands above before pushing.
 
 ## Rules
 
-- **Never lose a photo.** Favorites, rated or edited photos and exposure series are always kept. Removing always means a trash that can be undone: the
-  Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
+- **Never lose a photo.** Favorites, rated, edited or captioned photos, stacks and exposure series are always kept. Removing always means a trash
+  that can be undone: the Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
 - **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too.
 - **`Trash` is the only code that changes anything in Immich.** It looks at each photo again just before (owner, favorite, kept
   photo still there, trash turned on), tags what is kept first, and never sends `force`. In doubt the scene stays whole. Each
@@ -124,7 +124,8 @@ commands above before pushing.
 - User-facing text in English (`values/`) and French (`values-fr/`). README.md in English and docs/fr.md in French say the
   same: change both. The other docs in French, code comments in English that explain why.
 - **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
-  what the person sends (`Report`), so that nobody needs the log of Android.
+  what the person sends (`Report`), so that nobody needs the log of Android. The same goes for the last failure (`Crash`): class
+  names and frames, kept on the phone until the report is made.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
 - **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.

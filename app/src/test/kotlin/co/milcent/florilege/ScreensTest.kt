@@ -119,6 +119,7 @@ class ScreensTest {
             signOut = { done += "sign out" },
             share = {},
             askHelp = { done += "help" },
+            reportProblem = { done += "report" },
             setAlwaysExplain = { explain = it },
             setVisits = { done += it },
             meet = { done += it },
@@ -465,6 +466,14 @@ class ScreensTest {
         save("57-adresse-http")
         shown = UiState(problem = ConnectionProblem.NOT_FOUND, address = "http://immich.lan")
         compose.onNodeWithText("Vérifiez l’adresse et le Wi-Fi", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a certificate that the phone does not know never leads to do without https`() {
+        show(UiState(problem = ConnectionProblem.UNKNOWN_CERTIFICATE, address = "immich.lan"))
+        compose.onNodeWithText("ne reconnaît pas le certificat", substring = true).assertExists()
+        compose.onNodeWithText("http://", substring = true).assertDoesNotExist()
+        save("57-certificat")
     }
 
     @Test
@@ -990,7 +999,7 @@ class ScreensTest {
         assertTrue(updated)
         compose.onNodeWithText("Options").performClick()
         look()
-        compose.onNodeWithText("GitHub", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Chercher les nouvelles versions", substring = true).performScrollTo().performClick()
         assertEquals(false, checkUpdates)
     }
 
@@ -1547,6 +1556,10 @@ class ScreensTest {
         save("53-options-compte")
         compose.onNodeWithText("Demander de l’aide").performScrollTo().performClick()
         assertEquals("help", done.last())
+        look()
+        compose.onNodeWithText("Ce site est public", substring = true).assertExists()
+        compose.onNodeWithText("Signaler un problème").performScrollTo().performClick()
+        assertEquals("report", done.last())
         save("54-options-aide")
     }
 

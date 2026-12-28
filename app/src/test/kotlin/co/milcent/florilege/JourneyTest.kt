@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.net.Uri
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import co.milcent.florilege.engine.FaceReader
@@ -35,6 +37,7 @@ import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -223,7 +226,7 @@ class JourneyTest {
             }
         server.start()
         model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
-        compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, { asked += it }) } } }
+        compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, {}, { asked += it }) } } }
     }
 
     @After
@@ -1028,6 +1031,22 @@ class JourneyTest {
         waitFor("Je réessaie tout seul")
         broken = false
         waitFor("OK pour ces 3 séries")
+    }
+
+    // FileProvider remembers the first folder it saw, and each Android has its own: ReportTest has the latest one.
+    @Test
+    @Config(sdk = [31])
+    fun `the last failure goes with the results, then leaves the phone`() {
+        fun report() =
+            runBlocking { model.report() }.let {
+                val file = IntentCompat.getParcelableExtra(it, Intent.EXTRA_STREAM, Uri::class.java)!!
+                context.contentResolver.openInputStream(file)!!.use { text -> text.readBytes().decodeToString() }
+            }
+        assertTrue("\"crash\":null" in report())
+        Crash.file(context).writeText("java.lang.Error")
+        assertTrue("java.lang.Error" in report())
+        assertTrue(!Crash.file(context).exists())
+        assertTrue("sent the second time", "java.lang.Error" in report())
     }
 
     private companion object {
