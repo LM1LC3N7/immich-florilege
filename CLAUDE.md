@@ -123,7 +123,8 @@ commands above before pushing.
 - User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
   English that explain why.
 - **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
-  what the person sends (`Report`), so that nobody needs the log of Android.
+  what the person sends (`Report`), so that nobody needs the log of Android. The same goes for the last failure (`Crash`): class
+  names and frames, kept on the phone until the report is made.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
 - **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.

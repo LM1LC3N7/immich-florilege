@@ -42,7 +42,7 @@
     <string name="results_lost">Photos you kept as well</string>
     <string name="results_ratio">%1$d of %2$d</string>
     <string name="results_share">Send the results</string>
-    <string name="results_share_note">A small file, with only choices and figures: never the photos.</string>
+    <string name="results_share_note">A small file, with only choices, figures and, after a failure, where in the program it happened: never the photos.</string>
     <string name="sign_out">Change account</string>
     <string name="sign_out_text">Your progress will be erased from this phone: trophies, days in a row, last photos to take back. Your photos are not affected.</string>
     <string name="sign_out_access">This phone keeps its access in Immich, where it can be deleted.</string>
@@ -547,6 +547,8 @@
     <string name="help">Need help?</string>
     <string name="help_text">A message ready to send to someone close.</string>
     <string name="help_button">Ask for help</string>
+    <string name="report_text">Or on GitHub, in the browser. That site is public: anybody can read what is written there, and it needs an account.</string>
+    <string name="report_button">Report a problem</string>
     <string name="help_message">Hello, I need help with Florilège, the app that sorts my photos. Can you call me?\n\nFlorilège %1$s, Android %2$s</string>
     <string name="vote_slide">Slide to go to the next set.</string>
     <string name="series_ok_one">OK for this set</string>
@@ -561,6 +563,7 @@
     <string name="login_no_key">The API key is missing.</string>
     <string name="mishap_room">There is no room left on this phone: the file could not be made.</string>
     <string name="mishap_settings">This phone did not open its settings. You can open them yourself, then look for Florilège.</string>
+    <string name="mishap_browser">This phone has no browser to open this page.</string>
     <string name="mishap_ok">All right</string>
     <plurals name="series_all">
         <item quantity="one">See %1$d photo</item>

@@ -41,7 +41,7 @@
     <string name="results_lost">Photos que vous avez gardées en plus</string>
     <string name="results_ratio">%1$d sur %2$d</string>
     <string name="results_share">Envoyer les résultats</string>
-    <string name="results_share_note">Un petit fichier, avec seulement les choix et des chiffres : jamais les photos.</string>
+    <string name="results_share_note">Un petit fichier, avec seulement les choix, des chiffres et, après une panne, l’endroit du programme où elle a eu lieu : jamais les photos.</string>
     <string name="sign_out">Changer de compte</string>
     <string name="sign_out_text">Votre progression sera effacée de ce téléphone : trophées, jours de suite, dernières photos à reprendre. Vos photos ne changent pas.</string>
     <string name="sign_out_access">L’accès de ce téléphone reste ouvert dans Immich, où l’on peut le supprimer.</string>
@@ -584,6 +584,8 @@
     <string name="help">Besoin d’aide ?</string>
     <string name="help_text">Un message tout prêt, à envoyer à un proche.</string>
     <string name="help_button">Demander de l’aide</string>
+    <string name="report_text">Ou sur GitHub, dans le navigateur. Ce site est public : tout le monde peut lire ce qui y est écrit, et il faut un compte.</string>
+    <string name="report_button">Signaler un problème</string>
     <string name="help_message">Bonjour, j’ai besoin d’aide avec Florilège, l’application qui trie mes photos. Peux-tu m’appeler ?\n\nFlorilège %1$s, Android %2$s</string>
     <string name="vote_slide">Glissez pour passer à la série suivante.</string>
     <string name="series_ok_one">OK pour cette série</string>
@@ -598,6 +600,7 @@
     <string name="login_no_key">Il manque la clé d’API.</string>
     <string name="mishap_room">Il n’y a plus de place sur ce téléphone : le fichier n’a pas pu être préparé.</string>
     <string name="mishap_settings">Ce téléphone n’a pas ouvert ses réglages. Vous pouvez les ouvrir vous-même, puis chercher Florilège.</string>
+    <string name="mishap_browser">Ce téléphone n’a pas de navigateur pour ouvrir cette page.</string>
     <string name="mishap_ok">D’accord</string>
     <plurals name="series_all">
         <item quantity="one">Voir %1$d photo</item>

@@ -67,6 +67,7 @@ class ReferenceTest {
             signOut = {},
             share = {},
             askHelp = {},
+            reportProblem = {},
             setAlwaysExplain = {},
             setVisits = {},
             meet = {},

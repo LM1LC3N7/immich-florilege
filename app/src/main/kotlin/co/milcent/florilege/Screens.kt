@@ -107,6 +107,7 @@ class Actions(
     val signOut: () -> Unit,
     val share: () -> Unit,
     val askHelp: () -> Unit,
+    val reportProblem: () -> Unit,
     val setAlwaysExplain: (Boolean) -> Unit,
     val setVisits: (Boolean) -> Unit,
     val meet: (Visitor) -> Unit,
@@ -932,6 +933,8 @@ private fun OptionsScreen(
             SectionTitle(R.string.help)
             Text(stringResource(R.string.help_text))
             SecondButton(R.string.help_button, actions.askHelp)
+            Text(stringResource(R.string.report_text))
+            SecondButton(R.string.report_button, actions.reportProblem)
         }
         Text(
             stringResource(R.string.options_version, BuildConfig.VERSION_NAME),

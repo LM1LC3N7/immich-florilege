@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Options : « Signaler un problème » ouvre la page de GitHub dans le navigateur.
+- Le fichier des résultats dit où l'application s'est arrêtée la dernière fois : l'endroit du programme, jamais le message de
+  l'erreur. Il ne part que si on l'envoie, et la trace est effacée ensuite.
+
 ### Modifié
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
 

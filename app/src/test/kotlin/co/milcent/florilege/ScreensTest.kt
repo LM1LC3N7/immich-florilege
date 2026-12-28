@@ -119,6 +119,7 @@ class ScreensTest {
             signOut = { done += "sign out" },
             share = {},
             askHelp = { done += "help" },
+            reportProblem = { done += "report" },
             setAlwaysExplain = { explain = it },
             setVisits = { done += it },
             meet = { done += it },
@@ -998,7 +999,7 @@ class ScreensTest {
         assertTrue(updated)
         compose.onNodeWithText("Options").performClick()
         look()
-        compose.onNodeWithText("GitHub", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Chercher les nouvelles versions", substring = true).performScrollTo().performClick()
         assertEquals(false, checkUpdates)
     }
 
@@ -1555,6 +1556,10 @@ class ScreensTest {
         save("53-options-compte")
         compose.onNodeWithText("Demander de l’aide").performScrollTo().performClick()
         assertEquals("help", done.last())
+        look()
+        compose.onNodeWithText("Ce site est public", substring = true).assertExists()
+        compose.onNodeWithText("Signaler un problème").performScrollTo().performClick()
+        assertEquals("report", done.last())
         save("54-options-aide")
     }
 

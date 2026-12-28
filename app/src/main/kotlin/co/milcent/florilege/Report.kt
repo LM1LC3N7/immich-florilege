@@ -37,6 +37,8 @@ class Report(
     val version: String,
     /** Why Android ended the app the last times (ApplicationExitInfo.REASON_*), the latest first. */
     val ends: List<Int>,
+    /** Where it failed the last time: see [Crash]. */
+    val crash: String?,
     val journal: List<String>,
     /** Photos compared without finding a scene: their number is enough. */
     val nothing: Int,
@@ -50,6 +52,7 @@ class Report(
             session: Session,
             journal: Journal,
             compared: Int,
+            crash: String? = null,
         ) = Report(
             version = BuildConfig.VERSION_NAME,
             ends =
@@ -57,6 +60,7 @@ class Report(
                     .getSystemService(ActivityManager::class.java)
                     .getHistoricalProcessExitReasons(null, 0, 5)
                     .map { it.reason },
+            crash = crash,
             journal = journal.lines(),
             nothing = compared,
             answers = session.answers.map(::light),
