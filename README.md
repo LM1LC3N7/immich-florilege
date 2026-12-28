@@ -19,8 +19,10 @@ La suite est dans [TODO.md](TODO.md), les maquettes dans [docs/maquettes](docs/m
 2. L'accueil affiche le nombre de vos photos et vidéos, et tout ce qui a été trié depuis le début.
    Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées. Un souvenir s'y ajoute : une
    photo prise vers la même date une autre année.
-3. L'application montre 10 séries avec son choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler le
-   dernier OK » reprend les derniers, un par un. Entre deux lots, le bravo attend « Continuer ». « D'autres photos » en montre 10 autres ; les premières reviendront à la fin.
+3. L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 séries » valide tout, et « Annuler le
+   dernier OK » reprend les derniers, un par un. Après chaque OK, le bravo
+   attend « Continuer ». « Voir d'autres séries » en montre 10 autres ; les premières reviendront à la fin. Les pages d'un
+   document ne sont jamais proposées : elles se ressemblent, mais chacune compte.
 4. Pour changer une série, la toucher ; glisser passe à la série suivante. On peut n'en garder aucune. Chaque
    changement compte tout de suite, même en revenant en arrière. « Agrandir » montre les photos en plein écran : glisser de l'une à l'autre,
    pincer ou toucher deux fois pour zoomer. Les flèches gardent le zoom, pour comparer le même détail.
@@ -34,7 +36,7 @@ Options > « Quelles photos d'abord ? » :
 
 ### La corbeille
 
-Active par défaut : l'interrupteur est sur l'écran de connexion, puis dans les options. L'activer plus tard demande de se
+Active par défaut ; l'interrupteur est dans les options (et à la connexion par clé d'API). L'activer plus tard demande de se
 reconnecter une fois, car il faut une clé qui peut mettre à la corbeille et étiqueter.
 
 - Après chaque OK, les photos non gardées vont à la corbeille d'Immich. « Annuler le dernier OK » les en ressort, plusieurs OK de
@@ -50,15 +52,15 @@ reconnecter une fois, car il faut une clé qui peut mettre à la corbeille et é
 Immich n'a pas de droit limité à la corbeille : cette clé permettrait aussi de supprimer pour de bon. L'application ne le
 demande jamais (`Trash.kt`, vérifié par les tests).
 
-### Écarter aussi les photos du téléphone
+### Mettre aussi les photos du téléphone à la corbeille
 
 Une fois la corbeille active, l'accueil propose de faire la même chose sur le téléphone. L'application n'y cherche que les
-photos écartées dans Immich, et n'y touche que si Immich a **le même fichier, à l'octet près, dans sa corbeille**. Une photo
+photos mises à la corbeille d'Immich, et n'y touche que si Immich a **le même fichier, à l'octet près, dans sa corbeille**. Une photo
 qui n'est que sur le téléphone n'est donc jamais retirée. Elle reste 30 jours dans la corbeille du téléphone, et « Annuler le
 dernier OK » la remet des deux côtés.
 
-Android demande deux accords : voir les photos (« Tout autoriser »), puis les gérer. Sans le second, il fait confirmer chaque
-lot depuis l'accueil.
+Android demande deux accords : voir les photos (« Tout autoriser »), puis les gérer. Sans le second, il fait confirmer après
+chaque OK. Sans Immich, ce second accord n'est proposé qu'à la deuxième confirmation.
 
 ### Sans Immich
 
@@ -72,11 +74,12 @@ met les autres à sa corbeille.
   avant de commencer.
 - **Passer à Immich plus tard** : Options > « Passer à Immich », une fois les photos copiées sur le serveur. Celles déjà triées y
   sont reconnues par leur contenu et ne sont pas proposées à nouveau. L'accueil propose alors de mettre à la corbeille d'Immich
-  celles qu'on avait écartées.
+  celles qu'on n'avait pas gardées.
 
 ### Trier un album ou une période
 
-Accueil > « Que trier ? » : toute la photothèque, un été, une année, deux dates au choix, ou un album d'Immich. Seules les photos
+Accueil > « Que trier ? » : toute la photothèque, un été, une année, deux dates au choix, ou un album d'Immich (avec
+une recherche au-delà de 15). Seules les photos
 de la sélection sont comparées entre elles, et le tri commence aussitôt. Quand il n'y a plus rien à y trier, l'application le
 dit et revient à toute la photothèque. Un album terminé quitte la liste ; il y revient quand on y ajoute des photos dans Immich.
 
@@ -137,7 +140,7 @@ Pour comprendre la méthode dans l'application : accueil ou options > « Comment
 
   | Autorisation | Demandée |
   |---|---|
-  | Voir les photos et leur lieu | Sans Immich, ou pour écarter aussi du téléphone |
+  | Voir les photos et leur lieu | Sans Immich, ou pour la corbeille du téléphone |
   | Gérer les photos sans confirmer | Dans les mêmes cas ; facultative |
   | Réseau local (Android 17) | Quand l'adresse d'Immich est à la maison |
   | Installer des applications | Pour ses propres mises à jour |

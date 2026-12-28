@@ -14,6 +14,14 @@ data class Album(
     val endDate: String? = null,
     /** Immich changes it when photos are added, not when some leave. */
     val updatedAt: String? = null,
+    @SerialName("albumThumbnailAssetId") val cover: String? = null,
+)
+
+/** The photos and videos taken in one month. */
+@Serializable
+internal data class Month(
+    @SerialName("timeBucket") val first: String,
+    val count: Int,
 )
 
 /** The part of the library to sort: an album, or the photos taken between two days, both included (yyyy-mm-dd). */

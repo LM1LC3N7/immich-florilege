@@ -212,7 +212,7 @@ private fun TidyPage(
                         stringResource(R.string.photo_zoom) + " " + stringResource(R.string.photo_name, index + 1)
                     FilledTonalIconButton(
                         { opened = photo.id },
-                        Modifier.align(Alignment.TopEnd).size(36.dp),
+                        Modifier.align(Alignment.TopEnd).size(48.dp),
                     ) { Icon(painterResource(R.drawable.ic_enlarge), name) }
                 }
             }
@@ -220,8 +220,13 @@ private fun TidyPage(
     }) {
         if (tidy.isReady) {
             val going = page.count { it.id !in tidy.kept }
-            if (going > 0) Text(pluralStringResource(R.plurals.series_to_trash, going, going))
-            BigButton(if (going > 0) R.string.tidy_ok else R.string.tidy_keep_all) {
+            val name =
+                if (going > 0) {
+                    pluralStringResource(R.plurals.tidy_ok, going, going)
+                } else {
+                    stringResource(R.string.tidy_keep_all)
+                }
+            BigButton(name) {
                 if (seen) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     actions.acceptTidy(page)
@@ -287,8 +292,13 @@ private fun GridPhoto(
                 state?.let { stateDescription = it }
             },
     ) {
-        Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (isPale) 0.55f else 1f))
-        if (isKept) Tick(32.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (isPale) PALE else 1f))
+        val mark = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+        if (isKept) {
+            Tick(32.dp, mark)
+        } else if (isPale) {
+            Leaving(32.dp, toTrash = true, mark)
+        }
     }
 }
 

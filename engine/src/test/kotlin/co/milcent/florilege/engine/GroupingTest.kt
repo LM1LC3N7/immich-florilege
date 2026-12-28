@@ -206,6 +206,43 @@ class GroupingTest {
         assertFalse(Grouping.isCopy(first, received, 0.99))
     }
 
+    @Test
+    fun `two pages of a document are never compared, however alike`() {
+        val header = List(40) { "formulaire$it" }
+
+        fun page(
+            id: String,
+            words: List<String>,
+            photo: Photo = photo(id),
+        ) = shot(photo, image, text = words.joinToString(" "))
+        val first = page("a", header + "dupont")
+        val second = page("b", header + "martin", photo("b", 8.0))
+        assertEquals(Difference.TEXT, Grouping.difference(first, second, 0.99))
+        assertEquals(setOf(setOf("a"), setOf("b")), ids(Grouping.scenes(listOf(first, second))))
+        // Received by message, the next page has the size of a copy.
+        val sent = photo("c", 60.0, 1600, 1200).copy(camera = null)
+        assertFalse(Grouping.isCopy(first, page("c", header.take(20) + List(20) { "suite$it" }, sent), 0.99))
+        // The same page, sent again: there, one is too many.
+        assertTrue(Grouping.isCopy(first, page("c", header + "dupont", sent), 0.99))
+        // A few words behind people change nothing.
+        val sign = header.take(12).joinToString(" ")
+        assertNull(
+            Grouping.difference(shot(photo("a"), image, text = sign), shot(photo("b", 1.0), image, text = sign), 0.9),
+        )
+    }
+
+    @Test
+    fun `a page is known by its look when nobody read its words`() {
+        val first = shot(photo("a"), table(1))
+        val second = shot(photo("b", 6.0), table(2))
+        assertTrue(first.isPaper && second.isPaper)
+        assertEquals(setOf(setOf("a"), setOf("b")), ids(Grouping.scenes(listOf(first, second))))
+        for (other in listOf(image, drawing(1), seaside())) assertFalse(Paper.isPage(other))
+        // The very same file twice is still one too many.
+        val same = { id: String -> shot(photo(id).copy(checksum = "x"), table(1)) }
+        assertTrue(Grouping.isCopy(same("a"), same("b")))
+    }
+
     /** White page, lines, and words that depend on [page]; [clock] changes a corner, as the time does. */
     private fun table(
         page: Int,

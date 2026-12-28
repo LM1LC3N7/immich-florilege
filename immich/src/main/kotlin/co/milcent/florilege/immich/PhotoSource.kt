@@ -104,6 +104,10 @@ interface PhotoSource {
 
     @Throws(IOException::class)
     fun albums(): List<Album>
+
+    /** How many photos were taken each year; the videos may count too. */
+    @Throws(IOException::class)
+    fun years(): Map<Int, Int> = emptyMap()
 }
 
 /** [seen]: photos gone through, whatever became of them. */
@@ -204,6 +208,8 @@ class ImmichSource(
     override fun memory(today: LocalDate) = api.memory(userId, today)
 
     override fun albums() = api.albums()
+
+    override fun years() = api.years()
 
     override fun count(clutter: Clutter): Int = filters(clutter).sumOf(api::count)
 

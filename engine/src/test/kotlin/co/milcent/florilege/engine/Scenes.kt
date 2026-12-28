@@ -75,7 +75,7 @@ internal fun shot(
     readings: List<FaceReading?> = emptyList(),
     text: String = "",
     composition: Composition = Composition.of(image),
-) = Shot(photo, Fingerprint.of(image), Quality.of(image), faces, readings, text, composition)
+) = Shot(photo, Fingerprint.of(image), Quality.of(image), faces, readings, text, composition, Paper.isPage(image))
 
 internal fun face(
     size: Double = 0.3,

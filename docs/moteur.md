@@ -62,6 +62,15 @@ Deux captures d'écran ne vont ensemble que si elles sont identiques, à une hor
 0,5 % de l'image) : la suite d'un tableau a les mêmes lignes aux mêmes places, seuls les mots changent. Une capture
 se reconnaît à son nom, ou au format PNG sans appareil photo.
 
+**Pages de documents** (`Paper`, `Grouping.isPage`) : elles ne vont jamais ensemble, même presque identiques, car chacune compte.
+Une photo sans visage est une page si on y lit au moins 30 mots différents (texte d'Immich), ou si elle en a l'allure : un fond clair
+et uni, de fines marques sombres sur au moins 35 % de l'image. Cette allure sert quand personne n'a lu le texte : sur le téléphone seul,
+ou sans lecture de texte dans Immich. Mesuré sur 32 pages simulées (lettres, formulaires, livres, écriture à la main), reprises à
+main levée, et 1 vraie : 0,44 au moins ; sur 36 autres images : 0,26 au plus, dont un gros
+plan de quelques mots, qui n'est donc pas pris pour une page. La ressemblance ne suffisait pas : deux pages différentes ont
+jusqu'à 92 % de morceaux communs, autant que la même page reprise. Deux photos de la même page restent donc toutes les deux ;
+seule la copie exacte, ou réduite avec 90 % des mots, est une photo de trop.
+
 Les copies d'une même image comptent pour une seule photo, représentée par le plus grand fichier. Une version
 réduite (moins de 2 Mpx, au moins 4 fois plus petite) est une copie quelle que soit sa date : elle ne coupe donc
 plus en deux la scène de son original.
@@ -129,7 +138,7 @@ favoris, les photos notées et les retouches ne sont jamais proposés. Une photo
 | `UNSURE` | pas de gagnante nette |
 
 **Une photo est toujours choisie** (`Advice.chosen`), même quand les autres sont très proches : c'est ce que garde
-un simple OK. L'écran signale alors « Choix serré ». Restent en plus les favoris, les photos notées ou retouchées
+un simple OK. L'écran signale alors « À vérifier : deux photos se valent ». Restent en plus les favoris, les photos notées ou retouchées
 et les séries d'expositions. Les retraits sûrs (`remove`) restent distingués dans les résultats.
 
 Chaque photo garde son détail (`Detail`) : verdict et points par critère, affichables dans l'application et

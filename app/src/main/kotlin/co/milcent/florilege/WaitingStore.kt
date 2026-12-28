@@ -78,7 +78,10 @@ data class Found(
     val later: List<Advice> = emptyList(),
     /** What the person already changed in them, by [Advice.key]. */
     val changes: Map<String, Set<String>> = emptyMap(),
-)
+) {
+    /** Only the scenes where the person changed something. */
+    fun corrected() = copy(next = next.filter { it.key in changes }, later = later.filter { it.key in changes })
+}
 
 /** The scenes found and not answered yet, so that the next start has something to show at once. */
 class WaitingStore(

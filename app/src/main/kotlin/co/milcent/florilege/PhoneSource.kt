@@ -118,8 +118,14 @@ class PhoneSource(
                 photos.size,
                 Instant.ofEpochMilli(latest).toString(),
                 added,
+                photos.maxBy { it.photo.takenAt }.photo.id,
             )
         }
+
+    override fun years() =
+        all
+            .groupingBy { LocalDate.ofEpochDay(Math.floorDiv(it.photo.takenAt, DAY)).year }
+            .eachCount()
 
     private companion object {
         const val FIRST = 250

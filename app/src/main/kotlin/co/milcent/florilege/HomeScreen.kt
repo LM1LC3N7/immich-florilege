@@ -31,9 +31,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.milcent.florilege.engine.Photo
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as DayStyle
@@ -67,6 +71,8 @@ internal fun HomeScreen(
     state: UiState,
     actions: Actions,
     visit: Visit?,
+    /** The person has just stopped: a second touch at the same place must not start again. */
+    hasStopped: Boolean,
     onStart: () -> Unit,
     onUndo: () -> Unit,
     onOptions: () -> Unit,
@@ -132,8 +138,13 @@ internal fun HomeScreen(
         Visiting(visit)
     }
 }) {
+    var isReady by remember { mutableStateOf(!hasStopped) }
+    LaunchedEffect(Unit) {
+        delay(LOOK)
+        isReady = true
+    }
     if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), onUndo)
-    BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
+    BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on) { if (isReady) onStart() }
     val options: @Composable (Modifier) -> Unit = {
         SmallButton(R.drawable.ic_options, R.string.options, it, onOptions)
     }
@@ -179,11 +190,15 @@ private fun Progress(state: UiState) {
             val label = pluralStringResource(R.plurals.home_sorted_label, state.sorted)
             Number(number(state.sorted), label, large = true)
             if (state.sorted > 0) {
-                Text(levelName(state.sorted), color = colors.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.home_level, levelName(state.sorted)),
+                    color = colors.onPrimaryContainer,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
             Text(
                 if (state.sorted == 0) {
-                    stringResource(R.string.home_first_goal, goal)
+                    pluralStringResource(R.plurals.home_first_goal, goal, goal)
                 } else {
                     stringResource(R.string.home_goal, goal - state.sorted, goal)
                 },
@@ -397,10 +412,7 @@ private fun number(count: Int) = stringResource(R.string.number, count)
 private fun dayName(day: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
     val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
-    return DateTimeFormatter
-        .ofPattern(pattern, locale)
-        .format(day)
-        .replaceFirstChar { it.titlecase() }
+    return firstOfMonth(DateTimeFormatter.ofPattern(pattern, locale).format(day)).replaceFirstChar { it.titlecase() }
 }
 
 /** A number that shrinks rather than being cut, and its label; read out as one sentence. */

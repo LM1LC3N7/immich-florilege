@@ -174,6 +174,17 @@ class RealServerTest {
     }
 
     @Test
+    fun `the years are those of the photos`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        val years = api.years()
+        val library = api.count()
+        assertEquals(library.images + library.videos, years.values.sum())
+        assertTrue("$years", years.keys.all { it in 1900..2100 })
+    }
+
+    @Test
     fun `the cleaning is understood by the server`() {
         assumeNotNull(url)
         val connection = connector.connect(url!!, email, password)

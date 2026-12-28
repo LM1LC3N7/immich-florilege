@@ -7,6 +7,7 @@ import co.milcent.florilege.engine.Difference
 import co.milcent.florilege.engine.FaceReader
 import co.milcent.florilege.engine.Fingerprint
 import co.milcent.florilege.engine.Grouping
+import co.milcent.florilege.engine.Paper
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.engine.Quality
 import co.milcent.florilege.engine.Ranking
@@ -375,6 +376,7 @@ class Simulation(
                 faces = found.map { it.box },
                 text = text,
                 composition = Composition.of(image),
+                isPaper = Paper.isPage(image),
             )
         }
     }

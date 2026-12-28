@@ -16,9 +16,11 @@ class Shot(
     val readings: List<FaceReading?> = emptyList(),
     val text: String = "",
     val composition: Composition = Composition(),
+    /** Looks like a page of a document, whether its words were read or not. */
+    val isPaper: Boolean = false,
 ) {
     /** The same shot, with more known of its photo. */
-    fun of(photo: Photo) = Shot(photo, fingerprint, quality, faces, readings, text, composition)
+    fun of(photo: Photo) = Shot(photo, fingerprint, quality, faces, readings, text, composition, isPaper)
 
     /**
      * With the eyes and the smiles. They only serve to choose inside a scene, and reading them takes longer
@@ -30,7 +32,7 @@ class Shot(
     ): Shot {
         val main = mainFaces()
         val read = faces.mapIndexed { index, face -> if (index in main) reader.read(image, face) else null }
-        return Shot(photo, fingerprint, quality, faces, read, text, composition)
+        return Shot(photo, fingerprint, quality, faces, read, text, composition, isPaper)
     }
 }
 
@@ -59,6 +61,12 @@ object Grouping {
     /** How far below the limit one pair may be, inside a scene that holds together. */
     private const val SLACK = 0.15
     private const val COPY = 0.985
+
+    /** Different words from which a photo is one of a document: more than on a sign or a shop. */
+    private const val PAGE_WORDS = 30
+
+    /** Reading a smaller copy again gives nearly all the words. */
+    private const val COPY_WORDS = 0.9
 
     /** Measured on drawings laid on one table: at most 0.5 for two drawings, at least 0.6 for one shot twice. */
     private const val SAME_DETAILS = 0.55
@@ -167,6 +175,8 @@ object Grouping {
     ): Difference? {
         if (isCopy(a, b, similarity)) return null
         if (otherScreen(a, b)) return Difference.CONTENT
+        // The pages of a letter or of a form look alike, down to most of their words: each one is to be kept.
+        if (isPage(a) || isPage(b)) return Difference.TEXT
         if (isRetouched(a, b, similarity)) return null
         val gap = abs(a.photo.takenAt - b.photo.takenAt)
         if (gap > SCENE_GAP) return Difference.MOMENT
@@ -195,6 +205,7 @@ object Grouping {
         val pb = b.photo
         if (pa.checksum != null && pa.checksum == pb.checksum) return true
         if (similarity < COPY || otherScreen(a, b)) return false
+        if ((isPage(a) || isPage(b)) && commonWords(a.text, b.text) < COPY_WORDS) return false
         return isSavedAgain(pa, pb) && sameDetails(a, b, COPY_DETAILS)
     }
 
@@ -281,11 +292,24 @@ object Grouping {
         a: String,
         b: String,
     ): Boolean {
+        if (words(a).size < 5 && words(b).size < 5) return false
+        return commonWords(a, b) < 0.5
+    }
+
+    /** 0..1, of all the words read on one or the other. */
+    private fun commonWords(
+        a: String,
+        b: String,
+    ): Double {
         val wa = words(a)
         val wb = words(b)
-        if (wa.size < 5 && wb.size < 5) return false
-        return wa.intersect(wb).size < 0.5 * wa.union(wb).size
+        return wa.intersect(wb).size.toDouble() / wa.union(wb).size.coerceAtLeast(1)
     }
+
+    /** A document: a lot to read, or the look of it, and nobody on it. A screen has its own rule. */
+    private fun isPage(shot: Shot) =
+        shot.faces.isEmpty() && !shot.photo.isScreenshot &&
+            (shot.isPaper || words(shot.text).size >= PAGE_WORDS)
 
     private fun words(text: String): Set<String> =
         text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filterTo(HashSet()) { it.length > 2 }

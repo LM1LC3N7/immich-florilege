@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -39,6 +41,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Confidence
 import co.milcent.florilege.engine.Criterion
@@ -113,6 +117,7 @@ class ScreensTest {
             retry = {},
             signOut = { done += "sign out" },
             share = {},
+            askHelp = { done += "help" },
             setAlwaysExplain = { explain = it },
             setVisits = { done += it },
             meet = { done += it },
@@ -379,7 +384,7 @@ class ScreensTest {
         compose.onNodeWithText("J’ai compris").performClick()
         assertEquals(listOf<Any>("phone"), done)
         compose.onNodeWithText("Dans Immich").performScrollTo().performClick()
-        compose.onNodeWithText("Me connecter").assertExists()
+        compose.onNodeWithText("Se connecter").assertExists()
         compose.onNodeWithContentDescription("Retour").performClick()
         compose.onNodeWithText("Où sont vos photos ?").assertExists()
     }
@@ -390,13 +395,13 @@ class ScreensTest {
         for (what in Ask.entries) {
             shown = UiState(asking = what, isRefused = what == Ask.MANAGE)
             compose.onNodeWithText("Pourquoi").assertExists()
-            compose.onNodeWithText("Ce que je ne fais jamais").assertExists()
+            compose.onNodeWithText("Ce qui n’arrivera jamais").assertExists()
             save("33-permission-${what.name.lowercase()}")
         }
         for (what in Ask.entries) {
             shown = UiState(asking = what)
-            compose.onNodeWithText("Continuer").performScrollTo().performClick()
-            compose.onNodeWithText("Pas maintenant").performScrollTo().performClick()
+            compose.onNodeWithText("Continuer").assertIsDisplayed().performClick()
+            compose.onNodeWithText("Pas maintenant").assertIsDisplayed().performClick()
             assertEquals(listOf(what, "not now"), done.takeLast(2))
         }
         shown = UiState(signedIn = true, asking = Ask.PHOTOS)
@@ -443,13 +448,13 @@ class ScreensTest {
     fun `signing in needs the three fields`() {
         show(UiState())
         compose.onNodeWithText("Dans Immich").performClick()
-        compose.onNodeWithText("Me connecter").assertIsNotEnabled()
+        compose.onNodeWithText("Se connecter").assertIsNotEnabled()
         compose.onNodeWithText("Adresse de vos photos").performTextInput("photos.exemple.fr")
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput("secret")
         save("1-connexion")
         compose
-            .onNodeWithText("Me connecter")
+            .onNodeWithText("Se connecter")
             .performScrollTo()
             .assertIsEnabled()
             .performClick()
@@ -457,18 +462,33 @@ class ScreensTest {
     }
 
     @Test
-    fun `the trash is on unless turned off, and what is said follows`() {
+    fun `the first login does not speak of the trash, unless the server has none`() {
         show(UiState())
-        compose.onNodeWithText("Dans Immich").performClick()
-        compose.onNodeWithText("aucune photo n’est retirée", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Dans Immich").performScrollTo().performClick()
+        compose.onNodeWithText("Mettre à la corbeille", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("https://photos.exemple.fr")
+        shown = UiState(problem = ConnectionProblem.TRASH_OFF)
         compose.onNodeWithText("Mettre à la corbeille", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("aucune photo n’est retirée", substring = true).assertExists()
-        compose.onNodeWithText("Adresse de vos photos").performTextInput("photos.exemple.fr")
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput("secret")
         save("1-connexion-essai")
-        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
         assertEquals("false", signedIn?.last())
+    }
+
+    @Test
+    fun `a problem is told under the field it is about`() {
+        show(UiState(problem = ConnectionProblem.NOT_FOUND, address = "https://photos.exemple.fr"))
+        val trouble = compose.onNodeWithText("Impossible de joindre", substring = true, useUnmergedTree = true)
+        val email = compose.onNodeWithText("Adresse e-mail").getBoundsInRoot()
+        assertTrue(trouble.assertIsDisplayed().getBoundsInRoot().bottom <= email.top)
+        save("48-adresse-fausse")
+        // The way out is said, and is a button.
+        shown = shown.copy(problem = ConnectionProblem.PASSWORD_LOGIN_OFF)
+        compose.onNodeWithText("Utilisez une clé d’API", substring = true).assertExists()
+        compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().performClick()
+        compose.onNodeWithText("Clé d’API").assertExists()
     }
 
     @Test
@@ -484,7 +504,7 @@ class ScreensTest {
     @Test
     fun `one OK is enough for the ten next scenes`() {
         showSeries(UiState(signedIn = true, waiting = series + advice, answered = 30, canGoBack = true))
-        compose.onNodeWithText("Bravo, 30 séries triées !").assertIsDisplayed()
+        compose.onNodeWithText("Encore 8 séries plus bas").assertIsDisplayed()
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].assertIsDisplayed()
         save("2-serie")
         look()
@@ -496,7 +516,7 @@ class ScreensTest {
     fun `other scenes can be asked for, and those put aside come back at the end`() {
         val state = UiState(signedIn = true, waiting = series + advice)
         showSeries(state)
-        compose.onNodeWithText("D’autres photos").performClick()
+        compose.onNodeWithText("Voir d’autres séries").performClick()
         assertTrue(renewed)
         val next = state.renewed()
         assertEquals(listOf(advice), next.waiting)
@@ -544,7 +564,7 @@ class ScreensTest {
         shown = shown.copy(reward = reward)
         compose.mainClock.advanceTimeBy(300)
         compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
-        compose.onNodeWithText("2 lots d’affilée").assertExists()
+        compose.onNodeWithText("2 OK d’affilée").assertExists()
         save("16-recompense")
         for (time in 1..3) {
             compose.mainClock.advanceTimeBy(800)
@@ -567,7 +587,7 @@ class ScreensTest {
         showSeries(UiState(signedIn = true, waiting = series, answered = 30, reward = reward))
         compose.mainClock.advanceTimeBy(20_000)
         compose.onNodeWithText("Œil vif").assertExists()
-        compose.onNodeWithText("100 Mo en trop").assertExists()
+        compose.onNodeWithText("100 Mo gagnés").assertExists()
         save("17-palier")
         compose.onNodeWithText("Continuer").performClick()
         compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed()
@@ -603,7 +623,7 @@ class ScreensTest {
         save("5-changer")
         compose.onNodeWithText("Garder ce choix").performClick()
         assertEquals("a" to setOf("a"), changed)
-        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
     }
 
     @Test
@@ -708,7 +728,8 @@ class ScreensTest {
                     ),
             )
         showSeries(UiState(signedIn = true, waiting = listOf(close), finished = true, alwaysExplain = true))
-        compose.onNodeWithText("Choix serré : composition", substring = true).performClick()
+        compose.onNodeWithText("À vérifier : deux photos se valent", substring = true).assertExists()
+        compose.onNodeWithText("Ce qui a compté : composition", substring = true).performClick()
         compose.onNodeWithText("✓ Composition").assertExists()
         compose.onNodeWithText("• horizon penché").assertExists()
         compose.onNodeWithContentDescription("Composition, 100 sur 100").assertExists()
@@ -783,8 +804,10 @@ class ScreensTest {
         save("7-plein-ecran")
         compose.onNodeWithContentDescription("Photo suivante").performClick()
         compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
+        compose.onNodeWithText("Non gardée").assertIsDisplayed()
         compose.onNodeWithContentDescription("Photo suivante").assertIsNotEnabled()
         compose.onNodeWithText("La garder").performClick()
+        compose.onNodeWithText("Ne pas la garder").assertIsDisplayed()
         compose.onNodeWithText("Fermer").performClick()
         compose.onNodeWithText("Garder ce choix").performClick()
         assertEquals("a" to setOf("b", "c"), changed)
@@ -875,8 +898,8 @@ class ScreensTest {
         compose.onNodeWithText("1 série prête à trier").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("87 photos triées en 7 jours").performScrollTo().assertIsDisplayed()
         save("0-accueil-haut")
-        compose.onNodeWithContentDescription("54 photos en trop, 312", substring = true).performScrollTo()
-        compose.onNodeWithContentDescription("86\u00a0% de mes choix gardés").assertIsDisplayed()
+        compose.onNodeWithContentDescription("54 photos non gardées, 312", substring = true).performScrollTo()
+        compose.onNodeWithContentDescription("86\u00a0% de choix gardés tels quels").assertIsDisplayed()
         compose.onNodeWithText("il y a 7 ans", substring = true).performScrollTo().assertIsDisplayed()
         save("0-accueil")
         compose.onNodeWithText("Continuer le tri").performClick()
@@ -894,7 +917,7 @@ class ScreensTest {
         compose.onNodeWithText("Tout est trié, bravo !").assertIsDisplayed()
         shown = UiState(signedIn = true, waiting = series)
         compose.onNodeWithText("10 séries prêtes à trier").performClick()
-        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
     }
 
     @Test
@@ -1021,11 +1044,11 @@ class ScreensTest {
         compose.onNodeWithText("Annuler le dernier OK").performClick()
         assertEquals(listOf<Any>("undo"), done)
         // Straight to what came back.
-        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
         shown = shown.copy(reward = reward)
         save("42-bravo-annuler")
         compose.onNodeWithText("Annuler le dernier OK").performClick()
-        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
         shown = shown.copy(canGoBack = false, reward = reward)
         compose.onNodeWithText("Annuler le dernier OK").assertDoesNotExist()
         compose.onNodeWithText("Ça suffit pour l’instant").performClick()
@@ -1038,7 +1061,7 @@ class ScreensTest {
         showSeries(UiState(signedIn = true, waiting = series))
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
         compose.onNodeWithContentDescription("Retour").performClick()
-        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
     }
 
     @Test
@@ -1179,7 +1202,7 @@ class ScreensTest {
         show(withTrash)
         compose.onNodeWithText("Ménage").performScrollTo().performClick()
         shown = shown.copy(tidy = tidy.copy(kept = setOf("b1"), canGoBack = true))
-        compose.onNodeWithText("11 photos iront à la corbeille").assertIsDisplayed()
+        compose.onNodeWithText("Mettre 11 photos à la corbeille").assertIsDisplayed()
         compose.onNodeWithContentDescription("Photo 2").assertIsOn()
         save("21-menage-page")
         compose.onNodeWithContentDescription("Agrandir Photo 1").performClick()
@@ -1187,7 +1210,7 @@ class ScreensTest {
         compose.onNodeWithText("La garder").performClick()
         compose.onNodeWithText("Fermer").performClick()
         compose.mainClock.advanceTimeBy(LOOK + 100)
-        compose.onNodeWithText("OK pour ces photos").performClick()
+        compose.onNodeWithText("Mettre 11 photos à la corbeille").performClick()
         assertEquals(listOf<Any>("b0", 12), done)
         shown = shown.copy(tidy = tidy.copy(kept = tidy.page.mapTo(HashSet()) { it.id }))
         compose.onNodeWithText("Garder toutes ces photos").assertIsDisplayed()
@@ -1231,7 +1254,7 @@ class ScreensTest {
         compose.onNodeWithText("Mettre à la corbeille", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("asset.delete", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("abc")
-        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
         assertEquals(listOf("https://photos.exemple.fr", "abc", "false"), signedIn)
         shown = shown.copy(problem = ConnectionProblem.MISSING_RIGHTS, missingRights = listOf("face.read"))
         compose.onNodeWithText("Il manque des droits à cette clé :\nface.read").performScrollTo().assertIsDisplayed()
@@ -1242,7 +1265,7 @@ class ScreensTest {
     fun `for the trash, the key in use may be kept`() {
         show(withTrash.copy(trash = false, asksTrash = true, byKey = true, address = "https://photos.exemple.fr"))
         compose.onNodeWithText("asset.delete", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Me connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
         assertEquals(listOf("https://photos.exemple.fr", "", "true"), signedIn)
     }
 
@@ -1250,12 +1273,12 @@ class ScreensTest {
     fun `the trophies within reach are on the home screen, all of them behind`() {
         val towards = Trophy.entries.associateWith { 0.1f } + mapOf(Trophy.GIGABYTE to 0.75f, Trophy.WEEK to 0.4f)
         show(withTrash.copy(trophies = setOf(Trophy.FIRST, Trophy.LIGHT), towards = towards))
-        compose.onNodeWithContentDescription("1 Go en trop, 75", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("1 Go gagnés, 75", substring = true).performScrollTo().assertIsDisplayed()
         save("25-accueil-trophees")
         compose.onNodeWithText("Trophées : 2 sur 21").performClick()
-        compose.onNodeWithContentDescription("100 Mo en trop, gagné").assertIsDisplayed()
+        compose.onNodeWithContentDescription("100 Mo gagnés, gagné").assertIsDisplayed()
         save("26-trophees")
-        compose.onNodeWithContentDescription("20 Go en trop, 10", substring = true).assertExists()
+        compose.onNodeWithContentDescription("20 Go gagnés, 10", substring = true).assertExists()
     }
 
     /** Until this many seconds after it came in. */
@@ -1336,7 +1359,7 @@ class ScreensTest {
         val summer = Selection.of(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31))
         shown = shown.copy(selection = summer)
         // Straight to the search, which tells what it looks through.
-        compose.onNodeWithText("Du 1 juin 2026 au 31 août 2026").assertIsDisplayed()
+        compose.onNodeWithText("Du 1er juin 2026 au 31 août 2026").assertIsDisplayed()
         save("30-recherche")
         compose.runOnIdle { back.onBackPressed() }
         compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
@@ -1370,13 +1393,175 @@ class ScreensTest {
         compose.onNodeWithText("Autoriser").performScrollTo().performClick()
         shown = none.copy(phone = PhoneState(on = true, canRead = true, waiting = 3))
         compose.onNodeWithText("3 photos à mettre à la corbeille du téléphone").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Ne plus me le demander à chaque fois").performScrollTo().performClick()
+        compose.onNodeWithText("Ne plus demander à chaque fois").performScrollTo().performClick()
         assertEquals(listOf<Any>(false, "allow", "manage"), done)
         for (quiet in listOf(PhoneState(on = false), PhoneState(on = true, canRead = true, canManage = true))) {
             shown = none.copy(phone = quiet)
-            compose.onNodeWithText("Et sur ce téléphone ?").assertDoesNotExist()
+            compose.onNodeWithText("Libérer aussi ce téléphone ?").assertDoesNotExist()
         }
         shown = none.copy(trashed = 0)
-        compose.onNodeWithText("Et sur ce téléphone ?").assertDoesNotExist()
+        compose.onNodeWithText("Libérer aussi ce téléphone ?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `stopping holds, even for a hand that taps twice`() {
+        val reward = Reward(1, 24, 0, advice.best, 87)
+        showSeries(withTrash)
+        shown = shown.copy(reward = reward)
+        val stop = compose.onNodeWithText("Ça suffit pour l’instant").getBoundsInRoot()
+        compose.onNodeWithText("Ça suffit pour l’instant").performClick()
+        val go = compose.onNodeWithText("Continuer le tri").getBoundsInRoot()
+        assertTrue("the same place: $stop, $go", go.top < stop.bottom && stop.top < go.bottom)
+        compose.onNodeWithText("Continuer le tri").performClick()
+        compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
+        look()
+        compose.onNodeWithText("Continuer le tri").performClick()
+        compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the series tells how many are left to see, and what is being sorted`() {
+        val album = Album("1", "Bretagne", 240)
+        showSeries(UiState(signedIn = true, waiting = series, selection = Selection(album)))
+        compose.onNodeWithText("Album Bretagne").assertIsDisplayed()
+        compose.onNodeWithText("Essai : aucune photo n’est retirée").assertIsDisplayed()
+        compose.onNodeWithText("Encore 8 séries plus bas").assertIsDisplayed()
+        save("49-serie-album")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(11)
+        compose.onNodeWithText("plus bas", substring = true).assertDoesNotExist()
+        // Seen once, it is not asked again; the way back never leaves.
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onNodeWithText("plus bas", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Accueil").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an upright photo is seen whole in the series`() {
+        // Red at both ends, where a head would be.
+        solid = { id ->
+            createBitmap(300, 400).also {
+                val canvas = Canvas(it)
+                canvas.drawColor(if (id == "b") Color.RED else Color.BLUE)
+                canvas.drawRect(0f, 20f, 300f, 380f, Paint().apply { color = Color.GREEN })
+            }
+        }
+        val photos = advice.photos.map { it.copy(width = 3000, height = 4000) }
+        showSeries(UiState(signedIn = true, waiting = listOf(advice.copy(photos = photos)), finished = true))
+        save("50-portraits")
+        val screen = compose.onRoot().captureToImage().asAndroidBitmap()
+        val rows = (0 until screen.height).filter { y -> (0 until screen.width).any { screen[it, y] == Color.RED } }
+        assertTrue("both ends", rows.zipWithNext().any { (a, b) -> b - a > 100 })
+    }
+
+    @Test
+    fun `a few albums at first, one is found by its name, and any year is there`() {
+        val albums = List(40) { Album("$it", "Album $it", 1_250, cover = "a") } + Album("n", "Noël chez Mamie", 12)
+        val years = mapOf(2026 to 1_200, 2012 to 340, 2009 to 1)
+        show(withTrash.copy(albums = albums, years = years, today = LocalDate.of(2026, 12, 1)))
+        compose.onNodeWithText("Que trier ?").performScrollTo().performClick()
+        compose.onNodeWithText("L’année 2012").assertDoesNotExist()
+        compose.onNodeWithText("D’autres années").performScrollTo().performClick()
+        compose.onNodeWithText("340 photos", substring = true, useUnmergedTree = true).assertExists()
+        save("51-annees")
+        compose.onNodeWithText("Noël chez Mamie").assertDoesNotExist()
+        compose.onNodeWithText("Voir les 15 autres").assertExists()
+        compose.onNodeWithText("Chercher un album").performScrollTo().performTextInput("noël")
+        compose.onNodeWithText("Noël chez Mamie").performScrollTo().assertIsDisplayed()
+        save("52-albums")
+        compose.onNodeWithText("L’année 2012").performScrollTo().performClick()
+        assertEquals(Selection.of(LocalDate.of(2012, 1, 1), LocalDate.of(2012, 12, 31)), done.last())
+    }
+
+    @Test
+    fun `the options say whose photos these are, and where help is`() {
+        show(withTrash.copy(address = "https://photos.exemple.fr"))
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("Mamie, sur photos.exemple.fr").performScrollTo().assertIsDisplayed()
+        save("53-options-compte")
+        compose.onNodeWithText("Demander de l’aide").performScrollTo().performClick()
+        assertEquals("help", done.last())
+        save("54-options-aide")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
+    fun `no word is cut with the largest text, and what goes on stays on screen`() {
+        fun check(
+            name: String,
+            vararg buttons: String,
+        ) {
+            save("55-$name")
+            nothingCut(name)
+            if (shown.trash) compose.onNodeWithText("essai", substring = true).assertDoesNotExist()
+            whole(*buttons)
+        }
+        show(UiState())
+        check("debut")
+        compose.onNodeWithText("Dans Immich").performScrollTo().performClick()
+        check("connexion")
+        for (ask in Ask.entries) {
+            shown = UiState(asking = ask)
+            check("permission-${ask.name.lowercase()}", "Continuer", "Pas maintenant")
+        }
+        shown = withTrash
+        check("accueil", "Continuer le tri")
+        compose.onNodeWithText("Continuer le tri").performClick()
+        check("series")
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performScrollTo().performClick()
+        check("serie", "Garder ce choix")
+        // More than the title of a photo is seen of the photos.
+        val photo = onScreen(hasContentDescription("Photo 1")).getBoundsInRoot()
+        assertTrue("$photo", photo.height > 90.dp)
+        onScreen(hasText("Agrandir")).performScrollTo().performClick()
+        check("plein-ecran", "La garder", "Zoomer", "Fermer")
+        compose.onNodeWithText("Fermer").performClick()
+        compose.runOnIdle { back.onBackPressed() }
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Options").performClick()
+        check("options")
+    }
+
+    /** What the accessibility checks do not see. */
+    private fun nothingCut(where: String) {
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), true)
+        for (node in texts.fetchSemanticsNodes()) {
+            val layouts = ArrayList<TextLayoutResult>()
+            if (node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) != true) continue
+            val layout = layouts.single()
+            // A field scrolls what is typed.
+            if (SemanticsProperties.EditableText in node.config) continue
+            val lines = layout.multiParagraph
+            val text = "$where: ${layout.layoutInput.text}"
+            assertTrue(text, lines.height <= layout.size.height + 1.5f)
+            assertTrue(text, layout.lineCount > 1 || lines.maxIntrinsicWidth <= layout.size.width + 1.5f)
+        }
+    }
+
+    /** « Je » is the app when it tells what it does, never what is touched. */
+    @Test
+    fun `what is touched never says I`() {
+        val names =
+            R.string::class.java.fields
+                .map { it.name }
+                .filter { name -> TOUCHED.any { name.startsWith(it) || name.endsWith(it) } && name !in PERSON }
+        assertTrue("${names.size}", names.size > 60)
+        val context = RuntimeEnvironment.getApplication()
+        for (name in names) {
+            val text = context.getString(R.string::class.java.getField(name).getInt(null))
+            assertTrue(
+                "$name: $text",
+                !Regex("(?i)(^|[\\s«])(je|j’|me|m’|mon|ma|mes)(?=[\\s’]|\\p{L})\\b").containsMatchIn(text),
+            )
+        }
+    }
+
+    private companion object {
+        /** Titles, buttons and options, by the way they are named. */
+        val TOUCHED =
+            listOf("_title", "_button", "_yes", "_no", "_ok", "_go", "_row", "_back", "_manage", "_renew") +
+                listOf("vote_", "viewer_", "options_", "login_", "ask_never", "ask_later", "trash_see", "leftovers_")
+
+        /** They tell what the app does, or are not touched. */
+        val PERSON = setOf("wait_title", "wait_next_title", "leftovers_text")
     }
 }

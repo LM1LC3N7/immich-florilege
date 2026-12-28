@@ -227,7 +227,7 @@ internal fun decisive(advice: Advice): Int? {
         ?.key
 }
 
-/** ": sharpness", for the line of a scene in the series. */
+/** What decided between two photos as good, for the line of a scene in the series. */
 @Composable
 internal fun tipping(advice: Advice): String =
     decisive(advice)?.let { stringResource(R.string.series_tipping, stringResource(it).lowercase()) }.orEmpty()

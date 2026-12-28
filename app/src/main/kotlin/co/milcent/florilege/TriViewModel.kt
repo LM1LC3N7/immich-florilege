@@ -129,6 +129,8 @@ data class UiState(
     /** To choose from; null until they are known. */
     val albums: List<Album>? = null,
     val albumsLost: Boolean = false,
+    /** Photos taken each year, when it is known. */
+    val years: Map<Int, Int>? = null,
     /** Albums left out of [albums]: nothing to sort there until Immich changes them. */
     val albumsDone: Int = 0,
     /** The last photos sent to the trash, for the person who wants one back; null until they are known. */
@@ -257,6 +259,10 @@ class TriViewModel(
 
     /** What can be taken back, the last one at the end. */
     private val doneSeries = ArrayDeque<List<Advice>>()
+
+    /** The last one, for the person who closed the app a little early. */
+    private val lastDone = WaitingStore(application, installedAt(application), "last-done")
+    private var isLastRead = false
     private var link: Connection? = null
     private var sending: Job? = null
     private var removing: Job? = null
@@ -453,7 +459,6 @@ class TriViewModel(
                 remove(TRASH)
             }
             startPhone()
-            if (!gallery.canManage) ask(Ask.MANAGE)
         } else {
             ask(Ask.PHOTOS, ::usePhone)
         }
@@ -562,7 +567,17 @@ class TriViewModel(
     fun allowPhone() {
         if (!gallery.canRead) return ask(Ask.PHOTOS, ::allowPhone)
         setPhone(true)
-        if (!gallery.canManage) ask(Ask.MANAGE)
+    }
+
+    /**
+     * The person is ready for the question of Android. The second time, they know how it is: that is when not being asked
+     * again makes sense.
+     */
+    fun answerPhone() {
+        val isTold = gallery.canManage || options.getBoolean(MANAGE_TOLD, false)
+        if (isTold || !options.getBoolean(CONFIRMED, false)) return sortPhone(asked = true)
+        options.edit { putBoolean(MANAGE_TOLD, true) }
+        ask(Ask.MANAGE) { sortPhone(asked = true) }
     }
 
     private fun open(
@@ -573,7 +588,9 @@ class TriViewModel(
     ) {
         pictures = Pictures(frames)
         val found = found()
+        val last = lastSeries()
         doneSeries.clear()
+        if (last.isNotEmpty()) doneSeries += last
         tidying.close()
         mutableState.value =
             emptyState().copy(
@@ -581,6 +598,8 @@ class TriViewModel(
                 trash = withTrash,
                 signedIn = true,
                 userName = userName,
+                address = if (isLocal) null else link?.origin,
+                canGoBack = last.isNotEmpty(),
                 asking = state.value.asking,
             )
         // Found last time: there is something to do at once.
@@ -596,6 +615,26 @@ class TriViewModel(
             }
         analyse()
         send()
+    }
+
+    /** What was accepted last, today, and still counts. */
+    private fun lastSeries(): List<Advice> {
+        val last = doneSeries.lastOrNull() ?: if (isLastRead) emptyList() else lastDone.load().next
+        isLastRead = true
+        val today = LocalDate.now().toEpochDay()
+        val answered = session.answers.filter { it.day == today }.mapTo(HashSet()) { it.photos.toSet() }
+        return if (last.all { scene -> scene.photos.mapTo(HashSet()) { it.id } in answered }) last else emptyList()
+    }
+
+    private fun saveLast() {
+        val last = Found(doneSeries.lastOrNull().orEmpty())
+        writer.launch {
+            try {
+                lastDone.save(last)
+            } catch (e: IOException) {
+                log("Last series not saved", e)
+            }
+        }
     }
 
     private suspend fun readTrashDays(api: ImmichApi) {
@@ -796,6 +835,7 @@ class TriViewModel(
             val waiting = phoneState().copy(waiting = done.photos.size, waitingToTrash = done.toTrash)
             return mutableState.update { it.copy(phone = waiting) }
         }
+        if (!gallery.canManage) options.edit { putBoolean(CONFIRMED, true) }
         phoneDone(done.found.keys, done.toTrash)
         refresh { it.copy(phone = phoneState()) }
         sortPhone()
@@ -1030,6 +1070,9 @@ class TriViewModel(
         }
         selectionWaiting = selectionStore()
         comparedInSelection.clear()
+        // Going back would mix the two.
+        doneSeries.clear()
+        saveLast()
         mutableState.update {
             it.copy(
                 selection = selection,
@@ -1074,6 +1117,13 @@ class TriViewModel(
             } catch (e: IOException) {
                 log("Albums not read", e)
                 mutableState.update { it.copy(albumsLost = true) }
+            }
+            try {
+                val years = withContext(Dispatchers.IO) { source.years() }
+                mutableState.update { it.copy(years = years) }
+            } catch (e: IOException) {
+                // The calendar does without.
+                log("Years not read", e)
             }
         }
     }
@@ -1191,11 +1241,19 @@ class TriViewModel(
     fun setOrder(order: Order) {
         if (order == state.value.order) return
         options.edit { putString(ORDER, order.name) }
-        // The next ones must follow the new order.
-        allWaiting.clear()
-        selectionWaiting.clear()
-        mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
+        // The next ones must follow the new order; what the person corrected is their work, and stays.
+        val kept = found().corrected()
+        mutableState.update { it.copy(waiting = kept.next, later = kept.later, changes = kept.changes) }
         saveWaiting()
+        if (state.value.selection != null) {
+            writer.launch {
+                try {
+                    allWaiting.save(allWaiting.load().corrected())
+                } catch (e: IOException) {
+                    log("Waiting scenes not saved", e)
+                }
+            }
+        }
         retry()
     }
 
@@ -1242,6 +1300,7 @@ class TriViewModel(
         add(given)
         doneSeries += shown
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
+        saveLast()
         val keys = shown.mapTo(HashSet()) { it.key }
         refresh { it.copy(waiting = it.waiting.filter { scene -> scene.key !in keys }, canGoBack = true) }
         welcome(visits.sorted())
@@ -1292,6 +1351,7 @@ class TriViewModel(
 
     fun goBack() {
         val series = doneSeries.removeLastOrNull() ?: return
+        saveLast()
         save(session.without(series.map { scene -> scene.photos.mapTo(HashSet()) { it.id } }))
         refresh { it.copy(waiting = series + it.waiting, canGoBack = doneSeries.isNotEmpty(), reward = null) }
         saveWaiting()
@@ -1390,6 +1450,8 @@ class TriViewModel(
             remove(LOCAL)
             remove(TRASH)
             remove(PHONE)
+            remove(CONFIRMED)
+            remove(MANAGE_TOLD)
             remove(SELECTION)
             remove(DONE_ALBUMS)
         }
@@ -1414,6 +1476,7 @@ class TriViewModel(
             answers.clear()
             allWaiting.clear()
             selectionWaiting.clear()
+            lastDone.clear()
             sums.clear()
             leftovers.clear()
             (cleared.values + past + compared + comparedInSelection).forEach { it.clear() }
@@ -1555,6 +1618,10 @@ class TriViewModel(
         private const val TRASH = "trash"
         private const val BY_KEY = "byKey"
         private const val PHONE = "phone"
+
+        /** Android asked once already, and the person said yes. */
+        private const val CONFIRMED = "phoneConfirmed"
+        private const val MANAGE_TOLD = "manageTold"
         private const val LOCAL = "local"
 
         /** How long Android keeps what is in its trash. */

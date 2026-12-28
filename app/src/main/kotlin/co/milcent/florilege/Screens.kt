@@ -50,7 +50,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,6 +101,7 @@ class Actions(
     val retry: () -> Unit,
     val signOut: () -> Unit,
     val share: () -> Unit,
+    val askHelp: () -> Unit,
     val setAlwaysExplain: (Boolean) -> Unit,
     val setVisits: (Boolean) -> Unit,
     val meet: (Visitor) -> Unit,
@@ -158,6 +158,8 @@ fun TriApp(
     var showTrophies by rememberSaveable { mutableStateOf(false) }
     var showHow by rememberSaveable { mutableStateOf(false) }
     var showMeetings by rememberSaveable { mutableStateOf(false) }
+    // From the reward: the main button of the home screen is where the finger was.
+    var hasStopped by remember { mutableStateOf(false) }
     val visit = visit(state, actions)
     // The top of the next series is ready before it shows up.
     val next = state.waiting.drop(state.seriesSize).take(3)
@@ -237,7 +239,11 @@ fun TriApp(
                     state,
                     actions,
                     visit,
-                    onStart = { started = true },
+                    hasStopped,
+                    onStart = {
+                        hasStopped = false
+                        started = true
+                    },
                     onUndo = {
                         actions.goBack()
                         // To see what came back.
@@ -259,10 +265,12 @@ fun TriApp(
                     visit,
                     actions.picture,
                     state.canGoBack,
+                    state.trash,
                     onGoOn = actions.rewardSeen,
                     onUndo = actions.goBack,
                 ) {
                     actions.rewardSeen()
+                    hasStopped = true
                     started = false
                 }
             }
@@ -326,7 +334,7 @@ internal fun Pair(
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
 ) {
-    if (LocalDensity.current.fontScale > 1.25f) {
+    if (LocalDensity.current.fontScale > LARGE) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             first(Modifier.fillMaxWidth())
             second(Modifier.fillMaxWidth())
@@ -338,6 +346,9 @@ internal fun Pair(
         }
     }
 }
+
+/** From this size of text, two buttons no longer fit side by side. */
+internal const val LARGE = 1.25f
 
 internal fun toggleFeedback(on: Boolean) = if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
 
@@ -399,7 +410,17 @@ internal fun BigButton(
     text: String,
     enabled: Boolean = true,
     onClick: () -> Unit,
-) = Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled) { Text(text) }
+) = Button(
+    onClick,
+    Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    enabled = enabled,
+    // The usual disabled button is too pale to be read.
+    colors =
+        ButtonDefaults.buttonColors(
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+) { Text(text) }
 
 @Composable
 internal fun SecondButton(
@@ -410,7 +431,7 @@ internal fun SecondButton(
 /** For what is not the next step: smaller and paler, but clearly a button. */
 @Composable
 internal fun SmallButton(
-    icon: Int,
+    icon: Int?,
     text: Int,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -419,15 +440,18 @@ internal fun SmallButton(
     modifier.heightIn(min = 48.dp),
     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
 ) {
-    Icon(painterResource(icon), null, Modifier.size(20.dp))
-    Spacer(Modifier.width(8.dp))
+    if (icon != null) {
+        Icon(painterResource(icon), null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+    }
     val style = LocalTextStyle.current
     val name = stringResource(text)
     // A word cut in two is harder to read than a slightly smaller one; several words may take two lines.
     val isWord = ' ' !in name
     Text(
         name,
-        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
+        // The size set in Android already makes it larger.
+        autoSize = TextAutoSize.StepBased(12.sp / LocalDensity.current.fontScale.coerceAtLeast(1f), style.fontSize),
         maxLines = if (isWord) 1 else 2,
         softWrap = !isWord,
     )
@@ -455,6 +479,7 @@ private fun FirstScreens(
     }
     Page {
         Welcome()
+        Text(stringResource(R.string.login_goal))
         state.update?.let { UpdateBlock(it.step, actions.update) }
         Text(stringResource(R.string.where_title), style = MaterialTheme.typography.titleLarge)
         Choices({
@@ -539,6 +564,7 @@ private fun LoginScreen(
             label = { Text(stringResource(R.string.login_address)) },
             placeholder = { Text(stringResource(R.string.login_address_hint)) },
             isError = state.problem in ADDRESS_PROBLEMS,
+            supportingText = trouble(state, ADDRESS_PROBLEMS),
             colors = fieldColors(),
             singleLine = true,
             keyboardOptions =
@@ -549,16 +575,18 @@ private fun LoginScreen(
                 ),
         )
         if (!withKey) EmailField(email, state.problem == ConnectionProblem.WRONG_PASSWORD) { email = it }
-        SecretField(password, withKey, state.problem, submit)
-        if (!state.asksTrash) {
+        val secretProblems = if (withKey) KEY_PROBLEMS else PASSWORD_PROBLEMS
+        SecretField(password, withKey, state.problem in secretProblems, trouble(state, secretProblems), submit)
+        // The others find it in the options, once they have seen what it is about.
+        if (!state.asksTrash && (withKey || state.problem == ConnectionProblem.TRASH_OFF)) {
             Block {
                 Toggle(R.string.options_trash, withTrash) { withTrash = it }
                 SafetyNote(state.copy(trash = withTrash, isLocal = false, trashDays = null))
             }
         }
-        state.problem?.takeIf { it !in EXPIRED }?.let {
+        state.problem?.takeIf { it !in EXPIRED + ADDRESS_PROBLEMS + secretProblems }?.let {
             Text(
-                stringResource(it.message()) + state.missingRights.joinToString("") { right -> "\n$right" },
+                stringResource(it.message()),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error,
             )
@@ -568,11 +596,9 @@ private fun LoginScreen(
             stringResource(if (withKey) R.string.login_key_privacy else R.string.login_privacy),
             style = MaterialTheme.typography.bodyMedium,
         )
-        TextButton({
+        SmallButton(null, if (withKey) R.string.login_with_password else R.string.login_with_key) {
             password.clearText()
             withKey = !withKey
-        }, Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(if (withKey) R.string.login_with_password else R.string.login_with_key))
         }
     }
 }
@@ -613,7 +639,8 @@ private fun EmailField(
 private fun SecretField(
     secret: TextFieldState,
     isKey: Boolean,
-    problem: ConnectionProblem?,
+    isWrong: Boolean,
+    trouble: (@Composable () -> Unit)?,
     onDone: () -> Unit,
 ) {
     var visible by remember(isKey) { mutableStateOf(false) }
@@ -627,7 +654,8 @@ private fun SecretField(
                 Modifier.fillMaxWidth().semantics { contentType = ContentType.Password }
             },
         label = { Text(stringResource(if (isKey) R.string.login_key else R.string.login_password)) },
-        isError = problem == if (isKey) ConnectionProblem.WRONG_KEY else ConnectionProblem.WRONG_PASSWORD,
+        isError = isWrong,
+        supportingText = trouble,
         colors = fieldColors(),
         trailingIcon = {
             IconButton({ visible = !visible }) {
@@ -677,6 +705,25 @@ internal fun SafetyNote(state: UiState) {
 }
 
 private val ADDRESS_PROBLEMS = setOf(ConnectionProblem.BAD_ADDRESS, ConnectionProblem.NOT_FOUND)
+
+private val PASSWORD_PROBLEMS = setOf(ConnectionProblem.WRONG_PASSWORD)
+
+private val KEY_PROBLEMS = setOf(ConnectionProblem.WRONG_KEY, ConnectionProblem.MISSING_RIGHTS)
+
+/** Under the field it is about: that is where the person looks. */
+private fun trouble(
+    state: UiState,
+    problems: Set<ConnectionProblem>,
+): (@Composable () -> Unit)? {
+    val problem = state.problem?.takeIf { it in problems } ?: return null
+    return {
+        Text(
+            stringResource(problem.message()) + state.missingRights.joinToString("") { "\n$it" },
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
 
 private val EXPIRED = setOf(ConnectionProblem.SIGNED_OUT, ConnectionProblem.SIGN_IN_AGAIN)
 
@@ -752,21 +799,8 @@ private fun OptionsScreen(
     var confirm by rememberSaveable { mutableStateOf(false) }
     Page {
         Header(R.string.options, R.string.back, onLeave)
-        Block {
-            Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain)
-            Toggle(R.string.options_visits, state.visits, actions.setVisits)
-        }
-        // Something to read, not something to set: no button.
-        HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)
-        HomeRow(stringResource(R.string.results), stringResource(R.string.results_row), onResults)
-        TrashBlock(state, actions)
-        if (state.isLocal) {
-            Block {
-                SectionTitle(R.string.link_question)
-                Text(stringResource(R.string.link_option))
-                SecondButton(R.string.link_button, actions.linkImmich)
-            }
-        }
+        Part(R.string.options_sorting)
+        Block { Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain) }
         Block(Modifier.selectableGroup()) {
             SectionTitle(R.string.options_order)
             Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
@@ -780,12 +814,35 @@ private fun OptionsScreen(
                 }
             }
         }
+        // Something to read, not something to set: no button.
+        HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)
+        HomeRow(stringResource(R.string.results), stringResource(R.string.results_row), onResults)
+        Part(R.string.removed_title)
+        TrashBlock(state, actions)
+        Part(R.string.options_account)
+        Block {
+            Text(accountName(state))
+            SecondButton(if (state.isLocal) R.string.start_again else R.string.sign_out) { confirm = true }
+        }
+        if (state.isLocal) {
+            Block {
+                SectionTitle(R.string.link_question)
+                Text(stringResource(R.string.link_option))
+                SecondButton(R.string.link_button, actions.linkImmich)
+            }
+        }
+        Part(R.string.options_app)
+        Block { Toggle(R.string.options_visits, state.visits, actions.setVisits) }
         state.checkUpdates?.let { UpdateOptions(state, it, actions) }
+        Block {
+            SectionTitle(R.string.help)
+            Text(stringResource(R.string.help_text))
+            SecondButton(R.string.help_button, actions.askHelp)
+        }
         Text(
             stringResource(R.string.options_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodyMedium,
         )
-        SecondButton(if (state.isLocal) R.string.start_again else R.string.sign_out) { confirm = true }
     }
     if (confirm) {
         // What is not in Immich yet goes too.
@@ -816,6 +873,22 @@ private fun OptionsScreen(
                 }
             },
         )
+    }
+}
+
+/** What the blocks below are about. */
+@Composable
+private fun Part(name: Int) =
+    Text(stringResource(name), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+
+/** Whose photos these are, and where. */
+@Composable
+private fun accountName(state: UiState): String {
+    val place = state.address?.substringAfter("://")
+    return when {
+        state.isLocal || place == null -> stringResource(R.string.options_local)
+        state.userName.isBlank() -> stringResource(R.string.options_signed_in_nobody, place)
+        else -> stringResource(R.string.options_signed_in, state.userName, place)
     }
 }
 

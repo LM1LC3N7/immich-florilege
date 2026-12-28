@@ -50,8 +50,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.engine.Advice
@@ -153,6 +156,15 @@ internal fun PhotoViewer(
         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (series.size > 1) Text(stringResource(R.string.scene_position, scene + 1, series.size))
             Text(stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
+            // What it is now; the button says what a touch does.
+            if (words == null) {
+                val isKept = id in kept(advice)
+                Text(
+                    if (isKept) "✓ " + stringResource(R.string.photo_kept) else stringResource(R.string.photo_not_kept),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
     val low = isWide()
@@ -165,8 +177,8 @@ internal fun PhotoViewer(
             },
             modifier.heightIn(min = 56.dp),
         ) {
-            val word = words?.invoke(id) ?: if (isKept) R.string.photo_kept else R.string.viewer_keep
-            Text((if (isKept) "✓ " else "") + stringResource(word))
+            val word = words?.invoke(id) ?: if (isKept) R.string.viewer_drop else R.string.viewer_keep
+            Text((if (isKept && words != null) "✓ " else "") + stringResource(word))
         }
     }
     val controls: @Composable (Modifier) -> Unit = { modifier ->

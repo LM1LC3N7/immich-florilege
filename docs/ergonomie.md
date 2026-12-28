@@ -10,11 +10,11 @@ Nielsen Norman Group (utilisateurs âgés).
 | Prévenir l'erreur plutôt que la signaler (Nielsen) | Un double appui sur OK ne valide pas la série suivante (1 s, `LOOK`) |
 | Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Annuler le dernier OK », sur le bravo, l'accueil et les séries |
 | Une ou deux actions fortes par écran (Apple) | `BigButton` pour la suite, `SmallButton` pour le reste |
-| Un mot ou un signe en plus de la couleur (les deux) | « ✓ Gardée » |
-| Texte agrandi jusqu'à 200 % (Apple) | Testé en image ; les boutons se mettent l'un sous l'autre |
+| Un mot ou un signe en plus de la couleur (les deux) | « ✓ Gardée » ; petite corbeille sur les photos qui partent, pâles à 0,6 |
+| Texte agrandi jusqu'à 200 % (Apple) | Aucun mot coupé, vérifié à 200 % sur 360 × 640 ; ce qui prend trop de place défile avec les photos |
 | Contraste d'au moins 4,5 (les deux) | Vérifié par les tests |
 | Zones à toucher d'au moins 48 dp (Android) | 48 à 56 dp |
-| Erreur en mots simples, près du champ (Apple, Nielsen) | Connexion : message et champ signalé |
+| Erreur en mots simples, près du champ (Apple, Nielsen) | Connexion : message sous le champ, avec le bouton qui en sort |
 | Retour visible en haut à gauche (Apple, Android) | `Header` ou `BackButton`, sur chaque écran que l'on peut quitter. Flèche à tige : retour ; chevron : photo ou série d'à côté |
 | Pas d'écran qui part seul (Apple) | Le bravo attend « Continuer ». « Ça suffit » n'est jamais à la place où arrive l'OK suivant |
 | Dire où en est l'application (Nielsen) | Accueil : séries prêtes, recherche en cours, connexion perdue ; une panne de corbeille passe en premier |
@@ -28,9 +28,9 @@ Nielsen Norman Group (utilisateurs âgés).
 
 ## Donner envie
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :
-- après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place en trop, le chemin vers le palier ;
+- après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place gagnée, le chemin vers le palier ;
 - niveaux (`levels`) à chaque palier et six trophées (`Trophy`), dont l'image reste une surprise ;
-- jours de suite et lots d'affilée, affichés seulement à partir de deux.
+- jours de suite et OK d'affilée, affichés seulement à partir de deux.
 
 Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, notification, bouton d'arrêt caché. « Ça
 suffit pour l'instant » est toujours là.
@@ -42,6 +42,10 @@ suffit pour l'instant » est toujours là.
   d'être reprise : un appui de trop ne change rien.
 - Ménage : les photos qui partent sont pâles, comme dans les séries ; la page entière tient à l'écran avant le OK.
 - Un envoi en attente se fait seul ; la personne n'a rien à relancer.
+
+## Les mots
+Un mot par idée : **garder**, **mettre à la corbeille** (jamais écarter, retirer ni « en trop »), **série** (jamais lot ni scène),
+**annuler** pour défaire, **retour** pour changer de page. « Je » est l'application qui raconte, jamais ce que l'on touche.
 
 ## Pour la suite
 - Photos du téléphone : pas d'alerte de l'application, Android pose déjà sa question.

@@ -29,10 +29,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,11 +48,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.engine.Advice
+import co.milcent.florilege.engine.Photo
 import kotlinx.coroutines.delay
 
 /**
@@ -92,43 +94,55 @@ internal fun SeriesScreen(
         return
     }
     BackHandler(onBack = onHome)
+    val wide = isWide()
+    // The way back stays in sight, unless the height is all for the photos.
+    val header = @Composable { Header(R.string.series_title, R.string.home, onHome) }
+    // Those the person has not come to yet: the OK is for them too.
+    var end by remember(series.first().key) { mutableIntStateOf(0) }
+    LaunchedEffect(list) { snapshotFlow { list.lastSeen() }.collect { end = maxOf(end, it) } }
+    val below = series.size - end
     Framed(content = { modifier ->
-        LazyVerticalGrid(
-            GridCells.Adaptive(CARD),
-            modifier,
-            list,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Header(R.string.series_title, R.string.home, onHome)
-                    if (state.answered > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.series_total, state.answered, state.answered),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    Text(stringResource(R.string.series_text))
-                    if (state.notSaved) Trouble(R.string.not_saved)
-                    state.trashTrouble?.let { Trouble(it.message()) }
-                    if (state.connectionLost) Trouble(R.string.series_lost)
-                    val renew: @Composable (Modifier) -> Unit = {
-                        SmallButton(R.drawable.ic_renew, R.string.series_renew, it, actions.renew)
-                    }
-                    if (state.canGoBack) {
-                        Pair(renew) { SmallButton(R.drawable.ic_undo, R.string.vote_back, it, actions.goBack) }
-                    } else {
-                        renew(Modifier.fillMaxWidth())
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!wide) header()
+            LazyVerticalGrid(
+                GridCells.Adaptive(CARD),
+                Modifier.weight(1f),
+                list,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (wide) header()
+                        state.selection?.let {
+                            Text(partName(it, state.isLocal), style = MaterialTheme.typography.titleLarge)
+                        }
+                        Text(stringResource(R.string.series_text))
+                        if (state.notSaved) Trouble(R.string.not_saved)
+                        state.trashTrouble?.let { Trouble(it.message()) }
+                        if (state.connectionLost) Trouble(R.string.series_lost)
+                        val renew: @Composable (Modifier) -> Unit = {
+                            SmallButton(R.drawable.ic_renew, R.string.series_renew, it, actions.renew)
+                        }
+                        if (state.canGoBack) {
+                            Pair(renew) {
+                                SmallButton(R.drawable.ic_undo, R.string.vote_back, it, actions.goBack)
+                            }
+                        } else {
+                            renew(Modifier.fillMaxWidth())
+                        }
                     }
                 }
-            }
-            itemsIndexed(series, key = { _, it -> it.key }) { index, advice ->
-                val position = stringResource(R.string.scene_position, index + 1, series.size)
-                SceneCard(advice, position, state.kept(advice), actions.picture) { opened = advice.key }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                SafetyNote(state)
+                itemsIndexed(series, key = { _, it -> it.key }) { index, advice ->
+                    val position = stringResource(R.string.scene_position, index + 1, series.size)
+                    SceneCard(advice, position, state.kept(advice), state.trash, actions.picture) {
+                        opened = advice.key
+                    }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    // The trial says it by the OK already.
+                    if (state.trash) SafetyNote(state)
+                }
             }
         }
     }) {
@@ -137,6 +151,8 @@ internal fun SeriesScreen(
         }
         if (state.canAccept) {
             // Said before the OK, not after.
+            if (below in 1..<series.size) Text(pluralStringResource(R.plurals.series_below, below, below))
+            if (!state.trash) Text(stringResource(R.string.series_trial))
             val spare = series.sumOf { it.photos.size - state.kept(it).size }
             if (state.trash && spare > 0) Text(pluralStringResource(R.plurals.series_to_trash, spare, spare))
             BigButton(pluralStringResource(R.plurals.series_ok, series.size, series.size)) {
@@ -170,20 +186,20 @@ internal fun Trouble(text: Int) =
 @Composable
 private fun SceneCard(
     advice: Advice,
-    /** Only read out: two scenes of the same day would sound the same. */
     position: String,
     kept: Set<String>,
+    toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     onOpen: () -> Unit,
 ) {
     // The kept ones first: they are what the person has to look at.
     val photos = advice.photos.sortedBy { it.id !in kept }
     val change = stringResource(R.string.series_change)
+    val colors = MaterialTheme.colorScheme
     Card(
         Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = change, role = Role.Button, onClick = onOpen)
-            .semantics { stateDescription = position },
+            .clickable(onClickLabel = change, role = Role.Button, onClick = onOpen),
         shape = RoundedCornerShape(32.dp),
         colors =
             CardDefaults.cardColors(
@@ -192,17 +208,33 @@ private fun SceneCard(
             ),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // The first one is larger, so that it can be judged without opening the scene.
-            Row(Modifier.fillMaxWidth().aspectRatio(1.6f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tile(photos[0].id, photos[0].id in kept, 0, picture, Modifier.weight(2.1f).fillMaxHeight(), 24.dp)
+            // The first one is larger, so that it can be judged without opening the scene. Upright photos get an upright
+            // place: cut to a square, they often lose a head.
+            val isTall = photos[0].isTall
+            val shape = Modifier.fillMaxWidth().aspectRatio(if (isTall) 1.125f else 1.6f)
+            Row(shape, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val large = Modifier.weight(if (isTall) 2f else 2.1f).fillMaxHeight()
+                Tile(photos[0], photos[0].id in kept, toTrash, 0, picture, large, 24.dp, isTall)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     photos.subList(1, minOf(TILES, photos.size)).forEachIndexed { index, photo ->
                         val more = if (index == TILES - 2) photos.size - TILES else 0
-                        Tile(photo.id, photo.id in kept, more, picture, Modifier.weight(1f).fillMaxWidth(), 16.dp)
+                        val small = Modifier.weight(1f).fillMaxWidth()
+                        Tile(photo, photo.id in kept, toTrash, more, picture, small, 16.dp, isTall)
                     }
                 }
             }
-            Column(Modifier.padding(horizontal = 6.dp)) {
+            Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(position, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                if (advice.isNarrow) {
+                    Text(
+                        stringResource(R.string.series_check),
+                        Modifier
+                            .background(colors.tertiaryContainer, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = colors.onTertiaryContainer,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
                 Text(moment(advice.photos.first().takenAt), fontWeight = FontWeight.SemiBold)
                 Text(
                     if (kept.isEmpty()) {
@@ -210,7 +242,7 @@ private fun SceneCard(
                     } else {
                         pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size)
                     } +
-                        (if (advice.isNarrow) stringResource(R.string.series_narrow) + tipping(advice) else "") +
+                        (if (advice.isNarrow) tipping(advice) else "") +
                         (if (advice.isVaried) stringResource(R.string.series_varied) else "") +
                         if (advice.isRare) stringResource(R.string.series_rare) else "",
                     style = MaterialTheme.typography.bodyMedium,
@@ -222,17 +254,23 @@ private fun SceneCard(
 
 @Composable
 private fun Tile(
-    id: String,
+    photo: Photo,
     kept: Boolean,
+    toTrash: Boolean,
     more: Int,
     picture: suspend (String, Boolean) -> Bitmap?,
     modifier: Modifier,
     corner: Dp,
+    isPlaceTall: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier.clip(RoundedCornerShape(corner))) {
-        Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (kept) 1f else 0.4f))
-        if (kept) Tick(if (corner > 20.dp) 32.dp else 24.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+    // Whole when its place has another shape.
+    val scale = if (photo.isTall == isPlaceTall) ContentScale.Crop else ContentScale.Fit
+    Box(modifier.clip(RoundedCornerShape(corner)).background(colors.surfaceContainerHighest)) {
+        Photo(photo.id, false, picture, scale, Modifier.alpha(if (kept) 1f else PALE))
+        val mark = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+        val size = if (corner > 20.dp) 32.dp else 24.dp
+        if (kept) Tick(size, mark) else Leaving(size, toTrash, mark)
         if (more > 0) {
             Text(
                 "+$more",
@@ -246,6 +284,17 @@ private fun Tile(
         }
     }
 }
+
+internal val Photo.isTall: Boolean get() = height > width
+
+/** How many scenes were on screen up to now, the title being the first line. */
+private fun LazyGridState.lastSeen(): Int {
+    val end = layoutInfo.viewportEndOffset
+    return layoutInfo.visibleItemsInfo.lastOrNull { it.offset.y + it.size.height / 2 <= end }?.index ?: 0
+}
+
+/** Photos that are not kept: pale, but still to be judged. */
+internal const val PALE = 0.6f
 
 /** Photos shown for a scene without opening it. */
 private const val TILES = 3

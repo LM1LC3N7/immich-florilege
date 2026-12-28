@@ -1,6 +1,9 @@
 package co.milcent.florilege
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,26 +13,40 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Selection
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -50,6 +67,7 @@ internal fun SelectionScreen(
         actions.select(selection)
         onChosen()
     }
+    var showYears by rememberSaveable { mutableStateOf(false) }
     if (showDates) return DatesScreen(state.today, ::choose) { showDates = false }
     BackHandler(onBack = onLeave)
     Page {
@@ -60,8 +78,24 @@ internal fun SelectionScreen(
         }
         Block {
             SectionTitle(R.string.selection_period)
-            periods(state.today).forEach { (name, period) ->
+            val years = state.years.orEmpty()
+            val near = listOf(state.today.year, state.today.year - 1)
+
+            @Composable
+            fun year(year: Int) {
+                val period = Selection.of(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
+                val name = stringResource(R.string.selection_year, year.toString())
+                Line(name, years[year]?.let { photoCount(it, state) }, state.selection == period) { choose(period) }
+            }
+            summer(state.today).let { (name, period) ->
                 Line(name, null, state.selection == period) { choose(period) }
+            }
+            near.forEach { year(it) }
+            val others = (years.keys - near.toSet()).filter { it <= state.today.year }.sortedDescending()
+            if (showYears) {
+                others.forEach { year(it) }
+            } else if (others.isNotEmpty()) {
+                SecondButton(R.string.selection_more_years) { showYears = true }
             }
             SecondButton(R.string.selection_other) { showDates = true }
         }
@@ -82,10 +116,7 @@ internal fun SelectionScreen(
                 }
 
                 else -> {
-                    albums.forEach { album ->
-                        val count = pluralStringResource(R.plurals.selection_count, album.assetCount, album.assetCount)
-                        Line(album.name, count, state.selection?.album?.id == album.id) { choose(Selection(album)) }
-                    }
+                    Albums(albums, state.selection?.album?.id, actions.picture) { choose(Selection(it)) }
                 }
             }
             if (state.albumsDone > 0) {
@@ -97,6 +128,60 @@ internal fun SelectionScreen(
             }
         }
     }
+}
+
+/** With the pictures that tell them apart; a few at first, for they are loaded all at once. */
+@Composable
+private fun Albums(
+    albums: List<Album>,
+    chosen: String?,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onChoose: (Album) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var shown by rememberSaveable { mutableIntStateOf(ALBUMS) }
+    val found = albums.filter { it.name.contains(text.trim(), ignoreCase = true) }
+    if (albums.size > ALBUMS) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                shown = ALBUMS
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.selection_search)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        )
+    }
+    if (found.isEmpty()) Text(stringResource(R.string.selection_not_found))
+    found.take(shown).forEach { album ->
+        key(album.id) {
+            val count = pluralStringResource(R.plurals.selection_count, album.assetCount, album.assetCount)
+            Line(album.name, count, chosen == album.id, album.cover, picture) { onChoose(album) }
+        }
+    }
+    val left = found.size - shown
+    if (left > 0) {
+        val more = minOf(left, ALBUMS)
+        OutlinedButton({ shown += ALBUMS }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(pluralStringResource(R.plurals.selection_more, more, more))
+        }
+    }
+}
+
+@Composable
+private fun photoCount(
+    count: Int,
+    state: UiState,
+): String {
+    // Immich counts both together.
+    val hasVideos = (state.library?.videos ?: 0) > 0
+    return pluralStringResource(
+        if (hasVideos) R.plurals.selection_count_all else R.plurals.selection_count,
+        count,
+        count,
+    )
 }
 
 /** Nothing (more) to sort in there: said once, then back to the whole library, whichever way this is left. */
@@ -138,18 +223,12 @@ internal fun SelectionEnd(
     }
 }
 
-/** What people look for first: the last summer, and the years around it. */
+/** What people look for first. */
 @Composable
-private fun periods(today: LocalDate): List<Pair<String, Selection>> {
-    val summer = if (today.monthValue >= 6) today.year else today.year - 1
-    return listOf(
-        stringResource(R.string.selection_summer, summer.toString()) to
-            Selection.of(LocalDate.of(summer, 6, 1), LocalDate.of(summer, 8, 31)),
-    ) +
-        listOf(today.year, today.year - 1).map {
-            stringResource(R.string.selection_year, it.toString()) to
-                Selection.of(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31))
-        }
+private fun summer(today: LocalDate): Pair<String, Selection> {
+    val year = if (today.monthValue >= 6) today.year else today.year - 1
+    return stringResource(R.string.selection_summer, year.toString()) to
+        Selection.of(LocalDate.of(year, 6, 1), LocalDate.of(year, 8, 31))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -186,6 +265,8 @@ private fun Line(
     name: String,
     detail: String?,
     isChosen: Boolean,
+    cover: String? = null,
+    picture: (suspend (String, Boolean) -> Bitmap?)? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -196,6 +277,15 @@ private fun Line(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (picture != null) {
+            val place =
+                Modifier
+                    .padding(vertical = 4.dp)
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            Box(place) { cover?.let { Cover(it, picture) } }
+        }
         Column(Modifier.weight(1f)) {
             Text(name)
             detail?.let {
@@ -209,6 +299,31 @@ private fun Line(
         if (isChosen) Tick(24.dp)
     }
 }
+
+/** Says nothing when it is missing: there is no room, and the name is enough. */
+@Composable
+private fun Cover(
+    id: String,
+    picture: suspend (String, Boolean) -> Bitmap?,
+) {
+    val bitmap by produceState<Bitmap?>(null, id) { value = picture(id, false) }
+    val image = bitmap?.let { remember(it) { it.asImageBitmap() } } ?: return
+    Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+}
+
+/** What is being sorted, said on its own. */
+@Composable
+internal fun partName(
+    selection: Selection,
+    isLocal: Boolean,
+): String {
+    val name = selectionName(selection)
+    if (selection.album == null) return name
+    return stringResource(if (isLocal) R.string.selection_folder else R.string.selection_album, name)
+}
+
+/** Albums shown at once. */
+private const val ALBUMS = 15
 
 @Composable
 internal fun selectionName(selection: Selection?): String {
@@ -227,8 +342,8 @@ internal fun selectionName(selection: Selection?): String {
                     .withLocale(LocalConfiguration.current.locales[0])
             stringResource(
                 R.string.selection_dates,
-                format.format(LocalDate.parse(from)),
-                format.format(LocalDate.parse(to)),
+                firstOfMonth(format.format(LocalDate.parse(from))),
+                firstOfMonth(format.format(LocalDate.parse(to))),
             )
         }
 

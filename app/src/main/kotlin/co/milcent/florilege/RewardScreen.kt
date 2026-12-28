@@ -61,6 +61,7 @@ internal fun RewardScreen(
     visit: Visit?,
     picture: suspend (String, Boolean) -> Bitmap?,
     canGoBack: Boolean,
+    toTrash: Boolean,
     onGoOn: () -> Unit,
     onUndo: () -> Unit,
     onHome: () -> Unit,
@@ -77,7 +78,7 @@ internal fun RewardScreen(
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                ) { Gains(reward, picture) }
+                ) { Gains(reward, toTrash, picture) }
                 Visiting(visit)
             }
         }) {
@@ -93,6 +94,7 @@ internal fun RewardScreen(
 @Composable
 private fun Gains(
     reward: Reward,
+    toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -107,7 +109,7 @@ private fun Gains(
                     .aspectRatio(if (isWide()) 3f else 1.5f)
                     .clip(RoundedCornerShape(36.dp))
                     .background(colors.surfaceContainerHighest),
-            ) { Photo(photo.id, false, picture, ContentScale.Crop) }
+            ) { Photo(photo.id, false, picture, if (photo.isTall) ContentScale.Fit else ContentScale.Crop) }
             Text(moment(photo.takenAt), style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -128,7 +130,8 @@ private fun Gains(
             )
             if (reward.spareBytes > 0) {
                 val size = Formatter.formatShortFileSize(LocalContext.current, reward.spareBytes)
-                Text(stringResource(R.string.reward_size, size), color = colors.onPrimaryContainer)
+                val text = if (toTrash) R.string.reward_size else R.string.reward_size_trial
+                Text(stringResource(text, size), color = colors.onPrimaryContainer)
             }
             Text(
                 stringResource(R.string.home_goal, goal - reward.sorted, goal),
@@ -139,7 +142,7 @@ private fun Gains(
         ProgressRing(reward.sorted.toFloat() / goal, Modifier.size(72.dp))
     }
     if (reward.goal != null) {
-        Prize("🏆", stringResource(R.string.reward_goal, reward.goal), levelName(reward.sorted))
+        Prize("🏆", pluralStringResource(R.plurals.reward_goal, reward.goal, reward.goal), levelName(reward.sorted))
     }
     reward.trophies.forEach { Prize(it.picture, stringResource(R.string.reward_trophy), stringResource(it.title)) }
     if (reward.run > 1) Text(pluralStringResource(R.plurals.reward_run, reward.run, reward.run))

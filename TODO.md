@@ -23,7 +23,10 @@
 - [x] Retrouver le nombre de photos triées après une réinstallation (les photos gardées ; celles retirées sont inconnues)
 - [x] Écran « Corbeille » pour reprendre une photo sans ouvrir Immich
 - [x] Audit d'ergonomie (`docs/audit-ux.md`, demande de fusion n° 2) : points 1 à 8, 10 et 17, et les quatre décisions
-- [ ] Audit d'ergonomie : les autres points P2 et P3, et le tableau des intitulés
+- [x] Audit d'ergonomie : les autres points P2 et P3, et le tableau des intitulés (sauf la transition du retour, point 35)
+- [x] Ne jamais proposer les pages d'un document
+- [ ] Pages de documents : vérifier sur de vraies photos qu'aucune ne passe, et qu'aucune vraie série n'est écartée
+- [ ] Essayer avec TalkBack et le texte au plus grand sur un vrai téléphone
 - [x] Écarter du téléphone ce qui l'est d'Immich, par empreinte SHA-1, dans la corbeille Android
 - [ ] Photos du téléphone : essayer sur un vrai téléphone, et vérifier que l'app Immich ne renvoie pas une photo retirée
 - [x] Trier un album ou une période

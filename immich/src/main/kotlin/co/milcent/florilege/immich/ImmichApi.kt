@@ -184,6 +184,13 @@ class ImmichApi(
             null
         }
 
+    /** Photos and videos of the person, by year. */
+    fun years(): Map<Int, Int> =
+        get("timeline/buckets?visibility=timeline&isTrashed=false", ListSerializer(Month.serializer()))
+            .groupBy { it.first.take(4).toIntOrNull() }
+            .mapNotNull { (year, months) -> year?.let { it to months.sumOf(Month::count) } }
+            .toMap()
+
     fun albums(): List<Album> = get("albums", ListSerializer(Album.serializer()))
 
     /** Albums that hold this photo, those shared by others included. */

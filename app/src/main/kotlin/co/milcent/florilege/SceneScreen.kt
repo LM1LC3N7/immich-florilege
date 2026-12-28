@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -125,7 +127,23 @@ internal fun SceneScreen(
         }
     }
     val wide = isWide()
+    // Then the photos need all the room: only what goes on stays in sight.
+    val isLarge = !wide && LocalDensity.current.fontScale > LARGE
     val header = @Composable { Header(R.string.vote_title, R.string.back) { onLeave(current) } }
+    val done: @Composable () -> Unit = {
+        val none = kept(advice).isEmpty()
+        BigButton(if (none) R.string.vote_done_none else R.string.vote_done) { decide(kept(advice)) }
+    }
+    val all: @Composable (Modifier) -> Unit = {
+        SmallButton(
+            R.drawable.ic_keep_all,
+            R.string.vote_all,
+            it,
+        ) { decide(advice.photos.mapTo(HashSet()) { p -> p.id }) }
+    }
+    val none: @Composable (Modifier) -> Unit = {
+        SmallButton(R.drawable.ic_trash, R.string.vote_none, it) { decide(emptySet()) }
+    }
     val photos: @Composable (Modifier) -> Unit = { modifier ->
         HorizontalPager(pager, modifier, pageSpacing = 16.dp, key = { series[it].key }) { page ->
             SceneGrid(
@@ -137,23 +155,19 @@ internal fun SceneScreen(
                 onEnlarge = { enlarged = page to it },
                 onExplain = { explain = !explain },
                 // On its side the height is for the photos: it goes up with them.
-                header = { if (wide) header() },
+                header = { if (wide || isLarge) header() },
+                footer = {
+                    if (isLarge) {
+                        all(Modifier.fillMaxWidth())
+                        none(Modifier.fillMaxWidth())
+                    }
+                },
             )
         }
     }
-    val done: @Composable () -> Unit = {
-        val none = kept(advice).isEmpty()
-        BigButton(if (none) R.string.vote_done_none else R.string.vote_done) { decide(kept(advice)) }
-    }
-    val all: @Composable (Modifier) -> Unit = {
-        SmallButton(R.drawable.ic_show, R.string.vote_all, it) { decide(advice.photos.mapTo(HashSet()) { p -> p.id }) }
-    }
-    val none: @Composable (Modifier) -> Unit = {
-        SmallButton(R.drawable.ic_hide, R.string.vote_none, it) { decide(emptySet()) }
-    }
     Framed(content = { modifier ->
         Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!wide) header()
+            if (!wide && !isLarge) header()
             photos(Modifier.weight(1f))
         }
     }) {
@@ -162,7 +176,7 @@ internal fun SceneScreen(
         if (wide) {
             all(Modifier.fillMaxWidth())
             none(Modifier.fillMaxWidth())
-        } else {
+        } else if (!isLarge) {
             Pair(all, none)
         }
     }
@@ -178,6 +192,7 @@ private fun SceneGrid(
     onEnlarge: (Int) -> Unit,
     onExplain: () -> Unit,
     header: @Composable () -> Unit,
+    footer: @Composable () -> Unit,
 ) {
     LazyVerticalGrid(
         Across(150.dp, maxOf(2, minOf(advice.photos.size, 4))),
@@ -215,11 +230,15 @@ private fun SceneGrid(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SmallButton(
-                R.drawable.ic_info,
-                if (explain) R.string.explain_hide else R.string.explain_show,
-                onClick = onExplain,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SmallButton(
+                    R.drawable.ic_info,
+                    if (explain) R.string.explain_hide else R.string.explain_show,
+                    Modifier.fillMaxWidth(),
+                    onExplain,
+                )
+                footer()
+            }
         }
     }
 }
@@ -229,10 +248,19 @@ private fun SceneGrid(
 internal fun moment(takenAt: Long): String {
     // The library gives the local time of the photo as if it were UTC.
     val date = Instant.ofEpochMilli(takenAt).atZone(ZoneOffset.UTC).toLocalDate()
-    val text = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(date)
+    val text = firstOfMonth(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(date))
     val years = ChronoUnit.YEARS.between(date, LocalDate.now()).toInt()
     return if (years < 1) text else text + pluralStringResource(R.plurals.years_ago, years, years)
 }
+
+/** In French, "1er juin": Android writes "1 juin". */
+@Composable
+internal fun firstOfMonth(date: String): String =
+    if (LocalConfiguration.current.locales[0].language == "fr") {
+        date.replace(Regex("(^|\\s)1(?=\\s\\p{L})")) { it.value + "er" }
+    } else {
+        date
+    }
 
 @Composable
 private fun PhotoTile(

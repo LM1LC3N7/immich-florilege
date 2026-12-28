@@ -98,6 +98,8 @@ class PhoneSourceTest {
         add("c", folder = "received")
         assertEquals(mapOf("CAMERA" to 2, "RECEIVED" to 1), source.albums().associate { it.name to it.assetCount })
         assertEquals(listOf("b", "a"), source.photos(null, Selection(Album("camera", ""))).photos.map { it.id })
+        assertEquals("the latest shows it", "b", source.albums().first { it.name == "CAMERA" }.cover)
+        assertEquals(1, source.years()[2021])
     }
 
     @Test

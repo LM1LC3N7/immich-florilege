@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.StrictMode
 import android.util.Log
@@ -25,7 +26,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            TriRoot(model, ::share, phone::allow)
+            TriRoot(model, ::share, ::askHelp, phone::allow)
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { phone.start(it.phone) } }
@@ -61,6 +62,13 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /** The person chooses who gets it, in the application they know. */
+    private fun askHelp() {
+        val text = getString(R.string.help_message, BuildConfig.VERSION_NAME, Build.VERSION.RELEASE)
+        val message = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(message, null))
+    }
+
     private fun share() {
         lifecycleScope.launch {
             try {
@@ -78,6 +86,7 @@ class MainActivity : ComponentActivity() {
 internal fun TriRoot(
     model: TriViewModel,
     onShare: () -> Unit,
+    onAskHelp: () -> Unit,
     onAllow: (Ask) -> Unit,
 ) {
     val state = model.state.collectAsStateWithLifecycle().value
@@ -96,6 +105,7 @@ internal fun TriRoot(
                     retry = model::retry,
                     signOut = model::signOut,
                     share = onShare,
+                    askHelp = onAskHelp,
                     setAlwaysExplain = model::setAlwaysExplain,
                     setVisits = model::setVisits,
                     meet = model::meet,
@@ -126,7 +136,7 @@ internal fun TriRoot(
                     linkImmich = model::linkImmich,
                     forgetImmich = model::forgetImmich,
                     followLeftovers = model::followLeftovers,
-                    askPhone = { model.sortPhone(asked = true) },
+                    askPhone = model::answerPhone,
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),
         )

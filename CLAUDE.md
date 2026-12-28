@@ -89,6 +89,11 @@ commands above before pushing.
 - **« Je »** is the app when it tells what it is doing. Never in what is touched to open a screen or in the options: people read it as
   themselves (« Comment je choisis » looked like a setting). « J'ai compris » is the person: fine.
 - **« Comment l'application choisit »** (`HowScreen`) tells what the engine does: its weights come from `Weights`; change its words with the rules.
+- **Words**: one for each idea: garder, mettre à la corbeille, série, annuler (undo), retour (another page). Never écarter, lot, en trop.
+- **A page of a document is never put with another** (`Paper`, `Grouping.isPage`): they look alike and each one counts.
+- **What leaves** wears `Leaving` (a small trash and `PALE`), never the paleness alone. Options go under one of the four `Part`.
+- **The last OK** of the day is kept on disk (`lastDone`) to be undone after a restart; a new selection forgets it.
+- **`Ask.MANAGE`** comes at the second confirmation of Android, once the person has seen what it saves.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
 - **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe.
 - **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.

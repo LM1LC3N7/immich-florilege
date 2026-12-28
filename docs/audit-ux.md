@@ -86,7 +86,7 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
 
 ## P2
 
-- [ ] **9. Qui parle ?** « Je » désigne l'application (« Voici mon choix », « de mes choix gardés ») puis la personne
+- [x] **9. Qui parle ?** « Je » désigne l'application (« Voici mon choix », « de mes choix gardés ») puis la personne
   (« Me connecter », « Utiliser mon mot de passe », « Ne plus me le demander »), et ailleurs
   « l'application » parle d'elle à la troisième personne : 51 textes sur 453 à la première personne, 13 avec
   « l'application ». C'est sans doute la cause du malentendu sur « Comment je choisis ». Apple : [ne pas changer de
@@ -100,19 +100,19 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   quand la corbeille est active. Reste « Serait retirée », dans le détail d'une photo (`verdict_removed`, tableau).
 - [x] **11. Accueil long** : 208 mots, 12 zones à toucher, 3 écrans de haut (6 à 200 %).
   → Décidé : ne rien changer, ni les blocs ni leur ordre. Seules les alertes remontent en haut (point 6).
-- [ ] **12. Rien n'indique les photos qui partent, sauf leur pâleur** (0,4 dans les séries, `SeriesScreen.kt:234` ; 0,55
+- [x] **12. Rien n'indique les photos qui partent, sauf leur pâleur** (0,4 dans les séries, `SeriesScreen.kt:234` ; 0,55
   dans le ménage, `TidyScreens.kt:287`). On les juge mal, et `docs/ergonomie.md` demande un signe en plus de la couleur.
   → Petite corbeille dans le coin, comme la coche, et pâleur réduite (0,6).
-- [ ] **13. Les portraits sont coupés dans la liste.** Cadre presque carré et `ContentScale.Crop`
+- [x] **13. Les portraits sont coupés dans la liste.** Cadre presque carré et `ContentScale.Crop`
   (`SeriesScreen.kt:234`) : une photo 3:4 en hauteur perd près de 30 % en haut et en bas, donc souvent une tête. C'est
   là que l'on valide 10 séries.
   → Photo entière sur fond neutre quand elle est en hauteur, ou cadre qui suit ses proportions.
-- [ ] **14. L'OK porte sur 10 séries, on en voit deux.** Choix de l'utilisateur, à garder.
+- [x] **14. L'OK porte sur 10 séries, on en voit deux.** Choix de l'utilisateur, à garder.
   → Écrire « Série 1 sur 10 » sur chaque carte (déjà dit au lecteur d'écran, `position`) et, tant que le bas n'a pas été
   vu, « Encore 8 séries plus bas » au-dessus de l'OK.
-- [ ] **15. « Choix serré » passe inaperçu**, en petit au bout d'une ligne, alors que c'est là que l'avis compte.
+- [x] **15. « Choix serré » passe inaperçu**, en petit au bout d'une ligne, alors que c'est là que l'avis compte.
   → Pastille « À vérifier : deux photos se valent ».
-- [ ] **16. Pendant le tri, on ne sait plus ce que l'on trie.** Le nom de l'album ou de la période n'est pas dans la
+- [x] **16. Pendant le tri, on ne sait plus ce que l'on trie.** Le nom de l'album ou de la période n'est pas dans la
   série (mesuré : 0), et en essai rien près de l'OK ne dit que rien n'est retiré.
   → « Album Bretagne » sous le titre ; « Essai : aucune photo n'est retirée » à la place de « 20 photos iront à la
   corbeille ».
@@ -121,36 +121,36 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   → Décidé : bouton « Corbeille » en bas de l'accueil, à la place de « Résultats », quand la corbeille est active.
   Toucher une photo l'agrandit, puis « Reprendre cette photo ». Le lien du bas disparaît. Le texte dit où sont les plus
   anciennes.
-- [ ] **18. Œil et œil barré pour « Les garder toutes » et « N'en garder aucune »** (`SceneScreen.kt:145` et `148`). Les
+- [x] **18. Œil et œil barré pour « Les garder toutes » et « N'en garder aucune »** (`SceneScreen.kt:145` et `148`). Les
   mêmes dessins montrent et cachent le mot de passe.
   → Double coche et corbeille.
-- [ ] **19. « ✓ Gardée » est un état, et c'est aussi le bouton** en plein écran.
+- [x] **19. « ✓ Gardée » est un état, et c'est aussi le bouton** en plein écran.
   → L'état en texte sous « Photo 2 sur 3 » ; le bouton dit l'action : « La garder » ou « Ne pas la garder ».
-- [ ] **20. Textes coupés à 200 %** sur un téléphone de 360 dp. L'accueil et le bravo sont corrigés (`Pair`, deux lignes
+- [x] **20. Textes coupés à 200 %** sur un téléphone de 360 dp. L'accueil et le bravo sont corrigés (`Pair`, deux lignes
   permises, test « the new buttons are whole »). Reste « Agrandir » (série ouverte), un seul mot, donc une seule ligne.
   → Toujours à 200 %, la série ouverte ne montre presque rien des photos (77 dp sur 640 au premier passage) : faire
   défiler « Les garder toutes » et « N'en garder aucune » avec elles.
-- [ ] **21. Erreurs de connexion loin du champ.** Le message est sous le bloc de la corbeille.
+- [x] **21. Erreurs de connexion loin du champ.** Le message est sous le bloc de la corbeille.
   → `supportingText` du champ en cause. Et « Cet Immich n'autorise pas la connexion par mot de passe » ne mène nulle
   part : ajouter « Utilisez une clé d'API » avec le bouton.
-- [ ] **22. Premier écran sans le nom ni le but de l'application.** « Bienvenue. Où sont vos photos ? »
+- [x] **22. Premier écran sans le nom ni le but de l'application.** « Bienvenue. Où sont vos photos ? »
   → « Florilège », puis « Gardez la plus belle photo de chaque série. Les autres vont à la corbeille, d'où on peut les
   reprendre. »
-- [ ] **23. Autorisations.** Bouton principal hors de l'écran à 200 % sur un petit téléphone : utiliser `Framed`. Pas de
+- [x] **23. Autorisations.** Bouton principal hors de l'écran à 200 % sur un petit téléphone : utiliser `Framed`. Pas de
   `Header`. « Tout autoriser » n'existe qu'à partir d'Android 14 ; Android 12 et 13 écrivent « Autoriser » (à vérifier
   sur un téléphone).
-- [ ] **24. Sans Immich, une autorisation est demandée trop tôt.** « Mettre à la corbeille sans redemander » arrive
+- [x] **24. Sans Immich, une autorisation est demandée trop tôt.** « Mettre à la corbeille sans redemander » arrive
   avant la première photo (`TriViewModel.kt:453`). Android : [demander au moment
   utile](https://developer.android.com/training/permissions/requesting).
   → À la deuxième confirmation d'Android, quand on comprend l'intérêt.
-- [ ] **25. « Que trier ? »** : seulement l'été, cette année et l'an dernier ; pour Noël 2012 il faut faire défiler tous
+- [x] **25. « Que trier ? »** : seulement l'été, cette année et l'an dernier ; pour Noël 2012 il faut faire défiler tous
   les mois.
   → Liste des années présentes, avec le nombre de photos ; vignette pour chaque album ; recherche au-delà de 15 albums.
-- [ ] **26. Options.** Titres sur tous les blocs, dans l'ordre : Tri, Corbeille, Compte, Application. Dire à quel compte
+- [x] **26. Options.** Titres sur tous les blocs, dans l'ordre : Tri, Corbeille, Compte, Application. Dire à quel compte
   et à quelle adresse on est connecté (mesuré : 0). Changer « Quelles photos d'abord ? » efface sans le dire les
   corrections en cours (`TriViewModel.kt:1185`) : les garder, ou n'appliquer qu'à la série suivante.
 
-- [ ] **38. Un double appui sur « Ça suffit » ramène dans le tri.** Nouveau en version 29 : « Continuer le tri » de
+- [x] **38. Un double appui sur « Ça suffit » ramène dans le tri.** Nouveau en version 29 : « Continuer le tri » de
   l'accueil arrive exactement à la même place (728 à 784 dp contre 728 à 776). Mesuré : un second appui 300 ms après le
   premier rouvre les séries. Rien n'est perdu, l'OK étant protégé une seconde, mais on croit que l'arrêt n'a pas marché.
   → En arrivant du bravo, ignorer « Continuer le tri » pendant `LOOK`, comme les autres boutons.
@@ -158,21 +158,24 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
 
 ## P3
 
-- [ ] 27. « Du 1 juin » et « 1 janvier » : en français, « 1er » (`SceneScreen.kt:228`, `SelectionScreen.kt:224`).
-- [ ] 28. « 1250 photos » dans la liste des albums, « 12 345 » ailleurs : `%1$,d` dans `selection_count`.
-- [ ] 29. Interrupteur de la corbeille retiré de la connexion ordinaire, où il inquiète avant d'avoir rien vu. Active
+- [x] 27. « Du 1 juin » et « 1 janvier » : en français, « 1er » (`SceneScreen.kt:228`, `SelectionScreen.kt:224`).
+- [x] 28. « 1250 photos » dans la liste des albums, « 12 345 » ailleurs : `%1$,d` dans `selection_count`.
+- [x] 29. Interrupteur de la corbeille retiré de la connexion ordinaire, où il inquiète avant d'avoir rien vu. Active
   par défaut comme aujourd'hui, réglable dans les options, et gardé sur la page de la clé d'API.
-- [ ] 30. Agrandir dans le ménage : 36 dp dessinés sur une photo qui réagit aussi au toucher (`TidyScreens.kt:213`).
+- [x] 30. Agrandir dans le ménage : 36 dp dessinés sur une photo qui réagit aussi au toucher (`TidyScreens.kt:213`).
   → 48 dp.
-- [ ] 31. Cinq `TextButton` sans fond, contre la règle du projet (`PermissionScreen.kt:50`, `PhoneAccess.kt:92`, `120`,
+- [x] 31. Cinq `TextButton` sans fond, contre la règle du projet (`PermissionScreen.kt:50`, `PhoneAccess.kt:92`, `120`,
   `135`, `Screens.kt:546`).
-- [ ] 32. « Annuler » perdu après un redémarrage : garder au moins le dernier OK.
-- [ ] 33. « Bravo, 30 séries triées ! » reste en haut de chaque série : le bravo suffit.
-- [ ] 34. En-tête fixe dans la série : le retour et l'annulation disparaissent en faisant défiler.
+- [x] 32. « Annuler » perdu après un redémarrage : garder au moins le dernier OK.
+  Fait pour le dernier OK de la journée.
+- [x] 33. « Bravo, 30 séries triées ! » reste en haut de chaque série : le bravo suffit.
+- [x] 34. En-tête fixe dans la série : le retour et l'annulation disparaissent en faisant défiler.
+  Fait pour le retour et le titre. « Annuler le dernier OK » défile encore : il est aussi sur le bravo et sur l'accueil.
 - [ ] 35. [Retour prédictif](https://developer.android.com/guide/navigation/predictive-back-gesture) : une transition
   courte entre l'accueil, la série et la photo.
-- [ ] 36. « Besoin d'aide ? » dans les options, avec un message à envoyer à un proche.
-- [ ] 37. « Œil curieux » apparaît sans explication : « Niveau : Œil curieux ».
+  Pas fait : beaucoup de risque sur des écrans qui marchent, pour un gain faible.
+- [x] 36. « Besoin d'aide ? » dans les options, avec un message à envoyer à un proche.
+- [x] 37. « Œil curieux » apparaît sans explication : « Niveau : Œil curieux ».
 
 ## Intitulés
 
@@ -194,7 +197,7 @@ jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page
 | `phone_text` | Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre… | Des photos mises à la corbeille d'Immich sont peut-être encore ici. Elles peuvent aller à la corbeille du téléphone, si Immich a exactement la même. | Photos in the Immich trash may still be here. They can go to the trash of the phone, if Immich has the very same one. |
 | `phone_yes`, `options_phone` | Les écarter aussi du téléphone | Les mettre aussi à la corbeille du téléphone | Put them in the phone's trash too |
 | `trash_aside`, `leftovers` | vous avez écarté 131 photos / 4 photos écartées sont encore dans Immich | 131 photos non gardées pendant l'essai sont toujours dans Immich / 4 photos non gardées sont encore dans Immich | 131 photos not kept during the trial are still in Immich / 4 photos not kept are still in Immich |
-| `verdict_removed` | Serait retirée | Ira à la corbeille (essai : Non gardée) | Will go to the trash (trial: Not kept) |
+| `verdict_removed` | Serait retirée | Non choisie (« Ira à la corbeille » serait faux quand la personne garde quand même la photo) | Not chosen |
 | `home_agreed` | de mes choix gardés | de choix gardés tels quels | of suggestions kept as they are |
 | `home_spare_label` | photos en trop, 312 Mo | photos non gardées, 312 Mo | photos not kept, 312 MB |
 | `reward_size` | 85 Mo de photos en trop trouvés | 85 Mo gagnés (essai : 85 Mo à gagner) | 85 MB saved (trial: 85 MB to save) |
@@ -218,8 +221,7 @@ Prises par l'utilisateur le 28 décembre 2026.
 | D | La corbeille est-elle plus visible ? | Oui : bouton « Corbeille » en bas de l'accueil, photo agrandie avant de la reprendre |
 
 ## Contrôles à ajouter aux tests
-Quelques lignes chacun dans `ScreensTest`. Faits en version 29 : retour présent, bravo qui reste, et le texte coupé pour
-les nouveaux boutons seulement.
+Tous dans `ScreensTest` depuis la version 30 (« no word is cut… », « what is touched never says I »).
 - **Texte coupé**, que le contrôleur de Google ne voit pas : pour chaque texte, `GetTextLayoutResult`, puis échec si
   `lineCount == 1 && multiParagraph.maxIntrinsicWidth > size.width + 1.5f` ou si
   `multiParagraph.height > size.height + 1.5f`. `hasVisualOverflow` ne convient pas : il est vrai presque partout.

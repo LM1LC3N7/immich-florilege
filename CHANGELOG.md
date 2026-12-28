@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Ajouté
+- Les pages d'un document ne sont plus proposées au tri, même quand elles se ressemblent beaucoup : chaque page est gardée.
+- « Que trier ? » : toutes les années, avec leur nombre de photos, une image par album et une recherche.
+- Dans une série : ce que l'on trie, « Série 1 sur 10 » sur chaque carte, « Encore 8 séries plus bas », et une pastille « À vérifier »
+  quand deux photos se valent. Une petite corbeille marque les photos qui partent ; les photos en hauteur sont montrées entières.
+- Options : le compte et l'adresse, un titre par partie, et « Demander de l'aide » à un proche.
+- Le dernier OK de la journée s'annule même après avoir fermé l'application.
 - « Annuler le dernier OK » sur le bravo et sur l'accueil, en plus des séries.
 - Bouton « Corbeille » sur l'accueil : la photo s'agrandit avant d'être reprise. Il remplace « Dernières photos écartées ».
 - Un retour visible pendant l'attente, sans connexion, à la fin du tri ou d'un album, et à la connexion.
@@ -79,6 +85,11 @@
 - Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
 
 ### Modifié
+- Textes revus : un mot par idée (garder, mettre à la corbeille, série, annuler), et plus de « je » dans ce que l'on touche.
+- Changer « Quelles photos d'abord ? » garde les séries déjà corrigées.
+- Sans Immich, la seconde autorisation n'est proposée qu'à la deuxième confirmation d'Android.
+- L'interrupteur de la corbeille n'est plus sur la connexion ordinaire ; il est dans les options.
+- Une erreur de connexion s'affiche sous le champ en cause. Les écrans tiennent avec le plus grand texte d'Android.
 - Nouvelle icône, la fleur d'Immich dans un cadre bleu, pour ne plus confondre les deux applications.
 - Confettis plus nombreux et plus lents, à vitesse régulière.
 - Grandes photothèques (100 000 photos et plus) : moins de mémoire pendant l'analyse, fichiers qui ne grossissent plus avec

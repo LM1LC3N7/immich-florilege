@@ -1,10 +1,13 @@
 package co.milcent.florilege
 
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,34 +26,38 @@ internal fun PermissionScreen(
     state: UiState,
     actions: Actions,
     canRefuse: Boolean = true,
-) = Page {
+) {
     val words = what.words(state)
-    Title(words.title)
-    Block {
-        SectionTitle(R.string.ask_why)
-        Text(stringResource(words.why))
-    }
-    Block {
-        SectionTitle(R.string.ask_never)
-        Text(stringResource(words.never))
-    }
-    Block {
-        SectionTitle(R.string.ask_next)
-        Text(stringResource(words.next))
-    }
-    if (state.isRefused) {
-        Text(
-            stringResource(words.refused),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
-    BigButton(R.string.phone_go) { actions.allow(what) }
-    if (canRefuse) {
-        TextButton(actions.forgetAsk, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.ask_later))
+    Framed(content = { modifier ->
+        Column(
+            modifier.verticalScroll(rememberScrollState()).centered(),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            if (canRefuse) Header(words.title, R.string.back, actions.forgetAsk) else Title(words.title)
+            Block {
+                SectionTitle(R.string.ask_why)
+                Text(stringResource(words.why))
+            }
+            Block {
+                SectionTitle(R.string.ask_never)
+                Text(stringResource(words.never))
+            }
+            Block {
+                SectionTitle(R.string.ask_next)
+                Text(stringResource(words.next))
+            }
+            if (canRefuse) Text(stringResource(words.without), style = MaterialTheme.typography.bodyMedium)
         }
-        Text(stringResource(words.without), style = MaterialTheme.typography.bodyMedium)
+    }) {
+        if (state.isRefused) {
+            Text(
+                stringResource(words.refused),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        BigButton(R.string.phone_go) { actions.allow(what) }
+        if (canRefuse) SmallButton(null, R.string.ask_later, Modifier.fillMaxWidth(), actions.forgetAsk)
     }
 }
 
@@ -72,8 +79,12 @@ private fun Ask.words(state: UiState): Words {
                 R.string.ask_photos_title,
                 if (hasImmich) R.string.ask_photos_why_immich else R.string.ask_photos_why,
                 if (hasImmich) R.string.ask_photos_never_immich else R.string.ask_photos_never,
-                R.string.ask_photos_next,
-                R.string.phone_refused,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    R.string.ask_photos_next
+                } else {
+                    R.string.ask_photos_next_all
+                },
+                refusedPhotos(),
                 if (hasImmich) R.string.ask_photos_without_immich else R.string.ask_photos_without,
             )
         }

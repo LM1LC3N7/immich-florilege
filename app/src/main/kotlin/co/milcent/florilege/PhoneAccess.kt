@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -13,7 +14,6 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -89,14 +89,12 @@ internal fun PhoneNews(
         phone.on == null -> {
             PhoneBlock(stringResource(R.string.phone_title), stringResource(R.string.phone_text)) {
                 BigButton(R.string.phone_yes, onClick = actions.allowPhone)
-                TextButton({ actions.setPhone(false) }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.phone_no))
-                }
+                SmallButton(null, R.string.phone_no, Modifier.fillMaxWidth()) { actions.setPhone(false) }
             }
         }
 
         !phone.canRead -> {
-            PhoneBlock(stringResource(R.string.phone_title), stringResource(R.string.phone_refused)) {
+            PhoneBlock(stringResource(R.string.phone_title), stringResource(refusedPhotos())) {
                 BigButton(R.string.phone_allow, onClick = actions.allowPhone)
             }
         }
@@ -117,7 +115,7 @@ private fun Waiting(
     PhoneBlock(pluralStringResource(title, phone.waiting, phone.waiting), stringResource(R.string.phone_waiting_text)) {
         BigButton(R.string.phone_go, onClick = actions.askPhone)
         if (!phone.canManage) {
-            TextButton(actions.managePhone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.phone_manage)) }
+            SmallButton(null, R.string.phone_manage, Modifier.fillMaxWidth(), actions.managePhone)
         }
     }
 }
@@ -132,9 +130,7 @@ internal fun Leftovers(
     val count = state.leftovers
     PhoneBlock(pluralStringResource(R.plurals.leftovers, count, count), stringResource(R.string.leftovers_text)) {
         BigButton(R.string.leftovers_trash) { actions.followLeftovers(true) }
-        TextButton({ actions.followLeftovers(false) }, Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.leftovers_keep))
-        }
+        SmallButton(null, R.string.leftovers_keep, Modifier.fillMaxWidth()) { actions.followLeftovers(false) }
     }
 }
 
@@ -148,3 +144,13 @@ private fun PhoneBlock(
     Text(text)
     buttons()
 }
+
+/** Android offers to choose a few photos since its version 14: before, there is only yes or no. */
+internal fun refusedPhotos() =
+    if (Build.VERSION.SDK_INT >=
+        Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    ) {
+        R.string.phone_refused
+    } else {
+        R.string.phone_refused_all
+    }
