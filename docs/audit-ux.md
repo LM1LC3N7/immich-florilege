@@ -8,7 +8,7 @@ TalkBack.
 - **P1** : on peut perdre quelque chose, se tromper ou rester bloqué. À faire avant de donner l'application.
 - **P2** : on comprend mal ou on hésite.
 - **P3** : finitions.
-- **⏸** : attend une décision de l'utilisateur (voir [Décisions](#décisions)). Le reste peut être fait sans attendre.
+- Les quatre points à trancher l'ont été par l'utilisateur (voir [Décisions](#décisions)) : tout peut être fait.
 
 Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros de ligne sont ceux de `837d167`.
 
@@ -32,9 +32,9 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   450 ms après le départ du bravo valide les 10 séries. Les personnes âgées sont [43 % plus
   lentes](https://www.nngroup.com/articles/usability-for-senior-citizens/), et Apple recommande de [limiter les écrans
   qui partent seuls](https://developer.apple.com/design/human-interface-guidelines/accessibility).
-  → ⏸ décision A. Dans tous les cas : pas deux boutons de sens opposé à la même place d'un écran à l'autre, et 1 500 ms
-  de protection quand la série est arrivée sans que la personne ait touché.
-  *Contrôle : test qui touche « Ça suffit », 450 ms puis 1 000 ms après le départ ; rien n'est validé.*
+  → Décidé : le bravo ne part plus seul, il attend « Continuer ». Retirer `SHOWN`, `VISITED` et les
+  deux commentaires qui disent le contraire (`RewardScreen.kt:57` et `114`). Ne pas mettre « Ça suffit » à la place où l'OK arrive ensuite.
+  *Contrôle : après une minute sans rien toucher, le bravo est toujours là et rien n'est validé.*
 
 - [ ] **2. On ne peut pas annuler juste après l'OK.** C'est là que l'on voit son erreur. « Revenir en arrière » n'est ni
   sur le bravo ni sur l'accueil après « Ça suffit » (mesuré : 0 et 0) ; il faut relancer le tri puis remonter en haut de
@@ -89,13 +89,12 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   → La règle de `CLAUDE.md` est la bonne : « je » est l'application qui raconte ce qu'elle fait, jamais dans ce que l'on
   touche ni dans les options. Reste à l'appliquer aux titres de page et aux boutons où « me » et « mon » sont la personne
   (tableau plus bas).
-- [ ] **10. ⏸ « Résultats » est un outil de testeur, à une place de choix.** Et il parle d'essai même quand la corbeille
-  marche : « L'essai devient fiable vers 200 », « Vous avez assez répondu pour l'essai » (mesuré). Même chose pour
-  « Serait retirée » dans le détail d'une photo : → « Ira à la corbeille » quand la corbeille est active. Emplacement :
-  décision B.
-- [ ] **11. ⏸ Accueil trop long** : 208 mots, 12 zones à toucher, 3 écrans de haut (6 à 200 %). Le souvenir du jour, qui
-  donne envie, est presque à la fin (`HomeScreen.kt:87` à `127`).
-  → Décision C.
+- [ ] **10. « Résultats » est un outil de testeur, à une place de choix.** Et il parle d'essai même quand la corbeille
+  marche : « L'essai devient fiable vers 200 », « Vous avez assez répondu pour l'essai » (mesuré).
+  → Décidé : une ligne dans les options, plus de bouton sur l'accueil ni sur la page « tri terminé ». Aucun mot d'essai
+  quand la corbeille est active ; de même « Serait retirée », dans le détail d'une photo, devient « Ira à la corbeille ».
+- [x] **11. Accueil long** : 208 mots, 12 zones à toucher, 3 écrans de haut (6 à 200 %).
+  → Décidé : ne rien changer, ni les blocs ni leur ordre. Seules les alertes remontent en haut (point 6).
 - [ ] **12. Rien n'indique les photos qui partent, sauf leur pâleur** (0,4 dans les séries, `SeriesScreen.kt:234` ; 0,55
   dans le ménage, `TidyScreens.kt:287`). On les juge mal, et `docs/ergonomie.md` demande un signe en plus de la couleur.
   → Petite corbeille dans le coin, comme la coche, et pâleur réduite (0,6).
@@ -112,15 +111,17 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   série (mesuré : 0), et en essai rien près de l'OK ne dit que rien n'est retiré.
   → « Album Bretagne » sous le titre ; « Essai : aucune photo n'est retirée » à la place de « 20 photos iront à la
   corbeille ».
-- [ ] **17. ⏸ La corbeille est difficile à trouver.** « Dernières photos écartées » est le tout dernier lien de
-  l'accueil, limité aux 30 dernières, sans agrandissement, et un seul appui reprend la photo (`TidyScreens.kt:294`).
-  → Décision D.
+- [ ] **17. La corbeille est difficile à trouver.** « Dernières photos écartées » est le tout dernier lien de l'accueil,
+  limité aux 30 dernières, sans agrandissement, et un seul appui reprend la photo (`TidyScreens.kt:294`).
+  → Décidé : bouton « Corbeille » en bas de l'accueil, à la place de « Résultats », quand la corbeille est active. Toucher
+  une photo l'agrandit, puis « Reprendre cette photo ». Le lien du bas disparaît. Le texte dit où sont les plus anciennes.
 - [ ] **18. Œil et œil barré pour « Les garder toutes » et « N'en garder aucune »** (`SceneScreen.kt:145` et `148`). Les
   mêmes dessins montrent et cachent le mot de passe.
   → Double coche et corbeille.
 - [ ] **19. « ✓ Gardée » est un état, et c'est aussi le bouton** en plein écran.
   → L'état en texte sous « Photo 2 sur 3 » ; le bouton dit l'action : « La garder » ou « Ne pas la garder ».
-- [ ] **20. Textes coupés à 200 %** sur un téléphone de 360 dp : « Résultats » (accueil, `HomeScreen.kt:133`) et
+- [ ] **20. Textes coupés à 200 %** sur un téléphone de 360 dp : « Résultats » (accueil, `HomeScreen.kt:133` ;
+  « Corbeille » le serait aussi) et
   « Agrandir » (série ouverte). `SmallButton` tient sur une ligne et ne descend pas sous 12 sp.
   → `Pair` à l'accueil, et deux lignes permises. Toujours à 200 %, la série ouverte ne montre que 77 dp de photo sur
   640 : faire défiler « Les garder toutes » et « N'en garder aucune » avec les photos.
@@ -179,7 +180,7 @@ jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page
 | `vote_back` | Revenir en arrière | Annuler le dernier OK | Undo the last OK |
 | `tidy_ok` | OK pour ces photos | Mettre 11 photos à la corbeille (pluriel, avec le nombre) | Put 11 photos in the trash |
 | `tidy_text` | Que voulez-vous ranger ? Rien ne part sans votre accord. | Que voulez-vous nettoyer ? Rien ne part sans votre OK. | What would you like to clean up? Nothing goes without your OK. |
-| `removed_title` | Dernières photos écartées | Reprendre une photo (décision D) | Take a photo back |
+| `removed_title` | Dernières photos écartées | Corbeille | Trash |
 | `phone_title` | Et sur ce téléphone ? | Libérer aussi ce téléphone ? | Free up this phone too? |
 | `phone_text` | Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre… | Des photos mises à la corbeille d'Immich sont peut-être encore ici. Elles peuvent aller à la corbeille du téléphone, si Immich a exactement la même. | Photos in the Immich trash may still be here. They can go to the trash of the phone, if Immich has the very same one. |
 | `phone_yes`, `options_phone` | Les écarter aussi du téléphone | Les mettre aussi à la corbeille du téléphone | Put them in the phone's trash too |
@@ -198,11 +199,13 @@ jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page
 
 ## Décisions
 
-| | Question | Recommandé |
+Prises par l'utilisateur le 28 décembre 2026.
+
+| | Question | Décision |
 |---|---|---|
 | A | Le bravo part-il seul ? | Non : il attend « Continuer » |
-| B | Où mettre « Résultats » ? | Dans les options ; la place sert à la corbeille |
-| C | Que garder sur l'accueil ? | Alerte, souvenir du jour, progression, série prête, Que trier, Ménage. Semaine, trophées, carnet et chiffres sur une page « Ma progression » |
+| B | Où mettre « Résultats » ? | Dans les options |
+| C | Que garder sur l'accueil ? | Tout, dans le même ordre ; seules les alertes remontent |
 | D | La corbeille est-elle plus visible ? | Oui : bouton « Corbeille » en bas de l'accueil, photo agrandie avant de la reprendre |
 
 ## Contrôles à ajouter aux tests
@@ -212,7 +215,7 @@ Quelques lignes chacun dans `ScreensTest`. Tous échouent aujourd'hui, sauf les 
   `multiParagraph.height > size.height + 1.5f`. `hasVisualOverflow` ne convient pas : il est vrai presque partout.
 - **Les écrans principaux à 200 %** sur 360 × 640 dp (aujourd'hui 150 % au plus).
 - **Retour présent** sur chaque écran hors accueil.
-- **Appui tardif** après un écran qui part seul (point 1).
+- **Le bravo reste** tant que personne ne touche (point 1).
 - **Voix** : aucun « je, j', me, m', mon, ma, mes » dans les boutons, options, lignes et titres de page. Les messages
   d'attente et la page « Comment l'application choisit » peuvent dire « je ».
 - **Essai** : aucun texte contenant « essai » quand la corbeille est active.
