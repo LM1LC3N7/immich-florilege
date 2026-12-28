@@ -28,6 +28,25 @@ internal class Credentials(
 )
 
 @Serializable
+internal class SsoRequest(
+    val redirectUri: String,
+    val state: String,
+    val codeChallenge: String,
+)
+
+@Serializable
+internal class SsoPage(
+    val url: String,
+)
+
+@Serializable
+internal class SsoAnswer(
+    val url: String,
+    val state: String,
+    val codeVerifier: String,
+)
+
+@Serializable
 class Login(
     val accessToken: String,
     val userId: String,
@@ -178,6 +197,8 @@ class Tag(
 @Serializable
 internal class ServerFeatures(
     val trash: Boolean = false,
+    val oauth: Boolean = false,
+    val passwordLogin: Boolean = true,
 )
 
 @Serializable

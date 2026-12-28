@@ -25,6 +25,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
@@ -98,6 +99,7 @@ import co.milcent.florilege.immich.ServerAddress
 class Actions(
     val signIn: (address: String, email: String, password: String, withTrash: Boolean) -> Unit,
     val signInWithKey: (address: String, apiKey: String, withTrash: Boolean) -> Unit,
+    val signInWithSso: (address: String, withTrash: Boolean) -> Unit,
     val accept: (series: List<Advice>) -> Unit,
     val change: (scene: Advice, kept: Set<String>) -> Unit,
     val goBack: () -> Unit,
@@ -561,22 +563,25 @@ private fun LoginScreen(
     var email by rememberSaveable { mutableStateOf("") }
     // Not saveable: a password does not belong in the saved state of the system.
     val password = remember { TextFieldState() }
-    var withKey by rememberSaveable { mutableStateOf(state.byKey) }
+    var way by rememberSaveable { mutableStateOf(state.way) }
+    val withKey = way == Way.KEY
+    val withSso = way == Way.SSO
     // Chosen here, there is no need to sign in twice.
     var withTrash by rememberSaveable { mutableStateOf(state.asksTrash || state.wantsTrash) }
     // Immich shows a key only once: the one in use may have been given more rights there.
-    val sameKey = withKey && state.byKey && state.asksTrash
+    val sameKey = withKey && state.way == Way.KEY && state.asksTrash
     // From the top of the screen: the cursor goes to the first one.
     val missing =
         buildSet {
             if (address.isBlank()) add(Field.ADDRESS)
-            if (!withKey && email.isBlank()) add(Field.EMAIL)
-            if (password.text.isEmpty() && !sameKey) add(Field.SECRET)
+            if (way == Way.PASSWORD && email.isBlank()) add(Field.EMAIL)
+            if (password.text.isEmpty() && !withSso && !sameKey) add(Field.SECRET)
         }
     // Said once the person wants to go on, not while they type.
     var hasTried by rememberSaveable { mutableStateOf(false) }
     // What is missing pushes the rest down: the button is no longer under the finger.
     NewPlace(hasTried)
+    NewPlace(way)
     val places = remember { Field.entries.associateWith { FocusRequester() } }
     val submit: () -> Unit = {
         if (missing.isNotEmpty()) {
@@ -584,10 +589,10 @@ private fun LoginScreen(
             places.getValue(missing.first()).requestFocus()
         } else if (!state.signingIn) {
             val secret = password.text.toString()
-            if (withKey) {
-                actions.signInWithKey(address, secret, withTrash)
-            } else {
-                actions.signIn(address, email, secret, withTrash)
+            when (way) {
+                Way.PASSWORD -> actions.signIn(address, email, secret, withTrash)
+                Way.SSO -> actions.signInWithSso(address, withTrash)
+                Way.KEY -> actions.signInWithKey(address, secret, withTrash)
             }
         }
     }
@@ -608,7 +613,7 @@ private fun LoginScreen(
         // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
         if (state.asksTrash && !sameKey) Text(stringResource(R.string.trash_sign_in))
-        Text(stringResource(if (withKey) R.string.login_key_text else R.string.login_text))
+        Text(stringResource(way.text))
         if (withKey) KeyRights(withTrash)
         if (sameKey) Text(stringResource(R.string.login_key_same))
         OutlinedTextField(
@@ -625,10 +630,11 @@ private fun LoginScreen(
                 KeyboardOptions(
                     autoCorrectEnabled = false,
                     keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Next,
+                    imeAction = if (withSso) ImeAction.Go else ImeAction.Next,
                 ),
+            keyboardActions = KeyboardActions(onGo = { submit() }),
         )
-        if (!withKey) {
+        if (way == Way.PASSWORD) {
             EmailField(
                 email,
                 lacks(Field.EMAIL) || state.problem == ConnectionProblem.WRONG_PASSWORD,
@@ -636,18 +642,25 @@ private fun LoginScreen(
                 Modifier.focusRequester(places.getValue(Field.EMAIL)),
             ) { email = it }
         }
-        val secretProblems = if (withKey) KEY_PROBLEMS else PASSWORD_PROBLEMS
-        SecretField(
-            password,
-            withKey,
-            lacks(Field.SECRET) || state.problem in secretProblems,
-            lack(Field.SECRET, if (withKey) R.string.login_no_key else R.string.login_no_password)
-                ?: trouble(state, secretProblems),
-            Modifier.focusRequester(places.getValue(Field.SECRET)),
-            submit,
-        )
+        val secretProblems =
+            when (way) {
+                Way.PASSWORD -> PASSWORD_PROBLEMS
+                Way.SSO -> emptySet()
+                Way.KEY -> KEY_PROBLEMS
+            }
+        if (!withSso) {
+            SecretField(
+                password,
+                withKey,
+                lacks(Field.SECRET) || state.problem in secretProblems,
+                lack(Field.SECRET, if (withKey) R.string.login_no_key else R.string.login_no_password)
+                    ?: trouble(state, secretProblems),
+                Modifier.focusRequester(places.getValue(Field.SECRET)),
+                submit,
+            )
+        }
         // The others find it in the options, once they have seen what it is about.
-        if (!state.asksTrash && (withKey || state.problem == ConnectionProblem.TRASH_OFF)) {
+        if (!state.asksTrash && (way != Way.PASSWORD || state.problem == ConnectionProblem.TRASH_OFF)) {
             Block {
                 Toggle(R.string.options_trash, withTrash) { withTrash = it }
                 SafetyNote(state.copy(trash = withTrash, isLocal = false, trashDays = null, trashTrouble = null))
@@ -660,20 +673,46 @@ private fun LoginScreen(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        BigButton(if (state.signingIn) R.string.login_wait else R.string.login_button, !state.signingIn) { submit() }
+        BigButton(if (state.signingIn) R.string.login_wait else way.button, !state.signingIn) { submit() }
         Text(
-            stringResource(if (withKey) R.string.login_key_privacy else R.string.login_privacy),
+            stringResource(way.privacy),
             style = MaterialTheme.typography.bodyMedium,
         )
-        SmallButton(null, if (withKey) R.string.login_with_password else R.string.login_with_key) {
-            password.clearText()
-            hasTried = false
-            withKey = !withKey
+        for (other in Way.entries - way) {
+            SmallButton(null, other.choice) {
+                password.clearText()
+                hasTried = false
+                way = other
+            }
         }
     }
 }
 
 private enum class Field { ADDRESS, EMAIL, SECRET }
+
+private val Way.text get() =
+    when (this) {
+        Way.PASSWORD -> R.string.login_text
+        Way.SSO -> R.string.login_sso_text
+        Way.KEY -> R.string.login_key_text
+    }
+
+private val Way.button get() = if (this == Way.SSO) R.string.login_sso_button else R.string.login_button
+
+private val Way.privacy get() =
+    when (this) {
+        Way.PASSWORD -> R.string.login_privacy
+        Way.SSO -> R.string.login_sso_privacy
+        Way.KEY -> R.string.login_key_privacy
+    }
+
+/** What leads to it from another one. */
+private val Way.choice get() =
+    when (this) {
+        Way.PASSWORD -> R.string.login_with_password
+        Way.SSO -> R.string.login_with_sso
+        Way.KEY -> R.string.login_with_key
+    }
 
 /** What to tick in Immich, in its own words, to be copied. */
 @Composable
@@ -825,6 +864,9 @@ private fun ConnectionProblem.message() =
         ConnectionProblem.WRONG_KEY -> R.string.problem_key
         ConnectionProblem.MISSING_RIGHTS -> R.string.problem_rights
         ConnectionProblem.PASSWORD_LOGIN_OFF -> R.string.problem_password_off
+        ConnectionProblem.SSO_OFF -> R.string.problem_sso_off
+        ConnectionProblem.SSO_REFUSED -> R.string.problem_sso_refused
+        ConnectionProblem.SSO_NO_BROWSER -> R.string.problem_sso_browser
         ConnectionProblem.REFUSED -> R.string.problem_refused
         ConnectionProblem.TRASH_OFF -> R.string.trash_off
         ConnectionProblem.SIGN_IN_AGAIN -> R.string.problem_again

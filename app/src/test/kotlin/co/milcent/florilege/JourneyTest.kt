@@ -32,6 +32,7 @@ import co.milcent.florilege.engine.FaceReader
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Connection
+import co.milcent.florilege.immich.ConnectionProblem
 import co.milcent.florilege.immich.Connector
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
@@ -76,6 +77,9 @@ class JourneyTest {
 
     @Volatile
     private var keyRefused = false
+
+    @Volatile
+    private var ssoState = ""
 
     @Volatile
     private var broken = false
@@ -269,7 +273,7 @@ class JourneyTest {
         val body =
             when (path) {
                 "server/features" -> {
-                    """{"trash":$hasTrash}"""
+                    """{"trash":$hasTrash,"oauth":true}"""
                 }
 
                 "server/config" -> {
@@ -290,6 +294,16 @@ class JourneyTest {
 
                 "auth/login" -> {
                     return login(request)
+                }
+
+                "oauth/authorize" -> {
+                    ssoState = Regex(""""state":"([^"]+)"""").find(request.body)!!.groupValues[1]
+                    """{"url":"https://sso.example/login"}"""
+                }
+
+                "oauth/callback" -> {
+                    assertTrue("app.immich:///oauth-callback?code=c&state=$ssoState" in request.body)
+                    """{"accessToken":"t","userId":"me","name":"Mamie"}"""
                 }
 
                 "auth/logout" -> {
@@ -689,6 +703,51 @@ class JourneyTest {
         }
         assertTrue(first !in trashed && first in tagged)
         assertEquals(2, model.state.value.trashed)
+    }
+
+    @Test
+    fun `through the browser, closed once, then up to the photos`() {
+        compose.onNodeWithText("Dans Immich").tap()
+        compose.onNodeWithText("Passer par le navigateur (SSO)").performScrollTo().tap()
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.address.port}")
+
+        fun open() {
+            compose.onNodeWithText("Ouvrir la page de connexion").performScrollTo().tap()
+            until { model.state.value.ssoPage == "https://sso.example/login" }
+            compose.runOnIdle { model.ssoShown(hasBrowser = true) }
+            assertEquals("opened once", null, model.state.value.ssoPage)
+            assertTrue(model.state.value.signingIn)
+        }
+        open()
+        val old = "app.immich:/oauth-callback?code=c&state=$ssoState"
+        compose.runOnIdle { model.ssoAnswered(null) }
+        until { !model.state.value.signingIn }
+        assertEquals("closed on purpose: nothing to say", null, model.state.value.problem)
+        // The answer to a page that was given up.
+        open()
+        compose.runOnIdle { model.ssoAnswered(old) }
+        until { model.state.value.problem == ConnectionProblem.SSO_REFUSED }
+        assertTrue(calls.none { it == "POST oauth/callback" })
+        open()
+        compose.runOnIdle { model.ssoAnswered("app.immich:/oauth-callback?code=c&state=$ssoState") }
+        waitFor("Bonjour Mamie")
+        assertEquals(KEY, Memory.kept?.apiKey)
+        assertEquals(1, calls.count { it == "POST api-keys" })
+        assertTrue("POST auth/logout" in calls)
+        assertTrue("POST auth/login" !in calls)
+    }
+
+    @Test
+    fun `without a browser for it, the person is told`() {
+        compose.onNodeWithText("Dans Immich").tap()
+        compose.runOnIdle { model.signInWithSso("http://127.0.0.1:${server.address.port}") }
+        until { model.state.value.ssoPage != null }
+        compose.runOnIdle { model.ssoShown(hasBrowser = false) }
+        waitFor("Aucun navigateur de ce téléphone")
+        assertTrue(!model.state.value.signingIn)
+        // Android stopped the app while the browser was open: said too, and nothing breaks.
+        compose.runOnIdle { model.ssoAnswered("app.immich:/oauth-callback?code=c&state=x") }
+        waitFor("Immich a refusé")
     }
 
     @Test

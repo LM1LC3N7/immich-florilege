@@ -3,6 +3,9 @@ package co.milcent.florilege.immich
 import com.sun.net.httpserver.HttpServer
 import com.sun.net.httpserver.HttpsConfigurator
 import com.sun.net.httpserver.HttpsServer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -11,6 +14,7 @@ import org.junit.Test
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.security.KeyStore
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
@@ -28,6 +32,7 @@ class ConnectorTest {
             "POST auth/logout" to (200 to "{}"),
         )
     private val calls = CopyOnWriteArrayList<String>()
+    private val bodies = ConcurrentHashMap<String, String>()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private val address = "http://127.0.0.1:${server.address.port}"
 
@@ -35,7 +40,9 @@ class ConnectorTest {
         server.createContext("/") { exchange ->
             val call = "${exchange.requestMethod} ${exchange.requestURI.path.removePrefix("/api/")}"
             calls += call
-            check(exchange.requestBody.readBytes().size < 10_000)
+            val sent = exchange.requestBody.readBytes()
+            check(sent.size < 10_000)
+            bodies[call] = sent.decodeToString()
             val (status, body) = answers[call] ?: (404 to "")
             if (status in 300..399) exchange.responseHeaders.add("Location", "$address/elsewhere")
             exchange.sendResponseHeaders(status, if (body.isEmpty()) -1 else body.length.toLong())
@@ -73,12 +80,90 @@ class ConnectorTest {
         }
         check("POST auth/login", 401, "", ConnectionProblem.WRONG_PASSWORD)
         check("POST auth/login", 400, "", ConnectionProblem.WRONG_PASSWORD)
-        check("POST auth/login", 403, "", ConnectionProblem.PASSWORD_LOGIN_OFF)
+        // What Immich 4.0.1 answers when it takes no password.
+        answers["GET server/features"] = 200 to """{"trash":true,"passwordLogin":false}"""
+        check("POST auth/login", 401, "", ConnectionProblem.PASSWORD_LOGIN_OFF)
+        answers["GET server/features"] = 200 to """{"trash":true,"passwordLogin":true}"""
+        check("POST auth/login", 401, "", ConnectionProblem.WRONG_PASSWORD)
         check("POST auth/login", 500, "", ConnectionProblem.REFUSED)
         check("POST auth/login", 200, "<html>", ConnectionProblem.NOT_FOUND)
         check("GET server/ping", 200, "<html>router</html>", ConnectionProblem.NOT_FOUND)
         check("GET server/version", 200, """{"major":3,"minor":9,"patch":9}""", ConnectionProblem.TOO_OLD)
         check("POST api-keys", 403, "", ConnectionProblem.REFUSED)
+    }
+
+    private fun startSso(canTrash: Boolean = false): Sso {
+        answers.putIfAbsent("GET server/features", 200 to """{"trash":false,"oauth":true}""")
+        answers.putIfAbsent("POST oauth/authorize", 201 to """{"url":"https://sso.example/login"}""")
+        answers.putIfAbsent("POST oauth/callback", 201 to """{"accessToken":"t","userId":"me","name":"Mamie"}""")
+        return Connector("phone").startSso(address, canTrash)
+    }
+
+    private fun sent(
+        call: String,
+        name: String,
+    ) = Json
+        .parseToJsonElement(bodies.getValue(call))
+        .jsonObject
+        .getValue(name)
+        .jsonPrimitive.content
+
+    @Test
+    fun `through the browser too, only a key of this phone is left`() {
+        val sso = startSso()
+        assertEquals("https://sso.example/login", sso.page)
+        assertEquals("app.immich:///oauth-callback", sent("POST oauth/authorize", "redirectUri"))
+        val state = sent("POST oauth/authorize", "state")
+        // Browsers write this address with one slash or three.
+        val answer = "app.immich:/oauth-callback?code=c%2F1&state=$state"
+        assertEquals(Connection(address, "key", "me", "Mamie"), Connector("phone").finishSso(sso, answer))
+        assertEquals("app.immich:///oauth-callback?code=c%2F1&state=$state", sent("POST oauth/callback", "url"))
+        assertEquals(state, sent("POST oauth/callback", "state"))
+        val verifier = sent("POST oauth/callback", "codeVerifier")
+        assertEquals(challenge(verifier), sent("POST oauth/authorize", "codeChallenge"))
+        assertTrue("DELETE api-keys/old" in calls)
+        assertEquals("POST auth/logout", calls.last())
+    }
+
+    @Test
+    fun `an answer that was not asked for never reaches Immich`() {
+        val sso = startSso()
+        val state = sent("POST oauth/authorize", "state")
+        for (answer in listOf(
+            "app.immich:///oauth-callback?code=c&state=other",
+            "app.immich:///oauth-callback?code=c",
+            "app.immich:///oauth-callback?error=access_denied&state=$state",
+            "app.immich:///elsewhere?code=c&state=$state",
+            "https://sso.example/oauth-callback?code=c&state=$state",
+            "app.immich:///oauth-callback?code=a b&state=$state",
+        )) {
+            val failure = assertThrows(ConnectionFailure::class.java) { Connector("phone").finishSso(sso, answer) }
+            assertEquals(answer, ConnectionProblem.SSO_REFUSED, failure.problem)
+        }
+        assertTrue("POST oauth/callback" !in calls)
+    }
+
+    @Test
+    fun `each failure of the browser sign in is told apart`() {
+        fun starts(canTrash: Boolean = false) =
+            assertThrows(ConnectionFailure::class.java) { startSso(canTrash) }.problem
+        answers["GET server/config"] = 200 to """{"trashDays":30}"""
+        assertEquals(ConnectionProblem.TRASH_OFF, starts(canTrash = true))
+        answers["GET server/features"] = 200 to """{"trash":true,"oauth":false}"""
+        assertEquals(ConnectionProblem.SSO_OFF, starts())
+        answers["GET server/features"] = 200 to """{"trash":true,"oauth":true}"""
+        answers["POST oauth/authorize"] = 201 to """{"url":"intent://evil"}"""
+        assertEquals(ConnectionProblem.REFUSED, starts())
+        answers["POST oauth/authorize"] = 500 to ""
+        assertEquals(ConnectionProblem.REFUSED, starts())
+        answers.remove("POST oauth/authorize")
+        val sso = startSso()
+        val answer = "app.immich:///oauth-callback?code=c&state=${sent("POST oauth/authorize", "state")}"
+        for ((status, problem) in listOf(400 to ConnectionProblem.SSO_REFUSED, 500 to ConnectionProblem.REFUSED)) {
+            answers["POST oauth/callback"] = status to ""
+            val failure = assertThrows(ConnectionFailure::class.java) { Connector("phone").finishSso(sso, answer) }
+            assertEquals(problem, failure.problem)
+        }
     }
 
     @Test

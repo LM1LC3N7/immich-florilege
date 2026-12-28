@@ -56,6 +56,7 @@ class TapsTest {
         Actions(
             signIn = { _, _, _, _ -> done += "sign in" },
             signInWithKey = { _, _, _ -> done += "key" },
+            signInWithSso = { _, _ -> done += "sso" },
             accept = { series ->
                 done += "OK ${series.size}"
                 shown = shown.copy(waiting = shown.waiting.drop(series.size), reward = Reward(1, 9, 0, photo("z"), 9))

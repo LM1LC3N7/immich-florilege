@@ -37,6 +37,7 @@ import co.milcent.florilege.immich.Pace
 import co.milcent.florilege.immich.PhotoSource
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Simulation
+import co.milcent.florilege.immich.Sso
 import co.milcent.florilege.immich.Trash
 import co.milcent.florilege.immich.TrashOffException
 import kotlinx.coroutines.CoroutineScope
@@ -59,14 +60,19 @@ import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
+/** How a person signs in. */
+enum class Way { PASSWORD, SSO, KEY }
+
 data class UiState(
     val signedIn: Boolean = false,
     val signingIn: Boolean = false,
     val problem: ConnectionProblem? = null,
     /** Rights that the key given by the person lacks. */
     val missingRights: List<String> = emptyList(),
-    /** The last connection was made with a key. */
-    val byKey: Boolean = false,
+    /** Of the last connection. */
+    val way: Way = Way.PASSWORD,
+    /** To be opened in the browser, once. */
+    val ssoPage: String? = null,
     /** Known from an earlier connection. */
     val address: String? = null,
     val userName: String = "",
@@ -389,7 +395,7 @@ class TriViewModel(
         email: String,
         password: String,
         withTrash: Boolean = false,
-    ) = signIn(address, byKey = false, withTrash) { canTrash -> connect(address, email, password, canTrash) }
+    ) = signIn(address, Way.PASSWORD, withTrash) { canTrash -> connect(address, email, password, canTrash) }
 
     /** For who would rather make the key. [apiKey] is empty when the one in use was given more rights in Immich. */
     fun signInWithKey(
@@ -398,7 +404,7 @@ class TriViewModel(
         withTrash: Boolean = false,
     ) {
         val same = link.takeIf { apiKey.isBlank() }
-        signIn(same?.origin ?: address, byKey = true, withTrash) { canTrash ->
+        signIn(same?.origin ?: address, Way.KEY, withTrash) { canTrash ->
             // Never the key in use to another address.
             connect(same?.origin ?: address, same?.apiKey ?: apiKey, canTrash)
         }
@@ -406,9 +412,74 @@ class TriViewModel(
 
     private fun signIn(
         address: String,
-        byKey: Boolean,
+        way: Way,
         withTrash: Boolean,
         connect: Connector.(canTrash: Boolean) -> Connection,
+    ) = reach(address) { signInNow(way, withTrash, connect) }
+
+    /** Through the browser: first the page to open there, asked to Immich. */
+    fun signInWithSso(
+        address: String,
+        withTrash: Boolean = false,
+    ) = reach(address) {
+        viewModelScope.launch {
+            try {
+                val canTrash = withTrash || state.value.asksTrash
+                val started = withContext(Dispatchers.IO) { connector().startSso(address, canTrash) }
+                sso = SsoUnderWay(started, withTrash)
+                mutableState.update { it.copy(ssoPage = started.page) }
+            } catch (e: ConnectionFailure) {
+                failed(e)
+            }
+        }
+    }
+
+    fun ssoShown(hasBrowser: Boolean) {
+        mutableState.update { it.copy(ssoPage = null) }
+        if (!hasBrowser) {
+            sso = null
+            failed(ConnectionFailure(ConnectionProblem.SSO_NO_BROWSER))
+        }
+    }
+
+    /** What the browser gave back; null when the person closed it. */
+    fun ssoAnswered(answer: String?) {
+        val underWay = sso
+        sso = null
+        when {
+            answer == null -> {
+                mutableState.update { it.copy(signingIn = false) }
+            }
+
+            // Android stopped the app meanwhile, and what proves that the answer is for it went away too.
+            underWay == null -> {
+                failed(ConnectionFailure(ConnectionProblem.REFUSED))
+            }
+
+            else -> {
+                signInNow(Way.SSO, underWay.withTrash) { canTrash -> finishSso(underWay.sso, answer, canTrash) }
+            }
+        }
+    }
+
+    private class SsoUnderWay(
+        val sso: Sso,
+        val withTrash: Boolean,
+    )
+
+    private var sso: SsoUnderWay? = null
+
+    private fun connector() = Connector("Florilège - ${Build.MODEL} - ${connections.installation}")
+
+    private fun failed(e: ConnectionFailure) {
+        log("Sign in failed: ${e.problem}", e)
+        mutableState.update { it.copy(signingIn = false, problem = e.problem, missingRights = e.missing) }
+    }
+
+    /** Then [go], once Android lets the app speak to that address. */
+    private fun reach(
+        address: String,
+        go: () -> Unit,
     ) {
         if (state.value.signingIn) return
         mutableState.update {
@@ -421,16 +492,16 @@ class TriViewModel(
         }
         viewModelScope.launch {
             if (withContext(Dispatchers.IO) { access.canReach(address) }) {
-                signInNow(byKey, withTrash, connect)
+                go()
             } else {
                 mutableState.update { it.copy(signingIn = false) }
-                ask(Ask.NETWORK) { signIn(address, byKey, withTrash, connect) }
+                ask(Ask.NETWORK) { reach(address, go) }
             }
         }
     }
 
     private fun signInNow(
-        byKey: Boolean,
+        way: Way,
         withTrash: Boolean,
         connect: Connector.(canTrash: Boolean) -> Connection,
     ) {
@@ -442,21 +513,20 @@ class TriViewModel(
         viewModelScope.launch {
             before.forEach { it.join() }
             try {
-                val connector = Connector("Florilège - ${Build.MODEL} - ${connections.installation}")
                 val connection =
                     withContext(Dispatchers.IO) {
-                        connector.connect(canTrash).also(connections::save)
+                        connector().connect(canTrash).also(connections::save)
                     }
                 options.edit {
-                    putBoolean(BY_KEY, byKey)
+                    putBoolean(BY_KEY, way == Way.KEY)
+                    putBoolean(BY_SSO, way == Way.SSO)
                     putBoolean(TRASH, canTrash)
                 }
                 if (lastUser != null && lastUser != connection.userId) forget()
                 if (isLocal) leavePhone()
                 start(connection)
             } catch (e: ConnectionFailure) {
-                log("Sign in failed: ${e.problem}", e)
-                mutableState.update { it.copy(signingIn = false, problem = e.problem, missingRights = e.missing) }
+                failed(e)
                 // The one in use before still works.
                 resume()
             }
@@ -1287,7 +1357,12 @@ class TriViewModel(
             met = visits.met(),
             seriesSize = options.getInt(SERIES_SIZE, SERIES_SIZES[1]),
             checkUpdates = if (BuildConfig.UPDATE_URL.isEmpty()) null else options.getBoolean(CHECK_UPDATES, true),
-            byKey = options.getBoolean(BY_KEY, false),
+            way =
+                when {
+                    options.getBoolean(BY_KEY, false) -> Way.KEY
+                    options.getBoolean(BY_SSO, false) -> Way.SSO
+                    else -> Way.PASSWORD
+                },
             phone = phoneState(),
             goesOn = away.isOn.value,
             canTell = access.canTell,
@@ -1704,6 +1779,7 @@ class TriViewModel(
         private const val UPDATE_REST = 12 * 3_600_000L
         private const val TRASH = "trash"
         private const val BY_KEY = "byKey"
+        private const val BY_SSO = "bySso"
         private const val PHONE = "phone"
 
         /** Android asked once already, and the person said yes. */

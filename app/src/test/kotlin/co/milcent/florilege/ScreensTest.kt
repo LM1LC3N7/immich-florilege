@@ -104,6 +104,7 @@ class ScreensTest {
         Actions(
             signIn = { address, email, password, trash -> signedIn = listOf(address, email, password, "$trash") },
             signInWithKey = { address, key, trash -> signedIn = listOf(address, key, "$trash") },
+            signInWithSso = { address, trash -> signedIn = listOf(address, "$trash") },
             accept = { accepted = it },
             change = { scene, photos ->
                 changed = scene.key to photos
@@ -542,7 +543,7 @@ class ScreensTest {
         save("48-adresse-fausse")
         // The way out is said, and is a button.
         shown = shown.copy(problem = ConnectionProblem.PASSWORD_LOGIN_OFF)
-        compose.onNodeWithText("Utilisez une clé d’API", substring = true).assertExists()
+        compose.onNodeWithText("ou utilisez une clé d’API", substring = true).assertExists()
         compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().performClick()
         compose.onNodeWithText("Clé d’API").assertExists()
     }
@@ -1336,8 +1337,36 @@ class ScreensTest {
     }
 
     @Test
+    fun `through the browser, the address is enough`() {
+        show(UiState(problem = ConnectionProblem.PASSWORD_LOGIN_OFF))
+        compose.onNodeWithText("Passer par le navigateur (SSO)").performScrollTo().performClick()
+        compose.onNodeWithText("Adresse e-mail").assertDoesNotExist()
+        compose.onNodeWithText("Mot de passe").assertDoesNotExist()
+        compose.onNodeWithText("Ouvrir la page de connexion").performScrollTo().performClick()
+        compose.onNodeWithText("Il manque l’adresse de vos photos.", useUnmergedTree = true).assertExists()
+        assertEquals(null, signedIn)
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("photos.exemple.fr")
+        look()
+        compose.onNodeWithText("Ouvrir la page de connexion").performScrollTo().performClick()
+        assertEquals(listOf("photos.exemple.fr", "true"), signedIn)
+        shown = shown.copy(problem = null)
+        save("58-sso")
+        for ((problem, text) in listOf(
+            ConnectionProblem.SSO_OFF to "n’a pas de connexion par le navigateur",
+            ConnectionProblem.SSO_REFUSED to "n’a pas accepté ce compte",
+            ConnectionProblem.SSO_NO_BROWSER to "Aucun navigateur de ce téléphone",
+        )) {
+            shown = shown.copy(problem = problem)
+            compose.onNodeWithText(text, substring = true).performScrollTo().assertIsDisplayed()
+        }
+        save("58-sso-navigateur")
+        compose.onNodeWithText("Utiliser un mot de passe").performScrollTo().performClick()
+        compose.onNodeWithText("Mot de passe").assertExists()
+    }
+
+    @Test
     fun `for the trash, the key in use may be kept`() {
-        show(withTrash.copy(trash = false, asksTrash = true, byKey = true, address = "https://photos.exemple.fr"))
+        show(withTrash.copy(trash = false, asksTrash = true, way = Way.KEY, address = "https://photos.exemple.fr"))
         compose.onNodeWithText("asset.delete", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Se connecter").performScrollTo().performClick()
         assertEquals(listOf("https://photos.exemple.fr", "", "true"), signedIn)

@@ -40,6 +40,27 @@ class RealServerTest {
         assertEquals(2, lost.suppressed.size)
     }
 
+    /** With an Immich that signs in through scripts/dev/fake-sso.py, and nothing else. */
+    @Test
+    fun `through the browser, without any password in Immich`() {
+        val address = System.getenv("IMMICH_TEST_SSO_URL")
+        assumeNotNull(address)
+        val refused = assertThrows(ConnectionFailure::class.java) { connector.connect(address, "a@example.org", "b") }
+        assertEquals(ConnectionProblem.PASSWORD_LOGIN_OFF, refused.problem)
+        val sso = connector.startSso(address, canTrash = true)
+        // What the browser does: that service signs in without asking.
+        val page = URI(sso.page).toURL().openConnection() as HttpURLConnection
+        page.instanceFollowRedirects = false
+        val connection = connector.finishSso(sso, page.getHeaderField("Location"), canTrash = true)
+        assertEquals("Mamie", connection.userName)
+        val key = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey)).currentApiKey()
+        assertEquals((Connector.READ + Connector.CHANGE).toSet(), key.permissions.toSet())
+        val again =
+            assertThrows(ConnectionFailure::class.java) { connector.finishSso(sso, page.getHeaderField("Location")) }
+        assertTrue(again.problem in setOf(ConnectionProblem.SSO_REFUSED, ConnectionProblem.REFUSED))
+        println("Used twice: ${again.problem}, ${again.cause?.message}")
+    }
+
     @Test
     fun `the key is created alone, read only, and replaced at the next login`() {
         assumeNotNull(url)

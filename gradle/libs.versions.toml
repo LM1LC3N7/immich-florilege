@@ -9,6 +9,7 @@ coroutines = "1.11.0"
 onnxruntime = "1.28.0"
 composeBom = "2026.12.00"
 activity = "1.13.1"
+browser = "1.10.0"
 lifecycle = "2.11.1"
 junit = "4.13.2"
 robolectric = "4.18.1"
@@ -23,6 +24,7 @@ compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeB
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+browser = { module = "androidx.browser:browser", version.ref = "browser" }
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 compose-ui-test = { module = "androidx.compose.ui:ui-test-junit4" }

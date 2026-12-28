@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
             { defaultViewModelCreationExtras },
         )
     private val phone = PhoneAccess(this) { model }
+    private val sso = SsoTab(this) { model }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Crash.watch(applicationContext)
@@ -39,7 +40,12 @@ class MainActivity : ComponentActivity() {
             TriRoot(model, ::share, ::askHelp, ::reportProblem, phone::allow)
         }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { phone.start(it.phone) } }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.state.collect {
+                    phone.start(it.phone)
+                    sso.start(it.ssoPage)
+                }
+            }
         }
     }
 
@@ -132,6 +138,7 @@ internal fun TriRoot(
                 Actions(
                     signIn = model::signIn,
                     signInWithKey = model::signInWithKey,
+                    signInWithSso = model::signInWithSso,
                     accept = model::accept,
                     change = model::change,
                     goBack = model::goBack,
