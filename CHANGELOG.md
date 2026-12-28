@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Ajouté
 - Connexion par SSO (OAuth), pour les Immich sans mot de passe : la page habituelle s'ouvre dans le navigateur, et l'application ne voit
   jamais le mot de passe.
