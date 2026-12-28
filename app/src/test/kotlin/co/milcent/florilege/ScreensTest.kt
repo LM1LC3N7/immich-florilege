@@ -468,6 +468,14 @@ class ScreensTest {
     }
 
     @Test
+    fun `a certificate that the phone does not know never leads to do without https`() {
+        show(UiState(problem = ConnectionProblem.UNKNOWN_CERTIFICATE, address = "immich.lan"))
+        compose.onNodeWithText("ne reconnaît pas le certificat", substring = true).assertExists()
+        compose.onNodeWithText("http://", substring = true).assertDoesNotExist()
+        save("57-certificat")
+    }
+
+    @Test
     fun `the wait shows a sorting in small, and how far it is`() {
         compose.mainClock.autoAdvance = false
         show(UiState(signedIn = true, looked = 128, met = mapOf(Visitor.CAT to 2)))

@@ -575,6 +575,7 @@
         <item quantity="other">%1$,d more to reach %2$,d</item>
     </plurals>
     <string name="problem_not_found_home">Immich does not answer in https at this address. If it is at home and without https, write http:// before the address.</string>
+    <string name="problem_certificate">This phone does not recognize the certificate of this address: it cannot check that this is really your Immich. Ask the person who set it up.</string>
     <string name="wait_leave">You can leave the app: the work goes on.</string>
     <string name="wait_leave_told">You can leave the app: the work goes on, and a notification will tell when it is ready.</string>
     <string name="wait_tell">Tell when it is ready</string>

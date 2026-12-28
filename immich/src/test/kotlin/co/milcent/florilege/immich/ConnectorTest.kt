@@ -1,13 +1,19 @@
 package co.milcent.florilege.immich
 
 import com.sun.net.httpserver.HttpServer
+import com.sun.net.httpserver.HttpsConfigurator
+import com.sun.net.httpserver.HttpsServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.security.KeyStore
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
 
 /** Everything that can go wrong at the sign in has its own words on the screen. */
 class ConnectorTest {
@@ -88,6 +94,44 @@ class ConnectorTest {
         assertEquals(ConnectionProblem.BAD_ADDRESS, bad.problem)
         server.stop(0)
         assertEquals(ConnectionProblem.NOT_FOUND, problem())
+    }
+
+    @Test
+    fun `a certificate that nobody vouches for is told apart from a server without https`() {
+        fun problemAt(port: Int) =
+            assertThrows(
+                ConnectionFailure::class.java,
+            ) { Connector("phone").connect("https://localhost:$port", "a", "b") }
+                .problem
+        val secure = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        secure.httpsConfigurator = HttpsConfigurator(selfSigned())
+        secure.start()
+        try {
+            assertEquals(ConnectionProblem.UNKNOWN_CERTIFICATE, problemAt(secure.address.port))
+        } finally {
+            secure.stop(0)
+        }
+        assertEquals(ConnectionProblem.NOT_FOUND, problemAt(server.address.port))
+    }
+
+    /** Made by the tool of the JDK for each test: no key in the repository. */
+    private fun selfSigned(): SSLContext {
+        val folder = Files.createTempDirectory("keys").toFile()
+        try {
+            val file = folder.resolve("test.p12")
+            val command =
+                "${System.getProperty(
+                    "java.home",
+                )}/bin/keytool -genkeypair -alias test -keyalg EC -dname CN=localhost " +
+                    "-ext san=dns:localhost -storetype PKCS12 -storepass password -keystore $file"
+            assertEquals(0, ProcessBuilder(command.split(" ")).inheritIO().start().waitFor())
+            val keys = KeyStore.getInstance(file, "password".toCharArray())
+            val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
+            managers.init(keys, "password".toCharArray())
+            return SSLContext.getInstance("TLS").apply { init(managers.keyManagers, null, null) }
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 
     private fun withKey(

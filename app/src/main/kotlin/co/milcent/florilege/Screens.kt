@@ -781,7 +781,8 @@ internal fun SafetyNote(state: UiState) {
     )
 }
 
-private val ADDRESS_PROBLEMS = setOf(ConnectionProblem.BAD_ADDRESS, ConnectionProblem.NOT_FOUND)
+private val ADDRESS_PROBLEMS =
+    setOf(ConnectionProblem.BAD_ADDRESS, ConnectionProblem.NOT_FOUND, ConnectionProblem.UNKNOWN_CERTIFICATE)
 
 private val PASSWORD_PROBLEMS = setOf(ConnectionProblem.WRONG_PASSWORD)
 
@@ -817,6 +818,7 @@ private fun ConnectionProblem.message() =
     when (this) {
         ConnectionProblem.BAD_ADDRESS -> R.string.problem_address
         ConnectionProblem.NOT_FOUND -> R.string.problem_not_found
+        ConnectionProblem.UNKNOWN_CERTIFICATE -> R.string.problem_certificate
         ConnectionProblem.TOO_OLD -> R.string.problem_too_old
         ConnectionProblem.WRONG_PASSWORD -> R.string.problem_password
         ConnectionProblem.WRONG_KEY -> R.string.problem_key

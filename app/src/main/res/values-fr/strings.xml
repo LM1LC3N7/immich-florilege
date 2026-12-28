@@ -615,6 +615,7 @@
         <item quantity="other">Encore %1$,d avant %2$,d</item>
     </plurals>
     <string name="problem_not_found_home">Immich ne répond pas en https à cette adresse. S’il est à la maison et sans https, écrivez http:// devant l’adresse.</string>
+    <string name="problem_certificate">Ce téléphone ne reconnaît pas le certificat de cette adresse : il ne peut pas vérifier que c’est bien votre Immich. Demandez à la personne qui l’a installé.</string>
     <string name="wait_leave">Vous pouvez quitter l’application : la préparation continue.</string>
     <string name="wait_leave_told">Vous pouvez quitter l’application : la préparation continue, et une notification dira quand c’est prêt.</string>
     <string name="wait_tell">Prévenir quand c’est prêt</string>

@@ -6,6 +6,7 @@
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
 
 ### Corrigé
+- Connexion : un certificat que le téléphone ne reconnaît pas a son propre message, au lieu de « Impossible de joindre ».
 - Une photo avec une légende est toujours gardée, comme une favorite.
 - Une photo rangée dans une pile d'Immich n'est plus jamais proposée ni mise à la corbeille : la recherche ne la signalait pas.
 
