@@ -1,11 +1,15 @@
-# Tests, format, lint and release build. Actions minutes are counted, so it does not run on each push:
-# when a pull request opens or becomes ready, and by hand (gh workflow run CI --ref BRANCH).
+# Tests, format, lint and release build, side by side. It does not run on each push: when a pull request opens or becomes
+# ready, by hand (gh workflow run CI --ref BRANCH), and on main when the build itself changed. Only main may write the
+# cache of the downloads that all the others read.
 name: CI
 
 on:
   workflow_dispatch:
   pull_request:
     types: [opened, ready_for_review]
+  push:
+    branches: [main]
+    paths: ['gradle/**', '**.gradle.kts', gradle.properties, .github/workflows/ci.yml]
 
 permissions:
   contents: read
@@ -15,26 +19,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  scripts:
     # A draft waits for the review.
-    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           # The secrets are looked for in the whole history.
           fetch-depth: 0
-      # First, because it takes seconds.
       - run: scripts/ci/check-scripts.sh
+
+  tests:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       # Retried only on HTTP 429 from Maven Central (see the script).
-      - run: scripts/ci/gradle-retry.sh spotlessCheck test verifyRoborazziDebug lintRelease assembleRelease
+      - run: scripts/ci/gradle-retry.sh spotlessCheck test verifyRoborazziDebug
+
+  release:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      # lintVital looks for a part of what lintRelease looks for.
+      - run: scripts/ci/gradle-retry.sh lintRelease assembleRelease -x lintVitalRelease
       - run: scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
       # Throwaway keys: a mistake there locks every phone out.
       - run: scripts/release/test-signing.sh app/build/outputs/apk/release/app-release-unsigned.apk

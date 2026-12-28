@@ -45,6 +45,7 @@ reconnecter une fois, car il faut une clé qui peut mettre à la corbeille et é
   photo à garder a disparu entre-temps.
 - Les photos gardées reçoivent l'étiquette **« Florilège »** dans Immich. L'application réinstallée, ou installée sur un
   autre téléphone, ne les propose plus. Le fichier de la photo ne change pas : Immich range l'étiquette à côté (`.xmp`).
+  Cela vaut aussi pour ce que l'on garde dans le « Ménage » : captures d'écran, tickets, photos ratées.
   Supprimer cette étiquette dans Immich fait tout recommencer. Celle des versions d'essai, « Tri photos », compte toujours.
 - Si la photo retirée était dans un album, la photo gardée y prend sa place.
 - Les réponses données pendant l'essai ne sont appliquées que si on le demande, au même endroit.
@@ -98,7 +99,7 @@ pendant le choix des photos, ni si les animations d'Android sont coupées. Optio
 
 ### Se raviser
 
-« Annuler le dernier OK », sur le bravo, sur l'accueil et au-dessus des séries, tant que l'application reste ouverte. Plus tard,
+« Annuler le dernier OK », sur le bravo, au-dessus des séries, et en haut de la « Corbeille ». De plus,
 le bouton « Corbeille » de l'accueil montre les 30 dernières photos mises à la corbeille : on en touche une pour l'agrandir,
 puis « Reprendre cette photo ».
 
@@ -117,7 +118,8 @@ coupe l'accès de l'application. « Changer de compte » l'efface du téléphone
 
 **Il faut** Android 12 ou plus récent et, pour trier un serveur, Immich 4 avec la connexion par
 mot de passe. Hors de la maison, l'adresse doit être en `https` : l'application refuse d'envoyer un mot
-de passe en clair sur Internet. À la maison, une adresse saisie avec `https://` n'est jamais essayée en `http`.
+de passe en clair sur Internet. Sans rien devant l'adresse, c'est toujours `https`, à la maison aussi ; pour un Immich de la maison
+sans certificat, écrire `http://` devant (`http://immich.lan`, `http://192.168.1.20`). Le port 2283 est alors essayé ensuite.
 
 ## Comment les photos sont choisies
 
@@ -144,8 +146,10 @@ Pour comprendre la méthode dans l'application : accueil ou options > « Comment
   | Gérer les photos sans confirmer | Dans les mêmes cas ; facultative |
   | Réseau local (Android 17) | Quand l'adresse d'Immich est à la maison |
   | Installer des applications | Pour ses propres mises à jour |
+  | Notifications | Si l'on touche « Prévenir quand c'est prêt », pendant la toute première préparation ; facultative |
 
-  Internet sert à joindre Immich et à chercher les mises à jour ; Android ne demande rien pour cela.
+  Internet sert à joindre Immich et à chercher les mises à jour ; Android ne demande rien pour cela, ni pour continuer la
+  première préparation quand on quitte l'application (service au premier plan et maintien en éveil, une heure au plus).
   `scripts/ci/check-privacy.sh` bloque la CI si une
   mise à jour en ajoute une autre ou embarque du code de suivi connu.
 - À l'ouverture, la version finale demande à GitHub s'il existe une version plus récente, sans rien envoyer d'autre

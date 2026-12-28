@@ -574,4 +574,20 @@
         <item quantity="one">%1$,d more to reach %2$,d</item>
         <item quantity="other">%1$,d more to reach %2$,d</item>
     </plurals>
+    <string name="problem_not_found_home">Immich does not answer in https at this address. If it is at home and without https, write http:// before the address.</string>
+    <string name="wait_leave">You can leave the app: the work goes on.</string>
+    <string name="wait_leave_told">You can leave the app: the work goes on, and a notification will tell when it is ready.</string>
+    <string name="wait_tell">Tell when it is ready</string>
+    <string name="ask_notify_title">Tell when it is ready</string>
+    <string name="ask_notify_why">The first search may take a while. A notification will tell you when your first photos are ready: no need to wait in front of the screen.</string>
+    <string name="ask_notify_never">I send no reminder and no advertisement: only the first search while it runs, then a word when it is over.</string>
+    <string name="ask_notify_next">Android will ask you whether the app may send notifications. Touch “Allow”.</string>
+    <string name="ask_notify_refused">Android does not let me send notifications.</string>
+    <string name="ask_notify_without">Without it the work goes on too: come back whenever you like.</string>
+    <string name="notice_work_channel">First search</string>
+    <string name="notice_ready_channel">Photos ready</string>
+    <string name="notice_work">Your first photos are getting ready</string>
+    <string name="notice_work_text">It stops by itself.</string>
+    <string name="notice_ready">Your first photos are ready</string>
+    <string name="notice_ready_text">Touch to start sorting.</string>
 </resources>

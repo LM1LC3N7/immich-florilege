@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Ajouté
+- Première préparation : elle continue quand on quitte l'application, une heure au plus, et peut prévenir quand c'est prêt. Les
+  séries suivantes se préparent pendant le tri, comme avant.
+- Une adresse de la maison qui ne répond pas en `https` : le message dit d'écrire `http://` devant.
 - Une série montre toutes ses photos sur sa carte, jusqu'à 9 ; au-delà, un bouton « Voir les 14 photos ». L'OK ne concerne plus de
   photo jamais montrée.
 - Double appui : le deuxième ne compte plus quand autre chose est arrivé sous le doigt, sur tous les écrans et les questions.
@@ -18,7 +21,7 @@
   quand deux photos se valent. Une petite corbeille marque les photos qui partent ; les photos en hauteur sont montrées entières.
 - Options : le compte et l'adresse, un titre par partie, et « Demander de l'aide » à un proche.
 - Le dernier OK de la journée s'annule même après avoir fermé l'application.
-- « Annuler le dernier OK » sur le bravo et sur l'accueil, en plus des séries.
+- « Annuler le dernier OK » sur le bravo et en haut de la corbeille, en plus des séries. L'accueil a un bouton de moins.
 - Bouton « Corbeille » sur l'accueil : la photo s'agrandit avant d'être reprise. Il remplace « Dernières photos écartées ».
 - Un retour visible pendant l'attente, sans connexion, à la fin du tri ou d'un album, et à la connexion.
 - « Comment l'application choisit », depuis l'accueil et les options : comment les photos sont rapprochées, comparées et notées.
@@ -94,6 +97,9 @@
 - Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
 
 ### Modifié
+- L'adresse d'Immich est en `https`, sauf si `http://` est écrit devant : avant, une adresse de la maison finissait par être essayée en
+  `http` sans le dire.
+- CI en trois parties côte à côte, tests en parallèle, téléchargements gardés d'une fois sur l'autre.
 - Textes revus : un mot par idée (garder, mettre à la corbeille, série, annuler), et plus de « je » dans ce que l'on touche.
 - Changer « Quelles photos d'abord ? » garde les séries déjà corrigées.
 - Sans Immich, la seconde autorisation n'est proposée qu'à la deuxième confirmation d'Android.

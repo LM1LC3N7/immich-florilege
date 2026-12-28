@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -43,6 +44,8 @@ internal class PhoneAccess(
 
             // Android then stops asking at each removal.
             Ask.MANAGE -> open(Settings.ACTION_REQUEST_MANAGE_MEDIA)
+
+            Ask.NOTIFY -> request(arrayOf(POST_NOTIFICATIONS))
 
             Ask.INSTALL -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
         }

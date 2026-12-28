@@ -128,5 +128,16 @@ private fun Ask.words(state: UiState): Words {
                 R.string.ask_install_without,
             )
         }
+
+        Ask.NOTIFY -> {
+            Words(
+                R.string.ask_notify_title,
+                R.string.ask_notify_why,
+                R.string.ask_notify_never,
+                R.string.ask_notify_next,
+                R.string.ask_notify_refused,
+                R.string.ask_notify_without,
+            )
+        }
     }
 }

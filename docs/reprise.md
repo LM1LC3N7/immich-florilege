@@ -9,9 +9,9 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (28 décembre 2026, version de test 31)
+## Où en est-on (28 décembre 2026, version de test 32)
 
-- `main` contient la version de test 30 et l'audit de sécurité (demandes n° 1, 2, 3 et 6). La version 31 est dans une demande en
+- `main` contient la version de test 30 et l'audit de sécurité (demandes n° 1, 2, 3 et 6). Les versions 31 et 32 sont dans une demande en
   brouillon, branche `claude/version-31`. Aucune version finale.
 - La CI a tourné une première fois sur la version de test 27, sans erreur, en 14 minutes. Les minutes sont comptées : la relancer
   demande un accord explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`).
@@ -37,15 +37,18 @@ une grande photothèque, et renvoie ses journaux.
 | ONNX Runtime des tests reste en 1.28 | La suite contient la télémétrie de Microsoft ; Dependabot ne la propose plus |
 | Toutes les photos d'une série sur sa carte, jusqu'à 9 | Décision E du deuxième audit d'ergonomie : l'OK jetait des photos jamais montrées |
 | Deux pages de document ne vont jamais ensemble | Demandé ; deux pages différentes se ressemblent autant que deux photos de la même |
+| La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois. Les autres séries se préparent pendant le tri |
+| `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |
+| « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
 ## En attente d'une réponse
 
-- **Fusionner** la version 31, après son essai sur un vrai téléphone. La CI attend que la demande ne soit plus un brouillon.
+- **Fusionner** les versions 31 et 32, après son essai sur un vrai téléphone. La CI attend que la demande ne soit plus un brouillon.
 
 ## Ensuite
 
-1. Retours sur la version de test 31 : surtout les doubles appuis et les cartes de plus de 3 photos.
+1. Retours sur la version de test 32 : la première recherche hors de l'application, écran éteint ; et de la 31 : surtout les doubles appuis et les cartes de plus de 3 photos.
 2. Fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
    ne passe jamais par un assistant.
 3. Deux versions de suite pour essayer la mise à jour automatique, puis donner l'application à la famille.

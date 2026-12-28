@@ -116,6 +116,7 @@ class TapsTest {
             setPhone = { shown = shown.copy(phone = shown.phone.copy(on = it)) },
             allowPhone = { shown = shown.copy(asking = Ask.PHOTOS) },
             managePhone = {},
+            tellReady = {},
             allow = { done += "allow $it" },
             forgetAsk = { shown = shown.copy(asking = null) },
             usePhone = { done += "phone" },
@@ -222,6 +223,8 @@ class TapsTest {
                     home.copy(tidy = TidyState(Clutter.BLURRED, finished = true, last = 12)) to { tap("Ménage") }
                 ),
             "removed" to (home to { tap("Corbeille") }),
+            "first wait" to
+                (home.copy(waiting = emptyList(), finished = false, goesOn = true) to { tap("Continuer le tri") }),
             "permission" to (home.copy(asking = Ask.PHOTOS) to {}),
             "no photos" to (home.copy(isLocal = true) to {}),
         )

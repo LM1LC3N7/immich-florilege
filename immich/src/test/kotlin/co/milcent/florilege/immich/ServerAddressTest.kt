@@ -15,12 +15,27 @@ class ServerAddressTest {
     }
 
     @Test
-    fun `at home the usual port is guessed`() {
+    fun `https unless http is typed, at home too`() {
+        assertEquals(listOf("https://immich.example.org"), ServerAddress.candidates("immich.example.org"))
+        assertEquals(listOf("https://immich.lan"), ServerAddress.candidates("immich.lan"))
+        assertEquals(listOf("https://192.168.1.20:2283"), ServerAddress.candidates("192.168.1.20:2283"))
+    }
+
+    @Test
+    fun `http typed at home is followed, and the usual port is guessed after`() {
         assertEquals(
-            listOf("https://192.168.1.20", "http://192.168.1.20:2283", "http://192.168.1.20"),
-            ServerAddress.candidates("192.168.1.20"),
+            listOf("http://immich.lan", "http://immich.lan:2283"),
+            ServerAddress.candidates("http://immich.lan"),
         )
         assertEquals(listOf("http://nas.local:8080"), ServerAddress.candidates("http://nas.local:8080"))
+    }
+
+    @Test
+    fun `http is only spoken of when it may help`() {
+        for (text in listOf("192.168.1.20", "immich.lan:2283", "nas")) assertTrue(text, ServerAddress.mayNeedHttp(text))
+        for (text in listOf("photos.example.org", "http://nas", "https://nas", "")) {
+            assertFalse(text, ServerAddress.mayNeedHttp(text))
+        }
     }
 
     @Test

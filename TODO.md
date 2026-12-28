@@ -40,6 +40,8 @@
 - [x] Sans Immich : prévenir que les visages ne sont pas pris en charge (pas de détecteur, décidé)
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
+- [x] La première recherche continue quand on quitte l'application
+- [ ] L'essayer sur un vrai téléphone, écran éteint (Android 17)
 - [ ] Analyse la nuit, en charge et en Wi-Fi
 - [x] Workflow de release signée et mise à jour depuis l'application
 - [x] Actions GitHub fixées par leur empreinte

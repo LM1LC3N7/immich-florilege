@@ -144,6 +144,7 @@ class ScreensTest {
             setPhone = { done += it },
             allowPhone = { done += "allow" },
             managePhone = { done += "manage" },
+            tellReady = { done += "tell" },
             allow = { done += it },
             forgetAsk = { done += "not now" },
             usePhone = { done += "phone" },
@@ -430,6 +431,40 @@ class ScreensTest {
         save("35-options-local")
         compose.onNodeWithText("Passer à Immich").performScrollTo().performClick()
         assertEquals("link", done.last())
+    }
+
+    @Test
+    fun `the first wait can be left, and tells when it is over if asked`() {
+        compose.mainClock.autoAdvance = false
+        val state = UiState(signedIn = true, looked = 128)
+
+        fun next(next: UiState) {
+            shown = next
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(LOOK + 100)
+        }
+        show(state)
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("Commencer").performClick()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("Vous pouvez quitter", substring = true).assertDoesNotExist()
+        next(state.copy(goesOn = true))
+        compose.onNodeWithText("Vous pouvez quitter", substring = true).assertExists()
+        save("56-attente-quitter")
+        compose.onNodeWithText("Prévenir quand c’est prêt").performScrollTo().performClick()
+        assertEquals(listOf<Any>("tell"), done)
+        next(state.copy(goesOn = true, canTell = true))
+        compose.onNodeWithText("une notification dira", substring = true).assertExists()
+        compose.onNodeWithText("Prévenir quand c’est prêt").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an address at home that does not answer in https says how to do without`() {
+        show(UiState(problem = ConnectionProblem.NOT_FOUND, address = "immich.lan"))
+        compose.onNodeWithText("écrivez http://", substring = true).assertExists()
+        save("57-adresse-http")
+        shown = UiState(problem = ConnectionProblem.NOT_FOUND, address = "http://immich.lan")
+        compose.onNodeWithText("Vérifiez l’adresse et le Wi-Fi", substring = true).assertExists()
     }
 
     @Test
@@ -1052,10 +1087,15 @@ class ScreensTest {
     }
 
     @Test
-    fun `the last OK can be undone from the reward and from the home screen`() {
+    fun `the last OK can be undone from the reward and from the trash, no longer from the home screen`() {
         val reward = Reward(1, 24, 0, advice.best, 87)
         show(withTrash.copy(canGoBack = true, reward = reward))
-        save("42-accueil-annuler")
+        compose.onNodeWithText("Annuler le dernier OK").assertDoesNotExist()
+        save("42-accueil-sans-annuler")
+        compose.onNodeWithText("Corbeille").performClick()
+        save("42-corbeille-annuler")
+        look()
+        done.clear()
         compose.onNodeWithText("Annuler le dernier OK").performClick()
         assertEquals(listOf<Any>("undo"), done)
         // Straight to what came back.
@@ -1153,7 +1193,7 @@ class ScreensTest {
     fun `the new buttons are whole on a small phone with the largest text`() {
         val reward = Reward(1, 24, 0, advice.best, 87)
         show(withTrash.copy(canGoBack = true))
-        whole("Annuler le dernier OK", "Continuer le tri", "Corbeille", "Options")
+        whole("Continuer le tri", "Corbeille", "Options")
         save("47-grand-texte-accueil")
         compose.onNodeWithText("Continuer le tri").performClick()
         shown = shown.copy(reward = reward)

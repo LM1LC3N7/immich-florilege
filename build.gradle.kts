@@ -15,6 +15,13 @@ dependencies {
     subprojects.forEach { kover(it) }
 }
 
+// The tests of a module are apart from each other: several at a time, and a core left for the rest of the build.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
+    }
+}
+
 spotless {
     kotlin {
         target("*/src/**/*.kt")

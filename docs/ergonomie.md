@@ -8,7 +8,7 @@ Nielsen Norman Group (utilisateurs âgés).
 | Chaque geste a un bouton (Android, Apple) | Glisser : flèches. Pincer ou toucher deux fois : « Zoomer » |
 | Double appui : zoom, puis retour à la photo entière (Apple) | Plein écran |
 | Prévenir l'erreur plutôt que la signaler (Nielsen) | Le deuxième d'un double appui ne compte pas si autre chose est arrivé sous le doigt (1 s et 48 dp, `Taps`) ; toutes les photos sont sur la carte, jusqu'à 9 |
-| Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Annuler le dernier OK », sur le bravo, l'accueil et les séries |
+| Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Annuler le dernier OK », sur le bravo, dans les séries et en haut de la corbeille ; pas sur l'accueil, où il restait en permanence |
 | Une ou deux actions fortes par écran (Apple) | `BigButton` pour la suite, `SmallButton` pour le reste |
 | Un mot ou un signe en plus de la couleur (les deux) | « ✓ Gardée » ; petite corbeille sur les photos qui partent, pâles à 0,6 |
 | Texte agrandi jusqu'à 200 % (Apple) | Aucun mot coupé, vérifié à 200 % sur 360 × 640 ; ce qui prend trop de place défile avec les photos |

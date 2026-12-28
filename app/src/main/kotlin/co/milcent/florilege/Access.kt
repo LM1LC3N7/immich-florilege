@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
@@ -22,11 +23,17 @@ enum class Ask {
 
     /** To update the app. */
     INSTALL,
+
+    /** To tell that the first series is ready. */
+    NOTIFY,
 }
 
 /** What Android allows already, apart from the photos: see [Gallery]. */
 interface Access {
     val canInstall: Boolean
+
+    /** Notifications are shown. */
+    val canTell: Boolean
 
     /** False when the server is at home and Android keeps the app away from there. Blocking. */
     fun canReach(address: String): Boolean
@@ -36,6 +43,9 @@ class PhoneAccessRights(
     private val context: Context,
 ) : Access {
     override val canInstall: Boolean get() = context.packageManager.canRequestPackageInstalls()
+
+    override val canTell: Boolean get() =
+        context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
     override fun canReach(address: String): Boolean {
         if (Build.VERSION.SDK_INT < ANDROID_17) return true

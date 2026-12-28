@@ -92,6 +92,7 @@ class ReferenceTest {
             setPhone = {},
             allowPhone = {},
             managePhone = {},
+            tellReady = {},
             allow = {},
             forgetAsk = {},
             usePhone = {},

@@ -34,6 +34,7 @@ import co.milcent.florilege.immich.Connector
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -184,8 +185,27 @@ class JourneyTest {
     private val access =
         object : Access {
             override val canInstall = true
+            override val canTell = false
 
             override fun canReach(address: String) = homeAllowed
+        }
+
+    /** What Android would do for the first search, and what it was told to do. */
+    private val away =
+        object : Away {
+            override val isOn = MutableStateFlow(false)
+            val told = ArrayList<Boolean>()
+
+            override fun start() {
+                isOn.value = true
+            }
+
+            override fun stop(tell: Boolean) {
+                isOn.value = false
+                told += tell
+            }
+
+            override fun seen() = Unit
         }
 
     /** What Android was asked, once the person knew why. */
@@ -202,7 +222,7 @@ class JourneyTest {
                 override fun dispatch(request: RecordedRequest) = answer(request)
             }
         server.start()
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access)
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
         compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, { asked += it }) } } }
     }
 
@@ -391,7 +411,7 @@ class JourneyTest {
     /** Android closed the app in the background; the person opens it again. */
     private fun restart() {
         model.viewModelScope.cancel()
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access)
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
         compose.runOnIdle { start++ }
     }
 
@@ -543,6 +563,23 @@ class JourneyTest {
         restart()
         until { model.state.value.waiting.size == 3 }
         assertEquals(false, model.state.value.canGoBack)
+    }
+
+    @Test
+    fun `the first search goes on without the app, tells once it is ready, and never comes again`() {
+        broken = true
+        signIn()
+        until { away.isOn.value && model.state.value.goesOn }
+        compose.runOnIdle { model.onStop() }
+        broken = false
+        until { model.state.value.waiting.size == 3 && away.told.isNotEmpty() }
+        assertEquals("told once", listOf(true), away.told)
+        assertEquals(false, away.isOn.value)
+        // From what is on disk, and with nothing sorted yet.
+        restart()
+        until { model.state.value.finished }
+        assertEquals(false, away.isOn.value)
+        assertEquals(listOf(true), away.told)
     }
 
     @Test

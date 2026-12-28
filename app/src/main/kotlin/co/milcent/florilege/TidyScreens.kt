@@ -319,6 +319,7 @@ private fun GridPhoto(
 internal fun RemovedScreen(
     state: UiState,
     actions: Actions,
+    onUndo: () -> Unit,
     onLeave: () -> Unit,
 ) {
     BackHandler(onBack = onLeave)
@@ -369,6 +370,9 @@ internal fun RemovedScreen(
             Modifier.weight(1f),
             header = {
                 Header(R.string.removed_title, R.string.home, onLeave)
+                if (state.canGoBack) {
+                    SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), onUndo)
+                }
                 Text(
                     stringResource(
                         if (removed?.isEmpty() == true) {

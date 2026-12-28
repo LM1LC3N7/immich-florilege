@@ -8,9 +8,10 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelLazy
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -18,7 +19,13 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 class MainActivity : ComponentActivity() {
-    private val model: TriViewModel by viewModels()
+    private val model: TriViewModel by
+        ViewModelLazy(
+            TriViewModel::class,
+            { kept },
+            { defaultViewModelProviderFactory },
+            { defaultViewModelCreationExtras },
+        )
     private val phone = PhoneAccess(this) { model }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +48,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         model.onStop()
+    }
+
+    /** Closed for good, the work stops, unless Android was told that it goes on. */
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing && !FirstSearch.running.value) kept.clear()
     }
 
     /** Slow work on the main thread and forgotten files show up in the log of the debug version. */
@@ -79,6 +92,11 @@ class MainActivity : ComponentActivity() {
                 Log.w("Florilege", "No report: ${e.javaClass.simpleName}")
             }
         }
+    }
+
+    private companion object {
+        /** Beyond the activity: the first search goes on when the app is swiped away. */
+        val kept = ViewModelStore()
     }
 }
 
@@ -132,6 +150,7 @@ internal fun TriRoot(
                     setPhone = model::setPhone,
                     allowPhone = model::allowPhone,
                     managePhone = { model.ask(Ask.MANAGE) },
+                    tellReady = { model.ask(Ask.NOTIFY) },
                     allow = onAllow,
                     forgetAsk = model::forgetAsk,
                     usePhone = model::usePhone,

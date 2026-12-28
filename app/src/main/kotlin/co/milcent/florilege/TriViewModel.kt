@@ -47,6 +47,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -165,6 +167,10 @@ data class UiState(
     val looked: Int = 0,
     /** Of them, those since the last scene that was found. */
     val lookedInVain: Int = 0,
+    /** The first search goes on when the app is left. */
+    val goesOn: Boolean = false,
+    /** Android shows the notifications of the app. */
+    val canTell: Boolean = false,
 ) {
     /** The nearest first: something to win soon. */
     val nextTrophies: List<Trophy> get() =
@@ -227,6 +233,7 @@ class TriViewModel(
     private val faces: () -> FaceReader,
     private val gallery: Gallery = PhoneGallery(application),
     private val access: Access = PhoneAccessRights(application),
+    private val away: Away = PhoneAway(application),
 ) : AndroidViewModel(application) {
     /** The one Android calls. */
     constructor(application: Application) : this(application, ConnectionStore(application), ::ModelFaceReader)
@@ -305,11 +312,11 @@ class TriViewModel(
             if (it is ImmichException && it.status == 401) signedOut()
         }
 
-    /** Spares the battery: nothing is done behind the back of the person, nor long before it is needed. */
+    /** Spares the battery: nothing is done out of sight after the first series, nor long before it is needed. */
     private val pace =
         object : Pace {
             override suspend fun awake() {
-                visible.first { it }
+                combine(visible, away.isOn) { isVisible, goesOn -> isVisible || goesOn }.first { it }
                 // One thing at a time: the cleaning needs the memory and the network.
                 tidying.state.first { it == null }
             }
@@ -331,6 +338,8 @@ class TriViewModel(
             }
         }
         viewModelScope.launch { tidying.state.collect { tidy -> mutableState.update { it.copy(tidy = tidy) } } }
+        viewModelScope.launch { away.isOn.collect { on -> mutableState.update { it.copy(goesOn = on) } } }
+        viewModelScope.launch { searchAway() }
         checkUpdate()
         val connection = connections.load()
         if (connection != null) {
@@ -341,6 +350,36 @@ class TriViewModel(
             mutableState.update { it.copy(problem = expired(), address = connections.address) }
         }
     }
+
+    /**
+     * The first series of all takes minutes in a large library: nobody has to stay in front of the phone. The next ones get
+     * ready while the person sorts, so this never comes again.
+     */
+    private suspend fun searchAway() {
+        var isOn = false
+        combine(state, visible) { state, isVisible -> isFirstSearch(state) to isVisible }
+            .distinctUntilChanged()
+            .collect { (isFirst, isVisible) ->
+                if (isFirst) {
+                    isOn = true
+                    // Android only lets it start while the app is on screen.
+                    if (isVisible) away.start()
+                } else if (isOn) {
+                    isOn = false
+                    val now = state.value
+                    val isDone = now.signedIn && now.selection == null && (now.finished || now.waiting.isNotEmpty())
+                    if (isDone) options.edit { putBoolean(SEARCHED, true) }
+                    // On disk before Android puts the app to sleep.
+                    withContext(writer.coroutineContext) {}
+                    away.stop(tell = isDone && now.waiting.isNotEmpty() && !isVisible)
+                }
+            }
+    }
+
+    private fun isFirstSearch(state: UiState) =
+        state.signedIn && state.answered == 0 && state.selection == null && !state.finished &&
+            state.waiting.size < state.seriesSize && (!state.isLocal || state.phone.canRead) &&
+            !options.getBoolean(SEARCHED, false)
 
     private fun expired() = if (connections.isExpired) ConnectionProblem.SIGNED_OUT else ConnectionProblem.SIGN_IN_AGAIN
 
@@ -563,13 +602,14 @@ class TriViewModel(
                     Ask.PHOTOS -> gallery.canRead
                     Ask.MANAGE -> gallery.canManage
                     Ask.INSTALL -> access.canInstall
+                    Ask.NOTIFY -> access.canTell
                     Ask.NETWORK -> withContext(Dispatchers.IO) { address == null || access.canReach(address) }
                 }
             if (state.value.asking != what) return@launch
             if (isAllowed) {
                 val then = afterAsk
                 forgetAsk()
-                mutableState.update { it.copy(phone = phoneState()) }
+                mutableState.update { it.copy(phone = phoneState(), canTell = access.canTell) }
                 then?.invoke()
             } else if (isAnswer) {
                 mutableState.update { it.copy(isRefused = true) }
@@ -1217,6 +1257,8 @@ class TriViewModel(
 
     fun onStart() {
         visible.value = true
+        away.seen()
+        mutableState.update { it.copy(canTell = access.canTell) }
         // A short detour through another app is not another opening.
         if (leftAt.let { it == null || SystemClock.elapsedRealtime() - it > VISIT_REST }) welcome(visits.opened())
         // The phone may have been left on the home screen since yesterday.
@@ -1246,6 +1288,8 @@ class TriViewModel(
             checkUpdates = if (BuildConfig.UPDATE_URL.isEmpty()) null else options.getBoolean(CHECK_UPDATES, true),
             byKey = options.getBoolean(BY_KEY, false),
             phone = phoneState(),
+            goesOn = away.isOn.value,
+            canTell = access.canTell,
             selection = selection(),
             isLocal = isLocal,
             order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.RECENT,
@@ -1499,6 +1543,7 @@ class TriViewModel(
         options.edit {
             remove(EARLIER)
             remove(DONE_ALBUMS)
+            remove(SEARCHED)
         }
         seriesInARow = 0
         doneSeries.clear()
@@ -1642,6 +1687,9 @@ class TriViewModel(
 
         /** Meanwhile, what was found last time is shown without looking for new or removed photos. */
         private const val LISTING_REST = 12 * 3_600_000L
+
+        /** The first series was found: what follows waits for the person. */
+        private const val SEARCHED = "searched"
         private const val LISTED_AT = "listedAt"
         private const val SERIES_SIZE = "seriesSize"
         private const val ORDER = "order"

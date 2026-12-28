@@ -74,7 +74,6 @@ internal fun HomeScreen(
     /** The person has just stopped: a second touch at the same place must not start again. */
     hasStopped: Boolean,
     onStart: () -> Unit,
-    onUndo: () -> Unit,
     onOptions: () -> Unit,
     onTidy: () -> Unit,
     onRemoved: () -> Unit,
@@ -143,7 +142,6 @@ internal fun HomeScreen(
         delay(LOOK)
         isReady = true
     }
-    if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), onUndo)
     BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on) { if (isReady) onStart() }
     val options: @Composable (Modifier) -> Unit = {
         SmallButton(R.drawable.ic_options, R.string.options, it, onOptions)

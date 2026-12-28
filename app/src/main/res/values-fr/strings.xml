@@ -614,4 +614,20 @@
         <item quantity="many">Encore %1$,d avant %2$,d</item>
         <item quantity="other">Encore %1$,d avant %2$,d</item>
     </plurals>
+    <string name="problem_not_found_home">Immich ne répond pas en https à cette adresse. S’il est à la maison et sans https, écrivez http:// devant l’adresse.</string>
+    <string name="wait_leave">Vous pouvez quitter l’application : la préparation continue.</string>
+    <string name="wait_leave_told">Vous pouvez quitter l’application : la préparation continue, et une notification dira quand c’est prêt.</string>
+    <string name="wait_tell">Prévenir quand c’est prêt</string>
+    <string name="ask_notify_title">Prévenir quand c’est prêt</string>
+    <string name="ask_notify_why">La première préparation peut être longue. Une notification vous dira quand vos premières photos sont prêtes : inutile d’attendre devant l’écran.</string>
+    <string name="ask_notify_never">Je n’envoie ni rappel, ni publicité : seulement la préparation en cours, puis un mot quand elle est finie.</string>
+    <string name="ask_notify_next">Android va vous demander si l’application peut envoyer des notifications. Touchez « Autoriser ».</string>
+    <string name="ask_notify_refused">Android ne me laisse pas envoyer de notification.</string>
+    <string name="ask_notify_without">Sans cela, la préparation continue aussi : revenez voir quand vous voulez.</string>
+    <string name="notice_work_channel">Première préparation</string>
+    <string name="notice_ready_channel">Photos prêtes</string>
+    <string name="notice_work">Vos premières photos se préparent</string>
+    <string name="notice_work_text">Cela s’arrête tout seul.</string>
+    <string name="notice_ready">Vos premières photos sont prêtes</string>
+    <string name="notice_ready_text">Touchez pour commencer le tri.</string>
 </resources>

@@ -20,7 +20,7 @@ scripts/ci/check-scripts.sh   # ShellCheck, actionlint, zizmor, Gitleaks (Docker
 ./gradlew koverHtmlReport                        # coverage
 ```
 
-Kotlin and lint warnings are errors. The CI does not run on each push (counted minutes): run the
+Kotlin and lint warnings are errors. The CI does not run on each push: run the
 commands above before pushing.
 
 ## Modules
@@ -65,14 +65,17 @@ commands above before pushing.
   write or network on the main thread. Never a large total to do on screen.
 - **Read-only key** (`Connector.READ`) until the person turns the trash on; then `Connector.CHANGE` too, after a new login.
   A key given by the person (`Connector.needed`) is checked, never changed nor deleted.
-- **The password is never stored or logged.** Clear http only to home addresses (`ServerAddress`). No redirect
+- **The password is never stored or logged.** Https unless the person typed `http://`, and clear http only to home
+  addresses (`ServerAddress`); never a silent step down to http. No redirect
   is followed: it could carry the key elsewhere.
 - **Updates** (`Releases`, `ApkInstaller`, docs/release.md): from this repository's GitHub releases only, never
   installed unless the signature is the installed app's, or a key that it named (`ApkInstaller.follows`), never an older one. No GitHub token in the app. Off in `dev`, whose key is public.
 - **Nothing leaves the home** (the update check aside): no Google SDK that talks to Google (Play Services, Firebase, ML Kit),
   no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime (29 MB, and to Microsoft from 1.29); `scripts/ci/check-privacy.sh`
   checks the APK. Photos are never written on the phone.
-- **Battery**: no work out of sight nor long before it is needed (`Pace`), no service, no alarm. The costly work last: faces
+- **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
+  One exception, asked for: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
+  that series is there, one hour at most, and never again (`SEARCHED`). The costly work last: faces
   are read once the scenes are known. What is saved after each group is written at most every 5 s (`saveSoon`).
 - **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.
 - **Large libraries**: tens of thousands of photos on a real phone. Nothing that compares each photo with all the others, and at most
@@ -93,6 +96,7 @@ commands above before pushing.
 - **Words**: one for each idea: garder, mettre à la corbeille, série, annuler (undo), retour (another page). Never écarter, lot, en trop.
 - **A page of a document is never put with another** (`Paper`, `Grouping.isPage`): they look alike and each one counts.
 - **What leaves** wears `Leaving` (a small trash and `PALE`), never the paleness alone. Options go under one of the four `Part`.
+- **« Annuler le dernier OK »** is on the reward, above the series, at the ends and at the top of « Corbeille »; not on the home screen.
 - **The last OK** of the day is kept on disk (`lastDone`) to be undone after a restart; a new selection forgets it.
 - **`Ask.MANAGE`** comes at the second confirmation of Android, once the person has seen what it saves.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
@@ -102,7 +106,8 @@ commands above before pushing.
 - **Double taps** (`Taps`): ignored at the root when what is on screen changed since the first one, at the same place. `Page` and
   `Framed` tell it (`NewPlace`); so must what replaces a part of a screen. A dialog is a `Question`. `TapsTest` taps twice on every
   button: add each new screen there. The OK of a series also waits `LOOK` when it comes by itself.
-- **Game** (`Play.kt`, `RewardScreen`): rewards real work, takes nothing back, always lets the person stop. No notification.
+- **Game** (`Play.kt`, `RewardScreen`): rewards real work, takes nothing back, always lets the person stop. No notification, but the one of
+  the first series.
 - **No screen leaves by itself**: the reward did, and put the next OK under a finger going for « Ça suffit ». Two buttons of opposite
   meanings never take the same place from one screen to the next.
 - **A refused key** (`Connections.expire`) forgets only the key: the address and the user stay, so that the sorting is found again by the
@@ -124,6 +129,8 @@ commands above before pushing.
 - **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.
 - **Visitors** (`Visits.kt`, `VisitScreens.kt`, `VisitorDrawings.kt`): never beside photos to sort, never over the main buttons,
   nobody when animations are off, nothing to miss. Drawn in code; enum names are stored, never rename them.
+- CI: three jobs side by side (scripts, tests, release). `lintVitalRelease` is left out there since `lintRelease` looks for more. The
+  cache is written by main only: that is why the CI also runs on main when the build changes.
 - Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
   only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.

@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.milcent.florilege.engine.Advice
@@ -92,6 +93,7 @@ import co.milcent.florilege.immich.ConnectionProblem
 import co.milcent.florilege.immich.Connector
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
+import co.milcent.florilege.immich.ServerAddress
 
 class Actions(
     val signIn: (address: String, email: String, password: String, withTrash: Boolean) -> Unit,
@@ -131,6 +133,8 @@ class Actions(
     /** Says why, asks Android for the photos of the phone, then turns this on. */
     val allowPhone: () -> Unit,
     val managePhone: () -> Unit,
+    /** Says why, then asks Android to let the app tell that the first series is ready. */
+    val tellReady: () -> Unit,
     /** Why was read: Android may ask. */
     val allow: (Ask) -> Unit,
     val forgetAsk: () -> Unit,
@@ -236,7 +240,13 @@ private fun Screens(
             }
 
             showRemoved -> {
-                RemovedScreen(state, actions) { showRemoved = false }
+                val undo = {
+                    actions.goBack()
+                    // To see what came back.
+                    showRemoved = false
+                    started = true
+                }
+                RemovedScreen(state, actions, undo) { showRemoved = false }
             }
 
             showSelection -> {
@@ -266,11 +276,6 @@ private fun Screens(
                     hasStopped,
                     onStart = {
                         hasStopped = false
-                        started = true
-                    },
-                    onUndo = {
-                        actions.goBack()
-                        // To see what came back.
                         started = true
                     },
                     onOptions = { showOptions = true },
@@ -333,7 +338,7 @@ private fun Screens(
 
             else -> {
                 BackHandler { started = false }
-                WaitScreen(state, visit) { started = false }
+                WaitScreen(state, visit, actions.tellReady) { started = false }
             }
         }
     }
@@ -788,6 +793,9 @@ private fun trouble(
     problems: Set<ConnectionProblem>,
 ): (@Composable () -> Unit)? {
     val problem = state.problem?.takeIf { it in problems } ?: return null
+    if (problem == ConnectionProblem.NOT_FOUND && ServerAddress.mayNeedHttp(state.address.orEmpty())) {
+        return told(R.string.problem_not_found_home)
+    }
     return told(problem.message(), state.missingRights)
 }
 
@@ -824,6 +832,7 @@ private fun ConnectionProblem.message() =
 private fun WaitScreen(
     state: UiState,
     visit: Visit?,
+    onTell: () -> Unit,
     onHome: () -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
     Page {
@@ -835,6 +844,11 @@ private fun WaitScreen(
             Text(selectionName(state.selection), style = MaterialTheme.typography.titleLarge)
         }
         SortingShow(state)
+        if (state.goesOn) {
+            val text = if (state.canTell) R.string.wait_leave_told else R.string.wait_leave
+            Text(stringResource(text), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            if (!state.canTell) SmallButton(null, R.string.wait_tell, Modifier.fillMaxWidth(), onTell)
+        }
         SafetyNote(state)
     }
     Visiting(visit, Modifier.safeDrawingPadding())
