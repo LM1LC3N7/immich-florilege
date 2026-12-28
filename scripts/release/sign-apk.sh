@@ -9,6 +9,8 @@ set -euo pipefail
 [ -n "${2:-}" ] || fail "usage: sign-apk.sh UNSIGNED.apk SIGNED.apk"
 [ -n "${SIGNING_KEYSTORE_BASE64:-}" ] && [ -n "${SIGNING_STORE_PASSWORD:-}" ] ||
     fail "No signing key in the secrets, see docs/release.md"
+# The signature vouches for what is inside: not for another app, nor another version.
+"$(dirname "$0")/check-unsigned.sh" "$1"
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

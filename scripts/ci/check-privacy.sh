@@ -16,7 +16,8 @@ status=0
 # an Immich at home, the services for the first search (FirstSearch). The last one is AndroidX's own, internal to the app.
 service='FOREGROUND_SERVICE|FOREGROUND_SERVICE_DATA_SYNC|WAKE_LOCK|POST_NOTIFICATIONS'
 media='READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|ACCESS_MEDIA_LOCATION|MANAGE_MEDIA'
-extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" |
+# aapt2 also writes uses-permission-sdk-23: the phone grants that one as well.
+extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" |
     grep -vxE "android\.permission\.(INTERNET|ACCESS_LOCAL_NETWORK|$media|$service|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION)|co\.milcent\.florilege(\.dev)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)
 if [ -n "$extra" ]; then
     echo "Unexpected permissions: $extra"

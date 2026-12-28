@@ -131,8 +131,8 @@ commands above before pushing.
   nobody when animations are off, nothing to miss. Drawn in code; enum names are stored, never rename them.
 - CI: three jobs side by side (scripts, tests, release). `lintVitalRelease` is left out there since `lintRelease` looks for more. The
   cache is written by main only: that is why the CI also runs on main when the build changes.
-- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
-  only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
+- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `tests` and `build` jobs have no secret, no cache
+  and a machine each: no test code runs where the APK is built. Only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.
 - `applicationId` `co.milcent.florilege` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.

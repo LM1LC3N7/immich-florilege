@@ -80,7 +80,11 @@ réponses et les trophées sont perdus.
 Oui. Les scripts ne contiennent aucun secret, et les lire n'aide pas à signer. Les secrets sont chiffrés chez GitHub, masqués dans
 les journaux et jamais donnés à la pull request d'un fork. `lineage.bin` n'est pas secret : il est dans chaque APK.
 
-- Le job qui compile n'a **aucun secret** : une dépendance piégée ne peut pas lire la clé. Un second job, sans Gradle, signe.
+- Le job qui compile n'a **aucun secret** : une dépendance piégée ne peut pas lire la clé. Un autre job, sans Gradle, signe.
+- Les tests tournent sur une autre machine que la compilation, et aucune des deux ne reprend de cache : rien de ce qu'un test ou
+  une exécution précédente a laissé n'est signé.
+- Avant de signer, l'APK doit être celui de ce job (SHA-256), avec le bon identifiant, la version attendue et fermé au débogage
+  (`check-unsigned.sh`).
 - Les actions GitHub sont fixées par empreinte.
 - Les secrets sont dans l'environnement `release`, réservé à `main`.
 

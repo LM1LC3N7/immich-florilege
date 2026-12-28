@@ -50,6 +50,26 @@ sign() {
 }
 keys() { apk_chain "$1" | wc -l | tr -d ' '; }
 
+# What must never be signed. The real answer of aapt2, changed on the way.
+AAPT2=$(build_tool aapt2)
+export REAL_AAPT2=$AAPT2
+cat >"$work/bin/changed-aapt2" <<'TOOL'
+#!/usr/bin/env bash
+"$REAL_AAPT2" "$@" | sed "$CHANGE"
+TOOL
+chmod +x "$work/bin/changed-aapt2"
+yes check-unsigned.sh "$unsigned"
+export AAPT2="$work/bin/changed-aapt2"
+CHANGE="s/name='co.milcent.florilege'/name='co.milcent.florilege.dev'/" no "Not the app" check-unsigned.sh "$unsigned"
+CHANGE="s/versionName='/&9/" no "Not the version" check-unsigned.sh "$unsigned"
+CHANGE="s/versionCode='/&9/" no "Not the version" check-unsigned.sh "$unsigned"
+CHANGE="\$a application-debuggable" no "debuggable" check-unsigned.sh "$unsigned"
+export SIGNING_KEYSTORE_BASE64=none SIGNING_STORE_PASSWORD=none
+CHANGE="\$a application-debuggable" no "debuggable" sign-apk.sh "$unsigned" "$work/never.apk"
+unset SIGNING_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD
+export AAPT2=$REAL_AAPT2
+echo "Wrong APK: ok"
+
 touch "$FAKE/down"
 no "gh auth login" setup-signing.sh "$work/k1" me/app
 rm "$FAKE/down"
