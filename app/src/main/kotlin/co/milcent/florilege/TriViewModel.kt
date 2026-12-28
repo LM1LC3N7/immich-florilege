@@ -318,9 +318,11 @@ class TriViewModel(
         } else if (isLocal) {
             startPhone()
         } else if (connections.address != null) {
-            mutableState.update { it.copy(problem = ConnectionProblem.SIGN_IN_AGAIN, address = connections.address) }
+            mutableState.update { it.copy(problem = expired(), address = connections.address) }
         }
     }
+
+    private fun expired() = if (connections.isExpired) ConnectionProblem.SIGNED_OUT else ConnectionProblem.SIGN_IN_AGAIN
 
     fun signIn(
         address: String,
@@ -375,6 +377,7 @@ class TriViewModel(
         val canTrash = withTrash || state.value.asksTrash
         // Its key is about to be replaced: a refusal in the meantime would look like a key removed by somebody.
         val before = listOfNotNull(analysis, homeJob, sending)
+        val lastUser = connections.userId
         before.forEach { it.cancel() }
         viewModelScope.launch {
             before.forEach { it.join() }
@@ -388,7 +391,7 @@ class TriViewModel(
                     putBoolean(BY_KEY, byKey)
                     putBoolean(TRASH, canTrash)
                 }
-                if (link.let { it != null && it.userId != connection.userId }) forget()
+                if (lastUser != null && lastUser != connection.userId) forget()
                 if (isLocal) leavePhone()
                 start(connection)
             } catch (e: ConnectionFailure) {
@@ -808,9 +811,18 @@ class TriViewModel(
         searchingPhone?.cancel()
         analysis?.cancel()
         removing?.cancel()
+        homeJob?.cancel()
         tidying.close()
-        connections.clear()
-        mutableState.value = emptyState().copy(update = state.value.update, problem = ConnectionProblem.REFUSED)
+        // The address is kept, which few people know, and whose photos these are: what was sorted is theirs.
+        connections.expire()
+        link = null
+        pictures = null
+        mutableState.value =
+            emptyState().copy(
+                update = state.value.update,
+                problem = ConnectionProblem.SIGNED_OUT,
+                address = connections.address,
+            )
     }
 
     private fun refused() {
@@ -1232,7 +1244,6 @@ class TriViewModel(
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
         val keys = shown.mapTo(HashSet()) { it.key }
         refresh { it.copy(waiting = it.waiting.filter { scene -> scene.key !in keys }, canGoBack = true) }
-        // First: the reward stays a little longer for a visitor.
         welcome(visits.sorted())
         mutableState.update { it.copy(reward = reward(now, it, shown)) }
         bringBack()
@@ -1334,6 +1345,8 @@ class TriViewModel(
 
     fun recover(id: String) {
         val trash = trash() ?: return
+        // Another try: the last failure is no news any more.
+        mutableState.update { it.copy(removedLost = false) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { trash.recover(id) }

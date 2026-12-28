@@ -25,7 +25,7 @@
     <string name="vote_text">Touchez les photos à garder. Glissez pour passer à la série suivante.</string>
     <string name="vote_done">Garder ce choix</string>
     <string name="vote_all">Les garder toutes</string>
-    <string name="vote_back">Revenir en arrière</string>
+    <string name="vote_back">Annuler le dernier OK</string>
     <string name="photo_kept">Gardée</string>
     <string name="photo_not_kept">Non gardée</string>
     <string name="photo_zoom">Agrandir</string>
@@ -44,11 +44,11 @@
     <string name="results_share">Envoyer les résultats</string>
     <string name="results_share_note">Un petit fichier, avec seulement les choix et des chiffres : jamais les photos.</string>
     <string name="sign_out">Changer de compte</string>
-    <string name="sign_out_text">Vos réponses seront effacées de ce téléphone. Vos photos ne changent pas.</string>
+    <string name="sign_out_text">Votre progression sera effacée de ce téléphone : trophées, jours de suite, dernières photos à reprendre. Vos photos ne changent pas.</string>
     <string name="cancel">Annuler</string>
     <string name="finished_title">Bravo, c’est terminé !</string>
     <string name="finished_text">Il n’y a plus de photos semblables à comparer.</string>
-    <string name="goal_text">Vous avez assez répondu pour l’essai.</string>
+    <string name="goal_text">Vous avez assez répondu : ces chiffres sont fiables.</string>
     <string name="lost_title">La connexion est perdue</string>
     <string name="lost_text">Vos réponses sont gardées. Je réessaie tout seul : vérifiez le Wi-Fi.</string>
     <string name="retry">Réessayer</string>
@@ -87,9 +87,9 @@
     <string name="viewer_next">Photo suivante</string>
     <string name="series_title">Voici mon choix</string>
     <plurals name="results_count">
-        <item quantity="one">%1$d réponse. L’essai devient fiable vers %2$d.</item>
-        <item quantity="many">%1$d réponses. L’essai devient fiable vers %2$d.</item>
-        <item quantity="other">%1$d réponses. L’essai devient fiable vers %2$d.</item>
+        <item quantity="one">%1$d réponse. Ces chiffres deviennent fiables vers %2$d.</item>
+        <item quantity="many">%1$d réponses. Ces chiffres deviennent fiables vers %2$d.</item>
+        <item quantity="other">%1$d réponses. Ces chiffres deviennent fiables vers %2$d.</item>
     </plurals>
     <string name="options_series">Nombre de séries à valider d’un coup</string>
     <plurals name="options_series_size">
@@ -294,7 +294,7 @@
     <string name="tidy_screenshots">Captures d’écran</string>
     <string name="tidy_screenshots_text">Celles de plus d’un mois</string>
     <string name="tidy_receipts">Tickets et factures</string>
-    <string name="tidy_receipts_text">Ceux de plus de deux ans : la garantie est passée</string>
+    <string name="tidy_receipts_text">Ceux de plus de deux ans. Gardez ceux des travaux et des gros achats.</string>
     <string name="tidy_blurred">Photos ratées</string>
     <string name="tidy_blurred_text">Entièrement floues, noires ou vides</string>
     <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich.</string>
@@ -307,8 +307,8 @@
     <string name="tidy_lost">La connexion est perdue. Je réessaie tout seul.</string>
     <string name="tidy_done">Rien d’autre à ranger ici !</string>
     <string name="tidy_other">Voir le reste du ménage</string>
-    <string name="removed_title">Dernières photos écartées</string>
-    <string name="removed_text">Touchez une photo pour la reprendre. Les plus anciennes sont dans la corbeille d’Immich.</string>
+    <string name="removed_title">Corbeille</string>
+    <string name="removed_text">Les dernières photos mises à la corbeille. Touchez-en une pour l’agrandir, puis la reprendre. Les plus anciennes sont dans la corbeille d’Immich.</string>
     <string name="removed_none">Aucune photo à reprendre ici.</string>
     <string name="removed_lost">Immich ne répond pas. Réessayez dans un instant.</string>
     <string name="login_with_key">Utiliser une clé d’API</string>
@@ -435,7 +435,7 @@
     <string name="options_trash_phone">Mettre à la corbeille du téléphone les photos non gardées</string>
     <string name="tidy_spared_phone">Je ne propose jamais une photo favorite ou retouchée.</string>
     <string name="tidy_needs_trash_phone">Pour faire le ménage, activez d’abord la corbeille : ce qui part peut être repris pendant 30 jours.</string>
-    <string name="removed_text_phone">Touchez une photo pour la reprendre. Elles restent 30 jours dans la corbeille du téléphone.</string>
+    <string name="removed_text_phone">Les dernières photos mises à la corbeille. Touchez-en une pour l’agrandir, puis la reprendre. Elles restent 30 jours dans la corbeille du téléphone.</string>
     <string name="removed_lost_phone">La corbeille du téléphone ne répond pas. Réessayez dans un instant.</string>
     <string name="selection_folders">Un dossier</string>
     <string name="selection_folder_leaves">Ce dossier quitte la liste. Il y reviendra quand il recevra des photos.</string>
@@ -526,4 +526,21 @@
         <item>le lieu</item>
         <item>le cadrage : de près ou de loin</item>
     </string-array>
+    <plurals name="sign_out_unsent">
+        <item quantity="one">%1$d choix n’est pas encore envoyé à Immich : il sera perdu.</item>
+        <item quantity="many">%1$d choix ne sont pas encore envoyés à Immich : ils seront perdus.</item>
+        <item quantity="other">%1$d choix ne sont pas encore envoyés à Immich : ils seront perdus.</item>
+    </plurals>
+    <string name="removed_take">Reprendre cette photo</string>
+    <string name="removed_wait">Un instant…</string>
+    <string name="removed_back">Reprise</string>
+    <string name="results_row">Vos choix, et ceux de l’application</string>
+    <string name="sign_out_title">Changer de compte ?</string>
+    <string name="sign_out_yes">Effacer et changer</string>
+    <string name="start_again_title">Revenir au début ?</string>
+    <string name="start_again_yes">Effacer et recommencer</string>
+    <string name="problem_signed_out">Immich ne reconnaît plus ce téléphone. Reconnectez-vous : votre tri est gardé.</string>
+    <string name="trash_trouble">La corbeille ne marche pas</string>
+    <string name="trash_trouble_off">La corbeille d’Immich est éteinte. Vos photos ne risquent rien : aucune n’est retirée. Demandez à la personne qui a installé Immich de la rallumer.</string>
+    <string name="trash_see_options">Voir les options</string>
 </resources>

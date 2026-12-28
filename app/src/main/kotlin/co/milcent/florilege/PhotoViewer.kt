@@ -116,6 +116,9 @@ internal fun PhotoViewer(
     kept: (Advice) -> Set<String>,
     picture: suspend (String, Boolean) -> Bitmap?,
     onToggle: (Advice, String) -> Unit,
+    /** On the main button, for each photo. */
+    words: ((id: String) -> Int)? = null,
+    trouble: Int? = null,
     onClose: (scene: Int) -> Unit,
 ) {
     val pages = remember(series) { series.flatMapIndexed { s, scene -> scene.photos.indices.map { s to it } } }
@@ -162,11 +165,13 @@ internal fun PhotoViewer(
             },
             modifier.heightIn(min = 56.dp),
         ) {
-            Text((if (isKept) "✓ " else "") + stringResource(if (isKept) R.string.photo_kept else R.string.viewer_keep))
+            val word = words?.invoke(id) ?: if (isKept) R.string.photo_kept else R.string.viewer_keep
+            Text((if (isKept) "✓ " else "") + stringResource(word))
         }
     }
     val controls: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            trouble?.let { Trouble(it) }
             if (low) keep(Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 Arrow(R.drawable.ic_previous, R.string.viewer_previous, pager.currentPage > 0) {

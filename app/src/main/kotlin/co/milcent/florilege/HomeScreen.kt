@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -31,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -70,7 +68,7 @@ internal fun HomeScreen(
     actions: Actions,
     visit: Visit?,
     onStart: () -> Unit,
-    onResults: () -> Unit,
+    onUndo: () -> Unit,
     onOptions: () -> Unit,
     onTidy: () -> Unit,
     onRemoved: () -> Unit,
@@ -94,6 +92,16 @@ internal fun HomeScreen(
             }
             Text(dayName(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Blocks {
+                state.trashTrouble?.let { trouble ->
+                    Block {
+                        Text(stringResource(R.string.trash_trouble), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(trouble.message()),
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        SecondButton(R.string.trash_see_options, onOptions)
+                    }
+                }
                 state.update?.let { UpdateBlock(it.step, actions.update) }
                 PhoneNews(state, actions)
                 Leftovers(state, actions)
@@ -118,21 +126,21 @@ internal fun HomeScreen(
                 Figures(state)
                 state.memory?.let { Memory(it, actions.picture) }
             }
-            state.trashTrouble?.let { Trouble(it.message()) }
             SafetyNote(state)
-            // At the very end: there when a photo is missed, not an invitation to look for one.
-            if (state.trash && state.trashed > 0) {
-                TextButton(onRemoved, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.removed_title)) }
-            }
         }
         // On top of the buttons, never over them.
         Visiting(visit)
     }
 }) {
+    if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), onUndo)
     BigButton(if (state.answered == 0) R.string.home_start else R.string.home_go_on, onClick = onStart)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SmallButton(R.drawable.ic_results, R.string.results, Modifier.weight(1f), onResults)
-        SmallButton(R.drawable.ic_options, R.string.options, Modifier.weight(1f), onOptions)
+    val options: @Composable (Modifier) -> Unit = {
+        SmallButton(R.drawable.ic_options, R.string.options, it, onOptions)
+    }
+    if (state.trash) {
+        Pair({ SmallButton(R.drawable.ic_trash, R.string.removed_title, it, onRemoved) }, options)
+    } else {
+        options(Modifier.fillMaxWidth())
     }
 }
 

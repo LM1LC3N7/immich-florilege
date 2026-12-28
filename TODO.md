@@ -21,7 +21,9 @@
 - [x] Refuser si la corbeille du serveur est désactivée
 - [x] Essayer la corbeille sur un vrai téléphone : 20 séries, 17 photos à la corbeille
 - [x] Retrouver le nombre de photos triées après une réinstallation (les photos gardées ; celles retirées sont inconnues)
-- [x] Écran « Dernières photos écartées » pour en reprendre une seule sans ouvrir Immich
+- [x] Écran « Corbeille » pour reprendre une photo sans ouvrir Immich
+- [x] Audit d'ergonomie (`docs/audit-ux.md`, demande de fusion n° 2) : points 1 à 8, 10 et 17, et les quatre décisions
+- [ ] Audit d'ergonomie : les autres points P2 et P3, et le tableau des intitulés
 - [x] Écarter du téléphone ce qui l'est d'Immich, par empreinte SHA-1, dans la corbeille Android
 - [ ] Photos du téléphone : essayer sur un vrai téléphone, et vérifier que l'app Immich ne renvoie pas une photo retirée
 - [x] Trier un album ou une période

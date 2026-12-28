@@ -202,10 +202,12 @@ private fun TidyPage(
             itemsIndexed(page, key = { _, it -> it.id }) { index, photo ->
                 val isKept = photo.id in tidy.kept
                 Box {
-                    GridPhoto(photo.id, index + 1, isKept, actions.picture) {
-                        haptics.performHapticFeedback(toggleFeedback(!isKept))
-                        actions.keepTidy(photo.id)
-                    }
+                    val touch =
+                        Modifier.toggleable(isKept, role = Role.Checkbox) {
+                            haptics.performHapticFeedback(toggleFeedback(!isKept))
+                            actions.keepTidy(photo.id)
+                        }
+                    GridPhoto(photo.id, index + 1, isKept, actions.picture, modifier = touch)
                     val name =
                         stringResource(R.string.photo_zoom) + " " + stringResource(R.string.photo_name, index + 1)
                     FilledTonalIconButton(
@@ -262,34 +264,35 @@ private fun PhotoGrid(
     photos()
 }
 
-/** Pale unless it is kept, like the photos of the scenes. */
+/** Pale unless it is kept, like the photos of the scenes; in the trash, all are there to be looked at. */
 @Composable
 private fun GridPhoto(
     id: String,
     number: Int,
     isKept: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
-    onToggle: (Boolean) -> Unit,
+    state: String? = stringResource(if (isKept) R.string.photo_kept else R.string.photo_not_kept),
+    isPale: Boolean = !isKept,
+    modifier: Modifier,
 ) {
     val name = stringResource(R.string.photo_name, number)
-    val state = stringResource(if (isKept) R.string.photo_kept else R.string.photo_not_kept)
     Box(
         Modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .toggleable(isKept, role = Role.Checkbox, onValueChange = onToggle)
+            .then(modifier)
             .semantics {
                 contentDescription = name
-                stateDescription = state
+                state?.let { stateDescription = it }
             },
     ) {
-        Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (isKept) 1f else 0.55f))
+        Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (isPale) 0.55f else 1f))
         if (isKept) Tick(32.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp))
     }
 }
 
-/** The way back for one photo. Discreet on purpose: looking for regrets would undo the sorting. */
+/** The way back for one photo: seen large first, then taken back. */
 @Composable
 internal fun RemovedScreen(
     state: UiState,
@@ -298,7 +301,39 @@ internal fun RemovedScreen(
 ) {
     BackHandler(onBack = onLeave)
     LaunchedEffect(Unit) { actions.showRemoved() }
+    val lost = if (state.isLocal) R.string.removed_lost_phone else R.string.removed_lost
     val removed = state.removed
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    // The answer takes a moment.
+    var asked by rememberSaveable { mutableStateOf<String?>(null) }
+    val open = removed.orEmpty().indexOfFirst { it.id == opened }
+    if (removed != null && open >= 0) {
+        val ids = removed.map { it.id }
+        val all = remember(ids) { listOf(asScene(ids.map { Photo(it, "", 0, 0, 0) })) }
+        val back = removed.filter { it.isBack }.mapTo(HashSet()) { it.id }
+        PhotoViewer(
+            all,
+            0 to open,
+            { back },
+            actions.picture,
+            onToggle = { _, id ->
+                if (id !in back && (asked != id || state.removedLost)) {
+                    asked = id
+                    actions.recover(id)
+                }
+            },
+            onClose = { opened = null },
+            words = { id ->
+                when {
+                    id in back -> R.string.removed_back
+                    id == asked && !state.removedLost -> R.string.removed_wait
+                    else -> R.string.removed_take
+                }
+            },
+            trouble = if (state.removedLost) lost else null,
+        )
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -322,20 +357,22 @@ internal fun RemovedScreen(
                         },
                     ),
                 )
-                if (state.removedLost) {
-                    Trouble(
-                        if (state.isLocal) R.string.removed_lost_phone else R.string.removed_lost,
-                    )
-                }
+                if (state.removedLost) Trouble(lost)
                 if (removed == null && !state.removedLost) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (removed == null && state.removedLost) SecondButton(R.string.retry, actions.showRemoved)
             },
         ) {
             items(removed.orEmpty(), key = { it.id }) { photo ->
                 val number = removed.orEmpty().indexOf(photo) + 1
-                GridPhoto(photo.id, number, photo.isBack, actions.picture) {
-                    if (!photo.isBack) actions.recover(photo.id)
-                }
+                GridPhoto(
+                    photo.id,
+                    number,
+                    photo.isBack,
+                    actions.picture,
+                    if (photo.isBack) stringResource(R.string.removed_back) else null,
+                    isPale = false,
+                    Modifier.clickable(role = Role.Button) { opened = photo.id },
+                )
             }
         }
     }

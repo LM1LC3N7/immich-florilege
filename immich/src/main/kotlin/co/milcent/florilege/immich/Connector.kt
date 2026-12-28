@@ -29,6 +29,9 @@ enum class ConnectionProblem {
 
     /** Connected by a version that did not keep all that is needed now. */
     SIGN_IN_AGAIN,
+
+    /** The key that worked until now is refused: somebody removed it in Immich. */
+    SIGNED_OUT,
 }
 
 class ConnectionFailure(

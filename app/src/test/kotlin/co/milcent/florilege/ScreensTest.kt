@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
@@ -43,6 +44,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.core.graphics.createBitmap
@@ -102,11 +104,14 @@ class ScreensTest {
                 changed = scene.key to photos
                 shown = shown.copy(changes = shown.changes + (scene.key to photos))
             },
-            goBack = {},
+            goBack = {
+                done += "undo"
+                shown = shown.copy(reward = null)
+            },
             renew = { renewed = true },
             rewardSeen = { shown = shown.copy(reward = null) },
             retry = {},
-            signOut = {},
+            signOut = { done += "sign out" },
             share = {},
             setAlwaysExplain = { explain = it },
             setVisits = { done += it },
@@ -333,13 +338,14 @@ class ScreensTest {
         compose.runOnIdle { back.onBackPressed() }
         compose.runOnIdle { back.onBackPressed() }
         val best = advice.best
-        // It leaves by itself.
         compose.mainClock.autoAdvance = false
         shown = home.copy(reward = Reward(sorted = 120, photos = 20, spareBytes = 48_000_000, best = best, run = 3))
+        Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(300)
         check("bravo", "Continuer")
         compose.onNodeWithText("+20 photos triées").assertIsDisplayed()
         shown = home.copy(waiting = emptyList(), finished = false, looked = 128, lookedInVain = 128)
+        Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(3_000)
         save("40-$name-attente")
         compose.onNodeWithText("Je continue plus loin", substring = true).assertExists()
@@ -374,7 +380,7 @@ class ScreensTest {
         assertEquals(listOf<Any>("phone"), done)
         compose.onNodeWithText("Dans Immich").performScrollTo().performClick()
         compose.onNodeWithText("Me connecter").assertExists()
-        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithContentDescription("Retour").performClick()
         compose.onNodeWithText("Où sont vos photos ?").assertExists()
     }
 
@@ -504,7 +510,7 @@ class ScreensTest {
     fun `the OK waits until the whole series is on screen`() {
         showSeries(UiState(signedIn = true, waiting = series.take(2)))
         compose.onNodeWithText("Je prépare : 2 sur 10").assertIsDisplayed()
-        compose.onNodeWithText("OK", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("OK pour", substring = true).assertDoesNotExist()
         save("8-preparation")
         shown = shown.copy(waiting = series.take(4))
         look()
@@ -515,6 +521,7 @@ class ScreensTest {
     @Test
     fun `keeping a choice goes on to the next scene, and the series is ready after the last one`() {
         showSeries(UiState(signedIn = true, waiting = series.take(2), finished = true))
+        look()
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
         compose.onNodeWithText("Garder ce choix").performClick()
         compose.onNodeWithText("Série 2 sur 2").assertIsDisplayed()
@@ -530,7 +537,7 @@ class ScreensTest {
     }
 
     @Test
-    fun `each OK is rewarded, then the next series comes by itself`() {
+    fun `each OK is rewarded, until the person goes on`() {
         val reward = Reward(2, 24, 85_000_000, advice.best, 87)
         showSeries(UiState(signedIn = true, waiting = series, answered = 30))
         compose.mainClock.autoAdvance = false
@@ -543,14 +550,19 @@ class ScreensTest {
             compose.mainClock.advanceTimeBy(800)
             save("16-confettis-$time")
         }
-        compose.mainClock.advanceTimeBy(10_000)
-        assertEquals(null, shown.reward)
+        // Leaving by itself, it put the next OK under a finger on its way to « Ça suffit ».
+        compose.mainClock.advanceTimeBy(60_000)
+        compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
+        val stop = compose.onNodeWithText("Ça suffit pour l’instant").getBoundsInRoot()
         compose.mainClock.autoAdvance = true
-        compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed()
+        compose.onNodeWithText("Continuer").performClick()
+        val ok = compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed().getBoundsInRoot()
+        assertTrue("$stop, $ok", stop.bottom <= ok.top)
+        assertEquals(null, accepted)
     }
 
     @Test
-    fun `a goal or a trophy waits for the person`() {
+    fun `a goal or a trophy is shown with the reward`() {
         val reward = Reward(1, 24, 0, advice.best, 104, 100, setOf(Trophy.LIGHT))
         showSeries(UiState(signedIn = true, waiting = series, answered = 30, reward = reward))
         compose.mainClock.advanceTimeBy(20_000)
@@ -822,7 +834,7 @@ class ScreensTest {
     }
 
     @Test
-    fun `the results open on demand`() {
+    fun `the results open from the options`() {
         val scores =
             mapOf(
                 Confidence.SURE to Score(40, 40, 39, 44, 0),
@@ -838,11 +850,13 @@ class ScreensTest {
                 scores = scores,
             ),
         )
-        compose.onNodeWithText("Résultats").performClick()
-        compose.onNodeWithText("Vous avez assez répondu pour l’essai.").assertIsDisplayed()
+        compose.onNodeWithText("Résultats").assertDoesNotExist()
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("Résultats").performScrollTo().performClick()
+        compose.onNodeWithText("Vous avez assez répondu", substring = true).assertIsDisplayed()
         save("3-resultats")
         compose.onNodeWithContentDescription("Retour").performScrollTo().performClick()
-        compose.onNodeWithText("Bonjour").assertIsDisplayed()
+        compose.onNodeWithText("Résultats").assertExists()
     }
 
     @Test
@@ -960,7 +974,7 @@ class ScreensTest {
     fun `the options say what the trash does, and what is wrong with it`() {
         show(withTrash.copy(aside = 131, pending = 2, trashTrouble = TrashTrouble.OFF, checkUpdates = true))
         compose.onNodeWithText("Options").performClick()
-        compose.onNodeWithText("La corbeille d’Immich est désactivée", substring = true).assertExists()
+        compose.onNodeWithText("La corbeille d’Immich est éteinte", substring = true).assertExists()
         compose.onNodeWithText("2 choix restent à envoyer à Immich.").assertExists()
         compose.onNodeWithText("Les mettre à la corbeille").performScrollTo()
         save("15-corbeille-options")
@@ -1000,6 +1014,122 @@ class ScreensTest {
     }
 
     @Test
+    fun `the last OK can be undone from the reward and from the home screen`() {
+        val reward = Reward(1, 24, 0, advice.best, 87)
+        show(withTrash.copy(canGoBack = true, reward = reward))
+        save("42-accueil-annuler")
+        compose.onNodeWithText("Annuler le dernier OK").performClick()
+        assertEquals(listOf<Any>("undo"), done)
+        // Straight to what came back.
+        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        shown = shown.copy(reward = reward)
+        save("42-bravo-annuler")
+        compose.onNodeWithText("Annuler le dernier OK").performClick()
+        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+        shown = shown.copy(canGoBack = false, reward = reward)
+        compose.onNodeWithText("Annuler le dernier OK").assertDoesNotExist()
+        compose.onNodeWithText("Ça suffit pour l’instant").performClick()
+        compose.onNodeWithText("Annuler le dernier OK").assertDoesNotExist()
+        compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the arrow of an open scene goes back to the list`() {
+        showSeries(UiState(signedIn = true, waiting = series))
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performClick()
+        compose.onNodeWithContentDescription("Retour").performClick()
+        compose.onNodeWithText("Voici mon choix").assertIsDisplayed()
+    }
+
+    @Test
+    fun `each screen of the sorting has a visible way home`() {
+        val state = withTrash.copy(waiting = emptyList())
+        val screens =
+            mapOf(
+                "attente" to state.copy(finished = false),
+                "perdue" to state.copy(finished = false, connectionLost = true),
+                "fini" to state,
+                "album" to state.copy(selection = Selection(Album("1", "Bretagne", 240)), canGoBack = true),
+            )
+        compose.mainClock.autoAdvance = false
+        show(state)
+        for ((name, screen) in screens) {
+            compose.runOnIdle { shown = screen }
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(500)
+            compose.onNodeWithText("Continuer le tri").performClick()
+            compose.mainClock.advanceTimeBy(500)
+            save("43-retour-$name")
+            compose.onNodeWithContentDescription("Accueil").performClick()
+            compose.mainClock.advanceTimeBy(500)
+            compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
+        }
+        assertEquals(listOf<Any>("all"), done)
+    }
+
+    @Test
+    fun `a trash that does not work is told first on the home screen`() {
+        show(withTrash.copy(trashTrouble = TrashTrouble.OFF))
+        compose.onNodeWithText("Demandez à la personne qui a installé Immich", substring = true).assertIsDisplayed()
+        save("44-corbeille-panne")
+        compose.onNodeWithText("Voir les options").performClick()
+        compose.onNodeWithText("Toujours afficher", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `changing the account says what is lost`() {
+        show(withTrash.copy(pending = 2))
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("Changer de compte").performScrollTo().performClick()
+        compose.onNodeWithText("trophées, jours de suite", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("2 choix ne sont pas encore envoyés", substring = true).assertIsDisplayed()
+        saveDialog("45-changer-de-compte")
+        compose.onNodeWithText("Annuler").performClick()
+        assertEquals(emptyList<Any>(), done)
+        compose.onNodeWithText("Changer de compte").performScrollTo().performClick()
+        compose.onNodeWithText("Effacer et changer").performClick()
+        assertEquals(listOf<Any>("sign out"), done)
+    }
+
+    @Test
+    fun `a refused key says so above the address that was kept`() {
+        show(UiState(problem = ConnectionProblem.SIGNED_OUT, address = "https://photos.exemple.fr"))
+        compose.onNodeWithText("Immich ne reconnaît plus ce téléphone", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("https://photos.exemple.fr").assertIsDisplayed()
+        compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
+        compose.onNodeWithText("Mot de passe").performTextInput("secret")
+        save("46-cle-refusee")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
+    fun `the new buttons are whole on a small phone with the largest text`() {
+        val reward = Reward(1, 24, 0, advice.best, 87)
+        show(withTrash.copy(canGoBack = true))
+        whole("Annuler le dernier OK", "Continuer le tri", "Corbeille", "Options")
+        save("47-grand-texte-accueil")
+        compose.onNodeWithText("Continuer le tri").performClick()
+        shown = shown.copy(reward = reward)
+        whole("Annuler le dernier OK", "Ça suffit pour l’instant", "Continuer")
+        save("47-grand-texte-bravo")
+        shown = shown.copy(reward = null)
+        compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].performScrollTo().performClick()
+        save("47-grand-texte-serie")
+    }
+
+    /** On screen, and no word of it cut. */
+    private fun whole(vararg texts: String) =
+        texts.forEach { text ->
+            val node = compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
+            val layouts = ArrayList<TextLayoutResult>()
+            assertEquals(true, node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts))
+            val layout = layouts.single()
+            val lines = layout.multiParagraph
+            assertTrue(text, lines.height <= layout.size.height + 1.5f)
+            assertTrue(text, layout.lineCount > 1 || lines.maxIntrinsicWidth <= layout.size.width + 1.5f)
+        }
+
+    @Test
     fun `the trash asks to sign in once more`() {
         show(withTrash.copy(trash = false, asksTrash = true, address = "https://photos.exemple.fr"))
         compose.onNodeWithText("Mise à la corbeille").assertIsDisplayed()
@@ -1011,10 +1141,10 @@ class ScreensTest {
     private val tidy = TidyState(Clutter.SCREENSHOTS, series.map { it.best } + series.take(2).map { it.photos[0] })
 
     @Test
-    fun `the cleaning has its own menu, and the last removed photos are at the very end`() {
+    fun `the cleaning has its own menu`() {
         show(withTrash)
         save("18-accueil-menage")
-        compose.onNodeWithText("Dernières photos écartées").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Ménage").performScrollTo()
         save("19-accueil-bas")
         compose.onNodeWithText("Ménage").performScrollTo().performClick()
         save("20-menage")
@@ -1069,14 +1199,24 @@ class ScreensTest {
     }
 
     @Test
-    fun `a removed photo comes back with one touch, once`() {
+    fun `a removed photo is seen large, then comes back, once`() {
         show(withTrash)
-        compose.onNodeWithText("Dernières photos écartées").performScrollTo().performClick()
+        compose.onNodeWithText("Corbeille").performClick()
         shown = shown.copy(removed = listOf(Removed("a"), Removed("b", isBack = true), Removed("c")))
-        save("23-ecartees")
+        save("23-corbeille")
         compose.onNodeWithContentDescription("Photo 1").performClick()
-        compose.onNodeWithContentDescription("Photo 2").performClick()
-        assertEquals(listOf<Any>("removed", "a"), done)
+        assertEquals("looking at it changes nothing", listOf<Any>("removed"), done)
+        save("23-corbeille-photo")
+        compose.onNodeWithText("Reprendre cette photo").performClick()
+        compose.onNodeWithText("Un instant…").performClick()
+        shown = shown.copy(removedLost = true)
+        compose.onNodeWithText("Immich ne répond pas", substring = true).assertIsDisplayed()
+        save("23-corbeille-panne")
+        compose.onNodeWithText("Reprendre cette photo").performClick()
+        shown = shown.copy(removedLost = false, removed = shown.removed?.map { it.copy(isBack = it.id != "c") })
+        compose.onNodeWithText("✓ Reprise").performClick()
+        assertEquals("not twice", listOf<Any>("removed", "a", "a"), done)
+        compose.onNodeWithText("Fermer").performClick()
         shown = shown.copy(removed = emptyList())
         compose.onNodeWithText("Aucune photo à reprendre ici.").assertIsDisplayed()
     }

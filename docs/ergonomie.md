@@ -7,16 +7,17 @@ Nielsen Norman Group (utilisateurs âgés).
 |---|---|
 | Chaque geste a un bouton (Android, Apple) | Glisser : flèches. Pincer ou toucher deux fois : « Zoomer » |
 | Double appui : zoom, puis retour à la photo entière (Apple) | Plein écran |
-| Prévenir l'erreur plutôt que la signaler (Nielsen) | Un double appui sur OK ne valide pas la série suivante |
-| Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Revenir en arrière » |
+| Prévenir l'erreur plutôt que la signaler (Nielsen) | Un double appui sur OK ne valide pas la série suivante (1 s, `LOOK`) |
+| Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Annuler le dernier OK », sur le bravo, l'accueil et les séries |
 | Une ou deux actions fortes par écran (Apple) | `BigButton` pour la suite, `SmallButton` pour le reste |
 | Un mot ou un signe en plus de la couleur (les deux) | « ✓ Gardée » |
 | Texte agrandi jusqu'à 200 % (Apple) | Testé en image ; les boutons se mettent l'un sous l'autre |
 | Contraste d'au moins 4,5 (les deux) | Vérifié par les tests |
 | Zones à toucher d'au moins 48 dp (Android) | 48 à 56 dp |
 | Erreur en mots simples, près du champ (Apple, Nielsen) | Connexion : message et champ signalé |
-| Retour visible en haut à gauche (Apple, Android) | `Header`, sur chaque écran que l'on peut quitter |
-| Dire où en est l'application (Nielsen) | Accueil : séries prêtes, recherche en cours, connexion perdue |
+| Retour visible en haut à gauche (Apple, Android) | `Header` ou `BackButton`, sur chaque écran que l'on peut quitter. Flèche à tige : retour ; chevron : photo ou série d'à côté |
+| Pas d'écran qui part seul (Apple) | Le bravo attend « Continuer ». « Ça suffit » n'est jamais à la place où arrive l'OK suivant |
+| Dire où en est l'application (Nielsen) | Accueil : séries prêtes, recherche en cours, connexion perdue ; une panne de corbeille passe en premier |
 | Répondre à chaque geste (Nielsen) | Après OK : écran « Bravo » avec ce qui vient d'être fait, puis la suite |
 | Une panne se répare seule si possible (Nielsen) | Réseau : nouveaux essais automatiques, le tri continue avec les séries prêtes |
 | Animations courtes et facultatives (Apple) | L'anneau et les confettis ; suit le réglage d'Android |
@@ -37,8 +38,8 @@ suffit pour l'instant » est toujours là.
 ## Corbeille
 - Pas d'alerte à chaque OK, puisque cela s'annule ; mais le nombre de photos qui partent est écrit juste au-dessus du bouton.
 - Une vraie question seulement pour appliquer d'un coup toutes les réponses de l'essai.
-- « Dernières photos écartées » est tout en bas de l'accueil, sans image ni nombre : pour retrouver une photo qui manque, pas
-  pour donner envie de tout reprendre.
+- « Corbeille » est un bouton de l'accueil (décidé le 28 décembre 2026, avant c'était un lien discret). La photo s'agrandit avant
+  d'être reprise : un appui de trop ne change rien.
 - Ménage : les photos qui partent sont pâles, comme dans les séries ; la page entière tient à l'écran avant le OK.
 - Un envoi en attente se fait seul ; la personne n'a rien à relancer.
 

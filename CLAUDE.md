@@ -94,6 +94,10 @@ commands above before pushing.
 - **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.
 - **A touch always shows something**: never ignore one silently, except the second of a double tap (`LOOK`).
 - **Game** (`Play.kt`, `RewardScreen`): rewards real work, takes nothing back, always lets the person stop. No notification.
+- **No screen leaves by itself**: the reward did, and put the next OK under a finger going for « Ça suffit ». Two buttons of opposite
+  meanings never take the same place from one screen to the next.
+- **A refused key** (`Connections.expire`) forgets only the key: the address and the user stay, so that the sorting is found again by the
+  same person and by nobody else.
 - **Weak network**: reads are tried again (`ImmichApi.request`), the analysis restarts alone; the scenes already found stay usable.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
   blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.

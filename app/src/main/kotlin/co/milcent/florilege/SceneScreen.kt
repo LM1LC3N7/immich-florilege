@@ -124,6 +124,8 @@ internal fun SceneScreen(
             }
         }
     }
+    val wide = isWide()
+    val header = @Composable { Header(R.string.vote_title, R.string.back) { onLeave(current) } }
     val photos: @Composable (Modifier) -> Unit = { modifier ->
         HorizontalPager(pager, modifier, pageSpacing = 16.dp, key = { series[it].key }) { page ->
             SceneGrid(
@@ -134,6 +136,8 @@ internal fun SceneScreen(
                 onToggle = { toggle(series[page], it) },
                 onEnlarge = { enlarged = page to it },
                 onExplain = { explain = !explain },
+                // On its side the height is for the photos: it goes up with them.
+                header = { if (wide) header() },
             )
         }
     }
@@ -147,14 +151,13 @@ internal fun SceneScreen(
     val none: @Composable (Modifier) -> Unit = {
         SmallButton(R.drawable.ic_hide, R.string.vote_none, it) { decide(emptySet()) }
     }
-    val wide = isWide()
     Framed(content = { modifier ->
         Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!wide) position()
+            if (!wide) header()
             photos(Modifier.weight(1f))
         }
     }) {
-        if (wide) position()
+        position()
         done()
         if (wide) {
             all(Modifier.fillMaxWidth())
@@ -174,6 +177,7 @@ private fun SceneGrid(
     onToggle: (String) -> Unit,
     onEnlarge: (Int) -> Unit,
     onExplain: () -> Unit,
+    header: @Composable () -> Unit,
 ) {
     LazyVerticalGrid(
         Across(150.dp, maxOf(2, minOf(advice.photos.size, 4))),
@@ -181,10 +185,10 @@ private fun SceneGrid(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Only the two buttons stay in place: with a large text the photos need the room.
+        // This goes up with the photos: with a large text they need the room.
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Title(R.string.vote_title)
+                header()
                 Text(moment(advice.photos.first().takenAt), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.vote_text))
             }

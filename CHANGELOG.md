@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Ajouté
+- « Annuler le dernier OK » sur le bravo et sur l'accueil, en plus des séries.
+- Bouton « Corbeille » sur l'accueil : la photo s'agrandit avant d'être reprise. Il remplace « Dernières photos écartées ».
+- Un retour visible pendant l'attente, sans connexion, à la fin du tri ou d'un album, et à la connexion.
 - « Comment l'application choisit », depuis l'accueil et les options : comment les photos sont rapprochées, comparées et notées.
 - Départ plus rapide avec Immich : les photos qu'il tient pour semblables sont comparées d'abord, sans attendre la liste.
 - Une photo dont seules les couleurs ont été retouchées est retrouvée à une autre date, si Immich la reconnaît aussi.
@@ -95,6 +98,13 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Le bravo ne part plus seul : un appui tardif pouvait valider 10 séries jamais vues. L'OK attend aussi une seconde.
+- Dans une série ouverte, la flèche en haut à gauche revient à la liste. « Série 2 sur 10 » est au-dessus de « Garder ce choix ».
+- Clé refusée par Immich : l'adresse et le tri sont gardés, et le message le dit. Un autre compte ne reprend plus le tri du premier.
+- Une panne de corbeille s'affiche en premier sur l'accueil, avec quoi faire.
+- « Changer de compte » dit ce qui est effacé, et combien de choix ne sont pas encore envoyés.
+- Ménage : les tickets de travaux et de gros achats sont à garder, le texte ne dit plus que la garantie est passée.
+- « Résultats » est dans les options, et ne parle plus d'essai.
 - La lecture de la photothèque s'arrête aussitôt quand on change de sélection, au lieu d'aller jusqu'au bout.
 - Photothèque déjà triée avec une autre installation : la première série se faisait attendre des minutes. Les groupes prometteurs
   passent d'abord, et les paires impossibles ne sont plus téléchargées.

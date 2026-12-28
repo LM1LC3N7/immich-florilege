@@ -107,14 +107,16 @@ internal fun SelectionEnd(
     actions: Actions,
     onHome: () -> Unit,
 ) {
-    BackHandler {
+    val leave = {
         actions.select(null)
         onHome()
     }
+    BackHandler(onBack = leave)
     // Something can be undone: it was sorted just now.
     val isSorted = state.canGoBack
     Box(Modifier.fillMaxSize()) {
         Page {
+            BackButton(R.string.home, leave)
             Tick(88.dp)
             News(if (isSorted) R.string.selection_sorted else R.string.selection_nothing)
             Text(selectionName(selection), style = MaterialTheme.typography.titleLarge)
