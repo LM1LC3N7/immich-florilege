@@ -1,5 +1,7 @@
 **English** · [Français](docs/fr.md)
 
+<img src="docs/logo/florilege.svg" width="96" alt="">
+
 # Florilège
 
 An Android app to sort the photos of an [Immich](https://immich.app) server without effort. It finds the photos that look alike,

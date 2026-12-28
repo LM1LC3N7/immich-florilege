@@ -22,7 +22,7 @@ Sur un vrai téléphone :
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
 - [ ] Parcours complet de la version minifiée sur un émulateur, puis avant chaque release ([docs/tests.md](docs/tests.md))
 - [ ] Photos animées dont le clip serait perdu : le montrer et marquer la série « À vérifier »
-- [ ] Icône et nom : à régler avec l'équipe d'Immich
+- [ ] Nom du dépôt (`immich-...`) : prévenir l'équipe d'Immich
 - [ ] Liste des licences dans l'application
 - [ ] Captures d'écran dans le README
 - [ ] Une phrase sur l'usage de l'IA

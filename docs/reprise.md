@@ -35,7 +35,7 @@ une grande photothèque, et renvoie ses journaux.
 | Corbeille active dès la connexion | Demandé ; l'essai sans effet reste possible en la coupant |
 | Jamais de suppression définitive | Une erreur doit toujours pouvoir se reprendre |
 | Étiquette « Florilège » sur les photos gardées | Seule mémoire du tri qui survit à une réinstallation ; ne jamais la renommer |
-| Icône : la fleur d'Immich dans un cadre bleu | Choisie parmi les [maquettes](maquettes/README.md) |
+| Icône : deux photos et un bouquet, sur fond jaune ([logo](logo/)) | Proposée par la personne ; la fleur d'Immich, une marque, n'y est plus |
 | Réglage personnel des poids : non | Mesuré : 84,5 % → 85,0 %, pas la peine |
 | Comparaison en famille : pas encore | À reprendre seulement si on le demande |
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
@@ -55,7 +55,7 @@ Dans l'ordre de [TODO.md](../TODO.md) :
 
 1. « Avant de donner l'application aux proches » : surtout des essais sur de vraies photos et un vrai téléphone, par la personne.
 2. Donner l'application à la famille.
-3. « Avant de l'annoncer à la communauté ». L'icône, le nom et la phrase sur l'IA sont des décisions de la personne.
+3. « Avant de l'annoncer à la communauté ». Le nom et la phrase sur l'IA sont des décisions de la personne.
 4. Découper `TriViewModel`, devenu long. Pas urgent.
 
 La vraie clé de signature ne passe jamais par un assistant.

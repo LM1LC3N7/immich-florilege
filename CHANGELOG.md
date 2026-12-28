@@ -9,6 +9,7 @@
   l'erreur. Il ne part que si on l'envoie, et la trace est effacée ensuite.
 
 ### Modifié
+- Nouvelle icône : deux photos et un bouquet. La fleur d'Immich n'y est plus.
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
 - Release : l'APK signé est compilé sur une machine sans test ni cache, puis vérifié (application, version, débogage) avant la
   signature.

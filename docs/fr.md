@@ -1,5 +1,7 @@
 [English](../README.md) · **Français**
 
+<img src="logo/florilege.svg" width="96" alt="">
+
 # Florilège
 
 Une application Android pour trier sans effort les photos d'un serveur [Immich](https://immich.app). Elle repère les photos qui se
