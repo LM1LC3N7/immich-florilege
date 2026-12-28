@@ -9,7 +9,9 @@ version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `
 1. **Rendre les releases lisibles sans compte.** L'application n'a pas d'accès GitHub, et ne doit pas en contenir :
    tant que le dépôt est privé, elle ne trouve aucune mise à jour.
 2. **Fusionner le travail dans `main`** : GitHub ne montre le workflow Release que s'il est sur cette branche.
-3. **Créer la clé de signature** et la confier à GitHub, sur son propre ordinateur (il faut `keytool`, `openssl`, `gh` et
+3. **Réserver la clé à `main`** : Settings > Environments, créer `release`, puis « Selected branches » avec `main` seulement.
+   Sans cela, un workflow lancé depuis n'importe quelle branche pourrait lire la clé.
+4. **Créer la clé de signature** et la confier à GitHub, sur son propre ordinateur (il faut `keytool`, `openssl`, `gh` et
    `apksigner`, qui vient avec les outils Android) :
 
    ```bash
@@ -39,6 +41,8 @@ mise à jour ordinaire, sans rien perdre, même ceux qui ont sauté des versions
 On peut recommencer autant de fois que nécessaire, toujours depuis le dernier dossier.
 
 ### GitHub a perdu les secrets, ou le dépôt a été recréé
+
+Recréer d'abord l'environnement `release`. La même commande y déplace une clé confiée auparavant au dépôt entier.
 
 ```bash
 scripts/release/send-signing.sh ~/florilege-key
@@ -75,6 +79,7 @@ les journaux et jamais donnés à la pull request d'un fork. `lineage.bin` n'est
 
 - Le job qui compile n'a **aucun secret** : une dépendance piégée ne peut pas lire la clé. Un second job, sans Gradle, signe.
 - Les actions GitHub sont fixées par empreinte.
+- Les secrets sont dans l'environnement `release`, réservé à `main`.
 
 Reste le compte GitHub lui-même. À régler une fois :
 

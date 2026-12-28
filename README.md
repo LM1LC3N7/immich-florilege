@@ -113,11 +113,11 @@ On peut aussi y choisir de valider 5 ou 20 séries d'un coup.
 
 La clé d'API est créée toute seule. Le mot de passe sert une fois et n'est pas conservé. La clé est
 visible dans Immich (Paramètres du compte > Clés d'API) sous le nom « Florilège - … » ; l'y supprimer
-coupe l'accès de l'application.
+coupe l'accès de l'application. « Changer de compte » l'efface du téléphone, pas d'Immich.
 
 **Il faut** Android 12 ou plus récent et, pour trier un serveur, Immich 4 avec la connexion par
 mot de passe. Hors de la maison, l'adresse doit être en `https` : l'application refuse d'envoyer un mot
-de passe en clair sur Internet.
+de passe en clair sur Internet. À la maison, une adresse saisie avec `https://` n'est jamais essayée en `http`.
 
 ## Comment les photos sont choisies
 

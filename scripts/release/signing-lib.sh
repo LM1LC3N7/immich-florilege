@@ -6,10 +6,18 @@
 
 STORE=florilege-release.jks
 ALIAS=florilege
+# The secrets are in this environment of GitHub, which only the workflows of main may use.
+# shellcheck disable=SC2034 # used by the scripts that source this one
+ENVIRONMENT=release
 
 fail() {
     echo "$*" >&2
     exit 1
+}
+
+# Names of the secrets, those of the environment first. The others, given to the whole repository, are from before it.
+secret_names() {
+    gh secret list --repo "$1" --env "$ENVIRONMENT" && gh secret list --repo "$1"
 }
 
 need() {

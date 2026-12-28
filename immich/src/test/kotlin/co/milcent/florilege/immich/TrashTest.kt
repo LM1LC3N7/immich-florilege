@@ -201,6 +201,20 @@ class TrashTest {
     }
 
     @Test
+    fun `nothing is removed while an album cannot take the kept photo`() {
+        for (status in listOf(401, 429, 500, 503)) {
+            photos.getValue("a").albums.clear()
+            photos.getValue("b").albums += "holidays"
+            failures["PUT albums/holidays/assets"] = status
+            assertThrows(ImmichException::class.java) { trash.apply(Decision(setOf("a"), setOf("b"))) }
+            assertEquals("$status", emptySet<String>(), gone())
+        }
+        trash.apply(Decision(setOf("a"), setOf("b")))
+        assertEquals(setOf("holidays"), photos.getValue("a").albums)
+        assertEquals(setOf("b"), gone())
+    }
+
+    @Test
     fun `a decision cut anywhere can be done again`() {
         val decision = Decision(setOf("a"), setOf("b", "c"))
         photos.getValue("b").albums += "holidays"
@@ -210,7 +224,9 @@ class TrashTest {
             photos.values.forEach {
                 it.trashed = false
                 it.tags.clear()
+                it.albums.clear()
             }
+            photos.getValue("b").albums += "holidays"
             failures[step] = 503
             try {
                 trash.apply(decision)
@@ -219,6 +235,7 @@ class TrashTest {
             }
             assertEquals(step, setOf("b", "c"), gone())
             assertEquals(step, setOf("a"), tagged())
+            assertEquals(step, setOf("holidays"), photos.getValue("a").albums)
         }
     }
 

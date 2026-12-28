@@ -11,15 +11,17 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 apksigner --version >/dev/null
 export APKSIGNER FAKE="$work/github" PATH="$work/bin:$PATH"
-mkdir -p "$work/bin" "$FAKE/secrets"
+mkdir -p "$work/bin" "$FAKE/secrets" "$FAKE/older"
 cat >"$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
 [ ! -e "$FAKE/down" ] || exit 1
+secrets=$FAKE/older
+[[ " $* " != *" --env release "* ]] || secrets=$FAKE/secrets
 case "$1 $2" in
     "auth status") ;;
-    "secret list") ls "$FAKE/secrets" ;;
-    "secret set") cat >"$FAKE/secrets/$3" ;;
-    "secret delete") rm "$FAKE/secrets/$3" ;;
+    "secret list") ls "$secrets" ;;
+    "secret set") cat >"$secrets/$3" ;;
+    "secret delete") rm "$secrets/$3" ;;
     "api "*) if [ -e "$FAKE/release.apk" ]; then echo 1; else echo 0; fi ;;
     "release download") while [ "$1" != --output ]; do shift; done; cp "$FAKE/release.apk" "$2" ;;
     *) echo "Unexpected: gh $*" >&2; exit 2 ;;
@@ -27,7 +29,7 @@ esac
 GH
 chmod +x "$work/bin/gh"
 
-state() { (cd "$FAKE/secrets" && find . -type f -exec openssl dgst -sha256 {} + | sort); }
+state() { (cd "$FAKE" && find secrets older -type f -exec openssl dgst -sha256 {} + | sort); }
 run() { "$here/$1" "${@:2}" >"$work/log" 2>&1; }
 yes() { run "$@" || { cat "$work/log"; fail "Should work: $*"; }; }
 # Refused for the reason given first, not by accident, and without touching GitHub.
@@ -53,11 +55,19 @@ no "gh auth login" setup-signing.sh "$work/k1" me/app
 rm "$FAKE/down"
 no "outside the repository" setup-signing.sh "$here/key" me/app
 [ ! -e "$here/key" ] || fail "An empty folder is left in the repository"
+# A key given to the whole repository, before the environment, counts as well.
+echo old >"$FAKE/older/SIGNING_KEYSTORE_BASE64"
+no "already" setup-signing.sh "$work/k0" me/app
+rm "$FAKE/older/SIGNING_KEYSTORE_BASE64"
 yes setup-signing.sh "$work/k1" me/app
 no "already" setup-signing.sh "$work/other" me/app
 sign "$work/v1.apk"
 yes check-signer.sh "$work/v1.apk" me/app
 cp "$work/v1.apk" "$FAKE/release.apk"
+echo old >"$FAKE/older/SIGNING_KEYSTORE_BASE64"
+echo old >"$FAKE/older/SIGNING_STORE_PASSWORD"
+yes send-signing.sh "$work/k1" me/app
+[ -z "$(ls -A "$FAKE/older")" ] || fail "The key is still given to every branch"
 echo "First key: ok"
 
 # A key of nobody, as if the folder were the wrong one.

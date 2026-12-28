@@ -109,6 +109,11 @@
 - Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
 
 ### Corrigé
+- Album : si Immich ne répond pas bien au moment d'y mettre la photo gardée, l'autre reste en place et l'envoi est refait. Elle
+  partait quand même, et l'album perdait ce moment.
+- Une adresse de la maison saisie avec `https://` n'est plus essayée en `http`, où le mot de passe passerait en clair.
+- « Changer de compte » dit que l'accès du téléphone reste ouvert dans Immich, où l'on peut le supprimer.
+- La clé de signature est réservée aux workflows de `main` (environnement `release` de GitHub).
 - Le bravo ne part plus seul : un appui tardif pouvait valider 10 séries jamais vues. L'OK attend aussi une seconde.
 - Dans une série ouverte, la flèche en haut à gauche revient à la liste. « Série 2 sur 10 » est au-dessus de « Garder ce choix ».
 - Clé refusée par Immich : l'adresse et le tri sont gardés, et le message le dit. Un autre compte ne reprend plus le tri du premier.

@@ -9,7 +9,8 @@
 #            Release: the app updates itself from there (Releases.kt,
 #            ApkInstaller.kt).
 #
-# Secrets, given by scripts/release/*-signing.sh (see docs/release.md):
+# Secrets of the `release` environment, given by scripts/release/*-signing.sh
+# (see docs/release.md):
 #   SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, and SIGNING_LINEAGE_BASE64
 #   once the key was changed.
 # -----------------------------------------------------------------------------
@@ -66,6 +67,8 @@ jobs:
 
   publish:
     needs: build
+    # Holds the signing key, and only lets main in: see docs/release.md.
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

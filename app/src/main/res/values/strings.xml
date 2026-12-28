@@ -46,6 +46,7 @@
     <string name="results_share_note">A small file, with only choices and figures: never the photos.</string>
     <string name="sign_out">Change account</string>
     <string name="sign_out_text">Your progress will be erased from this phone: trophies, days in a row, last photos to take back. Your photos are not affected.</string>
+    <string name="sign_out_access">This phone keeps its access in Immich, where it can be deleted.</string>
     <string name="cancel">Cancel</string>
     <string name="finished_title">Well done, it is finished!</string>
     <string name="finished_text">There are no more look-alikes to compare.</string>
