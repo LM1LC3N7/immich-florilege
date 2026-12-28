@@ -870,6 +870,9 @@ private fun OptionsScreen(
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
+                    if (!state.isLocal) {
+                        Text(stringResource(R.string.sign_out_access), style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             },
         )

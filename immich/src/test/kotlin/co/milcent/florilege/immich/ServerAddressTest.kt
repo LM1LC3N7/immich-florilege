@@ -24,6 +24,12 @@ class ServerAddressTest {
     }
 
     @Test
+    fun `https typed at home is never lowered to http`() {
+        assertEquals(listOf("https://192.168.1.20"), ServerAddress.candidates("https://192.168.1.20"))
+        assertEquals(listOf("https://nas.local:8443"), ServerAddress.candidates("HTTPS://nas.local:8443/"))
+    }
+
+    @Test
     fun `nonsense gives nothing`() {
         for (text in listOf("", "   ", "ma maison", "ftp://nas", "https://user:pw@nas")) {
             assertEquals(text, emptyList<String>(), ServerAddress.candidates(text))

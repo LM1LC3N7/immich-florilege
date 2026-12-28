@@ -109,8 +109,9 @@ class Trash(
             try {
                 api.addToAlbum(album, to)
             } catch (e: ImmichException) {
-                // An album of somebody else, where this person may only look.
-                if (e.status == 401) throw e
+                // An album of somebody else, where this person may only look. Any other failure stops here, before the
+                // removal: it is done again later, else the album would lose its moment without a word.
+                if (e.status !in NO_ACCESS) throw e
             }
         }
     }
@@ -127,6 +128,9 @@ class Trash(
     companion object {
         /** Seen in Immich among the tags. Never to be renamed: it tells what was sorted, whatever the phone. */
         const val TAG = "Florilège"
+
+        /** What Immich answers for an album that is gone, or where nothing may be added. */
+        private val NO_ACCESS = setOf(400, 403, 404)
 
         /** With the name that the app had while it was being tried: what was sorted then stays sorted. */
         internal val TAGS = setOf(TAG, "Tri photos")

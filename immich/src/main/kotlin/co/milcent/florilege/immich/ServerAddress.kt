@@ -17,7 +17,8 @@ object ServerAddress {
         val port = uri.port
         val https = "https://$host" + if (port > 0) ":$port" else ""
         // Without encryption the password would travel in clear: only inside the home.
-        if (!isHome(host)) return listOf(https)
+        // Never either for who typed https: somebody on the same network could block it to read the password.
+        if (scheme == "https" || !isHome(host)) return listOf(https)
         val http = if (port > 0) listOf("http://$host:$port") else listOf("http://$host:$IMMICH_PORT", "http://$host")
         return if (scheme == "http") http else listOf(https) + http
     }

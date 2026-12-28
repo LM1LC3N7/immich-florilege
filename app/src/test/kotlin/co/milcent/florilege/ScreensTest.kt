@@ -1106,6 +1106,7 @@ class ScreensTest {
         compose.onNodeWithText("Changer de compte").performScrollTo().performClick()
         compose.onNodeWithText("trophées, jours de suite", substring = true).assertIsDisplayed()
         compose.onNodeWithText("2 choix ne sont pas encore envoyés", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("reste ouvert dans Immich", substring = true).assertIsDisplayed()
         saveDialog("45-changer-de-compte")
         compose.onNodeWithText("Annuler").performClick()
         assertEquals(emptyList<Any>(), done)

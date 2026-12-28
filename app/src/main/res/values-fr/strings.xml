@@ -45,6 +45,7 @@
     <string name="results_share_note">Un petit fichier, avec seulement les choix et des chiffres : jamais les photos.</string>
     <string name="sign_out">Changer de compte</string>
     <string name="sign_out_text">Votre progression sera effacée de ce téléphone : trophées, jours de suite, dernières photos à reprendre. Vos photos ne changent pas.</string>
+    <string name="sign_out_access">L’accès de ce téléphone reste ouvert dans Immich, où l’on peut le supprimer.</string>
     <string name="cancel">Annuler</string>
     <string name="finished_title">Bravo, c’est terminé !</string>
     <string name="finished_text">Il n’y a plus de photos semblables à comparer.</string>

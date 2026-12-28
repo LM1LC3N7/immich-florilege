@@ -18,7 +18,9 @@ repo=${2:-LM1LC3N7/immich-tri}
 need keytool openssl gh
 chain=$(folder_chain "$folder") || fail "No usable key in $folder"
 
-secrets=$(gh secret list --repo "$repo") || fail "GitHub does not tell the secrets of $repo"
+secrets=$(gh secret list --repo "$repo" --env "$ENVIRONMENT") ||
+    fail "GitHub does not tell the secrets of $repo (is there an environment $ENVIRONMENT?)"
+older=$(gh secret list --repo "$repo") || fail "GitHub does not tell the secrets of $repo"
 if ! $lost; then
     published=$(published_keys "$repo")
     [ "$published" = none ] || continues "$chain" "$published" ||
@@ -26,11 +28,15 @@ if ! $lost; then
 fi
 
 # From standard input: never on a command line. If this stops half way, a release fails until it is run again.
-openssl base64 -A -in "$folder/$STORE" | gh secret set SIGNING_KEYSTORE_BASE64 --repo "$repo"
-tr -d '\n' <"$folder/password.txt" | gh secret set SIGNING_STORE_PASSWORD --repo "$repo"
+openssl base64 -A -in "$folder/$STORE" | gh secret set SIGNING_KEYSTORE_BASE64 --repo "$repo" --env "$ENVIRONMENT"
+tr -d '\n' <"$folder/password.txt" | gh secret set SIGNING_STORE_PASSWORD --repo "$repo" --env "$ENVIRONMENT"
 if [ -e "$folder/lineage.bin" ]; then
-    openssl base64 -A -in "$folder/lineage.bin" | gh secret set SIGNING_LINEAGE_BASE64 --repo "$repo"
+    openssl base64 -A -in "$folder/lineage.bin" | gh secret set SIGNING_LINEAGE_BASE64 --repo "$repo" --env "$ENVIRONMENT"
 elif grep -q '^SIGNING_LINEAGE_BASE64' <<<"$secrets"; then
-    gh secret delete SIGNING_LINEAGE_BASE64 --repo "$repo"
+    gh secret delete SIGNING_LINEAGE_BASE64 --repo "$repo" --env "$ENVIRONMENT"
 fi
+# Last, once the new ones are there: any workflow of any branch could read these.
+for name in SIGNING_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_LINEAGE_BASE64; do
+    ! grep -q "^$name" <<<"$older" || gh secret delete "$name" --repo "$repo"
+done
 echo "GitHub has the key $(tail -1 <<<"$chain" | cut -c1-16)…"

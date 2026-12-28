@@ -20,7 +20,7 @@ need keytool openssl gh
 apksigner --version >/dev/null
 gh auth status >/dev/null || fail "Run first: gh auth login"
 # A second key would lock out every phone that has the first one.
-secrets=$(gh secret list --repo "$repo") || fail "GitHub does not tell the secrets of $repo"
+secrets=$(secret_names "$repo") || fail "GitHub does not tell the secrets of $repo (is there an environment $ENVIRONMENT?)"
 if [ -z "$lost" ] && grep -q '^SIGNING_KEYSTORE_BASE64' <<<"$secrets"; then
     fail "GitHub has a signing key already: nothing done. To change it: rotate-signing.sh"
 fi
