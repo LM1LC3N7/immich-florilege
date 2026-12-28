@@ -16,6 +16,7 @@ class TrashTest {
         var trashed: Boolean = false,
         var favorite: Boolean = false,
         var rating: Int? = null,
+        var isStacked: Boolean = false,
         val tags: MutableSet<String> = HashSet(),
         val albums: MutableSet<String> = HashSet(),
     )
@@ -128,7 +129,7 @@ class TrashTest {
         photo: Stored,
     ) = """{"id":"${call.substringAfterLast('/')}","ownerId":"${photo.owner}","originalFileName":"x.jpg",""" +
         """"localDateTime":"2026-01-01T10:00:00Z","isTrashed":${photo.trashed},"isFavorite":${photo.favorite},""" +
-        """"exifInfo":{"rating":${photo.rating}}}"""
+        """"stack":${if (photo.isStacked) """{"id":"s"}""" else null},"exifInfo":{"rating":${photo.rating}}}"""
 
     private fun gone() = photos.filterValues { it.trashed }.keys
 
@@ -175,6 +176,19 @@ class TrashTest {
         assertEquals(emptySet<String>(), gone())
         // Sorted all the same: not to be proposed again.
         assertEquals(setOf("a", "b", "c"), tagged())
+    }
+
+    @Test
+    fun `a stack made by hand stays whole, and is not proposed again`() {
+        photos.getValue("b").isStacked = true
+        val decision = Decision(setOf("a"), setOf("b", "c"))
+        assertEquals(Applied(setOf("c"), spared = 1), trash.apply(decision))
+        assertEquals(setOf("c"), gone())
+        assertEquals(setOf("a", "b"), tagged())
+        trash.undo(decision)
+        assertEquals(emptySet<String>(), gone() + tagged())
+        photos.getValue("a").isStacked = true
+        assertEquals("a kept one may be in a stack", setOf("c"), trash.apply(decision).trashed)
     }
 
     @Test

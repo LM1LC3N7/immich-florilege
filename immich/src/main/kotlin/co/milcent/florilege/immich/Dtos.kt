@@ -58,6 +58,8 @@ internal class SearchRequest(
     val cursor: String?,
     val size: Int,
     val withExif: Boolean = true,
+    /** A stack was made by hand and stays whole. Asked here, as a search never says what is in one. */
+    val withStacked: Boolean = false,
     val filter: SearchFilter = SearchFilter(),
 )
 
@@ -199,6 +201,7 @@ internal class Taken(
 @Serializable
 internal class RandomRequest(
     val size: Int,
+    val withStacked: Boolean = false,
     val filter: SearchFilter = SearchFilter(),
 )
 
@@ -245,6 +248,7 @@ class Asset(
     val isEdited: Boolean = false,
     val isTrashed: Boolean = false,
     val isOffline: Boolean = false,
+    /** Only told by [ImmichApi.asset], never by a search. */
     val stack: JsonElement = JsonNull,
     /** The same for the photos that Immich takes for one. */
     val duplicateId: String? = null,

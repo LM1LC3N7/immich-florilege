@@ -35,7 +35,7 @@ liste attend la suite, pour ne pas couper une rafale. Une fois la liste complèt
 
 Un groupe de plus de 40 photos est coupé là où il s'est passé le plus de temps, jamais au milieu d'une rafale.
 
-Sont écartés : les piles déjà faites, les panoramas, les paires RAW + JPEG.
+Sont écartés : les piles déjà faites (non demandées au serveur, dont la recherche ne les signale pas), les panoramas, les paires RAW + JPEG.
 
 ## 2. Séparer ce qui raconte autre chose
 
@@ -147,6 +147,7 @@ présents dans les résultats envoyés.
 ### Ce que la personne a déjà dit
 Le moteur ne sait pas pourquoi une photo compte. Il se fie donc à ce qui a été fait dans Immich :
 - favorite, notée ou retouchée : jamais retirée ;
+- rangée dans une pile : jamais proposée, et vérifiée de nouveau juste avant la corbeille ;
 - dans un album où la meilleure n'est pas : gardée elle aussi (`KEPT_ALBUM`), la mieux notée s'il y en a plusieurs.
 
 Une personne **nommée** dans Immich et présente sur 30 photos ou moins est « rare » : jusqu'à deux photos de plus sont gardées
