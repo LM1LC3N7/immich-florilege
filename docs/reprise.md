@@ -12,7 +12,8 @@ une grande photothèque, et renvoie ses journaux.
 ## Où en est-on (27 décembre 2026, version de test 27)
 
 - Tout est dans la demande de fusion n° 1, branche `claude/etape-1-simulation`. Rien n'est encore sur `main`, aucune version finale.
-- La CI n'a pas encore tourné : les minutes sont comptées, et la lancer demande un accord explicite. Tout est vérifié en local.
+- La CI a tourné une première fois sur la version de test 27, sans erreur, en 14 minutes. Les minutes sont comptées : la relancer
+  demande un accord explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`).
 - Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs.
 - Pas encore essayé sur un vrai téléphone : le mode sans Immich (vérifié sur émulateur Android 15 : lecture, 7 photos à la
   corbeille, une reprise), l'autorisation du réseau local d'Android 17, l'affichage à l'horizontale, l'ordre des groupes
@@ -35,12 +36,12 @@ une grande photothèque, et renvoie ses journaux.
 
 ## En attente d'une réponse
 
-- **Lancer la CI une première fois**, puis fusionner.
+- **Fusionner** la demande n° 1, après l'essai de la version 27 sur un vrai téléphone.
 
 ## Ensuite
 
 1. Retours sur la version de test 27, corrections.
-2. CI, fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
+2. Fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
    ne passe jamais par un assistant.
 3. Deux versions de suite pour essayer la mise à jour automatique, puis donner l'application à la famille.
 
