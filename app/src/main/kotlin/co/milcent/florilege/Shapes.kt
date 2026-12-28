@@ -76,13 +76,13 @@ internal fun Leaving(
     }
 }
 
-/** The way to the next goal, closed when it is reached. */
+/** The way to the next goal, on a primaryContainer: what is done stands out, not what is left. */
 @Composable
 internal fun ProgressRing(
     progress: Float,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val color = MaterialTheme.colorScheme.onPrimaryContainer
     // Fills up when the screen opens; at once when animations are off in Android.
     var target by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(progress) { target = progress.coerceIn(0f, 1f) }
@@ -92,11 +92,11 @@ internal fun ProgressRing(
         val stroke = Stroke(width, cap = StrokeCap.Round)
         val corner = Offset(width / 2, width / 2)
         val inside = Size(size.width - width, size.height - width)
-        drawArc(colors.surface, 0f, 360f, false, corner, inside, style = stroke)
+        drawArc(color.copy(alpha = 0.25f), 0f, 360f, false, corner, inside, style = stroke)
         if (shown > 0) {
-            drawArc(colors.primary, -90f, 360 * shown, false, corner, inside, style = stroke)
+            drawArc(color, -90f, 360 * shown, false, corner, inside, style = stroke)
         }
-        drawTick(colors.primary, scale = 0.8f)
+        drawTick(color, scale = 0.8f)
     }
 }
 

@@ -1,29 +1,39 @@
 package co.milcent.florilege
 
+import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ApplicationProvider
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Confidence
+import co.milcent.florilege.engine.Criterion
 import co.milcent.florilege.engine.Detail
 import co.milcent.florilege.engine.Photo
+import co.milcent.florilege.engine.Reason
 import co.milcent.florilege.engine.Verdict
 import co.milcent.florilege.immich.LibraryCount
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * The look of the main screens against the pictures of src/test/screenshots. A wanted change: look at the new
@@ -54,7 +64,7 @@ class ReferenceTest {
             )
         }
 
-    private val actions =
+    private fun actions(picture: (String) -> Bitmap) =
         Actions(
             signIn = { _, _, _, _ -> },
             signInWithKey = { _, _, _ -> },
@@ -101,7 +111,7 @@ class ReferenceTest {
             forgetImmich = {},
             followLeftovers = {},
             askPhone = {},
-            picture = { id, _ -> stripes(id) },
+            picture = { id, _ -> picture(id) },
         )
 
     private fun stripes(id: String): Bitmap {
@@ -132,7 +142,7 @@ class ReferenceTest {
                 trophies = setOf(Trophy.FIRST, Trophy.LIGHT),
                 week = listOf(12, 0, 24, 8, 0, 31, 12),
             )
-        compose.setContent { TriTheme { TriApp(state, actions) } }
+        compose.setContent { TriTheme { TriApp(state, actions(::stripes)) } }
     }
 
     private fun compare(name: String) =
@@ -183,5 +193,93 @@ class ReferenceTest {
         compose.onAllNodesWithText("Agrandir")[0].performClick()
         compose.onNodeWithText("Zoomer").performClick()
         compare("viewer-zoomed")
+    }
+
+    /** Those of the README, not compared: written in docs/captures when CAPTURES is set. */
+    @Test
+    @Config(qualifiers = "fr-w400dp-h860dp-xhdpi")
+    fun `pictures of the README in French`() = captures("fr")
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-xhdpi")
+    fun `pictures of the README in English`() = captures("en")
+
+    private fun captures(language: String) {
+        assumeTrue(System.getenv("CAPTURES") != null)
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val folder = File("../docs/captures")
+
+        fun save(name: String) {
+            compose.waitForIdle()
+            File(folder, "$name-$language.webp").outputStream().use {
+                compose
+                    .onRoot()
+                    .captureToImage()
+                    .asAndroidBitmap()
+                    .compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, it)
+            }
+        }
+        val state =
+            UiState(
+                signedIn = true,
+                trash = true,
+                waiting =
+                    listOf(
+                        pair("flower", LocalDate.of(2023, 6, 13), 0.42),
+                        pair("sunset", LocalDate.of(2020, 7, 15), 0.71),
+                        pair("butterfly", LocalDate.of(2019, 4, 11), 0.8),
+                    ),
+                finished = true,
+                alwaysExplain = true,
+                userName = "Jeanne MARTIN",
+                library = LibraryCount(12_345, 678),
+                answered = 40,
+                agreed = 34,
+                sorted = 640,
+                spare = 310,
+                today = LocalDate.now(),
+                run = 3,
+                week = listOf(12, 0, 24, 8, 0, 31, 12),
+            )
+        val photos = actions { BitmapFactory.decodeFile("$folder/photos/$it.jpg") }
+        compose.setContent { TriTheme { TriApp(state, photos) } }
+        save("home")
+        compose.onNodeWithText(context.getString(R.string.home_go_on)).performClick()
+        save("series")
+        compose
+            .onAllNodesWithText(
+                context.resources.getQuantityString(R.plurals.series_kept, 1, 1, 2),
+                useUnmergedTree = true,
+            )[0]
+            .performClick()
+        save("scene")
+    }
+
+    /** The marks are made up, near what the engine gives to such photos. */
+    private fun pair(
+        name: String,
+        day: LocalDate,
+        sharpness: Double,
+    ): Advice {
+        val weights = mapOf(Criterion.SHARPNESS to 0.65, Criterion.EXPOSURE to 0.2, Criterion.LEVEL to 0.15)
+        val time = day.atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val photos =
+            List(2) { Photo("$name-${it + 1}", "IMG_${4021 + it}.jpg", time, 4000, 2667, fileSize = 4_200_000) }
+        return Advice(
+            photos,
+            photos[0],
+            setOf(photos[1].id),
+            Confidence.LIKELY,
+            listOf(Reason.SHARPER),
+            mapOf(
+                photos[0].id to Detail(Verdict.BEST, weights.keys.zip(listOf(1.0, 0.97, 1.0)).toMap(), weights),
+                photos[1].id to
+                    Detail(
+                        Verdict.REMOVED,
+                        weights.keys.zip(listOf(sharpness, 0.95, 1.0)).toMap(),
+                        weights,
+                    ),
+            ),
+        )
     }
 }

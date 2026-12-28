@@ -7,6 +7,12 @@
 An Android app to sort the photos of an [Immich](https://immich.app) server without effort. It finds the photos that look alike,
 picks the best one of each set, and you confirm with one button. The others go to the trash.
 
+<p>
+  <img src="docs/captures/home-en.webp" width="32%" alt="Home: 640 photos sorted, 3 sets ready">
+  <img src="docs/captures/series-en.webp" width="32%" alt="Suggested choice: one photo kept per set">
+  <img src="docs/captures/scene-en.webp" width="32%" alt="What do you keep: two photos with their marks">
+</p>
+
 - **Whose photos?** Yours only, on your own Immich server. Photos shared by a partner are neither counted nor offered.
 - **Where do they go?** Nowhere: they are compared on the phone, by measures and small face models, without any LLM. No account other
   than Immich, no cloud, no Google service, no usage statistics.

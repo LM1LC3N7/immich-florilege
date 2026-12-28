@@ -24,7 +24,7 @@ Sur un vrai téléphone :
 - [ ] Photos animées dont le clip serait perdu : le montrer et marquer la série « À vérifier »
 - [ ] Nom du dépôt (`immich-...`) : prévenir l'équipe d'Immich
 - [ ] Liste des licences dans l'application
-- [ ] Captures d'écran dans le README
+- [x] Captures d'écran dans le README
 - [ ] Une phrase sur l'usage de l'IA
 
 ## Plus tard

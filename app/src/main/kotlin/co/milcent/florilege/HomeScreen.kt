@@ -93,7 +93,7 @@ internal fun HomeScreen(
             if (state.userName.isBlank()) {
                 Title(R.string.home_hello)
             } else {
-                Title(stringResource(R.string.home_name, state.userName))
+                Title(stringResource(R.string.home_name, firstName(state.userName)))
             }
             Text(dayName(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Blocks {
@@ -467,3 +467,9 @@ private const val READY = 3
 private const val ENOUGH = 10
 
 private val BARS = 56.dp
+
+/** Immich has a single field for the name. A family name is often in capitals, first or last. */
+internal fun firstName(name: String): String {
+    val words = name.trim().split(Regex("\\s+"))
+    return words.firstOrNull { it.any(Char::isLowerCase) } ?: words.first()
+}
