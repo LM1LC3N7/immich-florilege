@@ -72,13 +72,17 @@ internal fun RewardScreen(
         delay(LOOK)
         seen = true
     }
+    // On its side, the words are beside the photo or right under it: the paper falls on the photo alone.
+    val isInside = isWide() && reward.best != null
     Box(Modifier.fillMaxSize()) {
         Framed(content = { modifier ->
             Box(modifier.centered()) {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                ) { Gains(reward, toTrash, picture) }
+                ) {
+                    Gains(reward, toTrash, picture) { if (isInside) Confetti(reward.sorted, reward.isLarge) }
+                }
                 Visiting(visit)
             }
         }) {
@@ -87,7 +91,7 @@ internal fun RewardScreen(
             // Last: the next OK comes at this place, and never under a button that means the opposite.
             BigButton(R.string.reward_next) { if (seen) onGoOn() }
         }
-        Confetti(reward.sorted, reward.isLarge)
+        if (!isInside) Confetti(reward.sorted, reward.isLarge)
     }
 }
 
@@ -96,6 +100,7 @@ private fun Gains(
     reward: Reward,
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
+    onPhoto: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val praises = stringArrayResource(R.array.praises)
@@ -109,7 +114,10 @@ private fun Gains(
                     .aspectRatio(if (isWide()) 3f else 1.5f)
                     .clip(RoundedCornerShape(36.dp))
                     .background(colors.surfaceContainerHighest),
-            ) { Photo(photo.id, false, picture, if (photo.isTall) ContentScale.Fit else ContentScale.Crop) }
+            ) {
+                Photo(photo.id, false, picture, if (photo.isTall) ContentScale.Fit else ContentScale.Crop)
+                onPhoto()
+            }
             Text(moment(photo.takenAt), style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -134,7 +142,7 @@ private fun Gains(
                 Text(stringResource(text, size), color = colors.onPrimaryContainer)
             }
             Text(
-                stringResource(R.string.home_goal, goal - reward.sorted, goal),
+                pluralStringResource(R.plurals.home_goal, goal - reward.sorted, goal - reward.sorted, goal),
                 color = colors.onPrimaryContainer,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -165,8 +173,8 @@ private fun Prize(
 }
 
 /**
- * Falls once, over everything; not at all when animations are off in Android. Like paper: each piece at its own steady
- * pace, swinging and turning over. Time is in seconds, speed in heights of the screen.
+ * Falls once, all over its place; not at all when animations are off in Android. Like paper: each piece at its own steady
+ * pace, swinging and turning over. Time is in seconds, speed in heights of that place.
  */
 @Composable
 internal fun Confetti(

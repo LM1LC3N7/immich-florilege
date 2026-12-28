@@ -1,6 +1,6 @@
 # Audit de l'expérience utilisateur
 
-Deux audits, dans un seul fichier. Le **deuxième** porte sur la version de test 30 (`29ea1c7`) : c'est la liste à faire.
+Deux audits, dans un seul fichier. Le **deuxième** porte sur la version de test 30 (`29ea1c7`) : il est fait dans la version 31.
 Le [premier](#premier-audit-fait), sur les versions 27 à 29, est fait, sauf le point 35.
 
 - **P1** : on peut perdre quelque chose, se tromper ou rester bloqué. À faire avant de donner l'application.
@@ -31,7 +31,7 @@ appui** : dans une série ouverte, le deuxième appui décide pour des photos qu
 
 ### P1
 
-- [ ] **39. Dans une série ouverte, un double appui décide aussi pour la série suivante, jamais vue.** Le deuxième appui sur
+- [x] **39. Dans une série ouverte, un double appui décide aussi pour la série suivante, jamais vue.** Le deuxième appui sur
   « N'en garder aucune », 0,3 ou 0,7 s après le premier, tombe sur le même bouton de la série suivante : elle passe à
   0 gardée. Même chose avec « Les garder toutes » et « Garder ce choix » (`decide`, `SceneScreen.kt:103`). Mesuré sur les
   trois tailles. La personne voit la série 3 et ne sait pas que la 2 est décidée.
@@ -39,20 +39,20 @@ appui** : dans une série ouverte, le deuxième appui décide pour des photos qu
   flèches ‹ › répondent tout de suite : elles ne décident rien pour la série d'à côté.
   *Contrôle : deux appuis à 0,3 puis 0,7 s sur chacun des trois boutons ne changent que la série affichée au premier.*
 
-- [ ] **40. Sur la dernière série, le même double appui valide les 10 séries.** Après la dernière, on revient à la liste, et
+- [x] **40. Sur la dernière série, le même double appui valide les 10 séries.** Après la dernière, on revient à la liste, et
   « OK pour ces 10 séries » est à la même place. L'OK y compte tout de suite, exprès (`SeriesScreen.kt`, « Coming back from a
   scene is not another series »). Mesuré : « N'en garder aucune » deux fois donne `0 gardée`, puis les 10 séries validées.
   Avec une seule série dans la liste, c'est le cas à chaque fois.
   → Redonner `LOOK` à l'OK quand on revient par une décision. Au retour par la flèche, l'OK peut compter tout de suite.
   *Contrôle : le même double appui sur la dernière série, et sur une liste d'une seule série, ne valide rien.*
 
-- [ ] **41. « Fermer » est juste au-dessus de « N'en garder aucune ».** En plein écran, deux appuis sur « Fermer »
+- [x] **41. « Fermer » est juste au-dessus de « N'en garder aucune ».** En plein écran, deux appuis sur « Fermer »
   (`PhotoViewer.kt:208`) ferment la photo, puis touchent « N'en garder aucune » : la série passe à 0 gardée et l'on se
   retrouve sur la suivante. Mesuré sur le téléphone et le petit téléphone.
   → `LOOK` au retour du plein écran, et « Fermer » ailleurs que sur cette place : en haut à gauche, comme tous les retours.
   *Contrôle : aucun bouton du plein écran ne recouvre un bouton qui décide.*
 
-- [ ] **42. Un OK peut jeter des photos jamais montrées.** Une carte montre 3 photos (`TILES`, `SeriesScreen.kt:300`). Au-delà,
+- [x] **42. Un OK peut jeter des photos jamais montrées.** Une carte montre 3 photos (`TILES`, `SeriesScreen.kt:300`). Au-delà,
   un petit « +5 » dit seulement qu'il y en a d'autres. Pour 10 séries de 8 photos : 70 photos partent, dont 50 que rien
   n'a montrées. La règle du projet dit « never more than what is on screen ».
   → Décidé (E) : toutes les photos sur la carte jusqu'à 9, la gardée en grand et les autres en vignettes dessous ; au-delà,
@@ -61,13 +61,13 @@ appui** : dans une série ouverte, le deuxième appui décide pour des photos qu
 
 ### P2
 
-- [ ] **43. « Encore N séries plus bas » disparaît quand on en a le plus besoin.** `below in 1..<series.size`
+- [x] **43. « Encore N séries plus bas » disparaît quand on en a le plus besoin.** `below in 1..<series.size`
   (`SeriesScreen.kt:154`) exclut le cas où aucune carte n'est assez visible. Sur 360 × 640 avec le texte à 200 %, on lit « OK
   pour ces 10 séries » sous une demi-photo, sans aucun avertissement.
   → Distinguer « pas encore mesuré » (rien) de « aucune vue » (« Encore 10 séries plus bas »).
   *Contrôle : à 200 % sur 360 × 640, la phrase est là avant de faire défiler.*
 
-- [ ] **44. Les autres doubles appuis qui surprennent.** Mesurés, moins graves car rien ne part :
+- [x] **44. Les autres doubles appuis qui surprennent.** Mesurés, moins graves car rien ne part :
 
   | Deux appuis sur | Ce qui arrive |
   |---|---|
@@ -86,53 +86,53 @@ appui** : dans une série ouverte, le deuxième appui décide pour des photos qu
   téléphone : [« Ignorer les appuis répétés »](https://www.att.com/device-support/article/19349/samsung/galaxy-s20/).
   *Contrôle : un test qui appuie deux fois sur chaque bouton de chaque écran et compare avec un seul appui.*
 
-- [ ] **45. La recherche d'album tient compte des accents.** « noel » ne trouve pas « Noël » : « Aucun ne porte ce nom »
+- [x] **45. La recherche d'album tient compte des accents.** « noel » ne trouve pas « Noël » : « Aucun ne porte ce nom »
   (`SelectionScreen.kt:143`, mesuré).
   → Comparer sans accents (`Normalizer`, forme NFD) et mot par mot : « mamie noel » trouve « Noël chez Mamie ».
 
-- [ ] **46. Corbeille en panne : « Voir les options » n'aide pas.** Le bouton (`HomeScreen.kt:108`) ouvre le haut des options ;
+- [x] **46. Corbeille en panne : « Voir les options » n'aide pas.** Le bouton (`HomeScreen.kt:108`) ouvre le haut des options ;
   la partie « Corbeille » est environ deux écrans plus bas, et l'on n'y peut rien. Juste au-dessus du message, on lit « Les
   photos non gardées vont à la corbeille d'Immich », ce qui est alors faux (`SafetyNote` dans `TrashBlock`).
   → « Demander de l'aide » (`askHelp`, qui existe déjà), puisque la phrase dit de demander à la personne qui a installé
   Immich. Ne pas afficher `SafetyNote` pendant la panne, nulle part.
 
-- [ ] **47. Un album supprimé dans Immich fait passer à toute la photothèque sans le dire** (`TriViewModel.kt:965`). La
+- [x] **47. Un album supprimé dans Immich fait passer à toute la photothèque sans le dire** (`TriViewModel.kt:965`). La
   personne croit encore trier « Noël 2024 ».
   → Une phrase en haut de la liste : « Cet album n'existe plus dans Immich. Voici toute la photothèque. »
 
-- [ ] **48. Albums illisibles : un bouton « Réessayer », sans un mot** (`SelectionScreen.kt:106`, mesuré).
+- [x] **48. Albums illisibles : un bouton « Réessayer », sans un mot** (`SelectionScreen.kt:106`, mesuré).
   → « Je n'arrive pas à lire vos albums. Vérifiez la connexion. » au-dessus du bouton.
 
-- [ ] **49. « Se connecter » est gris sans dire pourquoi** (`Screens.kt:594`, mesuré). GOV.UK conseille d'[éviter les boutons
+- [x] **49. « Se connecter » est gris sans dire pourquoi** (`Screens.kt:594`, mesuré). GOV.UK conseille d'[éviter les boutons
   éteints](https://design-system.service.gov.uk/components/button/) : peu lisibles, ils déroutent.
   → Toujours actif ; s'il manque quelque chose, le dire sous le champ et y placer le curseur : « Il manque le mot de passe. »
 
 ### P3
 
-- [ ] **50.** « Glissez pour passer à la série suivante » s'affiche même s'il n'y a qu'une série (`SceneScreen.kt:208`). → Une
+- [x] **50.** « Glissez pour passer à la série suivante » s'affiche même s'il n'y a qu'une série (`SceneScreen.kt:208`). → Une
   phrase sur deux seulement.
-- [ ] **51.** Ménage : le bouton dit « Mettre 12 photos à la corbeille », mais l'annulation « Annuler le dernier OK »
+- [x] **51.** Ménage : le bouton dit « Mettre 12 photos à la corbeille », mais l'annulation « Annuler le dernier OK »
   (`TidyScreens.kt:147` et `198`). → « Reprendre ces 12 photos ».
-- [ ] **52.** Accueil : deux boutons pleins quand la question du téléphone est là (« Les mettre aussi à la corbeille du
+- [x] **52.** Accueil : deux boutons pleins quand la question du téléphone est là (« Les mettre aussi à la corbeille du
   téléphone » et « Continuer le tri »). → Le premier en `SecondButton`.
-- [ ] **53.** « Que trier ? » : les lignes n'ont aucun signe qu'on peut les toucher, seule la ligne choisie a une coche. → Un
+- [x] **53.** « Que trier ? » : les lignes n'ont aucun signe qu'on peut les toucher, seule la ligne choisie a une coche. → Un
   rond vide devant chacune, comme dans les options.
-- [ ] **54.** « Que trier ? » propose l'année en cours et la précédente même sans photo (`SelectionScreen.kt:88`). → Ne pas
+- [x] **54.** « Que trier ? » propose l'année en cours et la précédente même sans photo (`SelectionScreen.kt:88`). → Ne pas
   montrer une année vide quand les nombres sont connus.
-- [ ] **55.** Corbeille : une photo reprise n'a qu'une coche ; « Reprise » n'est écrit que pour le lecteur d'écran. → L'écrire
+- [x] **55.** Corbeille : une photo reprise n'a qu'une coche ; « Reprise » n'est écrit que pour le lecteur d'écran. → L'écrire
   sous la photo.
-- [ ] **56.** Annulation perdue en changeant de sélection ou en quittant un album terminé (`select`, `TriViewModel.kt:1064`).
+- [x] **56.** Annulation perdue en changeant de sélection ou en quittant un album terminé (`select`, `TriViewModel.kt:1064`).
   → Le garder (les photos restent dans « Corbeille »), mais le dire sur l'écran de fin : « Après, l'annulation ne sera plus
   possible. »
-- [ ] **57.** Rien ne dit que les séries passées par « Voir d'autres séries » reviendront. → Une phrase, la première fois :
+- [x] **57.** Rien ne dit que les séries passées par « Voir d'autres séries » reviendront. → Une phrase, la première fois :
   « Les autres reviendront plus tard. »
-- [ ] **58.** Écrans de fin, de connexion perdue et de ménage fini : le bouton principal est au milieu, alors qu'il est en bas
+- [x] **58.** Écrans de fin, de connexion perdue et de ménage fini : le bouton principal est au milieu, alors qu'il est en bas
   partout ailleurs. → `Framed`, comme le bravo.
-- [ ] **59.** Sans Immich et sans autorisation (`Screens.kt:176`), le seul bouton est « Continuer ». → Ajouter « Passer à
+- [x] **59.** Sans Immich et sans autorisation (`Screens.kt:176`), le seul bouton est « Continuer ». → Ajouter « Passer à
   Immich » et « Demander de l'aide ».
-- [ ] **60.** Deux échecs muets, contraires à « a touch always shows something » : le partage du rapport sans place libre
+- [x] **60.** Deux échecs muets, contraires à « a touch always shows something » : le partage du rapport sans place libre
   (`share`, `MainActivity.kt`) et l'ouverture des réglages (`PhoneAccess.open`). → Une phrase à l'écran.
-- [ ] **61.** À l'horizontale, les confettis passent sur le titre du bravo. → Les garder au-dessus de la photo.
+- [x] **61.** À l'horizontale, les confettis passent sur le titre du bravo. → Les garder au-dessus de la photo.
 
 ### Intitulés
 
@@ -163,6 +163,15 @@ Prise par l'utilisateur le 28 décembre 2026.
 | | Question | Décision |
 |---|---|---|
 | E | Une série de plus de 3 photos : que montrer avant l'OK (point 42) ? | Toutes sur la carte, jusqu'à 9 ; au-delà, un bouton « Voir les 14 photos » |
+
+### Ce qui diffère de la proposition (version 31)
+- **40, 41** : aucun délai en plus sur l'OK au retour d'une série ; le mécanisme commun (`Taps`) suffit et laisse le reste répondre
+  aussitôt.
+- **42** : deux vignettes restent à côté de la grande photo, les autres sont dessous, trois par ligne. Elles sont plus grandes ainsi.
+- **43** : une série compte comme vue quand les trois quarts de sa carte ont été à l'écran, au lieu de la moitié.
+- **44** : le mécanisme couvre aussi les questions (déconnexion, corbeille…), qui ne se ferment plus en touchant à côté.
+- **51** : pour une seule photo, « Reprendre 1 photo ».
+- Contrôles : `TapsTest` (22 écrans, 0,3 et 0,7 s, un appui comparé à deux) et `ScreensTest`.
 
 ### Dans quel ordre
 1. Points 39, 40, 41 et 44 ensemble : un seul mécanisme, un seul test.

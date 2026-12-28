@@ -51,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -106,6 +109,7 @@ class Actions(
     val setVisits: (Boolean) -> Unit,
     val meet: (Visitor) -> Unit,
     val visitorGone: () -> Unit,
+    val forgetMishap: () -> Unit,
     val setSeriesSize: (Int) -> Unit,
     val setOrder: (Order) -> Unit,
     val update: () -> Unit,
@@ -147,6 +151,25 @@ class Actions(
 fun TriApp(
     state: UiState,
     actions: Actions,
+) = CompositionLocalProvider(LocalTaps provides remember { Taps() }) {
+    Surface(Modifier.fillMaxSize().oneTapAtATime(), color = MaterialTheme.colorScheme.background) {
+        Screens(state, actions)
+        state.mishap?.let {
+            Question(
+                { QuestionText(stringResource(it.text)) },
+                R.string.mishap_ok,
+                actions.forgetMishap,
+                hasCancel = false,
+                onDismiss = actions.forgetMishap,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Screens(
+    state: UiState,
+    actions: Actions,
 ) {
     // The home screen greets at each start; meanwhile the first scenes get ready.
     var started by rememberSaveable { mutableStateOf(false) }
@@ -164,11 +187,17 @@ fun TriApp(
     // The top of the next series is ready before it shows up.
     val next = state.waiting.drop(state.seriesSize).take(3)
     LaunchedEffect(next) { next.forEach { actions.prepare(it) } }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    run {
         when {
             state.asking != null -> {
                 BackHandler(onBack = actions.forgetAsk)
                 PermissionScreen(state.asking, state, actions)
+            }
+
+            // Before the next one: this is the way out of it.
+            state.signedIn && state.asksImmich -> {
+                BackHandler(onBack = actions.forgetImmich)
+                LoginScreen(state, actions)
             }
 
             // Taken back in the settings of Android: nothing works without it.
@@ -178,11 +207,6 @@ fun TriApp(
 
             !state.signedIn -> {
                 FirstScreens(state, actions)
-            }
-
-            state.asksImmich -> {
-                BackHandler(onBack = actions.forgetImmich)
-                LoginScreen(state, actions)
             }
 
             state.asksTrash -> {
@@ -281,12 +305,11 @@ fun TriApp(
 
             state.connectionLost -> {
                 BackHandler { started = false }
-                Page {
+                Ending({
                     BackButton(R.string.home) { started = false }
                     News(R.string.lost_title)
                     Text(stringResource(R.string.lost_text))
-                    BigButton(R.string.retry, onClick = actions.retry)
-                }
+                }) { BigButton(R.string.retry, onClick = actions.retry) }
             }
 
             state.finished && state.selection != null -> {
@@ -295,13 +318,16 @@ fun TriApp(
 
             state.finished -> {
                 BackHandler { started = false }
-                Page {
+                Ending({
                     BackButton(R.string.home) { started = false }
                     Tick(88.dp)
                     News(R.string.finished_title)
                     Text(stringResource(R.string.finished_text))
+                }) {
+                    if (state.canGoBack) {
+                        SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), actions.goBack)
+                    }
                     BigButton(R.string.finished_renew, onClick = actions.renew)
-                    if (state.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
                 }
             }
 
@@ -314,7 +340,8 @@ fun TriApp(
 }
 
 @Composable
-internal fun Page(content: @Composable ColumnScope.() -> Unit) =
+internal fun Page(content: @Composable ColumnScope.() -> Unit) {
+    NewPlace()
     Column(
         Modifier
             .fillMaxSize()
@@ -325,6 +352,7 @@ internal fun Page(content: @Composable ColumnScope.() -> Unit) =
         verticalArrangement = Arrangement.spacedBy(20.dp),
         content = content,
     )
+}
 
 internal fun Modifier.centered() = wrapContentWidth().widthIn(max = WIDEST).fillMaxWidth()
 
@@ -435,6 +463,14 @@ internal fun SmallButton(
     text: Int,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+) = SmallButton(icon, stringResource(text), modifier, onClick)
+
+@Composable
+internal fun SmallButton(
+    icon: Int?,
+    name: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) = FilledTonalButton(
     onClick,
     modifier.heightIn(min = 48.dp),
@@ -445,7 +481,6 @@ internal fun SmallButton(
         Spacer(Modifier.width(8.dp))
     }
     val style = LocalTextStyle.current
-    val name = stringResource(text)
     // A word cut in two is harder to read than a slightly smaller one; several words may take two lines.
     val isWord = ' ' !in name
     Text(
@@ -502,12 +537,12 @@ private fun FirstScreens(
 private fun NoFaces(
     onAgree: () -> Unit,
     onCancel: () -> Unit,
-) = AlertDialog(
-    onDismissRequest = onCancel,
-    confirmButton = { Button(onAgree) { Text(stringResource(R.string.no_faces_agree)) } },
-    dismissButton = { OutlinedButton(onCancel) { Text(stringResource(R.string.cancel)) } },
-    title = { Text(stringResource(R.string.no_faces_title)) },
-    text = { Text(stringResource(R.string.no_faces_text), style = MaterialTheme.typography.bodyLarge) },
+) = Question(
+    { QuestionText(stringResource(R.string.no_faces_text)) },
+    R.string.no_faces_agree,
+    onAgree,
+    R.string.no_faces_title,
+    onDismiss = onCancel,
 )
 
 @Composable
@@ -525,12 +560,23 @@ private fun LoginScreen(
     var withTrash by rememberSaveable { mutableStateOf(state.asksTrash || state.wantsTrash) }
     // Immich shows a key only once: the one in use may have been given more rights there.
     val sameKey = withKey && state.byKey && state.asksTrash
-    val secretGiven = password.text.isNotEmpty()
-    val ready =
-        address.isNotBlank() && (if (withKey) secretGiven || sameKey else secretGiven && email.isNotBlank()) &&
-            !state.signingIn
-    val submit = {
-        if (ready) {
+    // From the top of the screen: the cursor goes to the first one.
+    val missing =
+        buildSet {
+            if (address.isBlank()) add(Field.ADDRESS)
+            if (!withKey && email.isBlank()) add(Field.EMAIL)
+            if (password.text.isEmpty() && !sameKey) add(Field.SECRET)
+        }
+    // Said once the person wants to go on, not while they type.
+    var hasTried by rememberSaveable { mutableStateOf(false) }
+    // What is missing pushes the rest down: the button is no longer under the finger.
+    NewPlace(hasTried)
+    val places = remember { Field.entries.associateWith { FocusRequester() } }
+    val submit: () -> Unit = {
+        if (missing.isNotEmpty()) {
+            hasTried = true
+            places.getValue(missing.first()).requestFocus()
+        } else if (!state.signingIn) {
             val secret = password.text.toString()
             if (withKey) {
                 actions.signInWithKey(address, secret, withTrash)
@@ -539,6 +585,8 @@ private fun LoginScreen(
             }
         }
     }
+    val lacks = { field: Field -> hasTried && field in missing }
+    val lack = { field: Field, text: Int -> if (lacks(field)) told(text) else null }
     Page {
         if (state.asksTrash) {
             Header(R.string.trash_title, R.string.back, actions.forgetTrash)
@@ -560,11 +608,11 @@ private fun LoginScreen(
         OutlinedTextField(
             value = address,
             onValueChange = { address = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusRequester(places.getValue(Field.ADDRESS)),
             label = { Text(stringResource(R.string.login_address)) },
             placeholder = { Text(stringResource(R.string.login_address_hint)) },
-            isError = state.problem in ADDRESS_PROBLEMS,
-            supportingText = trouble(state, ADDRESS_PROBLEMS),
+            isError = lacks(Field.ADDRESS) || state.problem in ADDRESS_PROBLEMS,
+            supportingText = lack(Field.ADDRESS, R.string.login_no_address) ?: trouble(state, ADDRESS_PROBLEMS),
             colors = fieldColors(),
             singleLine = true,
             keyboardOptions =
@@ -574,14 +622,29 @@ private fun LoginScreen(
                     imeAction = ImeAction.Next,
                 ),
         )
-        if (!withKey) EmailField(email, state.problem == ConnectionProblem.WRONG_PASSWORD) { email = it }
+        if (!withKey) {
+            EmailField(
+                email,
+                lacks(Field.EMAIL) || state.problem == ConnectionProblem.WRONG_PASSWORD,
+                lack(Field.EMAIL, R.string.login_no_email),
+                Modifier.focusRequester(places.getValue(Field.EMAIL)),
+            ) { email = it }
+        }
         val secretProblems = if (withKey) KEY_PROBLEMS else PASSWORD_PROBLEMS
-        SecretField(password, withKey, state.problem in secretProblems, trouble(state, secretProblems), submit)
+        SecretField(
+            password,
+            withKey,
+            lacks(Field.SECRET) || state.problem in secretProblems,
+            lack(Field.SECRET, if (withKey) R.string.login_no_key else R.string.login_no_password)
+                ?: trouble(state, secretProblems),
+            Modifier.focusRequester(places.getValue(Field.SECRET)),
+            submit,
+        )
         // The others find it in the options, once they have seen what it is about.
         if (!state.asksTrash && (withKey || state.problem == ConnectionProblem.TRASH_OFF)) {
             Block {
                 Toggle(R.string.options_trash, withTrash) { withTrash = it }
-                SafetyNote(state.copy(trash = withTrash, isLocal = false, trashDays = null))
+                SafetyNote(state.copy(trash = withTrash, isLocal = false, trashDays = null, trashTrouble = null))
             }
         }
         state.problem?.takeIf { it !in EXPIRED + ADDRESS_PROBLEMS + secretProblems }?.let {
@@ -591,17 +654,20 @@ private fun LoginScreen(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        BigButton(if (state.signingIn) R.string.login_wait else R.string.login_button, ready) { submit() }
+        BigButton(if (state.signingIn) R.string.login_wait else R.string.login_button, !state.signingIn) { submit() }
         Text(
             stringResource(if (withKey) R.string.login_key_privacy else R.string.login_privacy),
             style = MaterialTheme.typography.bodyMedium,
         )
         SmallButton(null, if (withKey) R.string.login_with_password else R.string.login_with_key) {
             password.clearText()
+            hasTried = false
             withKey = !withKey
         }
     }
 }
+
+private enum class Field { ADDRESS, EMAIL, SECRET }
 
 /** What to tick in Immich, in its own words, to be copied. */
 @Composable
@@ -619,16 +685,19 @@ private fun fieldColors() =
 private fun EmailField(
     email: String,
     isWrong: Boolean,
+    trouble: (@Composable () -> Unit)?,
+    modifier: Modifier,
     onChange: (String) -> Unit,
 ) = OutlinedTextField(
     value = email,
     onValueChange = onChange,
     modifier =
-        Modifier.fillMaxWidth().semantics {
+        modifier.fillMaxWidth().semantics {
             contentType = ContentType.Username + ContentType.EmailAddress
         },
     label = { Text(stringResource(R.string.login_email)) },
     isError = isWrong,
+    supportingText = trouble,
     colors = fieldColors(),
     singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -641,6 +710,7 @@ private fun SecretField(
     isKey: Boolean,
     isWrong: Boolean,
     trouble: (@Composable () -> Unit)?,
+    modifier: Modifier,
     onDone: () -> Unit,
 ) {
     var visible by remember(isKey) { mutableStateOf(false) }
@@ -649,9 +719,9 @@ private fun SecretField(
         // A key is no password: the password manager has nothing to offer, nor to keep.
         modifier =
             if (isKey) {
-                Modifier.fillMaxWidth()
+                modifier.fillMaxWidth()
             } else {
-                Modifier.fillMaxWidth().semantics { contentType = ContentType.Password }
+                modifier.fillMaxWidth().semantics { contentType = ContentType.Password }
             },
         label = { Text(stringResource(if (isKey) R.string.login_key else R.string.login_password)) },
         isError = isWrong,
@@ -692,6 +762,8 @@ private fun Welcome() =
 /** What becomes of the photos that are not kept. */
 @Composable
 internal fun SafetyNote(state: UiState) {
+    // Nothing goes there meanwhile: this would not be true.
+    if (state.trash && state.trashTrouble != null) return
     val days = state.trashDays
     Text(
         when {
@@ -716,14 +788,20 @@ private fun trouble(
     problems: Set<ConnectionProblem>,
 ): (@Composable () -> Unit)? {
     val problem = state.problem?.takeIf { it in problems } ?: return null
-    return {
+    return told(problem.message(), state.missingRights)
+}
+
+private fun told(
+    text: Int,
+    details: List<String> = emptyList(),
+): @Composable () -> Unit =
+    {
         Text(
-            stringResource(problem.message()) + state.missingRights.joinToString("") { "\n$it" },
+            stringResource(text) + details.joinToString("") { "\n$it" },
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-}
 
 private val EXPIRED = setOf(ConnectionProblem.SIGNED_OUT, ConnectionProblem.SIGN_IN_AGAIN)
 
@@ -847,22 +925,18 @@ private fun OptionsScreen(
     if (confirm) {
         // What is not in Immich yet goes too.
         val unsent = if (state.isLocal) 0 else state.pending
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            confirmButton = {
-                Button({
-                    confirm = false
-                    onLeave()
-                    actions.signOut()
-                }) { Text(stringResource(if (state.isLocal) R.string.start_again_yes else R.string.sign_out_yes)) }
+        Question(
+            confirm = if (state.isLocal) R.string.start_again_yes else R.string.sign_out_yes,
+            onConfirm = {
+                confirm = false
+                onLeave()
+                actions.signOut()
             },
-            dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
-            title = {
-                Text(stringResource(if (state.isLocal) R.string.start_again_title else R.string.sign_out_title))
-            },
+            title = if (state.isLocal) R.string.start_again_title else R.string.sign_out_title,
+            onDismiss = { confirm = false },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.sign_out_text), style = MaterialTheme.typography.bodyLarge)
+                    QuestionText(stringResource(R.string.sign_out_text))
                     if (unsent > 0) {
                         Text(
                             pluralStringResource(R.plurals.sign_out_unsent, unsent, unsent),
@@ -871,7 +945,7 @@ private fun OptionsScreen(
                         )
                     }
                     if (!state.isLocal) {
-                        Text(stringResource(R.string.sign_out_access), style = MaterialTheme.typography.bodyLarge)
+                        QuestionText(stringResource(R.string.sign_out_access))
                     }
                 }
             },
@@ -930,26 +1004,22 @@ private fun TrashBlock(
         SecondButton(R.string.trash_aside_send) { confirm = true }
     }
     if (confirm) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            confirmButton = {
-                Button({
-                    confirm = false
-                    actions.applyTrial()
-                }) { Text(stringResource(R.string.trash_aside_send)) }
-            },
-            dismissButton = { OutlinedButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
-            text = {
-                Text(
+        Question(
+            {
+                QuestionText(
                     pluralStringResource(
                         if (state.isLocal) R.plurals.trash_aside_confirm_phone else R.plurals.trash_aside_confirm,
                         state.aside,
                         state.aside,
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
                 )
             },
-        )
+            R.string.trash_aside_send,
+            onConfirm = {
+                confirm = false
+                actions.applyTrial()
+            },
+        ) { confirm = false }
     }
 }
 

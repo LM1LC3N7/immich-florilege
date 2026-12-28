@@ -57,7 +57,14 @@ internal fun PermissionScreen(
             )
         }
         BigButton(R.string.phone_go) { actions.allow(what) }
-        if (canRefuse) SmallButton(null, R.string.ask_later, Modifier.fillMaxWidth(), actions.forgetAsk)
+        if (canRefuse) {
+            SmallButton(null, R.string.ask_later, Modifier.fillMaxWidth(), actions.forgetAsk)
+        } else {
+            // Without the photos of the phone, these are the only ways on.
+            Pair({ SmallButton(null, R.string.link_button, it, actions.linkImmich) }) {
+                SmallButton(null, R.string.help_button, it, actions.askHelp)
+            }
+        }
     }
 }
 

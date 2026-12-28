@@ -3,6 +3,15 @@
 ## [Unreleased]
 
 ### Ajouté
+- Une série montre toutes ses photos sur sa carte, jusqu'à 9 ; au-delà, un bouton « Voir les 14 photos ». L'OK ne concerne plus de
+  photo jamais montrée.
+- Double appui : le deuxième ne compte plus quand autre chose est arrivé sous le doigt, sur tous les écrans et les questions.
+- La recherche d'album ignore les accents : « mamie noel » trouve « Noël chez Mamie ».
+- Ce qui n'allait pas sans un mot est dit : champ oublié à la connexion, albums illisibles, album supprimé dans Immich, téléphone
+  plein, réglages qui ne s'ouvrent pas, annulation bientôt impossible, séries mises de côté.
+- Corbeille en panne : « Demander de l'aide » au lieu des options. Sans l'autorisation des photos : « Passer à Immich » et l'aide.
+- « Encore 10 séries plus bas » même quand aucune n'est encore bien visible.
+- Bouton principal toujours en bas ; retour de la photo agrandie en haut à gauche, comme partout ; mots plus simples.
 - Les pages d'un document ne sont plus proposées au tri, même quand elles se ressemblent beaucoup : chaque page est gardée.
 - « Que trier ? » : toutes les années, avec leur nombre de photos, une image par album et une recherche.
 - Dans une série : ce que l'on trie, « Série 1 sur 10 » sur chaque carte, « Encore 8 séries plus bas », et une pastille « À vérifier »
@@ -24,7 +33,7 @@
 - L'attente dit pourquoi elle dure quand rien n'est trouvé.
 - Les maquettes de l'habillage et de l'icône sont dans `docs/maquettes`.
 - L'écran d'attente montre un tri en petit, avec les petits visiteurs, et le nombre de photos déjà regardées.
-- Six petits visiteurs traversent parfois l'écran, répondent quand on les touche et remplissent un carnet de rencontres.
+- Six petits visiteurs traversent parfois l'écran, répondent quand on les touche et remplissent un carnet des visiteurs.
 - La corbeille d'Immich est active dès la connexion ; un interrupteur permet de seulement essayer.
 - Les versions de test affichent leur numéro dans les options.
 - L'application s'appelle Florilège. L'étiquette « Tri photos » des versions d'essai reste reconnue dans Immich.

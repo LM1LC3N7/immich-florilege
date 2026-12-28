@@ -105,7 +105,7 @@ internal fun HomeScreen(
                             stringResource(trouble.message()),
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        SecondButton(R.string.trash_see_options, onOptions)
+                        SecondButton(R.string.help_button, actions.askHelp)
                     }
                 }
                 state.update?.let { UpdateBlock(it.step, actions.update) }
@@ -200,7 +200,7 @@ private fun Progress(state: UiState) {
                 if (state.sorted == 0) {
                     pluralStringResource(R.plurals.home_first_goal, goal, goal)
                 } else {
-                    stringResource(R.string.home_goal, goal - state.sorted, goal)
+                    pluralStringResource(R.plurals.home_goal, goal - state.sorted, goal - state.sorted, goal)
                 },
                 color = colors.onPrimaryContainer,
                 style = MaterialTheme.typography.bodyMedium,

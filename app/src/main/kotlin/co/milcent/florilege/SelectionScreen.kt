@@ -23,6 +23,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
@@ -43,11 +44,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Selection
+import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -68,6 +74,7 @@ internal fun SelectionScreen(
         onChosen()
     }
     var showYears by rememberSaveable { mutableStateOf(false) }
+    NewPlace(showYears)
     if (showDates) return DatesScreen(state.today, ::choose) { showDates = false }
     BackHandler(onBack = onLeave)
     Page {
@@ -90,7 +97,8 @@ internal fun SelectionScreen(
             summer(state.today).let { (name, period) ->
                 Line(name, null, state.selection == period) { choose(period) }
             }
-            near.forEach { year(it) }
+            // An empty one leads nowhere; as long as nobody has counted, both are offered.
+            near.filter { state.years == null || it in years }.forEach { year(it) }
             val others = (years.keys - near.toSet()).filter { it <= state.today.year }.sortedDescending()
             if (showYears) {
                 others.forEach { year(it) }
@@ -104,6 +112,10 @@ internal fun SelectionScreen(
             val albums = state.albums
             when {
                 albums == null && state.albumsLost -> {
+                    Text(
+                        stringResource(if (state.isLocal) R.string.selection_folders_lost else R.string.selection_lost),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                     SecondButton(R.string.retry, actions.showAlbums)
                 }
 
@@ -140,7 +152,7 @@ private fun Albums(
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var shown by rememberSaveable { mutableIntStateOf(ALBUMS) }
-    val found = albums.filter { it.name.contains(text.trim(), ignoreCase = true) }
+    val found = remember(albums, text) { albums.filter { it.name.isFoundWith(text) } }
     if (albums.size > ALBUMS) {
         OutlinedTextField(
             value = text,
@@ -169,6 +181,16 @@ private fun Albums(
         }
     }
 }
+
+/** Word by word, and without the accents, which are long to type: "mamie noel" finds "Noël chez Mamie". */
+internal fun String.isFoundWith(text: String): Boolean {
+    val name = plain()
+    return text.plain().split(' ').all { it in name }
+}
+
+private fun String.plain() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(ACCENTS, "").trim()
+
+private val ACCENTS = Regex("\\p{Mn}+")
 
 @Composable
 private fun photoCount(
@@ -200,7 +222,7 @@ internal fun SelectionEnd(
     // Something can be undone: it was sorted just now.
     val isSorted = state.canGoBack
     Box(Modifier.fillMaxSize()) {
-        Page {
+        Ending({
             BackButton(R.string.home, leave)
             Tick(88.dp)
             News(if (isSorted) R.string.selection_sorted else R.string.selection_nothing)
@@ -215,8 +237,10 @@ internal fun SelectionEnd(
                     ),
                 )
             }
+            if (isSorted) Text(stringResource(R.string.selection_last_undo), fontWeight = FontWeight.SemiBold)
+        }) {
+            if (isSorted) SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), actions.goBack)
             BigButton(R.string.finished_all) { actions.select(null) }
-            if (isSorted) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.goBack)
         }
         // After an OK, there were some already.
         if (!isSorted) Confetti(seed = 0, isLarge = false)
@@ -239,6 +263,7 @@ private fun DatesScreen(
     onLeave: () -> Unit,
 ) {
     BackHandler(onBack = onLeave)
+    NewPlace()
     val dates = rememberDateRangePickerState(yearRange = FIRST_YEAR..today.year)
     Column(
         Modifier
@@ -277,6 +302,8 @@ private fun Line(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // As in the options: something to choose.
+        RadioButton(isChosen, onClick = null)
         if (picture != null) {
             val place =
                 Modifier
@@ -296,7 +323,6 @@ private fun Line(
                 )
             }
         }
-        if (isChosen) Tick(24.dp)
     }
 }
 

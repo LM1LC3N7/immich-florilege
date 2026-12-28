@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
                 startActivity(Intent.createChooser(model.report(), null))
             } catch (e: IOException) {
                 // No room left on the phone: there is nothing to send.
+                model.tell(Mishap.NO_ROOM)
                 Log.w("Florilege", "No report: ${e.javaClass.simpleName}")
             }
         }
@@ -110,6 +111,7 @@ internal fun TriRoot(
                     setVisits = model::setVisits,
                     meet = model::meet,
                     visitorGone = model::visitorGone,
+                    forgetMishap = model::forgetMishap,
                     setSeriesSize = model::setSeriesSize,
                     setOrder = model::setOrder,
                     update = model::update,

@@ -24,9 +24,7 @@
 - [x] Écran « Corbeille » pour reprendre une photo sans ouvrir Immich
 - [x] Audit d'ergonomie (`docs/audit-ux.md`, demande de fusion n° 2) : points 1 à 8, 10 et 17, et les quatre décisions
 - [x] Audit d'ergonomie : les autres points P2 et P3, et le tableau des intitulés (sauf la transition du retour, point 35)
-- [ ] Deuxième audit d'ergonomie, sur la version 30 (`docs/audit-ux.md`) : d'abord les P1, points 39 à 42, avant de donner
-  l'application
-- [ ] Deuxième audit : points 43 à 61 et le nouveau tableau des intitulés
+- [x] Deuxième audit d'ergonomie (`docs/audit-ux.md`) : points 39 à 61 et le tableau des intitulés
 - [x] Ne jamais proposer les pages d'un document
 - [ ] Pages de documents : vérifier sur de vraies photos qu'aucune ne passe, et qu'aucune vraie série n'est écartée
 - [ ] Essayer avec TalkBack et le texte au plus grand sur un vrai téléphone
@@ -54,7 +52,7 @@
 - [ ] Mois terminés, photo du mois
 - [ ] Duels pour les séries incertaines
 - [x] Trophées avec progression
-- [x] Six petits visiteurs et leur carnet de rencontres
+- [x] Six petits visiteurs et leur carnet des visiteurs
 - [ ] Visiteurs rares (renard, montgolfière) et de saison (flocons, chouette la nuit), si les six premiers plaisent
 - [ ] Plus tard, se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;

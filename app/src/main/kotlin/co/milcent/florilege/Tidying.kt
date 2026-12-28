@@ -26,7 +26,8 @@ data class TidyState(
     val kept: Set<String> = emptySet(),
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
-    val canGoBack: Boolean = false,
+    /** Photos of the last OK, which can be taken back; 0 when there is none. */
+    val last: Int = 0,
     /** Photos gone through, out of [total] when the server tells it. */
     val seen: Int = 0,
     val total: Int? = null,
@@ -84,14 +85,14 @@ class Tidying(
         val ids = page.mapTo(HashSet()) { it.id }
         done += page
         if (done.size > UNDO) done.removeFirst()
-        change { it.copy(found = it.found.drop(page.size), kept = it.kept - ids, canGoBack = true) }
+        change { it.copy(found = it.found.drop(page.size), kept = it.kept - ids, last = page.size) }
         return page to now.kept.intersect(ids)
     }
 
     /** The last page comes back, nothing kept in it. */
     fun goBack(): List<Photo>? {
         val page = done.removeLastOrNull() ?: return null
-        change { it.copy(found = page + it.found, canGoBack = done.isNotEmpty()) }
+        change { it.copy(found = page + it.found, last = done.lastOrNull()?.size ?: 0) }
         return page
     }
 

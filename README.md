@@ -93,7 +93,7 @@ demandent la lecture de texte d'Immich (OCR).
 ### Les petits visiteurs
 
 De temps en temps, un papillon, une coccinelle, un escargot, un chat, un hérisson ou une famille de canards traverse l'accueil,
-l'écran de bravo ou l'attente. Ils posent aussi pour l'écran de préparation, où l'on voit une petite photo choisie parmi trois. On peut les toucher, et le « Carnet de rencontres » de l'accueil garde ceux qu'on a vus. Jamais
+l'écran de bravo ou l'attente. Ils posent aussi pour l'écran de préparation, où l'on voit une petite photo choisie parmi trois. On peut les toucher, et le « Carnet des visiteurs » de l'accueil garde ceux qu'on a vus. Jamais
 pendant le choix des photos, ni si les animations d'Android sont coupées. Options > « De petits visiteurs surprises ».
 
 ### Se raviser

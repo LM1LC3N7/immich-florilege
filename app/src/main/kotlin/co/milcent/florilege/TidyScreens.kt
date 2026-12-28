@@ -46,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -136,7 +137,7 @@ private fun Clutter.text() =
 private fun TidyEnd(
     tidy: TidyState,
     actions: Actions,
-) = Page {
+) = Ending({
     Header(tidy.clutter.title(), R.string.back, actions.leaveTidy)
     if (tidy.connectionLost) {
         News(R.string.lost_title)
@@ -144,8 +145,20 @@ private fun TidyEnd(
         Tick(88.dp)
         News(R.string.tidy_done)
     }
-    if (tidy.canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, onClick = actions.backTidy)
+}) {
+    TidyUndo(tidy, actions)
     BigButton(R.string.tidy_other, onClick = actions.leaveTidy)
+}
+
+/** Says what comes back: the button before spoke of photos, not of an OK. */
+@Composable
+private fun TidyUndo(
+    tidy: TidyState,
+    actions: Actions,
+) {
+    if (tidy.last == 0) return
+    val name = pluralStringResource(R.plurals.tidy_undo, tidy.last, tidy.last)
+    SmallButton(R.drawable.ic_undo, name, Modifier.fillMaxWidth(), actions.backTidy)
 }
 
 @Composable
@@ -171,6 +184,7 @@ private fun TidyPage(
     }
     val first = page.firstOrNull()?.id
     val grid = remember(first) { LazyGridState() }
+    NewPlace(first)
     // As for the scenes: the next page comes at the same place, and must be seen before it is accepted.
     var seen by remember(first) { mutableStateOf(false) }
     LaunchedEffect(first) {
@@ -194,9 +208,7 @@ private fun TidyPage(
                 if (state.notSaved) Trouble(R.string.not_saved)
                 state.trashTrouble?.let { Trouble(it.message()) }
                 if (tidy.connectionLost) Trouble(R.string.tidy_lost)
-                if (tidy.canGoBack) {
-                    SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), actions.backTidy)
-                }
+                TidyUndo(tidy, actions)
             },
         ) {
             itemsIndexed(page, key = { _, it -> it.id }) { index, photo ->
@@ -344,6 +356,7 @@ internal fun RemovedScreen(
         )
         return
     }
+    NewPlace()
     Column(
         Modifier
             .fillMaxSize()
@@ -374,15 +387,19 @@ internal fun RemovedScreen(
         ) {
             items(removed.orEmpty(), key = { it.id }) { photo ->
                 val number = removed.orEmpty().indexOf(photo) + 1
-                GridPhoto(
-                    photo.id,
-                    number,
-                    photo.isBack,
-                    actions.picture,
-                    if (photo.isBack) stringResource(R.string.removed_back) else null,
-                    isPale = false,
-                    Modifier.clickable(role = Role.Button) { opened = photo.id },
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    GridPhoto(
+                        photo.id,
+                        number,
+                        photo.isBack,
+                        actions.picture,
+                        if (photo.isBack) stringResource(R.string.removed_back) else null,
+                        isPale = false,
+                        Modifier.clickable(role = Role.Button) { opened = photo.id },
+                    )
+                    // The photo already says it to a screen reader.
+                    if (photo.isBack) Text(stringResource(R.string.removed_back), Modifier.clearAndSetSemantics {})
+                }
             }
         }
     }

@@ -99,6 +99,12 @@ data class UiState(
     val canGoBack: Boolean = false,
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
+    /** The album being sorted was removed in Immich: this is the whole library again. */
+    val albumGone: Boolean = false,
+    /** The first scenes were put aside: they are not lost. */
+    val tellsLater: Boolean = false,
+    /** Something that was asked for could not be done. */
+    val mishap: Mishap? = null,
     /** The phone refused to keep the last answers. */
     val notSaved: Boolean = false,
     val scores: Map<Confidence, Score> = emptyMap(),
@@ -186,6 +192,14 @@ data class Removed(
     val id: String,
     val isBack: Boolean = false,
 )
+
+/** Told in a dialog: a touch always shows something. */
+enum class Mishap(
+    val text: Int,
+) {
+    NO_ROOM(R.string.mishap_room),
+    NO_SETTINGS(R.string.mishap_settings),
+}
 
 enum class UpdateSearch { RUNNING, NONE, FAILED }
 
@@ -964,7 +978,10 @@ class TriViewModel(
             }
             if (e.status == 400 && state.value.selection?.album != null) {
                 // The album was removed in Immich.
-                viewModelScope.launch { select(null) }
+                viewModelScope.launch {
+                    select(null)
+                    mutableState.update { it.copy(albumGone = true) }
+                }
                 return true
             }
             mutableState.update { it.copy(connectionLost = true) }
@@ -1080,6 +1097,7 @@ class TriViewModel(
                 later = emptyList(),
                 changes = emptyMap(),
                 finished = false,
+                albumGone = false,
             )
         }
         retry()
@@ -1277,6 +1295,10 @@ class TriViewModel(
         mutableState.update { it.copy(met = visits.met()) }
     }
 
+    fun tell(mishap: Mishap) = mutableState.update { it.copy(mishap = mishap) }
+
+    fun forgetMishap() = mutableState.update { it.copy(mishap = null) }
+
     fun visitorGone() = mutableState.update { it.copy(visitor = null) }
 
     fun change(
@@ -1302,7 +1324,14 @@ class TriViewModel(
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
         saveLast()
         val keys = shown.mapTo(HashSet()) { it.key }
-        refresh { it.copy(waiting = it.waiting.filter { scene -> scene.key !in keys }, canGoBack = true) }
+        refresh {
+            it.copy(
+                waiting = it.waiting.filter { scene -> scene.key !in keys },
+                canGoBack = true,
+                albumGone = false,
+                tellsLater = false,
+            )
+        }
         welcome(visits.sorted())
         mutableState.update { it.copy(reward = reward(now, it, shown)) }
         bringBack()
@@ -1337,7 +1366,9 @@ class TriViewModel(
 
     /** Other scenes than those on screen, which are put aside, and the photos added since the last listing. */
     fun renew() {
-        mutableState.update { it.renewed() }
+        val isFirst = state.value.waiting.isNotEmpty() && !options.getBoolean(LATER_TOLD, false)
+        if (isFirst) options.edit { putBoolean(LATER_TOLD, true) }
+        mutableState.update { it.renewed().copy(tellsLater = isFirst, albumGone = false) }
         saveWaiting()
         val now = SystemClock.elapsedRealtime()
         // Not at each touch: listing a large library takes a while, and would never reach the end.
@@ -1642,6 +1673,7 @@ class TriViewModel(
 
         /** Enough to repair a mistake of the day; the rest is in Immich. */
         private const val REMOVED = 30
+        private const val LATER_TOLD = "laterTold"
         private const val CHECK_UPDATES = "checkUpdates"
         private const val ALWAYS_EXPLAIN = "alwaysExplain"
 

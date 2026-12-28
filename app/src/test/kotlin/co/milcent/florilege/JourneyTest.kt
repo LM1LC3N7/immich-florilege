@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -375,7 +376,7 @@ class JourneyTest {
         password: String = "secret",
         withTrash: Boolean = false,
     ) {
-        if (Memory.kept == null && !model.state.value.isLocal) compose.onNodeWithText("Dans Immich").performClick()
+        if (Memory.kept == null && !model.state.value.isLocal) compose.onNodeWithText("Dans Immich").tap()
         val address = "http://127.0.0.1:${server.port}"
         // As those who chose it with their key, or before the trash was there.
         if (!withTrash) {
@@ -384,7 +385,7 @@ class JourneyTest {
         compose.onNodeWithText("Adresse de vos photos").performTextInput(address)
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput(password)
-        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().tap()
     }
 
     /** Android closed the app in the background; the person opens it again. */
@@ -403,21 +404,21 @@ class JourneyTest {
     fun `from the sign in to the saved answers, with a restart in the middle`() {
         signIn()
         waitFor("Commencer")
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Commencer").tap()
         waitFor("OK pour ces 3 séries")
-        compose.onAllNodesWithText("1 gardée sur 2", true)[0].performClick()
-        compose.onNodeWithText("N’en garder aucune").performClick()
+        compose.onAllNodesWithText("1 gardée sur 2", true)[0].tap()
+        compose.onNodeWithText("N’en garder aucune").tap()
         // The next scenes follow, then the series comes back.
-        repeat(2) { compose.onNodeWithText("Garder ce choix").performClick() }
+        repeat(2) { compose.onNodeWithText("Garder ce choix").tap() }
         waitForFile(File(context.noBackupFilesDir, "waiting.json"), "\"changes\":{\"")
 
         restart()
         waitFor("Commencer")
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Commencer").tap()
         waitFor("Aucune gardée sur 2")
         waitFor("OK pour ces 3 séries")
         compose.mainClock.advanceTimeBy(LOOK + 100)
-        compose.onNodeWithText("OK pour ces 3 séries").performClick()
+        compose.onNodeWithText("OK pour ces 3 séries").tap()
         waitForFile(File(context.filesDir, "answers.json"), "\"kept\":[]")
         waitFor("photos triées")
         val session = AnswerStore(context).load()
@@ -443,9 +444,15 @@ class JourneyTest {
             done()
         }
 
+    /** At the pace of a person: a second touch at the same place, less than a second later, is not one. */
+    private fun SemanticsNodeInteraction.tap() {
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        performClick()
+    }
+
     private fun turnTrashOn() {
-        compose.onNodeWithText("Options").performClick()
-        compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Options").tap()
+        compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().tap()
         signInAgain()
     }
 
@@ -453,7 +460,7 @@ class JourneyTest {
         waitFor("Reconnectez-vous une fois")
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput("secret")
-        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().tap()
     }
 
     @Test
@@ -491,10 +498,10 @@ class JourneyTest {
     fun `the trash is on from the first sign in`() {
         signIn(withTrash = true)
         waitFor("Commencer")
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Commencer").tap()
         waitFor("OK pour ces 3 séries")
         compose.mainClock.advanceTimeBy(LOOK + 100)
-        compose.onNodeWithText("OK pour ces 3 séries").performClick()
+        compose.onNodeWithText("OK pour ces 3 séries").tap()
         until { trashed.isNotEmpty() }
     }
 
@@ -562,24 +569,24 @@ class JourneyTest {
     fun `the cleaning sends all but what is touched, page after page, and can be taken back`() {
         signIn()
         waitFor("Commencer")
-        compose.onNodeWithText("Ménage").performScrollTo().performClick()
-        compose.onNodeWithText("Activer la corbeille").performClick()
+        compose.onNodeWithText("Ménage").performScrollTo().tap()
+        compose.onNodeWithText("Activer la corbeille").tap()
         signInAgain()
         until { model.state.value.trash }
         waitFor("Que voulez-vous nettoyer")
-        compose.onNodeWithText("Captures d’écran").performClick()
+        compose.onNodeWithText("Captures d’écran").tap()
         waitFor("Mettre 12 photos à la corbeille")
-        compose.onNodeWithContentDescription("Photo 1").performClick()
+        compose.onNodeWithContentDescription("Photo 1").tap()
         waitFor("Mettre 11 photos à la corbeille")
         compose.mainClock.advanceTimeBy(LOOK + 100)
-        compose.onNodeWithText("Mettre 11 photos à la corbeille").performClick()
+        compose.onNodeWithText("Mettre 11 photos à la corbeille").tap()
         until { trashed.size == 11 && tagged.size == 1 && model.state.value.pending == 0 }
         assertEquals(setOf("s0"), tagged.toSet())
         waitFor("Mettre 3 photos à la corbeille")
         assertEquals(12, model.state.value.sorted)
         assertEquals("not a set", 0, model.state.value.answered)
 
-        compose.onNodeWithText("Annuler le dernier OK").performClick()
+        compose.onNodeWithText("Reprendre ces 12 photos").tap()
         until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
         waitFor("Mettre 12 photos à la corbeille")
         assertEquals(0, model.state.value.sorted)
@@ -593,8 +600,8 @@ class JourneyTest {
         until { model.state.value.trash && model.state.value.waiting.size == 3 }
         compose.runOnIdle { model.accept(model.state.value.series) }
         until { trashed.size == 3 && model.state.value.pending == 0 }
-        compose.onNodeWithContentDescription("Retour").performClick()
-        compose.onNodeWithText("Corbeille").performClick()
+        compose.onNodeWithContentDescription("Retour").tap()
+        compose.onNodeWithText("Corbeille").tap()
         until {
             model.state.value.removed
                 ?.size == 3
@@ -604,13 +611,13 @@ class JourneyTest {
                 .first()
                 .id
         trashDown = true
-        compose.onNodeWithContentDescription("Photo 1").performClick()
-        compose.onNodeWithText("Reprendre cette photo").performClick()
+        compose.onNodeWithContentDescription("Photo 1").tap()
+        compose.onNodeWithText("Reprendre cette photo").tap()
         until { model.state.value.removedLost }
         compose.onNodeWithText("Immich ne répond pas", substring = true).assertExists()
         assertEquals(3, trashed.size)
         trashDown = false
-        compose.onNodeWithText("Reprendre cette photo").performClick()
+        compose.onNodeWithText("Reprendre cette photo").tap()
         until {
             model.state.value.removed!!
                 .first()
@@ -623,11 +630,11 @@ class JourneyTest {
     @Test
     fun `with a key, and what was sorted before the installation counts`() {
         tagged += listOf("old1", "old2", "old3")
-        compose.onNodeWithText("Dans Immich").performClick()
-        compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().performClick()
+        compose.onNodeWithText("Dans Immich").tap()
+        compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().tap()
         compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.port}")
         compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("my key")
-        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().tap()
         waitFor("Bonjour Mamie")
         until { model.state.value.sorted == 3 }
         assertEquals("my key", Memory.kept?.apiKey)
@@ -650,9 +657,9 @@ class JourneyTest {
         signIn()
         waitFor("Commencer")
         until { model.state.value.waiting.size == 3 }
-        compose.onNodeWithText("Toute la photothèque").performScrollTo().performClick()
+        compose.onNodeWithText("Toute la photothèque").performScrollTo().tap()
         waitFor("Bretagne")
-        compose.onNodeWithText("Bretagne").performScrollTo().performClick()
+        compose.onNodeWithText("Bretagne").performScrollTo().tap()
         until { model.state.value.waiting.size == 1 && model.state.value.finished }
         // Straight to the photos, not to the home screen.
         waitFor("Le choix proposé")
@@ -663,9 +670,9 @@ class JourneyTest {
             model.rewardSeen()
         }
         waitFor("Continuer le tri")
-        compose.onNodeWithText("Continuer le tri").performClick()
+        compose.onNodeWithText("Continuer le tri").tap()
         waitFor("Bravo, c’est trié !")
-        compose.onNodeWithText("Continuer avec toute la photothèque").performScrollTo().performClick()
+        compose.onNodeWithText("Continuer avec toute la photothèque").tap()
         until { model.state.value.waiting.size == 2 && model.state.value.finished }
 
         // Out of the list, until Immich has something new in it.
@@ -688,7 +695,7 @@ class JourneyTest {
             )
         }
         waitFor("Parfait !")
-        compose.onNodeWithText("Continuer avec toute la photothèque").performScrollTo().performClick()
+        compose.onNodeWithText("Continuer avec toute la photothèque").tap()
         until { model.state.value.selection == null && model.state.value.waiting.size == 2 }
         until { albums()?.isEmpty() == true }
         assertEquals(1, model.state.value.answered)
@@ -713,8 +720,8 @@ class JourneyTest {
         }
         until { trashed.size == 1 && model.state.value.pending == 0 }
         assertEquals("not asked for", null, model.state.value.phone.request)
-        compose.onNodeWithContentDescription("Retour").performClick()
-        compose.onNodeWithText("Les mettre aussi à la corbeille du téléphone").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Retour").tap()
+        compose.onNodeWithText("Les mettre aussi à la corbeille du téléphone").performScrollTo().tap()
         // What was sorted before counts too.
         answerPhone()
         assertEquals(trashed.toSet(), phone.trash.toSet())
@@ -725,7 +732,7 @@ class JourneyTest {
         until { model.state.value.phone.waiting == 2 }
         assertEquals(1, phone.trash.size)
         waitFor("2 photos à mettre à la corbeille du téléphone")
-        compose.onNodeWithText("Continuer").performScrollTo().performClick()
+        compose.onNodeWithText("Continuer").performScrollTo().tap()
         answerPhone(isDone = false)
         assertEquals("refused: offered again", 2, model.state.value.phone.waiting)
         compose.runOnIdle { model.sortPhone(asked = true) }
@@ -752,8 +759,8 @@ class JourneyTest {
 
     private fun usePhone() {
         fillPhone()
-        compose.onNodeWithText("Seulement sur ce téléphone").performClick()
-        compose.onNodeWithText("J’ai compris").performClick()
+        compose.onNodeWithText("Seulement sur ce téléphone").tap()
+        compose.onNodeWithText("J’ai compris").tap()
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
     }
 
@@ -782,7 +789,7 @@ class JourneyTest {
         assertEquals(6, model.state.value.sorted)
         assertEquals("sorted on the phone", emptyList<Any>(), model.state.value.waiting)
         waitFor("3 photos non gardées sont encore dans Immich")
-        compose.onNodeWithText("Les mettre à la corbeille d’Immich").performScrollTo().performClick()
+        compose.onNodeWithText("Les mettre à la corbeille d’Immich").performScrollTo().tap()
         until { trashed.size == 3 }
         assertEquals(aside, trashed.toSet())
     }
@@ -830,16 +837,16 @@ class JourneyTest {
     fun `each question of Android is explained first, and a no is respected`() {
         fillPhone()
         phone.readable = false
-        compose.onNodeWithText("Seulement sur ce téléphone").performClick()
-        compose.onNodeWithText("J’ai compris").performClick()
+        compose.onNodeWithText("Seulement sur ce téléphone").tap()
+        compose.onNodeWithText("J’ai compris").tap()
         compose.onNodeWithText("Voir vos photos").assertExists()
         assertEquals("not yet", emptyList<Ask>(), asked)
-        compose.onNodeWithText("Pas maintenant").performClick()
+        compose.onNodeWithText("Pas maintenant").tap()
         compose.onNodeWithText("Où sont vos photos ?").assertExists()
 
-        compose.onNodeWithText("Seulement sur ce téléphone").performClick()
-        compose.onNodeWithText("J’ai compris").performClick()
-        compose.onNodeWithText("Continuer").performClick()
+        compose.onNodeWithText("Seulement sur ce téléphone").tap()
+        compose.onNodeWithText("J’ai compris").tap()
+        compose.onNodeWithText("Continuer").tap()
         assertEquals(listOf(Ask.PHOTOS), asked)
         compose.runOnIdle { model.asked() }
         waitFor("Android ne me laisse pas voir")
@@ -872,7 +879,7 @@ class JourneyTest {
         waitFor("Commencer")
         val key = Memory.kept
         turnTrashOn()
-        waitFor("La corbeille d’Immich est désactivée")
+        waitFor("La corbeille d’Immich est éteinte")
         assertEquals("the key that works is kept", key, Memory.kept)
         compose.runOnIdle { model.forgetTrash() }
         until { model.state.value.waiting.size == 3 }
@@ -887,8 +894,8 @@ class JourneyTest {
         signIn(withTrash = true)
         waitFor("continuez sans elle")
         assertEquals(null, Memory.kept)
-        compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().performClick()
-        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().tap()
+        compose.onNodeWithText("Se connecter").performScrollTo().tap()
         waitFor("Commencer")
         assertEquals(false, model.state.value.trash)
     }
@@ -903,10 +910,10 @@ class JourneyTest {
         until { model.state.value.trash }
         waitFor("3 photos non gardées pendant l’essai")
         assertTrue(trashed.isEmpty())
-        compose.onNodeWithText("Les mettre à la corbeille").performScrollTo().performClick()
+        compose.onNodeWithText("Les mettre à la corbeille").performScrollTo().tap()
         waitFor("iront à la corbeille")
         assertTrue(trashed.isEmpty())
-        compose.onAllNodesWithText("Les mettre à la corbeille")[1].performClick()
+        compose.onAllNodesWithText("Les mettre à la corbeille")[1].tap()
         until { trashed.size == 3 && model.state.value.aside == 0 }
     }
 
@@ -941,11 +948,11 @@ class JourneyTest {
         // A mistake then says so, and not again that the key is refused.
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput("wrong")
-        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().tap()
         waitFor("mot de passe est incorrect")
         compose.onNodeWithText("Mot de passe").performTextClearance()
         compose.onNodeWithText("Mot de passe").performTextInput("secret")
-        compose.onNodeWithText("Se connecter").performScrollTo().performClick()
+        compose.onNodeWithText("Se connecter").performScrollTo().tap()
         until { model.state.value.signedIn }
         assertEquals("the sorting is kept", sorted, model.state.value.sorted)
     }
@@ -968,10 +975,10 @@ class JourneyTest {
         broken = true
         signIn()
         waitFor("Commencer")
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Commencer").tap()
         waitFor("Réessayer")
         broken = false
-        compose.onNodeWithText("Réessayer").performClick()
+        compose.onNodeWithText("Réessayer").tap()
         waitFor("OK pour ces 3 séries")
     }
 
@@ -980,7 +987,7 @@ class JourneyTest {
         broken = true
         signIn()
         waitFor("Commencer")
-        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Commencer").tap()
         waitFor("Je réessaie tout seul")
         broken = false
         waitFor("OK pour ces 3 séries")

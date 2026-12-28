@@ -71,6 +71,7 @@ class ReferenceTest {
             setVisits = {},
             meet = {},
             visitorGone = {},
+            forgetMishap = {},
             setSeriesSize = {},
             setOrder = {},
             update = {},

@@ -137,6 +137,7 @@ internal fun PhotoViewer(
     // Another scene is another place: the zoomed detail means nothing there.
     LaunchedEffect(scene) { zoom.reset() }
     BackHandler { onClose(scene) }
+    NewPlace()
     val haptics = LocalHapticFeedback.current
     var room by remember { mutableStateOf(IntSize.Zero) }
     val photos: @Composable (Modifier) -> Unit = { modifier ->
@@ -152,8 +153,8 @@ internal fun PhotoViewer(
             ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture)
         }
     }
-    val position: @Composable () -> Unit = {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val position: @Composable (Modifier) -> Unit = {
+        Column(it.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (series.size > 1) Text(stringResource(R.string.scene_position, scene + 1, series.size))
             Text(stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
             // What it is now; the button says what a touch does.
@@ -195,35 +196,27 @@ internal fun PhotoViewer(
                 }
             }
             // For who does not know that a photo can be tapped twice or pinched.
-            val closer: @Composable (Modifier) -> Unit = {
-                SmallButton(
-                    R.drawable.ic_enlarge,
-                    if (zoom.isClose) R.string.viewer_whole else R.string.viewer_zoom,
-                    it,
-                ) {
-                    zoom.toggle(Offset(room.width / 2f, room.height / 2f), room)
-                }
-            }
-            val close: @Composable (Modifier) -> Unit = {
-                SmallButton(R.drawable.ic_close, R.string.close, it) { onClose(scene) }
-            }
-            if (low) {
-                closer(Modifier.fillMaxWidth())
-                close(Modifier.fillMaxWidth())
-            } else {
-                Pair(closer, close)
-            }
+            SmallButton(
+                R.drawable.ic_enlarge,
+                if (zoom.isClose) R.string.viewer_whole else R.string.viewer_zoom,
+                Modifier.fillMaxWidth(),
+            ) { zoom.toggle(Offset(room.width / 2f, room.height / 2f), room) }
         }
     }
+    // Where all the ways back are, and far from the buttons of the scene below.
+    val back = @Composable { BackButton(R.string.back) { onClose(scene) } }
     Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
         if (low) {
             Row(Modifier.fillMaxSize().safeDrawingPadding(), verticalAlignment = Alignment.CenterVertically) {
-                photos(Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    photos(Modifier.fillMaxSize())
+                    Box(Modifier.padding(12.dp)) { back() }
+                }
                 Column(
                     Modifier.width(SIDE).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    position()
+                    position(Modifier)
                     controls(Modifier)
                 }
             }
@@ -232,7 +225,12 @@ internal fun PhotoViewer(
                 Modifier.fillMaxSize().safeDrawingPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                position()
+                Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    back()
+                    position(Modifier.weight(1f))
+                    // As wide as the way back: the words stay in the middle.
+                    Spacer(Modifier.width(48.dp))
+                }
                 photos(Modifier.weight(1f))
                 controls(Modifier.widthIn(max = WIDEST))
             }

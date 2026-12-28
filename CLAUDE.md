@@ -26,7 +26,8 @@ commands above before pushing.
 ## Modules
 
 - `engine`: pure Kotlin, no I/O: candidates, scenes, ranking, evaluation. Documented in docs/moteur.md.
-- `faces`: eyes and smile; `Network` runs the two ONNX models in plain Kotlin, checked against ONNX Runtime in the tests.
+- `faces`: eyes and smile; `Network` runs the two ONNX models in plain Kotlin, checked against ONNX Runtime in the tests (1.28 at most: telemetry
+  after; Dependabot is told so).
 - `immich`: API client, login and key creation, `Simulation` that ties everything together.
 - `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`) and all the work; `Screens.kt`
   chooses the screen (`TriApp`) and defines what a screen may do (`Actions`); one file for each other screen (`HomeScreen`,
@@ -80,7 +81,7 @@ commands above before pushing.
 - **Simple first**: one action per screen, large buttons, plain words, normal text that follows the size set in Android, no jargon ("API key",
   "server", "cluster"), a word as well as a color.
 - **As few decisions as possible**: a photo is always chosen beforehand, and one OK validates the whole series on
-  screen, never more than what is on screen. Opening a scene is for the exceptions.
+  screen, never more than what is on screen: a card has all the photos of its scene up to nine, then a button that opens it. Opening a scene is for the exceptions.
 - **Any screen size**: a screen with photos and buttons goes through `Framed` (buttons beside the photos when it is wider than
   high), the home through `Blocks`, words stay within `WIDEST`. Check with `ScreensTest`, « every screen works on... ».
 - **First what promises**: `Candidates.isLikely` orders the groups. In a library already sorted, most of what is left holds nothing
@@ -98,6 +99,9 @@ commands above before pushing.
 - **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe.
 - **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.
 - **A touch always shows something**: never ignore one silently, except the second of a double tap (`LOOK`).
+- **Double taps** (`Taps`): ignored at the root when what is on screen changed since the first one, at the same place. `Page` and
+  `Framed` tell it (`NewPlace`); so must what replaces a part of a screen. A dialog is a `Question`. `TapsTest` taps twice on every
+  button: add each new screen there. The OK of a series also waits `LOOK` when it comes by itself.
 - **Game** (`Play.kt`, `RewardScreen`): rewards real work, takes nothing back, always lets the person stop. No notification.
 - **No screen leaves by itself**: the reward did, and put the next OK under a finger going for « Ça suffit ». Two buttons of opposite
   meanings never take the same place from one screen to the next.
