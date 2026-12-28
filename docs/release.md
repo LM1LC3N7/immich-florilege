@@ -22,6 +22,9 @@ version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `
 
 GitHub ne montre plus jamais un secret, même au propriétaire : ces copies sont les seules.
 
+Ce script fait tout, clé et envoi : aucune autre commande n'est nécessaire, et **on ne le lance qu'une fois**. Relancé, il refuse
+de remplacer la clé. Les commandes de la partie suivante ne servent qu'en cas de problème.
+
 ## Changer la clé
 
 ### La clé a pu être vue ou volée, et je l'ai encore
@@ -92,6 +95,9 @@ Reste le compte GitHub lui-même. À régler une fois :
 À l'ouverture, l'application lit la dernière release sur GitHub. S'il y en a une plus récente, l'accueil affiche
 « Mettre à jour ». Un toucher télécharge, vérifie et installe. Android demande une autorisation la première fois.
 
+Pour ne pas attendre : Options > « Chercher une nouvelle version ». La version installée est écrite tout en bas des options. Sinon, la
+recherche se refait seule à l'ouverture, et au retour dans l'application après 12 heures.
+
 Rien n'est installé si un seul contrôle échoue :
 
 | Contrôle | Où |
@@ -110,10 +116,10 @@ tester le mécanisme avec son propre serveur : `./gradlew assembleDev -PupdateUr
 
 Le vrai chemin, de bout en bout, sur son propre téléphone :
 
-1. Lancer le workflow Release (`minor`) : il publie la 0.2.0. L'installer depuis la page des releases. Elle s'installe à
+1. Lancer le workflow Release (`minor`) : il publie la 0.2.0, avec la clé déjà confiée à GitHub. L'installer depuis la page des releases. Elle s'installe à
    côté de la version `dev` ; les photos déjà triées avec la corbeille active ne sont pas reproposées, grâce à l'étiquette.
 2. Lancer Release une seconde fois (`patch`) : 0.2.1.
-3. Dans l'application 0.2.0 : Options > « Chercher une nouvelle version », puis « Mettre à jour ». Android demande une fois
+3. Dans l'application 0.2.0 : Options > « L'application » > « Chercher une nouvelle version », puis « Mettre à jour ». Android demande une fois
    d'autoriser l'application à en installer.
 4. Rouvrir : Options affiche « Version 0.2.1 », et le compte et les réponses sont toujours là.
 

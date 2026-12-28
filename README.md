@@ -14,7 +14,7 @@ La suite est dans [TODO.md](TODO.md), les maquettes dans [docs/maquettes](docs/m
 
 ## Utilisation
 
-1. Installer l'APK, puis dire où sont les photos : dans Immich (adresse du serveur, e-mail et mot de passe) ou
+1. Installer l'APK de la [dernière version](https://github.com/LM1LC3N7/immich-tri/releases/latest), puis dire où sont les photos : dans Immich (adresse du serveur, e-mail et mot de passe) ou
    [seulement sur le téléphone](#sans-immich).
 2. L'accueil affiche le nombre de vos photos et vidéos, et tout ce qui a été trié depuis le début.
    Les photos partagées par un partenaire Immich ne sont ni comptées ni proposées. Un souvenir s'y ajoute : une
@@ -154,7 +154,8 @@ Pour comprendre la méthode dans l'application : accueil ou options > « Comment
   mise à jour en ajoute une autre ou embarque du code de suivi connu.
 - À l'ouverture, la version finale demande à GitHub s'il existe une version plus récente, sans rien envoyer d'autre
   que ce qu'un site reçoit toujours (adresse IP). Cela se coupe dans les options. Une mise à jour n'est installée que
-  si sa signature est celle de l'application : voir [docs/release.md](docs/release.md).
+  si sa signature est celle de l'application : voir [docs/release.md](docs/release.md). Pour chercher tout de suite :
+  Options > « Chercher une nouvelle version ».
 - Les photos du téléphone sont comparées sur place : rien n'est envoyé.
 - La clé Immich est chiffrée par le Keystore du téléphone. Aucune photo n'est écrite sur le téléphone.
 

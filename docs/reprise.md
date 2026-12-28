@@ -11,11 +11,14 @@ une grande photothèque, et renvoie ses journaux.
 
 ## Où en est-on (28 décembre 2026, version de test 32)
 
-- `main` contient la version de test 30 et l'audit de sécurité (demandes n° 1, 2, 3 et 6). Les versions 31 et 32 sont dans une demande en
-  brouillon, branche `claude/version-31`. Aucune version finale.
-- La CI a tourné une première fois sur la version de test 27, sans erreur, en 14 minutes. Les minutes sont comptées : la relancer
-  demande un accord explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`).
-- Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs.
+- `main` contient tout, version de test 32 comprise (demandes n° 1 à 3 et 5 à 7 ; la n° 4 est remplacée par la n° 7). Rien n'attend
+  dans une autre branche.
+- La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
+  GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
+  désinstaller. Le dépôt est public.
+- La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord
+  explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`). Elle ne part pas sur un brouillon.
+- Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs. La version 32 y est jugée bonne.
 - Pas encore essayé sur un vrai téléphone : le mode sans Immich (vérifié sur émulateur Android 15 : lecture, 7 photos à la
   corbeille, une reprise), l'autorisation du réseau local d'Android 17, l'affichage à l'horizontale, l'ordre des groupes
   prometteurs sur une grande photothèque.
@@ -42,16 +45,14 @@ une grande photothèque, et renvoie ses journaux.
 | « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
-## En attente d'une réponse
-
-- **Fusionner** les versions 31 et 32, après son essai sur un vrai téléphone. La CI attend que la demande ne soit plus un brouillon.
-
 ## Ensuite
 
-1. Retours sur la version de test 32 : la première recherche hors de l'application, écran éteint ; et de la 31 : surtout les doubles appuis et les cartes de plus de 3 photos.
-2. Fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
-   ne passe jamais par un assistant.
-3. Deux versions de suite pour essayer la mise à jour automatique, puis donner l'application à la famille.
+1. Essayer la mise à jour automatique avec deux versions publiées de suite ([release.md](release.md), « Tester soi-même la mise à
+   jour ») : installer la première depuis la page des releases, publier la seconde, puis la chercher dans les options.
+2. Donner l'application à la famille.
+3. Découper `TriViewModel`, devenu long. Pas urgent.
+
+La vraie clé de signature ne passe jamais par un assistant.
 
 ## Travailler sans téléphone
 
