@@ -48,6 +48,12 @@ Aucun n'envoie le code ailleurs. Les quatre premiers tournent dans la CI, avec `
 | API OSV sur les dépendances de la release | Failles connues | Rien sur 104 bibliothèques |
 | `detekt` | Complexité du code Kotlin | Surtout du style ; pas retenu, ktlint et Lint suffisent |
 
+## Sur un vrai Immich
+
+Un serveur de test, jamais celui de quelqu'un. Créer un compte, le remplir avec `scripts/dev/fake-library.py URL EMAIL MOT_DE_PASSE`,
+attendre la fin de l'analyse d'Immich, puis lancer `./gradlew :immich:test` avec `IMMICH_TEST_URL`, `IMMICH_TEST_EMAIL` et
+`IMMICH_TEST_PASSWORD`.
+
 ## Laissé de côté
 - Parcours sur émulateur avec la version minifiée : à faire avant chaque release. Il manque ici l'accélération
   matérielle, et sur GitHub il coûterait des minutes à chaque passage.

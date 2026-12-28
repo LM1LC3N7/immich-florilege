@@ -64,9 +64,12 @@ La vraie clé de signature ne passe jamais par un assistant.
 - Émulateur sans accélération matérielle : possible avec `ANDROID_I_WANT_MY_TCG=yes` et `-accel off`, mais environ 50 fois plus lent.
   Les captures d'écran y sont noires : lire l'écran avec `uiautomator dump`. Les photos poussées doivent avoir une date EXIF, sinon
   elles forment un seul grand groupe.
-- Un vrai Immich d'essai : voir le README, « Tests sur un vrai Immich ». Jamais de suppression d'essai sur celui de quelqu'un.
+- Un vrai Immich d'essai : voir [tests.md](tests.md), « Sur un vrai Immich ». Jamais de suppression d'essai sur celui de quelqu'un.
 
 ## Lire un journal reçu
+
+Le trouver sous GrapheneOS : appui long sur l'icône > Infos sur l'appli > Afficher les journaux. Seules les lignes `Florilege` sont
+sans adresse, nom ni photo ; les autres viennent d'Android, à relire avant de les partager.
 
 Les lignes `Florilege` : `12 compared, 4 found, 20000 listed, … 3 apart: CONTENT` se lit « 12 photos comparées, 4 séries trouvées,
 20 000 photos connues, 3 paires voisines séparées par leur contenu ». Beaucoup de `0 found` de suite : la photothèque est déjà

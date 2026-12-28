@@ -6,7 +6,7 @@ things stand, what was decided and why, what comes next, how to test without a p
 ## What this is
 
 An Android app that helps an elderly person sort an Immich 4 library, or the photos of the phone alone. What is not kept goes to the trash of Immich (`Trash`),
-which is on from the sign in. Turned off there or in the options, it is a **trial**: the app shows the engine's choices,
+which is on from the sign in. Turned off in the options (or at the sign in with an API key), it is a **trial**: the app shows the engine's choices,
 records the corrections of the person and never changes anything. See TODO.md for the stages.
 
 ## Commands
@@ -51,7 +51,8 @@ commands above before pushing.
   trash is spoken of, and `PhoneBin` looks again that a kept photo is still there just before.
 - **From the phone to Immich** (`SortedSums`): the SHA-1 of what was sorted is kept, and Immich photos with the same one are done.
 - **A permission is always explained first** (`Ask`, `PermissionScreen`): why, what is never done, what comes next, what works
-  without it. Never call Android's question from anywhere else. A new permission needs its `Ask` and its line in the README.
+  without it. Never call Android's question from anywhere else. A new permission needs its `Ask` and its line in README.md
+  and docs/fr.md.
 - **Phone beside Immich** (`Gallery`, `PhoneCopies`, `PhoneAccess`): always starts from a photo in the trash of Immich and looks for the same
   bytes on the phone, never the other way round. What is left to do is in `Session.phone`.
 - **Large libraries** (100 000 photos and more): filter on the server, never one request for each photo of the library, nothing
@@ -120,8 +121,8 @@ commands above before pushing.
   Themed version in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
   black and white around a full screen photo.
-- User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
-  English that explain why.
+- User-facing text in English (`values/`) and French (`values-fr/`). README.md in English and docs/fr.md in French say the
+  same: change both. The other docs in French, code comments in English that explain why.
 - **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
   what the person sends (`Report`), so that nobody needs the log of Android.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a

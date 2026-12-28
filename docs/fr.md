@@ -1,0 +1,105 @@
+[English](../README.md) · **Français**
+
+# Florilège
+
+Une application Android pour trier sans effort les photos d'un serveur [Immich](https://immich.app). Elle repère les photos qui se
+ressemblent, choisit la meilleure de chaque série, et vous validez d'un seul bouton. Les autres vont à la corbeille.
+
+- **Quelles photos ?** Les vôtres seulement, sur votre propre serveur Immich. Celles qu'un partenaire partage ne sont ni comptées ni
+  proposées.
+- **Où vont-elles ?** Nulle part : elles sont comparées sur le téléphone. Pas d'autre compte que celui d'Immich, pas de cloud, pas de
+  service Google, pas de statistiques d'usage.
+- **Peut-on revenir en arrière ?** Oui, tant que la corbeille n'est pas vidée. Immich la garde 30 jours par défaut, **puis les photos
+  sont supprimées**.
+- **Qu'est-ce qui n'est jamais proposé ?** Les photos favorites, notées ou retouchées, et les pages d'un document.
+
+> **Faites d'abord une sauvegarde**, comme avant tout outil qui modifie une photothèque. La corbeille est **active dès le départ**. Pour
+> seulement essayer, connectez-vous, puis coupez Options > « Mettre à la corbeille d'Immich les photos non gardées » **avant le
+> premier OK** : vos photos dans Immich restent telles quelles.
+
+Florilège est un projet indépendant, **sans lien avec Immich** ni approbation de son équipe. Il est jeune : essayé sur peu de téléphones
+et de photothèques.
+
+## Installer
+
+Il faut **Android 12** ou plus récent, et **Immich 4** ou plus récent avec la connexion par mot de passe (ou une clé d'API).
+
+1. Sur le téléphone, ouvrir la [dernière version](https://github.com/LM1LC3N7/immich-florilege/releases/latest) et télécharger le fichier
+   qui finit par `.apk`.
+2. L'ouvrir. Android demande d'autoriser le navigateur à installer des applications : accepter, puis revenir et installer.
+3. Ouvrir Florilège, choisir « Dans Immich », puis écrire l'adresse de votre Immich, votre e-mail et votre mot de passe.
+
+L'adresse est en `https`, sauf si vous écrivez `http://` devant, ce qui n'est accepté qu'à la maison (`http://192.168.1.20`) : un mot de
+passe ne passe jamais en clair sur Internet. Le port 2283 est essayé aussi.
+
+**Mises à jour.** À l'ouverture, l'application cherche une nouvelle version sur GitHub et propose « Mettre à jour ». Pour chercher tout de
+suite : Options > « Chercher une nouvelle version ». Android demande une autorisation la première fois. La recherche automatique se coupe
+dans les options.
+
+## Utiliser
+
+L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 séries » valide tout ; « Annuler le dernier OK » reprend les
+derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune.
+
+- **Que trier ?** Tout, une année, un été, deux dates, ou un album.
+- **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires. On touche celles à garder.
+- **Corbeille** : les 30 dernières photos retirées, à reprendre une par une. Les plus anciennes sont dans la corbeille d'Immich.
+- **Comment l'application choisit** : ce qui compte, et combien. Dans une série ouverte, « Voir le choix de l'application » donne les
+  points de chaque photo.
+- Options > **Résultats** : ce que vous avez corrigé. « Envoyer les résultats » partage les choix et des chiffres, jamais les photos.
+
+## Ce qui change dans Immich
+
+Avec la corbeille active, après chaque OK :
+
+- les photos non gardées vont à la corbeille d'Immich. Rien ne part si cette corbeille est désactivée dans Immich, ou si la photo à garder
+  a disparu ;
+- les photos gardées reçoivent l'étiquette **« Florilège »** : elles ne sont plus proposées, même après une nouvelle installation.
+  Supprimer cette étiquette fait tout recommencer. Le fichier de la photo ne change pas ;
+- la photo gardée prend la place de la photo retirée dans ses albums.
+
+**Bibliothèques externes.** Quand sa corbeille se vide, Immich supprime aussi le fichier d'origine d'une bibliothèque externe, sauf si le
+dossier est [monté en lecture seule](https://docs.immich.app/features/libraries) (`:ro`).
+
+**Accès.** Le mot de passe sert une fois et n'est jamais conservé. L'application crée sa propre clé d'API, visible dans Immich sous le nom
+« Florilège - … » ; l'y supprimer coupe l'accès. Immich n'a pas de droit limité à la corbeille : cette clé permettrait aussi de supprimer
+pour de bon. L'application ne le demande jamais (`Trash.kt`, vérifié par les tests). Pour une clé sans ce droit, choisir « Utiliser une clé
+d'API » à la connexion et y couper la corbeille.
+
+**Copies sur le téléphone.** L'application peut aussi les mettre à la corbeille d'Android, seulement si Immich a le même fichier, à l'octet
+près, dans la sienne.
+
+## Sans Immich (expérimental)
+
+« Seulement sur ce téléphone » trie les photos du téléphone, sans serveur. **C'est peut-être leur seule copie** : Android vide sa corbeille
+après 30 jours, et les photos sont alors perdues. Ce mode n'a été essayé que sur émulateur. Faites une sauvegarde et commencez par un petit
+dossier. Les visages, les yeux fermés et les tickets n'y sont pas reconnus. On peut passer à Immich plus tard sans refaire le tri.
+
+## Vie privée et sécurité
+
+- Ni Play Services, ni Firebase, ni ML Kit, ni bibliothèque de suivi. La CI vérifie chaque APK (`scripts/ci/check-privacy.sh`).
+- La recherche de mise à jour ne dit à GitHub que ce qu'un site reçoit toujours (adresse IP).
+- La clé Immich est chiffrée par le téléphone. Aucune photo n'y est écrite.
+- Chaque autorisation est expliquée sur un écran avant la question d'Android :
+
+| Autorisation | Quand |
+|---|---|
+| Voir les photos et leur lieu | Sans Immich, ou pour les copies sur le téléphone |
+| Gérer les photos sans confirmer | Mêmes cas ; facultative |
+| Réseau local (Android 17) | Quand Immich est à la maison |
+| Installer des applications | Pour ses propres mises à jour |
+| Notifications | Pour prévenir quand les premières séries sont prêtes ; facultative |
+
+**Vérifier un APK.** `apksigner`, des outils de compilation d'Android, doit afficher ce SHA-256 pour le certificat :
+
+```bash
+apksigner verify --print-certs florilege-X.Y.Z.apk
+# 97eb8bd5aa157455f20acb2b36b5e33da6324381d6182d8fc177464a6d948fe6
+```
+
+Signaler une faille en privé : voir [SECURITY.md](../SECURITY.md). Pour le reste, ouvrir un
+[ticket](https://github.com/LM1LC3N7/immich-florilege/issues), en français ou en anglais.
+
+## Développer
+
+Commandes, documents et licence : voir le [README](../README.md#development).

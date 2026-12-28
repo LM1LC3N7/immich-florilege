@@ -6,8 +6,8 @@ version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `
 
 ## À faire une seule fois
 
-1. **Rendre les releases lisibles sans compte.** L'application n'a pas d'accès GitHub, et ne doit pas en contenir :
-   tant que le dépôt est privé, elle ne trouve aucune mise à jour.
+1. **Garder le dépôt public.** L'application n'a pas d'accès GitHub, et ne doit pas en contenir : dans un dépôt privé, elle ne
+   trouverait aucune mise à jour.
 2. **Fusionner le travail dans `main`** : GitHub ne montre le workflow Release que s'il est sur cette branche.
 3. **Réserver la clé à `main`** : Settings > Environments, créer `release`, puis « Selected branches » avec `main` seulement.
    Sans cela, un workflow lancé depuis n'importe quelle branche pourrait lire la clé.
@@ -119,16 +119,16 @@ Seule la signature protège d'un compte GitHub piraté : sa clé ne doit servir 
 La version `dev` ne se met pas à jour seule : sa clé est publique, une signature identique n'y prouverait rien. Pour
 tester le mécanisme avec son propre serveur : `./gradlew assembleDev -PupdateUrl=http://127.0.0.1:2290/latest`.
 
-## Tester soi-même la mise à jour, avant de donner l'application
+## Tester soi-même la mise à jour
 
-Le vrai chemin, de bout en bout, sur son propre téléphone :
+Fait sur un vrai téléphone, de la 0.2.0 à la 0.2.1. À refaire si `Releases` ou `ApkInstaller` change, de bout en bout :
 
-1. Lancer le workflow Release (`minor`) : il publie la 0.2.0, avec la clé déjà confiée à GitHub. L'installer depuis la page des releases. Elle s'installe à
-   côté de la version `dev` ; les photos déjà triées avec la corbeille active ne sont pas reproposées, grâce à l'étiquette.
-2. Lancer Release une seconde fois (`patch`) : 0.2.1.
-3. Dans l'application 0.2.0 : Options > « Application » > « Chercher une nouvelle version », puis « Mettre à jour ». Android demande une fois
+1. Installer la dernière version depuis la page des releases. Elle se met à côté de la version `dev` ; les
+   photos déjà triées avec la corbeille active ne sont pas reproposées, grâce à l'étiquette.
+2. Lancer le workflow Release (`patch`).
+3. Dans l'application : Options > « Application » > « Chercher une nouvelle version », puis « Mettre à jour ». Android demande une fois
    d'autoriser l'application à en installer.
-4. Rouvrir : Options affiche « Version 0.2.1 », et le compte et les réponses sont toujours là.
+4. Rouvrir : Options affiche la nouvelle version, et le compte et les réponses sont toujours là.
 
 À vérifier aussi : en mode avion, la recherche dit qu'elle n'a pas de réponse et le reste marche. Un APK signé par une autre
 clé est refusé : c'est testé par `ApkInstaller` et essayé sur émulateur.
