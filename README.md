@@ -9,7 +9,7 @@ picks the best one of each set, and you confirm with one button. The others go t
 - **Where do they go?** Nowhere: they are compared on the phone, by measures and small face models, without any LLM. No account other
   than Immich, no cloud, no Google service, no usage statistics.
 - **Can I undo?** Yes, as long as the trash is not emptied. Immich keeps it for 30 days by default, **then the photos are deleted**.
-- **What is never offered?** Favorites, rated or edited photos, and the pages of a document.
+- **What is never offered?** Favorites, photos rated, edited or with a caption, stacks, and the pages of a document.
 
 > **Make a backup first**, as before any tool that changes a photo library. The trash is **on from the start**. To only try, sign in,
 > then turn off Options > “Put the photos I don’t keep in the Immich trash” **before your first OK**: your photos in

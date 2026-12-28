@@ -11,7 +11,8 @@ ressemblent, choisit la meilleure de chaque série, et vous validez d'un seul bo
   LLM. Pas d'autre compte que celui d'Immich, pas de cloud, pas de service Google, pas de statistiques d'usage.
 - **Peut-on revenir en arrière ?** Oui, tant que la corbeille n'est pas vidée. Immich la garde 30 jours par défaut, **puis les photos
   sont supprimées**.
-- **Qu'est-ce qui n'est jamais proposé ?** Les photos favorites, notées ou retouchées, et les pages d'un document.
+- **Qu'est-ce qui n'est jamais proposé ?** Les photos favorites, notées, retouchées ou avec une légende, les piles, et les pages
+  d'un document.
 
 > **Faites d'abord une sauvegarde**, comme avant tout outil qui modifie une photothèque. La corbeille est **active dès le départ**. Pour
 > seulement essayer, connectez-vous, puis coupez Options > « Mettre à la corbeille d'Immich les photos non gardées » **avant le

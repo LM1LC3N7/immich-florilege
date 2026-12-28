@@ -4,11 +4,14 @@
 
 ### Ajouté
 - Options : « Signaler un problème » ouvre la page de GitHub dans le navigateur.
+- README en anglais, version française dans `docs/fr.md`. Formulaire de signalement dans les deux langues.
 - Le fichier des résultats dit où l'application s'est arrêtée la dernière fois : l'endroit du programme, jamais le message de
   l'erreur. Il ne part que si on l'envoie, et la trace est effacée ensuite.
 
 ### Modifié
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
+- Release : l'APK signé est compilé sur une machine sans test ni cache, puis vérifié (application, version, débogage) avant la
+  signature.
 
 ### Corrigé
 - Connexion : un certificat que le téléphone ne reconnaît pas a son propre message, au lieu de « Impossible de joindre ».
