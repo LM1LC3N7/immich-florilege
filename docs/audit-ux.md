@@ -81,20 +81,21 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
 
 ## P2
 
-- [ ] **9. ⏸ Qui parle ?** « Je » désigne l'application (« Voici mon choix », « de mes choix gardés ») puis la personne
-  (« Me connecter », « Utiliser mon mot de passe », « Ne plus me le demander », « J'ai compris »), et ailleurs
+- [ ] **9. Qui parle ?** « Je » désigne l'application (« Voici mon choix », « de mes choix gardés ») puis la personne
+  (« Me connecter », « Utiliser mon mot de passe », « Ne plus me le demander »), et ailleurs
   « l'application » parle d'elle à la troisième personne : 51 textes sur 453 à la première personne, 13 avec
   « l'application ». C'est sans doute la cause du malentendu sur « Comment je choisis ». Apple : [ne pas changer de
   point de vue](https://developer.apple.com/design/human-interface-guidelines/writing).
-  → Sans attendre : aucun « je, me, mon » dans un bouton, un titre, une ligne ou une option (tableau plus bas). Pour les
-  phrases : décision B.
+  → La règle de `CLAUDE.md` est la bonne : « je » est l'application qui raconte ce qu'elle fait, jamais dans ce que l'on
+  touche ni dans les options. Reste à l'appliquer aux titres de page et aux boutons où « me » et « mon » sont la personne
+  (tableau plus bas).
 - [ ] **10. ⏸ « Résultats » est un outil de testeur, à une place de choix.** Et il parle d'essai même quand la corbeille
   marche : « L'essai devient fiable vers 200 », « Vous avez assez répondu pour l'essai » (mesuré). Même chose pour
   « Serait retirée » dans le détail d'une photo : → « Ira à la corbeille » quand la corbeille est active. Emplacement :
-  décision C.
+  décision B.
 - [ ] **11. ⏸ Accueil trop long** : 208 mots, 12 zones à toucher, 3 écrans de haut (6 à 200 %). Le souvenir du jour, qui
   donne envie, est presque à la fin (`HomeScreen.kt:87` à `127`).
-  → Décision D.
+  → Décision C.
 - [ ] **12. Rien n'indique les photos qui partent, sauf leur pâleur** (0,4 dans les séries, `SeriesScreen.kt:234` ; 0,55
   dans le ménage, `TidyScreens.kt:287`). On les juge mal, et `docs/ergonomie.md` demande un signe en plus de la couleur.
   → Petite corbeille dans le coin, comme la coche, et pâleur réduite (0,6).
@@ -113,7 +114,7 @@ Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros
   corbeille ».
 - [ ] **17. ⏸ La corbeille est difficile à trouver.** « Dernières photos écartées » est le tout dernier lien de
   l'accueil, limité aux 30 dernières, sans agrandissement, et un seul appui reprend la photo (`TidyScreens.kt:294`).
-  → Décision E.
+  → Décision D.
 - [ ] **18. Œil et œil barré pour « Les garder toutes » et « N'en garder aucune »** (`SceneScreen.kt:145` et `148`). Les
   mêmes dessins montrent et cachent le mot de passe.
   → Double coche et corbeille.
@@ -171,7 +172,6 @@ jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page
 | `login_button` | Me connecter | Se connecter | Sign in |
 | `login_with_password` | Utiliser mon mot de passe | Utiliser un mot de passe | Use a password |
 | `phone_manage` | Ne plus me le demander à chaque fois | Ne plus demander à chaque fois | Stop asking each time |
-| `no_faces_agree` | J'ai compris | Continuer sans les visages | Go on without faces |
 | `ask_never` | Ce que je ne fais jamais | Ce qui n'arrivera jamais | What will never happen |
 | `series_title` | Voici mon choix | Le choix proposé | Suggested choice |
 | `series_text` | Je garde les photos marquées ✓. Touchez une série pour changer. | Les photos marquées ✓ sont gardées. Touchez une série pour changer. | Photos marked ✓ are kept. Tap a set to change it. |
@@ -179,7 +179,7 @@ jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page
 | `vote_back` | Revenir en arrière | Annuler le dernier OK | Undo the last OK |
 | `tidy_ok` | OK pour ces photos | Mettre 11 photos à la corbeille (pluriel, avec le nombre) | Put 11 photos in the trash |
 | `tidy_text` | Que voulez-vous ranger ? Rien ne part sans votre accord. | Que voulez-vous nettoyer ? Rien ne part sans votre OK. | What would you like to clean up? Nothing goes without your OK. |
-| `removed_title` | Dernières photos écartées | Reprendre une photo (décision E) | Take a photo back |
+| `removed_title` | Dernières photos écartées | Reprendre une photo (décision D) | Take a photo back |
 | `phone_title` | Et sur ce téléphone ? | Libérer aussi ce téléphone ? | Free up this phone too? |
 | `phone_text` | Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre… | Des photos mises à la corbeille d'Immich sont peut-être encore ici. Elles peuvent aller à la corbeille du téléphone, si Immich a exactement la même. | Photos in the Immich trash may still be here. They can go to the trash of the phone, if Immich has the very same one. |
 | `phone_yes`, `options_phone` | Les écarter aussi du téléphone | Les mettre aussi à la corbeille du téléphone | Put them in the phone's trash too |
@@ -201,10 +201,9 @@ jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page
 | | Question | Recommandé |
 |---|---|---|
 | A | Le bravo part-il seul ? | Non : il attend « Continuer » |
-| B | L'application dit-elle « je » dans ses phrases ? | Oui dans les phrases, jamais dans les titres et boutons |
-| C | Où mettre « Résultats » ? | Dans les options ; la place sert à la corbeille |
-| D | Que garder sur l'accueil ? | Alerte, souvenir du jour, progression, série prête, Que trier, Ménage. Semaine, trophées, carnet et chiffres sur une page « Ma progression » |
-| E | La corbeille est-elle plus visible ? | Oui : bouton « Corbeille » en bas de l'accueil, photo agrandie avant de la reprendre |
+| B | Où mettre « Résultats » ? | Dans les options ; la place sert à la corbeille |
+| C | Que garder sur l'accueil ? | Alerte, souvenir du jour, progression, série prête, Que trier, Ménage. Semaine, trophées, carnet et chiffres sur une page « Ma progression » |
+| D | La corbeille est-elle plus visible ? | Oui : bouton « Corbeille » en bas de l'accueil, photo agrandie avant de la reprendre |
 
 ## Contrôles à ajouter aux tests
 Quelques lignes chacun dans `ScreensTest`. Tous échouent aujourd'hui, sauf les écrans à 200 %, qui sont à ajouter.
@@ -215,5 +214,5 @@ Quelques lignes chacun dans `ScreensTest`. Tous échouent aujourd'hui, sauf les 
 - **Retour présent** sur chaque écran hors accueil.
 - **Appui tardif** après un écran qui part seul (point 1).
 - **Voix** : aucun « je, j', me, m', mon, ma, mes » dans les boutons, options, lignes et titres de page. Les messages
-  d'attente et la page « Comment l'application choisit » suivent la décision B.
+  d'attente et la page « Comment l'application choisit » peuvent dire « je ».
 - **Essai** : aucun texte contenant « essai » quand la corbeille est active.
