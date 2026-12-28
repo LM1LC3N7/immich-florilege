@@ -125,7 +125,7 @@ sert justement à les régler.
 Dans une série ouverte, « Voir le choix de l'application » affiche pour chaque photo le verdict et les points de
 chaque critère. Pour l'avoir d'office : Options > « Toujours afficher pourquoi une photo est gardée ».
 
-Pour comprendre la méthode dans l'application : accueil ou options > « Comment je choisis ».
+Pour comprendre la méthode dans l'application : accueil ou options > « Comment l'application choisit ».
 
 ## Vie privée et sécurité
 

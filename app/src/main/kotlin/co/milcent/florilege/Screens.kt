@@ -725,7 +725,8 @@ private fun OptionsScreen(
             Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain)
             Toggle(R.string.options_visits, state.visits, actions.setVisits)
         }
-        SecondButton(R.string.how_title, onHow)
+        // Something to read, not something to set: no button.
+        HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)
         TrashBlock(state, actions)
         if (state.isLocal) {
             Block {

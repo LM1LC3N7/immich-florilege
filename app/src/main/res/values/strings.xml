@@ -463,8 +463,8 @@
     </plurals>
     <string name="wait_long">Nothing to choose among those: they are all different, or already sorted. I go on further. You can close the app, I will pick up where I left off.</string>
     <string name="tidy_wait">I look at your photos one by one, and only show what is no longer useful.</string>
-    <string name="how_title">How I choose</string>
-    <string name="how_row">Similar photos, and the best one</string>
+    <string name="how_title">How the app chooses</string>
+    <string name="how_row">Explained step by step</string>
     <string name="how_intro">I only make suggestions. Here is how I go about it, step by step.</string>
     <string name="how_near">I bring similar photos together</string>
     <string name="how_near_text">First I look at the time and the colors of each photo, without opening it in full. Two photos taken less than 5 minutes apart that look alike are worth comparing. I also look for copies, whatever their date.</string>

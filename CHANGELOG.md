@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Ajouté
-- « Comment je choisis », depuis l'accueil et les options : comment les photos sont rapprochées, comparées et notées.
+- « Comment l'application choisit », depuis l'accueil et les options : comment les photos sont rapprochées, comparées et notées.
 - Départ plus rapide avec Immich : les photos qu'il tient pour semblables sont comparées d'abord, sans attendre la liste.
 - Une photo dont seules les couleurs ont été retouchées est retrouvée à une autre date, si Immich la reconnaît aussi.
 - Ménage : une attente animée, comme pour le tri.

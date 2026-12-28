@@ -246,7 +246,7 @@ private fun Ready(
 }
 
 @Composable
-private fun HomeRow(
+internal fun HomeRow(
     title: String,
     text: String,
     onClick: () -> Unit,

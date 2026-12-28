@@ -9,7 +9,7 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (27 décembre 2026, version de test 27)
+## Où en est-on (27 décembre 2026, version de test 28)
 
 - Tout est dans la demande de fusion n° 1, branche `claude/etape-1-simulation`. Rien n'est encore sur `main`, aucune version finale.
 - La CI a tourné une première fois sur la version de test 27, sans erreur, en 14 minutes. Les minutes sont comptées : la relancer

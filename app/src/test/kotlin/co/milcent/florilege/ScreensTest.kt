@@ -971,7 +971,7 @@ class ScreensTest {
     @Test
     fun `how the app works is told from the home screen and from the options`() {
         show(withTrash)
-        compose.onNodeWithText("Comment je choisis").performScrollTo().performClick()
+        compose.onNodeWithText("Comment l’application choisit").performScrollTo().performClick()
         compose.onNodeWithText("Je rapproche les photos semblables").assertIsDisplayed()
         save("41-comment-1")
         compose.onNodeWithText("Je cherche la plus belle").performScrollTo()
@@ -981,7 +981,9 @@ class ScreensTest {
         save("41-comment-3")
         compose.runOnIdle { back.onBackPressed() }
         compose.onNodeWithText("Options").performClick()
-        compose.onNodeWithText("Comment je choisis").performScrollTo().performClick()
+        compose.onNodeWithText("Comment l’application choisit").performScrollTo()
+        save("41-comment-options")
+        compose.onNodeWithText("Comment l’application choisit").performClick()
         // Without Immich, nothing is promised that only Immich does.
         shown = shown.copy(isLocal = true, phone = shown.phone.copy(canRead = true))
         compose.onNodeWithText("Immich m’aide à démarrer").assertDoesNotExist()

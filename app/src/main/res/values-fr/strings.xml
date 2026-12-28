@@ -494,8 +494,8 @@
     </plurals>
     <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
     <string name="tidy_wait">Je regarde vos photos une à une, et je n’en montre que ce qui ne sert plus.</string>
-    <string name="how_title">Comment je choisis</string>
-    <string name="how_row">Les photos semblables, et la plus belle</string>
+    <string name="how_title">Comment l’application choisit</string>
+    <string name="how_row">L’explication, étape par étape</string>
     <string name="how_intro">Je ne fais que proposer. Voici comment je m’y prends, étape par étape.</string>
     <string name="how_near">Je rapproche les photos semblables</string>
     <string name="how_near_text">Je regarde d’abord l’heure et les couleurs de chaque photo, sans l’ouvrir en entier. Deux photos prises à moins de 5 minutes et d’aspect proche méritent d’être comparées. Je cherche aussi les copies, quelle que soit leur date.</string>
