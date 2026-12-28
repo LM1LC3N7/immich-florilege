@@ -1,0 +1,3 @@
+# Compiled when the app is installed, not after a while: nearly all the computing is there.
+HSPLco/milcent/florilege/faces/**->**(**)**
+HSPLco/milcent/florilege/engine/**->**(**)**

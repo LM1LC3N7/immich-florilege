@@ -1,0 +1,590 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="login_title">Florilège</string>
+    <string name="login_text">Utilisez la même adresse e-mail et le même mot de passe que dans Immich.</string>
+    <string name="login_address">Adresse de vos photos</string>
+    <string name="login_address_hint">photos.exemple.fr</string>
+    <string name="login_email">Adresse e-mail</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_show">Voir</string>
+    <string name="login_hide">Cacher</string>
+    <string name="login_button">Se connecter</string>
+    <string name="login_wait">Connexion en cours…</string>
+    <string name="login_privacy">Votre mot de passe n’est pas conservé sur ce téléphone.</string>
+    <string name="problem_address">Cette adresse semble incorrecte. Vérifiez-la avec la personne qui a installé Immich.</string>
+    <string name="problem_not_found">Impossible de joindre vos photos. Vérifiez l’adresse et le Wi-Fi.</string>
+    <string name="problem_too_old">Immich est trop ancien : il faut la version 4.</string>
+    <string name="problem_password">L’adresse e-mail ou le mot de passe est incorrect.</string>
+    <string name="problem_password_off">Cet Immich n’autorise pas la connexion par mot de passe. Utilisez une clé d’API.</string>
+    <string name="problem_refused">Immich a refusé. Réessayez dans un instant.</string>
+    <string name="trial_note">Corbeille désactivée : aucune photo n’est retirée d’Immich.</string>
+    <string name="wait_title">Je prépare vos premières photos</string>
+    <string name="wait_next_title">Je prépare la suite</string>
+    <string name="wait_text">Encore un petit instant…</string>
+    <string name="vote_title">Que gardez-vous ?</string>
+    <string name="vote_text">Touchez les photos à garder. Glissez pour passer à la série suivante.</string>
+    <string name="vote_done">Garder ce choix</string>
+    <string name="vote_all">Les garder toutes</string>
+    <string name="vote_back">Annuler le dernier OK</string>
+    <string name="photo_kept">Gardée</string>
+    <string name="photo_not_kept">Non gardée</string>
+    <string name="photo_zoom">Agrandir</string>
+    <string name="photo_name">Photo %1$d</string>
+    <string name="close">Fermer</string>
+    <string name="results">Résultats</string>
+    <string name="results_title">Vos choix et ceux proposés</string>
+    <string name="results_none">Pas encore de réponse.</string>
+    <string name="results_sure">Même photo en double</string>
+    <string name="results_likely">Une photo nettement meilleure</string>
+    <string name="results_unsure">Deux photos se valent</string>
+    <string name="results_safe">Séries sans correction</string>
+    <string name="results_best">Photo choisie gardée par vous</string>
+    <string name="results_lost">Photos que vous avez gardées en plus</string>
+    <string name="results_ratio">%1$d sur %2$d</string>
+    <string name="results_share">Envoyer les résultats</string>
+    <string name="results_share_note">Un petit fichier, avec seulement les choix et des chiffres : jamais les photos.</string>
+    <string name="sign_out">Changer de compte</string>
+    <string name="sign_out_text">Votre progression sera effacée de ce téléphone : trophées, jours de suite, dernières photos à reprendre. Vos photos ne changent pas.</string>
+    <string name="cancel">Annuler</string>
+    <string name="finished_title">Bravo, c’est terminé !</string>
+    <string name="finished_text">Il n’y a plus de photos semblables à comparer.</string>
+    <string name="goal_text">Vous avez assez répondu : ces chiffres sont fiables.</string>
+    <string name="lost_title">La connexion est perdue</string>
+    <string name="lost_text">Vos réponses sont gardées. Je réessaie tout seul : vérifiez le Wi-Fi.</string>
+    <string name="retry">Réessayer</string>
+    <string name="options">Options</string>
+    <string name="options_explain">Toujours afficher pourquoi une photo est gardée</string>
+    <string name="explain_show">Voir le choix de l’application</string>
+    <string name="explain_hide">Cacher le choix de l’application</string>
+    <string name="verdict_best">Choisie : meilleure note</string>
+    <string name="verdict_original">Choisie : l’originale</string>
+    <string name="verdict_removed">Non choisie</string>
+    <string name="verdict_removed_copy">Non choisie : copie</string>
+    <string name="verdict_close">Très proche de la meilleure</string>
+    <string name="verdict_no_reason">Un peu moins bonne note</string>
+    <string name="verdict_protected">Gardée : favorite, notée ou retouchée</string>
+    <string name="verdict_series">Gardée : série d’expositions</string>
+    <string name="reason_eyes">yeux ouverts</string>
+    <string name="reason_sharper">plus nette</string>
+    <string name="reason_smile">meilleur sourire</string>
+    <string name="reason_light">meilleure lumière</string>
+    <string name="reason_framing">visage non coupé</string>
+    <string name="reason_subject">sujet entier</string>
+    <string name="reason_placement">visage bien placé</string>
+    <string name="reason_level">horizon droit</string>
+    <string name="reason_larger">plus grande</string>
+    <string name="reason_original">fichier d’origine</string>
+    <string name="reason_protected">favorite, notée ou retouchée</string>
+    <string name="criterion_eyes">Yeux</string>
+    <string name="criterion_sharpness">Netteté</string>
+    <string name="criterion_smile">Sourire</string>
+    <string name="criterion_frontal">De face</string>
+    <string name="criterion_exposure">Lumière</string>
+    <string name="criterion_size">Taille</string>
+    <string name="viewer_position">Photo %1$d sur %2$d</string>
+    <string name="viewer_keep">La garder</string>
+    <string name="viewer_previous">Photo précédente</string>
+    <string name="viewer_next">Photo suivante</string>
+    <string name="series_title">Le choix proposé</string>
+    <plurals name="results_count">
+        <item quantity="one">%1$d réponse. Ces chiffres deviennent fiables vers %2$d.</item>
+        <item quantity="many">%1$d réponses. Ces chiffres deviennent fiables vers %2$d.</item>
+        <item quantity="other">%1$d réponses. Ces chiffres deviennent fiables vers %2$d.</item>
+    </plurals>
+    <string name="options_series">Séries par OK</string>
+    <plurals name="options_series_size">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <string name="options_order">Quelles photos d’abord ?</string>
+    <string name="options_recent">Les plus récentes, puis celles qui ont le plus de semblables</string>
+    <string name="options_surprise">Surprise : des souvenirs de toutes les années</string>
+    <plurals name="years_ago">
+        <item quantity="one">, il y a %1$d an</item>
+        <item quantity="many">, il y a %1$d ans</item>
+        <item quantity="other">, il y a %1$d ans</item>
+    </plurals>
+    <string name="series_text">Les photos marquées ✓ sont gardées. Touchez une série pour changer.</string>
+    <string name="series_wait">Je prépare : %1$d sur %2$d</string>
+    <string name="series_change">Changer</string>
+    <plurals name="series_ok">
+        <item quantity="one">OK pour %1$d série</item>
+        <item quantity="many">OK pour ces %1$d séries</item>
+        <item quantity="other">OK pour ces %1$d séries</item>
+    </plurals>
+    <plurals name="series_kept">
+        <item quantity="one">%1$d gardée sur %2$d</item>
+        <item quantity="many">%1$d gardées sur %2$d</item>
+        <item quantity="other">%1$d gardées sur %2$d</item>
+    </plurals>
+    <string name="problem_again">L’application a été améliorée : reconnectez-vous une fois. Vos réponses sont gardées.</string>
+    <string name="home">Accueil</string>
+    <string name="home_hello">Bonjour</string>
+    <string name="home_name">Bonjour %1$s</string>
+    <string name="home_start">Commencer</string>
+    <string name="home_go_on">Continuer le tri</string>
+    <string name="home_goal">Encore %1$,d avant %2$,d</string>
+    <string name="number">%1$,d</string>
+    <!-- The number is shown just above, larger. -->
+    <plurals name="home_photos_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo</item>
+        <item quantity="many">photos</item>
+        <item quantity="other">photos</item>
+    </plurals>
+    <plurals name="home_videos_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">vidéo</item>
+        <item quantity="many">vidéos</item>
+        <item quantity="other">vidéos</item>
+    </plurals>
+    <plurals name="home_sorted_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo triée</item>
+        <item quantity="many">photos triées</item>
+        <item quantity="other">photos triées</item>
+    </plurals>
+    <string name="options_updates">Chercher les nouvelles versions de l’application sur GitHub</string>
+    <string name="update_ready">Une nouvelle version est prête. L’application se fermera : rouvrez-la ensuite.</string>
+    <string name="update_working">Je prépare la nouvelle version…</string>
+    <string name="update_failed">La mise à jour n’a pas pu se faire. Vous pouvez continuer sans elle.</string>
+    <string name="update_button">Mettre à jour</string>
+    <string name="series_renew">Voir d’autres séries</string>
+    <string name="finished_renew">Chercher à nouveau</string>
+    <string name="vote_none">N’en garder aucune</string>
+    <string name="vote_done_none">OK, n’en garder aucune</string>
+    <string name="series_none">Aucune gardée sur %1$d</string>
+    <string name="scene_position">Série %1$d sur %2$d</string>
+    <string name="scene_previous">Série précédente</string>
+    <string name="scene_next">Série suivante</string>
+    <string name="viewer_zoom">Zoomer</string>
+    <string name="viewer_whole">Photo entière</string>
+    <string name="photo_missing">Photo pas encore disponible</string>
+    <plurals name="home_ready">
+        <item quantity="one">%1$d série prête à trier</item>
+        <item quantity="many">%1$d séries prêtes à trier</item>
+        <item quantity="other">%1$d séries prêtes à trier</item>
+    </plurals>
+    <plurals name="home_week">
+        <item quantity="one">%1$d photo triée en 7 jours</item>
+        <item quantity="many">%1$d photos triées en 7 jours</item>
+        <item quantity="other">%1$d photos triées en 7 jours</item>
+    </plurals>
+    <plurals name="home_spare_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo non gardée</item>
+        <item quantity="many">photos non gardées</item>
+        <item quantity="other">photos non gardées</item>
+    </plurals>
+    <string name="home_spare_size">%1$s, %2$s</string>
+    <string name="home_agreed">de choix gardés tels quels</string>
+    <string name="percent">%1$d %%</string>
+    <string name="home_more">J’en cherche encore d’autres</string>
+    <string name="home_searching">Je cherche les photos qui se ressemblent…</string>
+    <string name="home_done">Tout est trié, bravo !</string>
+    <plurals name="home_first_goal">
+        <item quantity="one">Premier objectif : %1$,d photo</item>
+        <item quantity="many">Premier objectif : %1$,d photos</item>
+        <item quantity="other">Premier objectif : %1$,d photos</item>
+    </plurals>
+    <string name="results_agreed">séries gardées telles quelles</string>
+    <string name="back">Retour</string>
+    <string name="criterion_composition">Composition</string>
+    <string name="reason_balance">image mieux équilibrée</string>
+    <string name="series_tipping">. Ce qui a compté : %1$s</string>
+    <string name="series_lost">La connexion est perdue. Je réessaie tout seul : vous pouvez continuer avec ces séries.</string>
+    <string name="not_saved">Le téléphone est plein : vos dernières réponses risquent d’être perdues. Faites un peu de place, puis continuez.</string>
+    <string name="reward_next">Continuer</string>
+    <string name="reward_stop">Ça suffit pour l’instant</string>
+    <plurals name="reward_photos">
+        <item quantity="one">+%1$d photo triée</item>
+        <item quantity="many">+%1$d photos triées</item>
+        <item quantity="other">+%1$d photos triées</item>
+    </plurals>
+    <string name="reward_size">%1$s gagnés</string>
+    <plurals name="reward_goal">
+        <item quantity="one">Objectif atteint : %1$,d photo ! Nouveau niveau :</item>
+        <item quantity="many">Objectif atteint : %1$,d photos ! Nouveau niveau :</item>
+        <item quantity="other">Objectif atteint : %1$,d photos ! Nouveau niveau :</item>
+    </plurals>
+    <string name="reward_trophy">Nouveau trophée :</string>
+    <plurals name="reward_run">
+        <item quantity="one">%1$d OK d’affilée</item>
+        <item quantity="many">%1$d OK d’affilée</item>
+        <item quantity="other">%1$d OK d’affilée</item>
+    </plurals>
+    <string-array name="praises">
+        <item>Bravo !</item>
+        <item>Quel œil !</item>
+        <item>Très bon choix !</item>
+        <item>Magnifique !</item>
+        <item>Que de beaux souvenirs !</item>
+    </string-array>
+    <string-array name="levels">
+        <item>Premiers pas</item>
+        <item>Œil curieux</item>
+        <item>Œil vif</item>
+        <item>Œil de lynx</item>
+        <item>Mémoire d’éléphant</item>
+        <item>Trésor de famille</item>
+        <item>Légende des albums</item>
+    </string-array>
+    <plurals name="home_run">
+        <item quantity="one">%1$d jour de suite</item>
+        <item quantity="many">%1$d jours de suite</item>
+        <item quantity="other">%1$d jours de suite</item>
+    </plurals>
+    <string name="trophies">Trophées : %1$d sur %2$d</string>
+    <string name="trophy_won">gagné</string>
+    <string name="trophy_first">Premier OK</string>
+    <string name="trophy_day">100 photos en un jour</string>
+    <string name="trophy_light">100 Mo gagnés</string>
+    <string name="trophy_three_days">3 jours de suite</string>
+    <string name="trophy_week">7 jours de suite</string>
+    <string name="trophy_gigabyte">1 Go gagnés</string>
+    <string name="detail_note">%1$d sur 100</string>
+    <string name="detail_out_of">/ 100</string>
+    <string name="flaw_framing">coupé par le bord</string>
+    <string name="flaw_placement">visage trop bas ou trop sur le côté</string>
+    <string name="flaw_level">horizon penché</string>
+    <string name="flaw_balance">image déséquilibrée</string>
+    <string name="trash_title">Mise à la corbeille</string>
+    <string name="trash_sign_in">Pour mettre des photos à la corbeille, l’application a besoin d’un droit de plus. Reconnectez-vous une fois.</string>
+    <string name="trash_note">Les photos non gardées vont à la corbeille d’Immich, d’où l’on peut les reprendre.</string>
+    <string name="trash_off">La corbeille d’Immich est désactivée : les photos seraient perdues pour de bon. Rien n’est retiré. Activez-la dans l’administration d’Immich, ou continuez sans elle.</string>
+    <string name="trash_refused">Immich ne permet plus à l’application d’utiliser la corbeille. Réactivez-la dans les options.</string>
+    <string name="trash_aside_send">Les mettre à la corbeille</string>
+    <string name="options_trash">Mettre à la corbeille d’Immich les photos non gardées</string>
+    <string name="options_version">Version %1$s</string>
+    <string name="update_search">Chercher une nouvelle version</string>
+    <string name="update_none">Aucune version plus récente.</string>
+    <string name="update_lost">Impossible de le savoir pour l’instant. Vérifiez la connexion.</string>
+    <string name="series_varied">. Attitudes différentes : gardez-en deux si vous les aimez</string>
+    <string name="verdict_album">Gardée : elle est dans un de vos albums</string>
+    <plurals name="trash_note_days">
+        <item quantity="one">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jour.</item>
+        <item quantity="many">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jours.</item>
+        <item quantity="other">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jours.</item>
+    </plurals>
+    <plurals name="trash_pending">
+        <item quantity="one">%1$d choix reste à envoyer à Immich.</item>
+        <item quantity="many">%1$d choix restent à envoyer à Immich.</item>
+        <item quantity="other">%1$d choix restent à envoyer à Immich.</item>
+    </plurals>
+    <plurals name="trash_aside">
+        <item quantity="one">%1$d photo non gardée pendant l’essai est toujours dans Immich.</item>
+        <item quantity="many">%1$d photos non gardées pendant l’essai sont toujours dans Immich.</item>
+        <item quantity="other">%1$d photos non gardées pendant l’essai sont toujours dans Immich.</item>
+    </plurals>
+    <plurals name="trash_aside_confirm">
+        <item quantity="one">%1$d photo ira à la corbeille d’Immich. Ensuite, on ne peut la reprendre que dans Immich.</item>
+        <item quantity="many">%1$d photos iront à la corbeille d’Immich. Ensuite, on ne peut les reprendre que dans Immich.</item>
+        <item quantity="other">%1$d photos iront à la corbeille d’Immich. Ensuite, on ne peut les reprendre que dans Immich.</item>
+    </plurals>
+    <plurals name="series_to_trash">
+        <item quantity="one">%1$d photo ira à la corbeille</item>
+        <item quantity="many">%1$d photos iront à la corbeille</item>
+        <item quantity="other">%1$d photos iront à la corbeille</item>
+    </plurals>
+    <plurals name="home_trashed_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">photo à la corbeille</item>
+        <item quantity="many">photos à la corbeille</item>
+        <item quantity="other">photos à la corbeille</item>
+    </plurals>
+    <string name="verdict_rare">Gardée : vous avez peu de photos de cette personne</string>
+    <string name="series_rare">. Personne qu’on voit peu : j’en garde plus</string>
+    <string name="tidy_title">Ménage</string>
+    <string name="tidy_home">Captures d’écran, vieux tickets, photos floues</string>
+    <string name="tidy_text">Que voulez-vous nettoyer ? Rien ne part sans votre OK.</string>
+    <string name="tidy_screenshots">Captures d’écran</string>
+    <string name="tidy_screenshots_text">Celles de plus d’un mois</string>
+    <string name="tidy_receipts">Tickets et factures</string>
+    <string name="tidy_receipts_text">Ceux de plus de deux ans. Gardez ceux des travaux et des gros achats.</string>
+    <string name="tidy_blurred">Photos ratées</string>
+    <string name="tidy_blurred_text">Entièrement floues, noires ou vides</string>
+    <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich.</string>
+    <string name="tidy_needs_trash">Pour faire le ménage, activez d’abord la corbeille d’Immich : ce qui part peut être repris.</string>
+    <string name="tidy_turn_on">Activer la corbeille</string>
+    <string name="tidy_touch">Touchez les photos à garder. Les autres iront à la corbeille.</string>
+    <plurals name="tidy_ok">
+        <item quantity="one">Mettre %1$d photo à la corbeille</item>
+        <item quantity="many">Mettre %1$d photos à la corbeille</item>
+        <item quantity="other">Mettre %1$d photos à la corbeille</item>
+    </plurals>
+    <string name="tidy_keep_all">Garder toutes ces photos</string>
+    <string name="tidy_searching">Je cherche…</string>
+    <string name="tidy_lost">La connexion est perdue. Je réessaie tout seul.</string>
+    <string name="tidy_done">Rien d’autre à ranger ici !</string>
+    <string name="tidy_other">Voir le reste du ménage</string>
+    <string name="removed_title">Corbeille</string>
+    <string name="removed_text">Les dernières photos mises à la corbeille. Touchez-en une pour l’agrandir, puis la reprendre. Les plus anciennes sont dans la corbeille d’Immich.</string>
+    <string name="removed_none">Aucune photo à reprendre ici.</string>
+    <string name="removed_lost">Immich ne répond pas. Réessayez dans un instant.</string>
+    <string name="login_with_key">Utiliser une clé d’API</string>
+    <string name="login_with_password">Utiliser un mot de passe</string>
+    <string name="login_key">Clé d’API</string>
+    <string name="login_key_text">Dans Immich, créez une clé d’API (Paramètres du compte), avec ces droits :</string>
+    <string name="login_key_same">Vous pouvez aussi ajouter ces droits à la clé actuelle, puis laisser la case vide.</string>
+    <string name="login_key_privacy">La clé est chiffrée sur ce téléphone. Vous pouvez la supprimer dans Immich à tout moment.</string>
+    <string name="problem_key">Immich ne reconnaît pas cette clé.</string>
+    <string name="problem_rights">Il manque des droits à cette clé :</string>
+    <string name="trophies_title">Trophées</string>
+    <string name="trophy_tidy">12 photos de moins grâce au ménage</string>
+    <string name="trophy_years">Photos de 5 années différentes</string>
+    <string name="trophy_weekend">Un samedi et son dimanche</string>
+    <string name="trophy_thousand">1 000 photos triées</string>
+    <string name="trophy_team">200 choix gardés tels quels</string>
+    <string name="trophy_back">De retour après deux semaines</string>
+    <string name="trophy_tidy_large">200 photos de moins grâce au ménage</string>
+    <string name="trophy_day_large">300 photos en un jour</string>
+    <string name="trophy_ten_years">Photos de 10 années différentes</string>
+    <string name="trophy_thirty_days">30 jours de tri en tout</string>
+    <string name="trophy_five_thousand">5 000 photos triées</string>
+    <string name="trophy_five_gigabytes">5 Go gagnés</string>
+    <string name="trophy_month">30 jours de suite</string>
+    <string name="trophy_twenty_thousand">20 000 photos triées</string>
+    <string name="trophy_twenty_gigabytes">20 Go gagnés</string>
+    <string name="phone_title">Libérer aussi ce téléphone ?</string>
+    <string name="phone_text">Des photos mises à la corbeille d’Immich sont peut-être encore ici. Elles peuvent aller à la corbeille du téléphone, si Immich a exactement la même.</string>
+    <string name="phone_yes">Les mettre aussi à la corbeille du téléphone</string>
+    <string name="phone_no">Non merci</string>
+    <string name="phone_refused">Android ne me laisse pas voir toutes vos photos. Choisissez « Tout autoriser ».</string>
+    <string name="phone_allow">Autoriser</string>
+    <string name="phone_waiting_text">Android va vous demander de confirmer.</string>
+    <string name="phone_go">Continuer</string>
+    <string name="phone_manage">Ne plus demander à chaque fois</string>
+    <string name="options_phone">Les mettre aussi à la corbeille du téléphone</string>
+    <string name="options_phone_text">Seulement celles qu’Immich a dans sa corbeille. Elles restent 30 jours dans celle du téléphone.</string>
+    <plurals name="phone_waiting">
+        <item quantity="one">%1$d photo à mettre à la corbeille du téléphone</item>
+        <item quantity="many">%1$d photos à mettre à la corbeille du téléphone</item>
+        <item quantity="other">%1$d photos à mettre à la corbeille du téléphone</item>
+    </plurals>
+    <plurals name="phone_waiting_back">
+        <item quantity="one">%1$d photo à remettre sur le téléphone</item>
+        <item quantity="many">%1$d photos à remettre sur le téléphone</item>
+        <item quantity="other">%1$d photos à remettre sur le téléphone</item>
+    </plurals>
+    <plurals name="tidy_seen">
+        <item quantity="one">%1$,d photo regardée sur %2$,d</item>
+        <item quantity="many">%1$,d photos regardées sur %2$,d</item>
+        <item quantity="other">%1$,d photos regardées sur %2$,d</item>
+    </plurals>
+    <string name="selection_title">Que trier ?</string>
+    <string name="selection_all">Toute la photothèque</string>
+    <string name="selection_dates">Du %1$s au %2$s</string>
+    <string name="selection_text">Je ne cherche les photos semblables que dans votre sélection. Vos choix comptent pour toute la photothèque.</string>
+    <string name="selection_summer">L’été %1$s</string>
+    <string name="selection_year">L’année %1$s</string>
+    <string name="selection_other">Choisir deux dates</string>
+    <string name="selection_period">Une période</string>
+    <string name="selection_albums">Un album</string>
+    <string name="selection_no_album">Aucun album avec plusieurs photos.</string>
+    <string name="selection_ok">Trier ces photos</string>
+    <string name="finished_all">Continuer avec toute la photothèque</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$,d photo</item>
+        <item quantity="many">%1$,d photos</item>
+        <item quantity="other">%1$,d photos</item>
+    </plurals>
+    <string name="wait_selection">Je cherche les photos semblables</string>
+    <string name="selection_sorted">Bravo, c’est trié !</string>
+    <string name="selection_nothing">Parfait !</string>
+    <string name="selection_nothing_text">Bravo, il n’y a rien à trier : pas de photos semblables ici.</string>
+    <string name="selection_album_leaves">Cet album quitte la liste. Il y reviendra quand des photos y seront ajoutées dans Immich.</string>
+    <plurals name="selection_done">
+        <item quantity="one">%1$d album déjà trié n’est plus dans la liste.</item>
+        <item quantity="many">%1$d albums déjà triés ne sont plus dans la liste.</item>
+        <item quantity="other">%1$d albums déjà triés ne sont plus dans la liste.</item>
+    </plurals>
+    <string name="visitor_butterfly">Un papillon</string>
+    <string name="visitor_butterfly_answer">Il s’envole !</string>
+    <string name="visitor_ladybug">Une coccinelle</string>
+    <string name="visitor_ladybug_answer">Elle s’envole !</string>
+    <string name="visitor_snail">Un escargot</string>
+    <string name="visitor_snail_answer">Hop, caché !</string>
+    <string name="visitor_cat">Un chat</string>
+    <string name="visitor_cat_answer">Ron ron ron…</string>
+    <string name="visitor_hedgehog">Un hérisson</string>
+    <string name="visitor_hedgehog_answer">Pouf, en boule !</string>
+    <string name="visitor_ducks">Une famille de canards</string>
+    <string name="visitor_ducks_answer">Coin coin !</string>
+    <string name="meetings_title">Carnet de rencontres</string>
+    <string name="meetings_text">De petits visiteurs passent de temps en temps. Touchez-les !</string>
+    <string name="meetings_unknown">Pas encore rencontré</string>
+    <string name="options_visits">De petits visiteurs surprises, de temps en temps</string>
+    <plurals name="meetings_met">
+        <item quantity="one">%1$d visiteur rencontré sur %2$d</item>
+        <item quantity="many">%1$d visiteurs rencontrés sur %2$d</item>
+        <item quantity="other">%1$d visiteurs rencontrés sur %2$d</item>
+    </plurals>
+    <plurals name="meetings_times">
+        <item quantity="one">Vu %1$d fois</item>
+        <item quantity="many">Vu %1$d fois</item>
+        <item quantity="other">Vu %1$d fois</item>
+    </plurals>
+    <string name="visitor_new">Nouveau ! %1$s</string>
+    <string name="where_title">Où sont vos photos ?</string>
+    <string name="where_immich">Dans Immich</string>
+    <string name="where_immich_text">Vos photos sont sur un serveur Immich, à la maison ou ailleurs.</string>
+    <string name="where_phone">Seulement sur ce téléphone</string>
+    <string name="where_phone_text">Pas besoin de compte. Les photos non gardées vont 30 jours à la corbeille du téléphone, puis disparaissent.</string>
+    <string name="no_faces_title">Visages non pris en charge</string>
+    <string name="no_faces_text">Sans Immich, je ne reconnais pas les visages : je ne vois ni les yeux fermés, ni les sourires, ni qui est sur la photo. Vérifiez bien mon choix quand il y a du monde.\n\nTout le reste fonctionne : netteté, lumière, cadrage et doubles.</string>
+    <string name="no_faces_agree">J’ai compris</string>
+    <string name="where_later">Vous pourrez passer à Immich plus tard, dans les options, sans refaire le tri.</string>
+    <string name="link_title">Passer à Immich</string>
+    <string name="link_question">Vos photos sont maintenant dans Immich ?</string>
+    <string name="link_button">Passer à Immich</string>
+    <string name="link_option">Votre progression est gardée, et ce qui est déjà trié ne sera pas à refaire.</string>
+    <string name="link_text">Vos photos doivent déjà être copiées dans Immich. Celles que vous avez triées ici y seront reconnues.</string>
+    <string name="start_again">Revenir au début</string>
+    <string name="trial_note_phone">Corbeille désactivée : aucune photo n’est retirée de ce téléphone.</string>
+    <string name="trash_note_phone">Les photos non gardées vont à la corbeille de ce téléphone : on peut les reprendre pendant 30 jours. Ensuite, elles sont perdues.</string>
+    <string name="options_trash_phone">Mettre à la corbeille du téléphone les photos non gardées</string>
+    <string name="tidy_spared_phone">Je ne propose jamais une photo favorite ou retouchée.</string>
+    <string name="tidy_needs_trash_phone">Pour faire le ménage, activez d’abord la corbeille : ce qui part peut être repris pendant 30 jours.</string>
+    <string name="removed_text_phone">Les dernières photos mises à la corbeille. Touchez-en une pour l’agrandir, puis la reprendre. Elles restent 30 jours dans la corbeille du téléphone.</string>
+    <string name="removed_lost_phone">La corbeille du téléphone ne répond pas. Réessayez dans un instant.</string>
+    <string name="selection_folders">Un dossier</string>
+    <string name="selection_folder_leaves">Ce dossier quitte la liste. Il y reviendra quand il recevra des photos.</string>
+    <string name="wait_met">%1$s : déjà dans votre carnet !</string>
+    <string name="wait_unmet">%1$s : pas encore dans votre carnet.</string>
+    <string name="leftovers_text">Vous ne les aviez pas gardées avant de passer à Immich. Elles peuvent aller dans sa corbeille aussi.</string>
+    <string name="leftovers_trash">Les mettre à la corbeille d’Immich</string>
+    <string name="leftovers_keep">Les garder dans Immich</string>
+    <string name="ask_why">Pourquoi</string>
+    <string name="ask_never">Ce qui n’arrivera jamais</string>
+    <string name="ask_next">Ensuite</string>
+    <string name="ask_later">Pas maintenant</string>
+    <string name="ask_photos_title">Voir vos photos</string>
+    <string name="ask_photos_why">Pour comparer vos photos entre elles et vous proposer les plus belles. Je lis aussi le lieu de prise de vue : deux photos prises à deux endroits ne sont pas des doubles.</string>
+    <string name="ask_photos_why_immich">Pour retrouver sur ce téléphone les photos déjà mises à la corbeille d’Immich. Je lis aussi le lieu de prise de vue : sans lui, je ne peux pas vérifier que c’est exactement le même fichier.</string>
+    <string name="ask_photos_never">Vos photos ne quittent pas ce téléphone. Aucune n’est envoyée sur Internet.</string>
+    <string name="ask_photos_never_immich">Une photo qui n’est que sur ce téléphone n’est jamais touchée. Aucune photo n’est envoyée.</string>
+    <string name="ask_photos_next">Android va vous poser la question. Choisissez « Tout autoriser » : avec quelques photos seulement, je ne pourrais pas comparer.</string>
+    <string name="ask_photos_without">Sans cela, je ne peux pas trier les photos de ce téléphone.</string>
+    <string name="ask_photos_without_immich">Sans cela, le tri dans Immich continue comme avant.</string>
+    <string name="ask_manage_title">Mettre à la corbeille sans redemander</string>
+    <string name="ask_manage_why">Sinon, Android demande une confirmation de plus chaque fois que des photos vont à la corbeille.</string>
+    <string name="ask_manage_never">Je ne supprime rien pour de bon et je ne modifie aucune photo. Seules partent celles que vous n’avez pas gardées, pour 30 jours de corbeille.</string>
+    <string name="ask_manage_without">Sans cela, tout marche aussi : vous confirmerez de temps en temps depuis l’accueil.</string>
+    <string name="ask_settings_next">Android va ouvrir un réglage. Activez l’interrupteur, puis revenez ici.</string>
+    <string name="ask_settings_refused">L’interrupteur n’est pas encore activé.</string>
+    <string name="ask_network_title">Joindre Immich à la maison</string>
+    <string name="ask_network_why">Votre Immich est un appareil de la maison, comme une imprimante. Android demande votre accord avant de laisser une application lui parler.</string>
+    <string name="ask_network_never">Je ne parle qu’à l’adresse d’Immich que vous avez donnée. Je ne cherche aucun autre appareil.</string>
+    <string name="ask_network_next">Android va vous parler des « appareils à proximité ». Touchez « Autoriser ».</string>
+    <string name="ask_network_refused">Android ne me laisse pas joindre les appareils de la maison.</string>
+    <string name="ask_network_without">Sans cela, Immich ne répond pas depuis le Wi-Fi de la maison.</string>
+    <string name="ask_install_title">Installer les mises à jour</string>
+    <string name="ask_install_why">L’application n’est pas dans un magasin d’applications : elle installe elle-même ses nouvelles versions.</string>
+    <string name="ask_install_never">Je n’installe rien d’autre que mes propres mises à jour, et seulement si leur signature est la bonne.</string>
+    <string name="ask_install_without">Sans cela, l’application continue avec la version actuelle.</string>
+    <plurals name="wait_looked">
+        <item quantity="one">%1$,d photo déjà regardée</item>
+        <item quantity="many">%1$,d photos déjà regardées</item>
+        <item quantity="other">%1$,d photos déjà regardées</item>
+    </plurals>
+    <plurals name="leftovers">
+        <item quantity="one">%1$d photo non gardée est encore dans Immich</item>
+        <item quantity="many">%1$d photos non gardées sont encore dans Immich</item>
+        <item quantity="other">%1$d photos non gardées sont encore dans Immich</item>
+    </plurals>
+    <plurals name="trash_aside_phone">
+        <item quantity="one">%1$d photo non gardée pendant l’essai est toujours sur ce téléphone.</item>
+        <item quantity="many">%1$d photos non gardées pendant l’essai sont toujours sur ce téléphone.</item>
+        <item quantity="other">%1$d photos non gardées pendant l’essai sont toujours sur ce téléphone.</item>
+    </plurals>
+    <plurals name="trash_aside_confirm_phone">
+        <item quantity="one">%1$d photo ira à la corbeille de ce téléphone, pour 30 jours.</item>
+        <item quantity="many">%1$d photos iront à la corbeille de ce téléphone, pour 30 jours.</item>
+        <item quantity="other">%1$d photos iront à la corbeille de ce téléphone, pour 30 jours.</item>
+    </plurals>
+    <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
+    <string name="tidy_wait">Je regarde vos photos une à une, et je n’en montre que ce qui ne sert plus.</string>
+    <string name="how_title">Comment l’application choisit</string>
+    <string name="how_row">L’explication, étape par étape</string>
+    <string name="how_intro">Je ne fais que proposer. Voici comment je m’y prends, étape par étape.</string>
+    <string name="how_near">Je rapproche les photos semblables</string>
+    <string name="how_near_text">Je regarde d’abord l’heure et les couleurs de chaque photo, sans l’ouvrir en entier. Deux photos prises à moins de 5 minutes et d’aspect proche méritent d’être comparées. Je cherche aussi les copies, quelle que soit leur date.</string>
+    <string name="how_immich">Immich m’aide à démarrer</string>
+    <string name="how_immich_text">Immich repère déjà des photos presque identiques. Je commence par celles-là, pendant que je parcours le reste. Il en manque beaucoup et se trompe parfois : je continue donc à chercher, et je vérifie toujours.</string>
+    <string name="how_same">Je vérifie que c’est la même scène</string>
+    <string name="how_same_text">Je compare ensuite les images elles-mêmes : formes, couleurs et détails. Je laisse deux photos séparées dès que l’une raconte autre chose :</string>
+    <string name="how_best">Je cherche la plus belle</string>
+    <string name="how_best_text">Je note chaque photo par rapport aux autres de la même scène. Un bébé qui dort sur toutes les photos n’enlève donc de points à aucune. Voici ce qui compte, du plus au moins important :</string>
+    <string name="how_best_text_phone">Je note chaque photo par rapport aux autres de la même scène. Sans Immich, je ne vois pas les visages : la netteté compte donc davantage. Voici ce qui compte, du plus au moins important :</string>
+    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Pour une série précise, touchez « Voir le choix de l’application ».</string>
+    <string name="how_weight">%1$d %%</string>
+    <string name="how_doubt">Dans le doute, je garde</string>
+    <string name="how_doubt_text">Une photo favorite, notée ou retouchée ne va jamais à la corbeille. Un album ne perd pas son souvenir non plus : la photo gardée y prend la place de l’autre. Je garde aussi plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez, et tout peut se reprendre dans la corbeille.</string>
+    <string name="how_doubt_text_phone">Une photo favorite ou retouchée ne va jamais à la corbeille. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez, et tout peut se reprendre dans la corbeille pendant 30 jours.</string>
+    <string name="how_home">Et vos photos ?</string>
+    <string name="how_home_text">Tous ces calculs se font sur ce téléphone. Vos photos viennent de votre Immich et ne partent nulle part ailleurs.</string>
+    <string name="how_home_text_phone">Tous ces calculs se font sur ce téléphone. Vos photos ne le quittent pas.</string>
+    <string-array name="how_apart">
+        <item>le moment : plus de 10 minutes d’écart</item>
+        <item>les personnes</item>
+        <item>le lieu</item>
+        <item>le cadrage : de près ou de loin</item>
+        <item>le texte visible</item>
+    </string-array>
+    <string-array name="how_apart_phone">
+        <item>le moment : plus de 10 minutes d’écart</item>
+        <item>le lieu</item>
+        <item>le cadrage : de près ou de loin</item>
+    </string-array>
+    <plurals name="sign_out_unsent">
+        <item quantity="one">%1$d choix n’est pas encore envoyé à Immich : il sera perdu.</item>
+        <item quantity="many">%1$d choix ne sont pas encore envoyés à Immich : ils seront perdus.</item>
+        <item quantity="other">%1$d choix ne sont pas encore envoyés à Immich : ils seront perdus.</item>
+    </plurals>
+    <string name="removed_take">Reprendre cette photo</string>
+    <string name="removed_wait">Un instant…</string>
+    <string name="removed_back">Reprise</string>
+    <string name="results_row">Vos choix, et ceux proposés</string>
+    <string name="sign_out_title">Changer de compte ?</string>
+    <string name="sign_out_yes">Effacer et changer</string>
+    <string name="start_again_title">Revenir au début ?</string>
+    <string name="start_again_yes">Effacer et recommencer</string>
+    <string name="problem_signed_out">Immich ne reconnaît plus ce téléphone. Reconnectez-vous : votre tri est gardé.</string>
+    <string name="trash_trouble">La corbeille ne marche pas</string>
+    <string name="trash_trouble_off">La corbeille d’Immich est éteinte. Vos photos ne risquent rien : aucune n’est retirée. Demandez à la personne qui a installé Immich de la rallumer.</string>
+    <string name="trash_see_options">Voir les options</string>
+    <string name="login_goal">Gardez la plus belle photo de chaque série. Les autres vont à la corbeille, d’où on peut les reprendre.</string>
+    <string name="series_check">À vérifier : deux photos se valent</string>
+    <string name="series_trial">Essai : aucune photo n’est retirée</string>
+    <plurals name="series_below">
+        <item quantity="one">Encore %1$d série plus bas</item>
+        <item quantity="many">Encore %1$d séries plus bas</item>
+        <item quantity="other">Encore %1$d séries plus bas</item>
+    </plurals>
+    <string name="selection_album">Album %1$s</string>
+    <string name="selection_folder">Dossier %1$s</string>
+    <string name="ask_photos_next_all">Android va vous poser la question. Touchez « Autoriser ».</string>
+    <string name="phone_refused_all">Android ne me laisse pas voir vos photos. Touchez « Autoriser ».</string>
+    <string name="reward_size_trial">%1$s à gagner</string>
+    <string name="home_level">Niveau : %1$s</string>
+    <plurals name="selection_count_all">
+        <item quantity="one">%1$,d photo ou vidéo</item>
+        <item quantity="many">%1$,d photos et vidéos</item>
+        <item quantity="other">%1$,d photos et vidéos</item>
+    </plurals>
+    <string name="selection_more_years">D’autres années</string>
+    <string name="selection_search">Chercher un album</string>
+    <plurals name="selection_more">
+        <item quantity="one">Voir %1$d autre</item>
+        <item quantity="many">Voir les %1$d autres</item>
+        <item quantity="other">Voir les %1$d autres</item>
+    </plurals>
+    <string name="selection_not_found">Aucun ne porte ce nom.</string>
+    <string name="viewer_drop">Ne pas la garder</string>
+    <string name="options_sorting">Tri</string>
+    <string name="options_account">Compte</string>
+    <string name="options_app">Application</string>
+    <string name="options_signed_in">%1$s, sur %2$s</string>
+    <string name="options_signed_in_nobody">Sur %1$s</string>
+    <string name="options_local">Photos de ce téléphone, sans compte</string>
+    <string name="help">Besoin d’aide ?</string>
+    <string name="help_text">Un message tout prêt, à envoyer à un proche.</string>
+    <string name="help_button">Demander de l’aide</string>
+    <string name="help_message">Bonjour, j’ai besoin d’aide avec Florilège, l’application qui trie mes photos. Peux-tu m’appeler ?\n\nFlorilège %1$s, Android %2$s</string>
+</resources>

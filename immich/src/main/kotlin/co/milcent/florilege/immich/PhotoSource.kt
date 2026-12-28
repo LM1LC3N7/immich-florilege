@@ -1,0 +1,299 @@
+package co.milcent.florilege.immich
+
+import co.milcent.florilege.engine.Candidates
+import co.milcent.florilege.engine.FaceBox
+import co.milcent.florilege.engine.Photo
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.random.Random
+
+/** Some photos, and where the next ones are. */
+class PhotoPage(
+    val photos: List<Photo>,
+    val next: String? = null,
+)
+
+/**
+ * Photos taken one after the other, somewhere in the library. What was taken after [until] may be missing: a scene that
+ * ends there is not whole.
+ */
+class Run(
+    val photos: List<Photo>,
+    val until: Long = Long.MAX_VALUE,
+)
+
+/** A face, and whether somebody took the time to name the person. */
+class FoundFace(
+    val box: FaceBox,
+    val isNamed: Boolean = false,
+)
+
+/**
+ * Where the photos of the person are: an Immich server, or the phone itself. Only ever reads, and blocks: to be called away
+ * from the main thread. What a source does not know, it says with an empty answer.
+ */
+interface PhotoSource {
+    /** One page, the latest first, without what was sorted already or belongs to somebody else. The first one is short. */
+    @Throws(IOException::class)
+    fun photos(
+        cursor: String?,
+        selection: Selection?,
+    ): PhotoPage
+
+    /** The photos taken around a few random ones, to start without the whole list. */
+    @Throws(IOException::class)
+    fun dips(
+        places: Int,
+        size: Int,
+    ): List<Run> = emptyList()
+
+    /**
+     * The photos around those that the server already takes for look-alikes, one place after the other: there is most likely
+     * something to choose, long before the whole list is there. The latest ones first, or anywhere with [random].
+     * [isKnown]: answered or compared another day.
+     */
+    @Throws(IOException::class)
+    fun promising(
+        random: Random? = null,
+        isKnown: (String) -> Boolean = { false },
+    ): Sequence<Run> = emptySequence()
+
+    /** The same name for the photos that are copies of each other, whatever their dates. */
+    @Throws(IOException::class)
+    fun copies(): Map<String, String> = emptyMap()
+
+    /** With what takes too long to know for the whole library. */
+    @Throws(IOException::class)
+    fun detailed(photo: Photo): Photo = photo
+
+    @Throws(IOException::class)
+    fun faces(id: String): List<FoundFace> = emptyList()
+
+    /** The text that can be read on the photo, line by line. */
+    @Throws(IOException::class)
+    fun text(id: String): List<String> = emptyList()
+
+    /** Albums where somebody put the photo. */
+    @Throws(IOException::class)
+    fun albumsOf(id: String): Set<String> = emptySet()
+
+    @Throws(IOException::class)
+    fun countPerson(id: String): Int = 0
+
+    /** Photos that may be clutter: [Cleaning] then looks closer. */
+    @Throws(IOException::class)
+    fun clutter(
+        clutter: Clutter,
+        place: Place,
+        size: Int,
+    ): ClutterPage
+
+    /** How many photos [clutter] will go through. */
+    @Throws(IOException::class)
+    fun count(clutter: Clutter): Int
+
+    @Throws(IOException::class)
+    fun count(): LibraryCount
+
+    /** A photo of around this day in an earlier year, else any old one, else null. */
+    @Throws(IOException::class)
+    fun memory(today: LocalDate): Photo?
+
+    @Throws(IOException::class)
+    fun albums(): List<Album>
+
+    /** How many photos were taken each year; the videos may count too. */
+    @Throws(IOException::class)
+    fun years(): Map<Int, Int> = emptyMap()
+}
+
+/** [seen]: photos gone through, whatever became of them. */
+class ClutterPage(
+    val photos: List<Photo>,
+    val next: Place?,
+    val seen: Int,
+)
+
+/** The photos of one user of an Immich server. */
+class ImmichSource(
+    private val api: ImmichApi,
+    /** The library may show the photos of a partner too: they are not ours to sort. */
+    private val userId: String,
+    private val now: () -> Instant = Instant::now,
+    /** Sorted elsewhere, as the checksum of Immich tells: see [Asset.checksum]. */
+    private val isSorted: (Asset) -> Boolean = { false },
+) : PhotoSource {
+    private var tags: List<String>? = null
+
+    /** Sorted already, maybe from another phone or before the app was installed again. */
+    private fun sortedTags(): List<String> = tags ?: orNothing { api.sortedTags() }.also { tags = it }
+
+    override fun photos(
+        cursor: String?,
+        selection: Selection?,
+    ): PhotoPage {
+        val page = api.photos(cursor, sortedTags(), selection)
+        return PhotoPage(own(page.items), page.nextCursor)
+    }
+
+    override fun dips(
+        places: Int,
+        size: Int,
+    ) = api
+        .randomPhotos(places * 10)
+        .filter { it.ownerId == userId && it.hasDate }
+        .take(places)
+        .mapNotNull { around(it, size, DIP) }
+
+    override fun promising(
+        random: Random?,
+        isKnown: (String) -> Boolean,
+    ): Sequence<Run> =
+        sequence {
+            // The second of two photos that Immich takes for one, when both are of the same moment.
+            val places =
+                orNothing { api.duplicates() }.mapNotNull { group ->
+                    val left =
+                        group.assets
+                            .filter { isOurs(it) && it.tags.none { tag -> tag.value in Trash.TAGS } }
+                            .sortedBy { it.localDateTime }
+                    left
+                        .zipWithNext()
+                        .filter { (a, b) -> !isKnown(a.id) || !isKnown(b.id) }
+                        .lastOrNull { (a, b) -> b.takenAt() - a.takenAt() <= Candidates.SCENE_GAP }
+                        ?.second
+                }
+            val seen = HashSet<String>()
+            for (place in random?.let(places::shuffled) ?: places.sortedByDescending { it.takenAt() }) {
+                if (place.id in seen) continue
+                val run = around(place, PLACE_SIZE, PLACE) ?: continue
+                seen += place.id
+                run.photos.mapTo(seen) { it.id }
+                yield(run)
+            }
+        }.take(PLACES)
+
+    /** With what comes a little after [asset] too: a burst must be there as a whole. */
+    private fun around(
+        asset: Asset,
+        size: Int,
+        after: Duration,
+    ): Run? {
+        // Immich compares the real time, the scenes have the time of the place.
+        val until = asset.created()?.plus(after) ?: return null
+        return Run(own(api.photosUntil(until, size, sortedTags())), asset.takenAt() + after.toMillis())
+    }
+
+    private fun isOurs(asset: Asset) =
+        asset.ownerId == userId && !asset.isTrashed && !asset.isOffline && asset.hasDate && !isSorted(asset)
+
+    private fun own(assets: List<Asset>) = assets.filter(::isOurs).map { it.toPhoto() }
+
+    override fun faces(id: String) =
+        api.faces(id).mapNotNull { face ->
+            face.toBox()?.let { FoundFace(it, isNamed = !face.person?.name.isNullOrBlank()) }
+        }
+
+    override fun text(id: String) = api.text(id).map { it.text }
+
+    override fun albumsOf(id: String) = api.albums(id)
+
+    override fun countPerson(id: String) = api.countPerson(id)
+
+    override fun count() = api.count()
+
+    override fun memory(today: LocalDate) = api.memory(userId, today)
+
+    override fun albums() = api.albums()
+
+    override fun years() = api.years()
+
+    override fun count(clutter: Clutter): Int = filters(clutter).sumOf(api::count)
+
+    /** The library may hold 100 000 photos: the server chooses the candidates, and the most likely ones come first. */
+    override fun clutter(
+        clutter: Clutter,
+        place: Place,
+        size: Int,
+    ): ClutterPage {
+        val passes = filters(clutter)
+        val page = api.search(passes[place.pass], place.cursor, size)
+        val next =
+            when {
+                page.nextCursor != null -> place.copy(cursor = page.nextCursor)
+                place.pass < passes.lastIndex -> Place(place.pass + 1)
+                else -> null
+            }
+        return ClutterPage(own(page.items), next, page.items.size)
+    }
+
+    private fun filters(clutter: Clutter): List<SearchFilter> =
+        when (clutter) {
+            Clutter.SCREENSHOTS -> {
+                listOf(filter(Cleaning.SCREENSHOT_AGE, hasCamera = false, or = SCREENSHOT_NAMES))
+            }
+
+            Clutter.RECEIPTS -> {
+                listOf(filter(RECEIPT_AGE, or = RECEIPT_WORDS.map { SearchBranch(ocr = Matches(it)) }))
+            }
+
+            // A blurred photo makes a small file: the smallest ones first, so that the first page is soon full.
+            Clutter.BLURRED -> {
+                listOf(Within(lt = TINY_FILE), Within(TINY_FILE, Cleaning.SMALL_FILE)).map {
+                    filter(0, hasCamera = true, fileSize = it)
+                }
+            }
+        }
+
+    private fun filter(
+        age: Long,
+        hasCamera: Boolean? = null,
+        fileSize: Within? = null,
+        or: List<SearchBranch>? = null,
+    ) = SearchFilter(
+        takenAt = Taken(now().minus(age, ChronoUnit.DAYS).toString()),
+        tagIds = sortedTags().ifEmpty { null }?.let { Among(none = it) },
+        trashedAt = IsNull(true),
+        isFavorite = Is(false),
+        hasAlbums = Is(false),
+        hasPeople = Is(false),
+        make = hasCamera?.let { IsNull(!it) },
+        fileSizeInBytes = fileSize,
+        or = or,
+    )
+
+    private companion object {
+        /** Two years: the time a receipt serves as a guarantee in Europe. */
+        const val RECEIPT_AGE = 730L
+        const val TINY_FILE = 1_000_000L
+
+        /** A place where something is likely: just what is around it. */
+        const val PLACES = 8
+        const val PLACE_SIZE = 100
+        val PLACE: Duration = Duration.ofMinutes(30)
+
+        /** Around a random photo, anything will do. */
+        val DIP: Duration = Duration.ofHours(6)
+
+        val SCREENSHOT_NAMES =
+            listOf("screenshot", "screen shot", "screen_shot", "capture d", "capture_d", "bildschirmfoto")
+                .map { SearchBranch(Pattern(like = it)) } +
+                // The iPhone.
+                SearchBranch(Pattern(startsWith = "IMG_", endsWith = ".PNG"))
+
+        /** For the search, which is a loose one: [Cleaning] then reads the whole text. */
+        val RECEIPT_WORDS = listOf("TTC", "TVA", "SIRET", "ticket", "facture", "receipt", "subtotal")
+
+        /** A key made by an older version has fewer rights; one that was removed stops everything. */
+        fun <T> orNothing(call: () -> List<T>): List<T> =
+            try {
+                call()
+            } catch (e: ImmichException) {
+                if (e.status == 401) throw e
+                emptyList()
+            }
+    }
+}

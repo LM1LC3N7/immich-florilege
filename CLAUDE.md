@@ -1,0 +1,132 @@
+# CLAUDE.md
+
+Rules for coding assistants and human contributors. **Taking over the work? Read [docs/reprise.md](docs/reprise.md) first**: where
+things stand, what was decided and why, what comes next, how to test without a phone. Keep it true when you stop.
+
+## What this is
+
+An Android app that helps an elderly person sort an Immich 4 library, or the photos of the phone alone. What is not kept goes to the trash of Immich (`Trash`),
+which is on from the sign in. Turned off there or in the options, it is a **trial**: the app shows the engine's choices,
+records the corrections of the person and never changes anything. See TODO.md for the stages.
+
+## Commands
+
+```bash
+./gradlew spotlessApply                          # ktlint
+./gradlew spotlessCheck test verifyRoborazziDebug lintRelease assembleRelease   # with the next line, all that the CI runs
+scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
+scripts/ci/check-scripts.sh   # ShellCheck, actionlint, zizmor, Gitleaks (Docker)
+./gradlew recordRoborazziDebug                   # after a wanted change of look; then look at the pictures
+./gradlew koverHtmlReport                        # coverage
+```
+
+Kotlin and lint warnings are errors. The CI does not run on each push (counted minutes): run the
+commands above before pushing.
+
+## Modules
+
+- `engine`: pure Kotlin, no I/O: candidates, scenes, ranking, evaluation. Documented in docs/moteur.md.
+- `faces`: eyes and smile; `Network` runs the two ONNX models in plain Kotlin, checked against ONNX Runtime in the tests.
+- `immich`: API client, login and key creation, `Simulation` that ties everything together.
+- `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`) and all the work; `Screens.kt`
+  chooses the screen (`TriApp`) and defines what a screen may do (`Actions`); one file for each other screen (`HomeScreen`,
+  `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
+  code that touches the photos of the phone.
+
+## Rules
+
+- **Never lose a photo.** Favorites, rated or edited photos and exposure series are always kept. Removing always means a trash that can be undone: the
+  Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
+- **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too.
+- **`Trash` is the only code that changes anything in Immich.** It looks at each photo again just before (owner, favorite, kept
+  photo still there, trash turned on), tags what is kept first, and never sends `force`. In doubt the scene stays whole. Each
+  step can be done twice. `TrashTest` cuts it at every step: keep it that way.
+- **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
+  has them. What is undone goes first. The answers of the trial are never applied without being asked.
+- **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves
+  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine.
+- **Two sources, one engine**: `PhotoSource` lists the photos (`ImmichSource`, `PhoneSource`) and `Bin` removes them (`Trash`,
+  `PhoneBin`). `Simulation` and `Cleaning` know nothing else. Without Immich the phone holds the only copy: say so wherever the
+  trash is spoken of, and `PhoneBin` looks again that a kept photo is still there just before.
+- **From the phone to Immich** (`SortedSums`): the SHA-1 of what was sorted is kept, and Immich photos with the same one are done.
+- **A permission is always explained first** (`Ask`, `PermissionScreen`): why, what is never done, what comes next, what works
+  without it. Never call Android's question from anywhere else. A new permission needs its `Ask` and its line in the README.
+- **Phone beside Immich** (`Gallery`, `PhoneCopies`, `PhoneAccess`): always starts from a photo in the trash of Immich and looks for the same
+  bytes on the phone, never the other way round. What is left to do is in `Session.phone`.
+- **Large libraries** (100 000 photos and more): filter on the server, never one request for each photo of the library, nothing
+  that grows with the years in a file written again at each OK (`PhotoLog`, `Session.past`), no list of the whole library kept.
+- **Selection** (`Selection`): its scenes and its log of compared photos are apart from those of the whole library. An
+  album looked through leaves the list until its `updatedAt` changes or it grows (`DONE_ALBUMS`), marked only when it is left.
+- **Tag** `Trash.TAG`: tells what was sorted, whatever the phone or the installation. Never rename it.
+- **Both sides** (from stage 2): sorting acts on the photos of the phone and on those of Immich. The same photo
+  is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
+- **Never make the person wait**: propose from the first page while the rest is listed, download ahead, no file
+  write or network on the main thread. Never a large total to do on screen.
+- **Read-only key** (`Connector.READ`) until the person turns the trash on; then `Connector.CHANGE` too, after a new login.
+  A key given by the person (`Connector.needed`) is checked, never changed nor deleted.
+- **The password is never stored or logged.** Clear http only to home addresses (`ServerAddress`). No redirect
+  is followed: it could carry the key elsewhere.
+- **Updates** (`Releases`, `ApkInstaller`, docs/release.md): from this repository's GitHub releases only, never
+  installed unless the signature is the installed app's, or a key that it named (`ApkInstaller.follows`), never an older one. No GitHub token in the app. Off in `dev`, whose key is public.
+- **Nothing leaves the home** (the update check aside): no Google SDK that talks to Google (Play Services, Firebase, ML Kit),
+  no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime (29 MB, and to Microsoft from 1.29); `scripts/ci/check-privacy.sh`
+  checks the APK. Photos are never written on the phone.
+- **Battery**: no work out of sight nor long before it is needed (`Pace`), no service, no alarm. The costly work last: faces
+  are read once the scenes are known. What is saved after each group is written at most every 5 s (`saveSoon`).
+- **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.
+- **Large libraries**: tens of thousands of photos on a real phone. Nothing that compares each photo with all the others, and at most
+  `PICTURES_IN_MEMORY` decoded pictures at once (Android gives 256 MB).
+- **Stability**: an odd photo or answer is left out, it never stops the app (`Compared.mistake`).
+- **Simple first**: one action per screen, large buttons, plain words, normal text that follows the size set in Android, no jargon ("API key",
+  "server", "cluster"), a word as well as a color.
+- **As few decisions as possible**: a photo is always chosen beforehand, and one OK validates the whole series on
+  screen, never more than what is on screen. Opening a scene is for the exceptions.
+- **Any screen size**: a screen with photos and buttons goes through `Framed` (buttons beside the photos when it is wider than
+  high), the home through `Blocks`, words stay within `WIDEST`. Check with `ScreensTest`, « every screen works on... ».
+- **First what promises**: `Candidates.isLikely` orders the groups. In a library already sorted, most of what is left holds nothing
+  to choose: comparing it first makes the person wait for minutes. A wait that lasts says why (`UiState.lookedInVain`).
+- **Look-alikes of Immich are a lead, never a decision**: they make the start fast (`PhotoSource.promising`), the pictures decide.
+- **« Je »** is the app when it tells what it is doing. Never in what is touched to open a screen or in the options: people read it as
+  themselves (« Comment je choisis » looked like a setting). « J'ai compris » is the person: fine.
+- **« Comment l'application choisit »** (`HowScreen`) tells what the engine does: its weights come from `Weights`; change its words with the rules.
+- **Words**: one for each idea: garder, mettre à la corbeille, série, annuler (undo), retour (another page). Never écarter, lot, en trop.
+- **A page of a document is never put with another** (`Paper`, `Grouping.isPage`): they look alike and each one counts.
+- **What leaves** wears `Leaving` (a small trash and `PALE`), never the paleness alone. Options go under one of the four `Part`.
+- **The last OK** of the day is kept on disk (`lastDone`) to be undone after a restart; a new selection forgets it.
+- **`Ask.MANAGE`** comes at the second confirmation of Android, once the person has seen what it saves.
+- **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
+- **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe.
+- **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.
+- **A touch always shows something**: never ignore one silently, except the second of a double tap (`LOOK`).
+- **Game** (`Play.kt`, `RewardScreen`): rewards real work, takes nothing back, always lets the person stop. No notification.
+- **No screen leaves by itself**: the reward did, and put the next OK under a finger going for « Ça suffit ». Two buttons of opposite
+  meanings never take the same place from one screen to the next.
+- **A refused key** (`Connections.expire`) forgets only the key: the address and the user stay, so that the sorting is found again by the
+  same person and by nobody else.
+- **Weak network**: reads are tried again (`ImmichApi.request`), the analysis restarts alone; the scenes already found stay usable.
+- **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
+  blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
+- **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
+- **Icon**: the Immich flower in a blue frame, with a green tick. The frame tells the two apps apart on the phone: keep it.
+  Themed version in `ic_launcher_monochrome` (cut out shapes).
+- **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
+  black and white around a full screen photo.
+- User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
+  English that explain why.
+- **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
+  what the person sends (`Report`), so that nobody needs the log of Android.
+- `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
+  release with it.
+- **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.
+- **Visitors** (`Visits.kt`, `VisitScreens.kt`, `VisitorDrawings.kt`): never beside photos to sort, never over the main buttons,
+  nobody when animations are off, nothing to miss. Drawn in code; enum names are stored, never rename them.
+- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
+  only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
+  No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.
+- `applicationId` `co.milcent.florilege` is forever.
+- Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
+- **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed
+  proves nothing: see it fail once (`AccessibilityProbeTest`).
+- **Gestures** always have a button that does the same; what changes by itself is read out (`liveRegion`); the rest in
+  docs/ergonomie.md.
+- Test pictures: never commit photos of people, never retouch a real face.

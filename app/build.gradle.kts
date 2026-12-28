@@ -1,0 +1,133 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
+}
+
+// The reference pictures belong to the tests: recordRoborazziDebug writes them, verifyRoborazziDebug compares.
+roborazzi { outputDir.set(file("src/test/screenshots")) }
+
+val versions = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+val appVersionName: String = versions.getProperty("versionName")
+
+android {
+    namespace = "co.milcent.florilege"
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+
+    defaultConfig {
+        applicationId = "co.milcent.florilege"
+        minSdk = 31
+        targetSdk = 37
+        // 1.2.3 -> 10203
+        versionCode = appVersionName.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        // Public on purpose: it only lets a test version replace the previous one. Never for a release.
+        create("dev") {
+            storeFile = file("dev.jks")
+            storePassword = "android"
+            keyAlias = "dev"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "UPDATE_URL", "\"\"")
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Left unsigned: scripts/release/sign-apk.sh signs it, out of reach of Gradle and its plugins.
+            buildConfigField(
+                "String",
+                "UPDATE_URL",
+                "\"https://api.github.com/repos/LM1LC3N7/immich-tri/releases/latest\"",
+            )
+        }
+        // For testers: built and hardened like the release, installed beside it.
+        create("dev") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".dev"
+            // Tells apart the test versions handed out between two releases.
+            versionNameSuffix = "-dev${versions.getProperty("devBuild")}"
+            signingConfig = signingConfigs.getByName("dev")
+            matchingFallbacks += "release"
+            // Its key is public, so a matching signature would prove nothing: no update, except to test
+            // the mechanism against a server of one's own with -PupdateUrl=http://...
+            val testUrl = providers.gradleProperty("updateUrl").getOrElse("")
+            buildConfigField("String", "UPDATE_URL", "\"$testUrl\"")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    androidResources {
+        generateLocaleConfig = true
+        // The libraries bring their words in 80 languages.
+        localeFilters += listOf("en", "fr")
+    }
+
+    // Only for kotlin-reflect and the debugger of coroutines, both absent.
+    packaging { resources.excludes += setOf("**/*.kotlin_builtins", "DebugProbesKt.bin") }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    // The screens are tested on the JVM, drawn by the real Android code (Robolectric).
+    testOptions { unitTests.isIncludeAndroidResources = true }
+
+    lint {
+        warningsAsErrors = true
+        checkReleaseBuilds = true
+        // Version checks need the network and say nothing about the code.
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
+}
+
+dependencies {
+    implementation(project(":engine"))
+    implementation(project(":faces"))
+    implementation(project(":immich"))
+    implementation(libs.serialization.json)
+    implementation(libs.coroutines.android)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.lifecycle.runtime)
+    debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.accessibility)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.junit)
+}

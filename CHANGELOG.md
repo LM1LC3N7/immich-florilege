@@ -1,0 +1,141 @@
+# Journal des versions
+
+## [Unreleased]
+
+### Ajouté
+- Les pages d'un document ne sont plus proposées au tri, même quand elles se ressemblent beaucoup : chaque page est gardée.
+- « Que trier ? » : toutes les années, avec leur nombre de photos, une image par album et une recherche.
+- Dans une série : ce que l'on trie, « Série 1 sur 10 » sur chaque carte, « Encore 8 séries plus bas », et une pastille « À vérifier »
+  quand deux photos se valent. Une petite corbeille marque les photos qui partent ; les photos en hauteur sont montrées entières.
+- Options : le compte et l'adresse, un titre par partie, et « Demander de l'aide » à un proche.
+- Le dernier OK de la journée s'annule même après avoir fermé l'application.
+- « Annuler le dernier OK » sur le bravo et sur l'accueil, en plus des séries.
+- Bouton « Corbeille » sur l'accueil : la photo s'agrandit avant d'être reprise. Il remplace « Dernières photos écartées ».
+- Un retour visible pendant l'attente, sans connexion, à la fin du tri ou d'un album, et à la connexion.
+- « Comment l'application choisit », depuis l'accueil et les options : comment les photos sont rapprochées, comparées et notées.
+- Départ plus rapide avec Immich : les photos qu'il tient pour semblables sont comparées d'abord, sans attendre la liste.
+- Une photo dont seules les couleurs ont été retouchées est retrouvée à une autre date, si Immich la reconnaît aussi.
+- Ménage : une attente animée, comme pour le tri.
+- Sans Immich : l'application trie les photos du téléphone seul, avec la corbeille d'Android. On peut passer à Immich plus tard
+  dans les options, sans refaire le tri. Un message prévient d'abord que les visages ne sont pas pris en charge dans ce mode.
+- Un écran explique chaque autorisation avant la question d'Android, et ce qui marche encore si l'on refuse.
+- Android 17 : l'autorisation de joindre un Immich à la maison est demandée ; sans elle, il ne répondait pas.
+- Téléphone à l'horizontale et tablettes : boutons à côté des photos, plusieurs séries de front, accueil en deux colonnes.
+- L'attente dit pourquoi elle dure quand rien n'est trouvé.
+- Les maquettes de l'habillage et de l'icône sont dans `docs/maquettes`.
+- L'écran d'attente montre un tri en petit, avec les petits visiteurs, et le nombre de photos déjà regardées.
+- Six petits visiteurs traversent parfois l'écran, répondent quand on les touche et remplissent un carnet de rencontres.
+- La corbeille d'Immich est active dès la connexion ; un interrupteur permet de seulement essayer.
+- Les versions de test affichent leur numéro dans les options.
+- L'application s'appelle Florilège. L'étiquette « Tri photos » des versions d'essai reste reconnue dans Immich.
+- Changement de clé de signature sans réinstaller l'application (`scripts/release/rotate-signing.sh`), et procédure en cas de
+  clé volée ou perdue. La compilation des releases n'a plus accès à la clé.
+- La CI vérifie aussi les scripts, les workflows et l'absence de secret dans l'historique.
+- Photos du téléphone : ce qui est écarté dans Immich l'est aussi du téléphone, si on le souhaite. Seulement quand Immich a
+  exactement le même fichier dans sa corbeille ; annuler remet la photo des deux côtés.
+- « Que trier ? » : un album, un été, une année, ou deux dates au choix. Le tri commence aussitôt ; un album terminé quitte la
+  liste, avec un bravo s'il n'y avait rien à trier, jusqu'à ce qu'on y ajoute des photos.
+- 21 trophées au lieu de 6, avec la progression de chacun ; les trois plus proches sont sur l'accueil.
+- Ménage : nombre de photos regardées, et les photos déjà vérifiées ne le sont plus la fois suivante.
+- Ménage, dans un menu à part : captures d'écran de plus d'un mois, tickets et factures de plus de deux ans, photos
+  entièrement floues ou noires. Par pages de 12 ; on touche celles à garder, un OK envoie les autres à la corbeille.
+- Personnes rares : jusqu'à deux photos de plus sont gardées pour quelqu'un que l'on a nommé dans Immich et qui figure sur
+  30 photos ou moins. Jamais celles qui sont nettement ratées.
+- « Dernières photos écartées », tout en bas de l'accueil : reprendre une photo sans ouvrir Immich.
+- Le nombre de photos triées survit à une réinstallation : les photos gardées sont comptées grâce à l'étiquette.
+- Connexion avec une clé d'API, pour qui préfère la créer. Les droits qui manquent sont nommés.
+- Mise à la corbeille d'Immich : après chaque OK, les photos non gardées y
+  vont, et peuvent être reprises. Refusé si la corbeille du serveur est désactivée. Ce qui n'a pas pu être envoyé repart seul.
+- Annulation de plusieurs OK de suite ; les photos reviennent de la corbeille.
+- Étiquette « Florilège » dans Immich sur les photos gardées : après une réinstallation ou sur un autre téléphone, elles
+  ne sont plus proposées.
+- Albums : une photo rangée dans un album est gardée ; sinon la photo gardée prend la place de celle qui part.
+- « Attitudes différentes » : signale les séries où garder deux photos peut avoir du sens.
+- Options : version installée et « Chercher une nouvelle version ». Recherche aussi au retour dans l'application, au plus
+  toutes les 12 heures.
+- Script `scripts/release/setup-signing.sh` : crée la clé de signature et la confie à GitHub.
+- Connexion avec les identifiants Immich ; la clé d'API en lecture seule se crée toute seule.
+- Moteur de tri local : copies, rafales, scènes distinctes, meilleure photo et raison.
+- Détail du choix pour chaque photo, caché par défaut, avec une option pour l'afficher d'office.
+- Version `dev` pour les testeurs, à côté de la version finale, avec des journaux sans donnée personnelle.
+- Simulation : choix déjà faits, validés 10 séries à la fois par un seul OK ; corrections, résultats et partage
+  sans photo.
+- Photos en plein écran : glisser de l'une à l'autre, zoom commun pour comparer un détail.
+- Accueil : nombre de photos et de vidéos, photos triées depuis le début, prochain palier.
+- Annulation du dernier OK ; date des photos et années écoulées.
+- Ordre au choix : les plus récentes puis les groupes les plus fournis, ou « Surprise ».
+- Composition : horizon penché, sujet coupé et place du visage départagent les photos presque égales.
+- Accueil : un souvenir, photo prise vers la même date une autre année.
+- Mise à jour depuis les releases GitHub, en un toucher, avec vérification de la signature. Désactivable.
+- « D'autres photos » : passe aux séries suivantes et cherche les photos ajoutées entre-temps.
+- Comparaison : glisser passe d'une série à la suivante, aussi en plein écran après la dernière photo.
+- « N'en garder aucune ».
+- Accueil : date du jour, prochaines séries en images, photos triées sur 7 jours, photos en trop et leur poids, part des
+  choix gardés tels quels, et état de la recherche. Les jours restent sur le téléphone, ils ne sont pas envoyés.
+- Après chaque OK : un bravo avec la plus belle photo gardée et ce qui a été fait. Niveaux, trophées, jours de suite.
+- « Garder ce choix » passe à la série suivante.
+- Composition : équilibre de l'image, note d'ensemble toujours affichée, et ce qui a fait la différence.
+- Détail du choix en fiche : note sur 100, barres en couleur pour la meilleure photo, défauts en mots simples.
+- Réseau instable : nouveaux essais automatiques, et le tri continue avec les séries déjà prêtes.
+- Résultats : envoyés en un seul petit fichier, avec les dernières mesures de l'application (temps, mémoire, erreurs).
+- Résultats : un chiffre qui résume les autres.
+- Plein écran : bouton « Zoomer », en plus du double appui et du pincement.
+- Téléphone couché : les boutons passent à côté des photos. Sur tablette, les lignes ne traversent plus l'écran.
+- Légère vibration quand une photo est gardée ou retirée du choix, et sur OK (suit le réglage d'Android).
+- Une photo pas encore disponible le dit, et revient toute seule avec le réseau.
+
+### Modifié
+- Textes revus : un mot par idée (garder, mettre à la corbeille, série, annuler), et plus de « je » dans ce que l'on touche.
+- Changer « Quelles photos d'abord ? » garde les séries déjà corrigées.
+- Sans Immich, la seconde autorisation n'est proposée qu'à la deuxième confirmation d'Android.
+- L'interrupteur de la corbeille n'est plus sur la connexion ordinaire ; il est dans les options.
+- Une erreur de connexion s'affiche sous le champ en cause. Les écrans tiennent avec le plus grand texte d'Android.
+- Nouvelle icône, la fleur d'Immich dans un cadre bleu, pour ne plus confondre les deux applications.
+- Confettis plus nombreux et plus lents, à vitesse régulière.
+- Grandes photothèques (100 000 photos et plus) : moins de mémoire pendant l'analyse, fichiers qui ne grossissent plus avec
+  les années de tri, et recherche des photos ratées environ 20 fois plus rapide.
+- Application cinq fois plus légère : les modèles des visages tournent sans bibliothèque native. Tous les téléphones, pas
+  seulement arm64.
+- Batterie : plus aucun calcul ni téléchargement quand l'application n'est pas à l'écran ou que deux séries d'avance
+  sont prêtes ; visages lus seulement dans les séries ; moins d'écritures.
+- Bouton retour en haut de chaque écran ; flèches plus discrètes que le bouton principal ; anneau qui se remplit.
+- Nouvelle icône : la fleur d'Immich et une coche, avec une version sombre et une pour les icônes à thème.
+- Textes à une taille normale, qui suit celle réglée dans Android ; vrais boutons avec icône à la place des textes à
+  toucher ; résultats alignés.
+- Recherche plus rapide : plusieurs groupes à la fois, et les très gros groupes ne bloquent plus les autres.
+- Les séries déjà trouvées sont gardées (sans nom ni lieu) : elles s'affichent dès la réouverture.
+- Habillage « Formes » : grands blocs arrondis, anneau de progression, photos plus grandes, bouton toujours en place.
+- Couleurs du téléphone (Material You), en clair et en sombre.
+- Démarrage : les premières photos sont proposées sans attendre la liste complète. Aperçus chargés d'avance.
+
+### Corrigé
+- Le bravo ne part plus seul : un appui tardif pouvait valider 10 séries jamais vues. L'OK attend aussi une seconde.
+- Dans une série ouverte, la flèche en haut à gauche revient à la liste. « Série 2 sur 10 » est au-dessus de « Garder ce choix ».
+- Clé refusée par Immich : l'adresse et le tri sont gardés, et le message le dit. Un autre compte ne reprend plus le tri du premier.
+- Une panne de corbeille s'affiche en premier sur l'accueil, avec quoi faire.
+- « Changer de compte » dit ce qui est effacé, et combien de choix ne sont pas encore envoyés.
+- Ménage : les tickets de travaux et de gros achats sont à garder, le texte ne dit plus que la garantie est passée.
+- « Résultats » est dans les options, et ne parle plus d'essai.
+- La lecture de la photothèque s'arrête aussitôt quand on change de sélection, au lieu d'aller jusqu'au bout.
+- Photothèque déjà triée avec une autre installation : la première série se faisait attendre des minutes. Les groupes prometteurs
+  passent d'abord, et les paires impossibles ne sont plus téléchargées.
+- Photos d'un même moment éparpillées dans plusieurs séries : regroupement plus souple, surtout entre mêmes personnes.
+- « OK » sans effet juste après le retour d'une série ; chaque appui a maintenant une réponse visible.
+- La mention « Gardée » ne cache plus le bas de la photo.
+- Mémoire : trois photos décodées au plus à la fois ; un manque de mémoire laisse le groupe pour plus tard au lieu de
+  risquer de fermer l'application.
+- Très grandes photothèques : recherche des copies environ cinq fois plus rapide, et liste complète relue au plus toutes
+  les 12 heures tant qu'il reste deux séries prêtes.
+- Une photo ou une réponse inattendue du serveur n'arrête plus l'application : elle est laissée de côté.
+- Un coffre-fort Android qui ne répond pas ramène à la connexion au lieu de fermer l'application.
+- Zoom : la photo voisine, agrandie elle aussi, ne recouvre plus celle que l'on regarde.
+- Un double appui sur OK ne valide plus la série suivante sans l'avoir vue.
+- Les changements d'une série en cours survivent à la fermeture de l'application.
+- Un fichier de réponses abîmé est mis de côté au lieu d'être écrasé.
+- Une photo dont la date est illisible n'arrête plus toute l'analyse.
+- Lecteur d'écran : chaque série et chaque bouton « Agrandir » a son numéro ; textes pâles corrigés.
+- Un changement n'est plus perdu en revenant en arrière.
+- Une version réduite n'est plus préférée à son original, et ne coupe plus une série en deux.
+- Deux captures d'écran différentes (un tableau et sa suite) ne sont plus comparées.
+- Deux dessins ou deux pages différents, photographiés au même endroit, ne sont plus pris pour la même photo.
+- Les photos partagées par un partenaire Immich ne sont plus proposées. Une reconnexion est demandée une fois.

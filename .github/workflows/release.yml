@@ -1,0 +1,130 @@
+# -----------------------------------------------------------------------------
+# Cut a release from the GitHub UI: Actions -> Release -> Run workflow, pick
+# patch / minor / major.
+#
+#   build    next version, tests, lint, unsigned APK. No secret in there: it
+#            runs Gradle, its plugins and every dependency.
+#   publish  signs that APK, checks that the phones will take its key, commits
+#            the version, pushes the `vX.Y.Z` tag and publishes the GitHub
+#            Release: the app updates itself from there (Releases.kt,
+#            ApkInstaller.kt).
+#
+# Secrets, given by scripts/release/*-signing.sh (see docs/release.md):
+#   SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, and SIGNING_LINEAGE_BASE64
+#   once the key was changed.
+# -----------------------------------------------------------------------------
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-type:
+        description: 'Version bump for this release'
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      key-lost:
+        description: 'The key was lost: everyone must uninstall, then install again'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Bump the version and the changelog
+        env:
+          RELEASE_TYPE: ${{ inputs.release-type }}
+        run: scripts/release/bump-version.sh "$RELEASE_TYPE"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - run: scripts/ci/gradle-retry.sh spotlessCheck test lintRelease assembleRelease
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit the bump, push the tag, publish the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Bump the version and the changelog
+        id: bump
+        env:
+          RELEASE_TYPE: ${{ inputs.release-type }}
+        run: |
+          set -euo pipefail
+          version=$(scripts/release/bump-version.sh "$RELEASE_TYPE")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign the APK
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_LINEAGE_BASE64: ${{ secrets.SIGNING_LINEAGE_BASE64 }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          set -euo pipefail
+          apk="florilege-$VERSION.apk"
+          scripts/release/sign-apk.sh "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$apk"
+          scripts/ci/check-privacy.sh "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+      - name: Check that the phones will take this key
+        if: ${{ !inputs.key-lost }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: scripts/release/check-signer.sh "florilege-$VERSION.apk" "$GITHUB_REPOSITORY"
+
+      - name: Commit, tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.properties CHANGELOG.md
+          git commit -m "chore(release): ${VERSION}"
+          git tag -a "v${VERSION}" -m "Release ${VERSION}"
+          # Only this step knows the token.
+          gh auth setup-git
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git push origin "v${VERSION}"
+          notes="$(mktemp)"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > "$notes"
+          gh release create "v${VERSION}" --verify-tag --title "v${VERSION}" --notes-file "$notes" \
+            "florilege-${VERSION}.apk" "florilege-${VERSION}.apk.sha256"

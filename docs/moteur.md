@@ -1,0 +1,196 @@
+# Le moteur de tri
+
+Module `engine`, en Kotlin pur. Il propose, il n'applique jamais rien.
+
+## 1. Repérer les candidates (sans rien télécharger)
+
+`Candidates` lit seulement les métadonnées et le *thumbhash* (aperçu d'environ 25 octets envoyé par Immich) :
+
+- photos prises à moins de 5 minutes d'écart et d'aspect proche (critère plus large sous 2 minutes) ;
+- photos au *thumbhash* presque identique, quelle que soit la date, si la taille, l'appareil ou le nom montrent une copie
+  (messagerie, export) ;
+- photos qu'Immich tient pour une seule (`duplicateId`, donné avec chaque photo de la liste).
+
+Deux photos de formats différents ne sont jamais rapprochées : elles ne feraient pas une scène.
+
+**L'ordre.** D'abord les groupes prometteurs (`isLikely`) : deux photos au *thumbhash* à moins de 0,2 l'une de l'autre et prises à
+moins de 5 minutes, une copie probable, ou un doublon trouvé par Immich. Les autres viennent après, jamais oubliés. Mesuré sur 6
+images libres reprises 6 fois par calcul : 0,16 au plus pour une même scène, 0,30 en médiane pour deux images sans rapport.
+À l'origine : après une réinstallation sur une photothèque déjà triée, plus de cent groupes comparés de suite sans une seule scène.
+
+**Le départ avec Immich** (`PhotoSource.promising`). La liste complète peut prendre une minute, et les premières pages ne rien
+contenir de neuf. En même temps qu'elle, l'application demande les doublons d'Immich et lit 100 photos autour des 8 derniers
+endroits où deux photos du même moment vont ensemble (au hasard en mode « Surprise »), sauf ce qui est déjà trié. Toute la
+rafale est là, pas seulement les deux photos d'Immich. Mesuré sur un vrai Immich de 100 000 photos dont les 40 000 dernières
+étaient triées : premier groupe comparé en 1,5 s au lieu de 3,2 s, et 1,2 s au lieu de 15,2 s avec 0,3 s d'attente par page.
+
+**Pourquoi ne pas s'en contenter.** Avec son réglage d'origine (distance de 0,01), Immich ne réunit que 6 de 30 photos reprises à
+main levée par calcul, et il réunit deux portraits d'essai de dates et de cadrages différents. Ses groupes sont donc une piste,
+jamais une décision : `Grouping` compare toujours les images.
+
+La comparaison commence dès les premières photos connues, pendant que la liste complète se charge : les 250 plus
+récentes, ou 100 photos autour de 5 dates au hasard en mode « Surprise ». Un groupe au bord de cette première
+liste attend la suite, pour ne pas couper une rafale. Une fois la liste complète, les groupes sont recalculés
+(copies à d'autres dates) et remis dans l'ordre choisi.
+
+Un groupe de plus de 40 photos est coupé là où il s'est passé le plus de temps, jamais au milieu d'une rafale.
+
+Sont écartés : les piles déjà faites, les panoramas, les paires RAW + JPEG.
+
+## 2. Séparer ce qui raconte autre chose
+
+`Grouping` compare les aperçus. Une photo entre dans une scène si elle ressemble **en moyenne** assez à ses photos et
+ne raconte autre chose qu'aucune d'elles : une seule paire un peu faible ne coupe plus la scène en deux. Deux photos restent séparées si changent : le contenu, le moment (plus de 10 minutes), le format,
+les personnes, le cadrage (taille du visage ou focale × 1,5), le lieu (150 m) ou le texte visible.
+
+Ressemblance demandée : 0,6 jusqu'à 10 secondes d'écart, 0,65 jusqu'à 2 minutes, 0,75 ensuite ; 0,1 de moins si Immich
+reconnaît les mêmes personnes. Une paire peut être 0,15 en dessous si l'ensemble tient. Mesuré sur 6 images libres
+reprises « à main levée » par calcul (décalage, angle, rapprochement, déformation), 4 fois chacune, à 40 secondes
+d'écart et avec un visage reconnu : 19 groupes avec les anciens seuils (0,72 puis 0,85, toutes les paires), 6 avec les
+nouveaux. Deux images sans rapport ne dépassent pas 0,21. À confirmer sur de vraies photos : le journal compte ce qui
+sépare des photos qui se suivent (`apart`).
+
+Personnes : un visage sans nom peut être celui qui manque, et autour d'une table (4 personnes ou plus) une absence sur
+quatre est admise, car une tête tournée n'est pas toujours vue. Une personne à la place d'une autre sépare toujours,
+sauf sur deux images presque identiques.
+
+Sans visage, les détails sont aussi comparés morceau par morceau : deux dessins posés sur la même table se
+ressemblent dans l'ensemble, pas dans le détail. Il faut 55 % de morceaux communs, et 80 % pour parler de copie.
+Sur des dessins de synthèse, deux dessins différents en ont au plus 48 %, le même repris à main levée au moins 63 %.
+
+Deux captures d'écran ne vont ensemble que si elles sont identiques, à une horloge ou une icône près (moins de
+0,5 % de l'image) : la suite d'un tableau a les mêmes lignes aux mêmes places, seuls les mots changent. Une capture
+se reconnaît à son nom, ou au format PNG sans appareil photo.
+
+**Pages de documents** (`Paper`, `Grouping.isPage`) : elles ne vont jamais ensemble, même presque identiques, car chacune compte.
+Une photo sans visage est une page si on y lit au moins 30 mots différents (texte d'Immich), ou si elle en a l'allure : un fond clair
+et uni, de fines marques sombres sur au moins 35 % de l'image. Cette allure sert quand personne n'a lu le texte : sur le téléphone seul,
+ou sans lecture de texte dans Immich. Mesuré sur 32 pages simulées (lettres, formulaires, livres, écriture à la main), reprises à
+main levée, et 1 vraie : 0,44 au moins ; sur 36 autres images : 0,26 au plus, dont un gros
+plan de quelques mots, qui n'est donc pas pris pour une page. La ressemblance ne suffisait pas : deux pages différentes ont
+jusqu'à 92 % de morceaux communs, autant que la même page reprise. Deux photos de la même page restent donc toutes les deux ;
+seule la copie exacte, ou réduite avec 90 % des mots, est une photo de trop.
+
+Les copies d'une même image comptent pour une seule photo, représentée par le plus grand fichier. Une version
+réduite (moins de 2 Mpx, au moins 4 fois plus petite) est une copie quelle que soit sa date : elle ne coupe donc
+plus en deux la scène de son original.
+
+**Couleurs retouchées** (`isRetouched`) : la même image à une autre date n'est réunie que si Immich la reconnaît **et** que tout
+le détail est à sa place (97 % des morceaux, ressemblance de 0,8). Mesuré sur 6 images : au moins 100 % et 0,86 avec les
+couleurs changées, au plus 92 % quand la photo est reprise. Les groupes déjà comparés avant cette règle ne sont pas repris :
+`RULES` n'a pas été augmenté, pour ne pas tout recommencer sur une grande photothèque.
+
+Un bracketing d'exposition reste entier.
+
+## 3. Choisir la meilleure
+
+`Ranking` note chaque photo **par rapport aux autres de la scène** : un bébé qui dort ou des yeux
+naturellement plissés ne pénalisent donc personne.
+
+| Critère | Poids |
+|---|---|
+| Yeux ouverts (la personne la moins bien lotie compte) | 0,31 |
+| Netteté des visages | 0,24 |
+| Exposition | 0,10 |
+| Sourire | 0,09 |
+| Cadrage : visage, ou sujet, non coupé | 0,06 |
+| Regard de face | 0,04 |
+| Place du visage | 0,05 |
+| Équilibre | 0,05 |
+| Horizon | 0,04 |
+| Définition | 0,02 |
+
+À partir de 85 % de la netteté de la meilleure, une photo est tenue pour nette : l'écart restant ne compte plus que pour
+3 % de ce critère. Entre deux photos nettes, c'est donc la composition qui décide. Rejoué sur 77 réponses réelles, un
+écart totalement ignoré faisait passer l'accord de 70 à 61, d'où ces 3 %, qui départagent les ex æquo. L'équilibre n'a pas
+pu être rejoué : il n'était pas mesuré.
+
+Un critère illisible sur une seule photo de la scène est ignoré pour toutes, et son poids passe sur la netteté.
+C'est le cas des visages, de l'horizon et du sujet.
+
+Si une photo a au moins 4 fois moins de pixels qu'une autre, la définition pèse 0,15 et la netteté générale est
+mesurée sur des versions de même taille : une image réduite paraît plus nette que son original.
+
+### Composition
+
+`Composition` mesure quatre choses sur l'aperçu, sans modèle ni réseau :
+
+- **Horizon** : angle de la plus longue ligne presque horizontale (transformée de Hough, ±12°), si elle couvre au
+  moins un tiers de l'image. Il est comparé à la photo la plus droite de la scène : un mur vu de biais penche
+  partout et ne coûte rien. En dessous d'un degré d'écart, rien n'est compté.
+- **Sujet** : la plus grande zone dont la couleur tranche. Elle ne compte que si elle est la même sur toutes les
+  photos et entière sur au moins une ; sinon c'est sans doute un morceau de décor.
+- **Place du visage** : trop bas, collé en haut ou sur un côté. Au centre ou sur un tiers, c'est pareil : le style
+  n'est pas jugé.
+- **Équilibre** : où sont les détails. Tous d'un côté, ou nombreux le long des bords (donc coupés), la note baisse. Toujours
+  mesurable, il est comparé à la photo la mieux équilibrée de la scène.
+
+Son poids est de 0,20 avec des visages. Elle départage des photos nettes, ne rattrape pas des
+yeux fermés, et ne suffit jamais à elle seule à dire un retrait sûr.
+
+Un retrait n'est dit sûr que si l'écart atteint 0,08 **et** qu'une raison claire existe. Les
+favoris, les photos notées et les retouches ne sont jamais proposés. Une photo illisible non plus.
+
+| Confiance | Sens |
+|---|---|
+| `SURE` | copies d'une même image |
+| `LIKELY` | une photo nettement meilleure, avec sa raison |
+| `UNSURE` | pas de gagnante nette |
+
+**Une photo est toujours choisie** (`Advice.chosen`), même quand les autres sont très proches : c'est ce que garde
+un simple OK. L'écran signale alors « À vérifier : deux photos se valent ». Restent en plus les favoris, les photos notées ou retouchées
+et les séries d'expositions. Les retraits sûrs (`remove`) restent distingués dans les résultats.
+
+Chaque photo garde son détail (`Detail`) : verdict et points par critère, affichables dans l'application et
+présents dans les résultats envoyés.
+
+### Ce que la personne a déjà dit
+Le moteur ne sait pas pourquoi une photo compte. Il se fie donc à ce qui a été fait dans Immich :
+- favorite, notée ou retouchée : jamais retirée ;
+- dans un album où la meilleure n'est pas : gardée elle aussi (`KEPT_ALBUM`), la mieux notée s'il y en a plusieurs.
+
+Une personne **nommée** dans Immich et présente sur 30 photos ou moins est « rare » : jusqu'à deux photos de plus sont gardées
+parmi celles qui valent presque la meilleure (`KEPT_RARE`). Une personne sans nom ne compte pas : les inconnus de
+l'arrière-plan sont rares eux aussi. Seuils choisis à la main, à mesurer.
+
+Quand les visages changent d'attitude (tournés de 0,2 ou sourire différent de 0,5, `Advice.isVaried`), l'écran le signale sans
+changer le choix. Mesuré sur 96 séries réelles : 12 ont deux photos gardées, dont 4 avec des personnes ; le signal couvre
+ces 4, sur 16 séries signalées. Seuils choisis sur ces mêmes réponses, à confirmer sur de nouvelles.
+
+### Photos à retirer seules (ménage)
+Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas proposée.
+
+| Quoi | Comment |
+|---|---|
+| Captures d'écran | Nom du fichier et aucun appareil photo ; plus de 30 jours |
+| Tickets, factures | Texte lu par Immich : au moins 3 mots de caisse et 3 prix ; plus de 2 ans |
+| Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
+
+Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
+La vignette (3 Ko) suffit à reconnaître une photo nette : au-dessus de 14, l'aperçu n'est pas téléchargé. Sur ces 15 images,
+15,8 ou plus quand elles sont nettes, 12,6 ou moins avec un flou de 0,6 %. Mesuré sur un serveur : 88 ms par photo avant, 4 ms
+après. Un fichier lourd pour sa taille n'est pas flou : il n'est même pas téléchargé. Le flou de bougé, net dans un sens, échappe
+encore à cette mesure.
+
+## 4. Lire les visages
+
+Immich dit où sont les visages. Le module `faces` y lit les yeux et le sourire avec deux petits modèles
+publiés par Google (Apache 2.0), sans la bibliothèque habituelle, MediaPipe Tasks, qui envoie des statistiques
+d'usage à Google.
+
+`Network.kt` les exécute en Kotlin. Il remplace ONNX Runtime, soit 29 Mo de code natif pour une vingtaine
+d'opérations simples ; les tests comparent leurs résultats. Les poids sont sur 16 bits, comme dans les fichiers de
+Google, sans perte. Un visage prend 68 ms sur un Pixel 8 Pro, avec les mêmes valeurs qu'ONNX Runtime sur dix séries
+réelles. C'est plus lent qu'en natif, mais seules les photos qui forment une série sont lues, et seulement leurs
+visages principaux. Le journal donne le nombre de visages et le temps passé.
+
+## Limites connues
+
+- Poids et seuils choisis à la main, pas encore réglés sur de vraies photothèques.
+- La lecture des yeux fermés est à confirmer sur de vraies photos.
+- Un changement de pose ou d'expression sur un fond identique n'est pas vu comme « autre chose ».
+- Une copie ancienne d'une photo déjà proposée au démarrage n'est plus montrée à côté d'elle : elle est gardée.
+- « Le plus de semblables » se fonde sur les candidates, avant la comparaison des images.
+- Composition : un horizon flou ou caché n'est pas trouvé, un sujet de la couleur du décor non plus. Seule l'image
+  entière est jugée, pas l'arrière-plan.
+- Les vidéos sont ignorées.

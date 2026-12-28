@@ -1,0 +1,116 @@
+# Publier une version
+
+Les versions sortent uniquement par le workflow **Release** (Actions > Release > Run workflow, puis patch, minor ou
+major). Il incrémente `version.properties`, range la partie `## [Unreleased]` de `CHANGELOG.md` sous la nouvelle
+version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `florilege-X.Y.Z.apk`.
+
+## À faire une seule fois
+
+1. **Rendre les releases lisibles sans compte.** L'application n'a pas d'accès GitHub, et ne doit pas en contenir :
+   tant que le dépôt est privé, elle ne trouve aucune mise à jour.
+2. **Fusionner le travail dans `main`** : GitHub ne montre le workflow Release que s'il est sur cette branche.
+3. **Créer la clé de signature** et la confier à GitHub, sur son propre ordinateur (il faut `keytool`, `openssl`, `gh` et
+   `apksigner`, qui vient avec les outils Android) :
+
+   ```bash
+   scripts/release/setup-signing.sh ~/florilege-key
+   ```
+
+   **Copier ce dossier hors ligne, à deux endroits**, puis l'effacer de l'ordinateur. Ne jamais le committer.
+
+GitHub ne montre plus jamais un secret, même au propriétaire : ces copies sont les seules.
+
+## Changer la clé
+
+### La clé a pu être vue ou volée, et je l'ai encore
+
+```bash
+scripts/release/rotate-signing.sh ~/florilege-key ~/florilege-key-2
+```
+
+Puis lancer le workflow Release. L'ancienne clé signe un certificat qui désigne la nouvelle : les téléphones reçoivent une
+mise à jour ordinaire, sans rien perdre, même ceux qui ont sauté des versions. Ensuite :
+
+- un téléphone à jour **refuse** tout ce que l'ancienne clé signe ;
+- un téléphone pas encore à jour lui fait toujours confiance : faire ouvrir l'application partout, vite ;
+- si c'est le compte GitHub qui a été piraté, changer d'abord son mot de passe et fermer les autres sessions ;
+- garder le **nouveau dossier en entier** (`lineage.bin` compris) : il sert au changement suivant.
+
+On peut recommencer autant de fois que nécessaire, toujours depuis le dernier dossier.
+
+### GitHub a perdu les secrets, ou le dépôt a été recréé
+
+```bash
+scripts/release/send-signing.sh ~/florilege-key
+```
+
+### La clé ou son mot de passe est perdu, sans copie
+
+Android n'a aucun recours : personne ne peut prouver que la nouvelle clé remplace l'ancienne. Si GitHub a encore les secrets,
+les releases marchent toujours, mais il devient impossible de changer de clé.
+
+```bash
+scripts/release/setup-signing.sh --lost ~/florilege-key-neuve
+```
+
+Lancer ensuite Release en cochant « The key was lost ». Sur chaque téléphone : désinstaller, puis installer cette version. On
+se reconnecte ; l'étiquette « Florilège » évite de retrier ce qui a été gardé, si la corbeille était active. L'historique des
+réponses et les trophées sont perdus.
+
+### Ce qui protège d'une erreur
+
+| Erreur | Protection |
+|---|---|
+| Mauvais dossier donné au script | Comparé à la dernière release : refusé avant tout envoi |
+| Secrets envoyés à moitié | Le workflow compare aussi, avant de publier |
+| Écraser une clé | Les scripts exigent un dossier neuf |
+| GitHub ne répond pas | Refusé : ce n'est pas la même chose que « aucune release » |
+
+`scripts/release/test-signing.sh APK` essaie tout cela avec des clés jetables, sans rien envoyer.
+
+## Un dépôt public, est-ce sûr ?
+
+Oui. Les scripts ne contiennent aucun secret, et les lire n'aide pas à signer. Les secrets sont chiffrés chez GitHub, masqués dans
+les journaux et jamais donnés à la pull request d'un fork. `lineage.bin` n'est pas secret : il est dans chaque APK.
+
+- Le job qui compile n'a **aucun secret** : une dépendance piégée ne peut pas lire la clé. Un second job, sans Gradle, signe.
+- Les actions GitHub sont fixées par empreinte.
+
+Reste le compte GitHub lui-même. À régler une fois :
+
+- double authentification, de préférence une clé d'accès (passkey) ;
+- Settings > Actions > General : approbation obligatoire pour les workflows de tous les contributeurs extérieurs ;
+- ne donner le droit d'écriture à personne sans raison : qui peut écrire dans le dépôt peut lancer un workflow qui lit la clé.
+
+## Mise à jour automatique
+
+À l'ouverture, l'application lit la dernière release sur GitHub. S'il y en a une plus récente, l'accueil affiche
+« Mettre à jour ». Un toucher télécharge, vérifie et installe. Android demande une autorisation la première fois.
+
+Rien n'est installé si un seul contrôle échoue :
+
+| Contrôle | Où |
+|---|---|
+| Adresse en HTTPS chez GitHub, à chaque redirection | `Releases` |
+| SHA-256 identique à celui que GitHub publie | `Releases` |
+| Même application, version plus récente, celle annoncée | `ApkInstaller` |
+| **Signature de l'application installée, ou d'une clé qu'elle a désignée** | `ApkInstaller`, puis Android |
+
+Seule la signature protège d'un compte GitHub piraté : sa clé ne doit servir qu'au workflow.
+
+La version `dev` ne se met pas à jour seule : sa clé est publique, une signature identique n'y prouverait rien. Pour
+tester le mécanisme avec son propre serveur : `./gradlew assembleDev -PupdateUrl=http://127.0.0.1:2290/latest`.
+
+## Tester soi-même la mise à jour, avant de donner l'application
+
+Le vrai chemin, de bout en bout, sur son propre téléphone :
+
+1. Lancer le workflow Release (`minor`) : il publie la 0.2.0. L'installer depuis la page des releases. Elle s'installe à
+   côté de la version `dev` ; les photos déjà triées avec la corbeille active ne sont pas reproposées, grâce à l'étiquette.
+2. Lancer Release une seconde fois (`patch`) : 0.2.1.
+3. Dans l'application 0.2.0 : Options > « Chercher une nouvelle version », puis « Mettre à jour ». Android demande une fois
+   d'autoriser l'application à en installer.
+4. Rouvrir : Options affiche « Version 0.2.1 », et le compte et les réponses sont toujours là.
+
+À vérifier aussi : en mode avion, la recherche dit qu'elle n'a pas de réponse et le reste marche. Un APK signé par une autre
+clé est refusé : c'est testé par `ApkInstaller` et essayé sur émulateur.
