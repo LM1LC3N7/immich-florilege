@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Ajouté
 - Options : « Signaler un problème » ouvre la page de GitHub dans le navigateur.
 - README en anglais, version française dans `docs/fr.md`. Formulaire de signalement dans les deux langues.
