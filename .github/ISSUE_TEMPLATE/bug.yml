@@ -1,0 +1,38 @@
+name: Problem / Problème
+description: Something does not work / Quelque chose ne marche pas
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Do not give a server address, a key, a photo or anyone's name.
+
+        **Cette page est publique.** Ne donner ni adresse de serveur, ni clé, ni photo, ni nom de personne.
+  - type: input
+    id: app
+    attributes:
+      label: Florilège
+      description: Version, at the bottom of the options / tout en bas des options
+    validations:
+      required: true
+  - type: input
+    id: immich
+    attributes:
+      label: Immich
+      description: Version, or “without” / ou « sans »
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android
+      description: Version and phone / et téléphone
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Que s'est-il passé ?
+      description: What you did, what you expected, what you saw / Ce que vous avez fait, attendu, vu
+    validations:
+      required: true

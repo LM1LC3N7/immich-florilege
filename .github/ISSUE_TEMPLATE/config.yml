@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security issue / Faille de sécurité
+    url: https://github.com/LM1LC3N7/immich-florilege/security/advisories/new
+    about: In private, never in a public issue / En privé, jamais dans un ticket public
