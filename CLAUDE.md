@@ -6,8 +6,8 @@ things stand, what was decided and why, what comes next, how to test without a p
 ## What this is
 
 An Android app that helps an elderly person sort an Immich 4 library, or the photos of the phone alone. What is not kept goes to the trash of Immich (`Trash`),
-which is on from the sign in. Turned off there or in the options, it is a **trial**: the app shows the engine's choices,
-records the corrections of the person and never changes anything. See TODO.md for the stages.
+which is on from the sign in. Turned off in the options (or at the sign in with an API key), it is a **trial**: the app shows the engine's choices,
+records the corrections of the person and never changes anything. See TODO.md for what is left.
 
 ## Commands
 
@@ -17,7 +17,6 @@ records the corrections of the person and never changes anything. See TODO.md fo
 scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
 scripts/ci/check-scripts.sh   # ShellCheck, actionlint, zizmor, Gitleaks (Docker)
 ./gradlew recordRoborazziDebug                   # after a wanted change of look; then look at the pictures
-./gradlew koverHtmlReport                        # coverage
 ```
 
 Kotlin and lint warnings are errors. The CI does not run on each push: run the
@@ -36,8 +35,8 @@ commands above before pushing.
 
 ## Rules
 
-- **Never lose a photo.** Favorites, rated or edited photos and exposure series are always kept. Removing always means a trash that can be undone: the
-  Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
+- **Never lose a photo.** Favorites, rated, edited or captioned photos, stacks and exposure series are always kept. Removing always means a trash
+  that can be undone: the Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
 - **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too.
 - **`Trash` is the only code that changes anything in Immich.** It looks at each photo again just before (owner, favorite, kept
   photo still there, trash turned on), tags what is kept first, and never sends `force`. In doubt the scene stays whole. Each
@@ -51,7 +50,8 @@ commands above before pushing.
   trash is spoken of, and `PhoneBin` looks again that a kept photo is still there just before.
 - **From the phone to Immich** (`SortedSums`): the SHA-1 of what was sorted is kept, and Immich photos with the same one are done.
 - **A permission is always explained first** (`Ask`, `PermissionScreen`): why, what is never done, what comes next, what works
-  without it. Never call Android's question from anywhere else. A new permission needs its `Ask` and its line in the README.
+  without it. Never call Android's question from anywhere else. A new permission needs its `Ask` and its line in README.md
+  and docs/fr.md.
 - **Phone beside Immich** (`Gallery`, `PhoneCopies`, `PhoneAccess`): always starts from a photo in the trash of Immich and looks for the same
   bytes on the phone, never the other way round. What is left to do is in `Session.phone`.
 - **Large libraries** (100 000 photos and more): filter on the server, never one request for each photo of the library, nothing
@@ -116,14 +116,15 @@ commands above before pushing.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
   blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
 - **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
-- **Icon**: the Immich flower in a blue frame, with a green tick. The frame tells the two apps apart on the phone: keep it.
-  Themed version in `ic_launcher_monochrome` (cut out shapes).
+- **Icon**: two photos and a bunch of flowers on yellow, sources in `docs/logo`. Never the flower of Immich, a trademark. Themed version
+  in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
   black and white around a full screen photo.
-- User-facing text in English (`values/`) and French (`values-fr/`). Docs in French, code comments in
-  English that explain why.
+- User-facing text in English (`values/`) and French (`values-fr/`). README.md in English and docs/fr.md in French say the
+  same: change both. The other docs in French, code comments in English that explain why.
 - **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
-  what the person sends (`Report`), so that nobody needs the log of Android.
+  what the person sends (`Report`), so that nobody needs the log of Android. The same goes for the last failure (`Crash`): class
+  names and frames, kept on the phone until the report is made.
 - `dev` build type: what testers install, minified like the release. `app/dev.jks` is public, never sign a
   release with it.
 - **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.
@@ -131,8 +132,14 @@ commands above before pushing.
   nobody when animations are off, nothing to miss. Drawn in code; enum names are stored, never rename them.
 - CI: three jobs side by side (scripts, tests, release). `lintVitalRelease` is left out there since `lintRelease` looks for more. The
   cache is written by main only: that is why the CI also runs on main when the build changes.
-- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `build` job has no secret and
-  only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
+- **Dependencies**: `gradle/verification-metadata.xml` holds the SHA-256 of each file Gradle downloads; an unknown one stops the
+  build. A version changes: run `./gradlew --write-verification-metadata sha256 spotlessCheck test verifyRoborazziDebug lintRelease
+  assembleRelease assembleDev`, read the diff (only what was expected), remove what is no longer used, and when `aapt2` changes
+  add its `osx` and `windows` files too, by hand. Dependabot's pull requests stay red until this is done on their branch. An update
+  made by hand waits too until the version is 7 days old, as for Dependabot. Never turn the check off to get through.
+  Gradle may forget a `.module`, which a full cache hides: try once with an empty `GRADLE_USER_HOME` before pushing.
+- Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `tests` and `build` jobs have no secret, no cache
+  and a machine each: no test code runs where the APK is built. Only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.
 - `applicationId` `co.milcent.florilege` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.

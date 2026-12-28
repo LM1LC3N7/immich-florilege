@@ -18,6 +18,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** What may go without anything better in its place: here a mistake costs a photo, so the doubt always keeps. */
 class CleaningTest {
     private val items = ArrayList<String>()
+
+    /** Left in the answers unless the search asks otherwise, and not told apart there, as the real 4.0.1 does. */
+    private val stacked = ArrayList<String>()
     private val texts = HashMap<String, List<String>>()
     private val bodies = ArrayList<String>()
     private val read = CopyOnWriteArrayList<String>()
@@ -32,13 +35,11 @@ class CleaningTest {
             if (id == "huge") throw OutOfMemoryError()
             Raster(64, 64, IntArray(64 * 64) { if ("blur" in id || (it / 8 + it / 64 / 8) % 2 == 0) -1 else 0 })
         }
-    private val cleaning =
-        Cleaning(
-            ImmichSource(ImmichApi("http://127.0.0.1:${server.address.port}"), "me", {
-                Instant.parse("2026-06-15T00:00:00Z")
-            }),
-            pictures,
-        )
+    private val source =
+        ImmichSource(ImmichApi("http://127.0.0.1:${server.address.port}"), "me", {
+            Instant.parse("2026-06-15T00:00:00Z")
+        })
+    private val cleaning = Cleaning(source, pictures)
 
     init {
         server.createContext("/api/") { exchange ->
@@ -46,11 +47,13 @@ class CleaningTest {
             val body = exchange.requestBody.readBytes().decodeToString()
             if (path != "tags") bodies += body
             val text = texts[path.removePrefix("assets/").removeSuffix("/ocr")].orEmpty()
+            val found = if (""""withStacked":false""" in body) items - stacked.toSet() else items
             val answer =
                 when {
                     path == "tags" -> """[{"id":"t","value":"${Trash.TAG}"},{"id":"old","value":"Tri photos"}]"""
                     path.endsWith("/ocr") -> text.joinToString(",", "[", "]") { """{"text":"$it"}""" }
-                    else -> """{"assets":{"items":[${items.joinToString(",")}],"nextCursor":$cursor}}"""
+                    path == "search/random" -> found.joinToString(",", "[", "]")
+                    else -> """{"assets":{"items":[${found.joinToString(",")}],"nextCursor":$cursor}}"""
                 }.encodeToByteArray()
             exchange.sendResponseHeaders(if (refused > 0) refused else 200, answer.size.toLong())
             exchange.responseBody.use { it.write(answer) }
@@ -68,11 +71,12 @@ class CleaningTest {
         size: Int = 900_000,
         make: String? = "Pixel",
         owner: String = "me",
+        caption: String? = null,
     ) {
         items +=
             """{"id":"$id","ownerId":"$owner","originalFileName":"$name","localDateTime":"2020-01-01T10:00:00Z",""" +
             """"width":4000,"height":3000$more,"exifInfo":{"fileSizeInByte":$size""" +
-            (make?.let { ""","make":"$it"""" } ?: "") + "}}"
+            (make?.let { ""","make":"$it"""" } ?: "") + (caption?.let { ""","description":"$it"""" } ?: "") + "}}"
     }
 
     private fun look(
@@ -107,12 +111,25 @@ class CleaningTest {
         add("partner", shot, make = null, owner = "her")
         add("loved", shot, ""","isFavorite":true""", make = null)
         add("edited", shot, ""","isEdited":true""", make = null)
-        add("stacked", shot, ""","stack":{"id":"s"}""", make = null)
+        add("stacked", shot, make = null)
+        stacked += items.last()
+        add("captioned", shot, make = null, caption = "Le chalet")
+        add("factory", shot, make = null, caption = "OLYMPUS DIGITAL CAMERA ")
+        add("no words", shot, make = null, caption = " ")
         add("gone", shot, ""","isTrashed":true""", make = null)
         add("camera", shot)
         add("other", "drawing.jpg", make = null)
-        assertEquals(listOf("mine"), found(Clutter.SCREENSHOTS))
+        assertEquals(listOf("mine", "factory", "no words"), found(Clutter.SCREENSHOTS))
         assertEquals(Place(0, "more"), look(Clutter.SCREENSHOTS, null).next)
+    }
+
+    @Test
+    fun `a stack made by hand is never sorted, wherever the photos come from`() {
+        add("alone", more = ""","fileCreatedAt":"2020-01-01T10:00:00Z"""")
+        add("stacked", more = ""","fileCreatedAt":"2020-01-01T10:00:00Z"""")
+        stacked += items.last()
+        assertEquals(listOf("alone"), source.photos(null, null).photos.map { it.id })
+        assertEquals(listOf("alone"), source.dips(5, 5).flatMap { it.photos }.map { it.id })
     }
 
     @Test

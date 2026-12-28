@@ -9,14 +9,16 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (28 décembre 2026, version de test 32)
+## Où en est-on (28 décembre 2026, version 0.3.0)
 
-- `main` contient tout, version de test 32 comprise (demandes n° 1 à 3 et 5 à 7 ; la n° 4 est remplacée par la n° 7). Rien n'attend
-  dans une autre branche.
+- `main` contient tout. Rien n'attend dans une autre branche.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
-- Versions publiées : 0.2.0 et 0.2.1, au même code que la version de test 32.
+- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
+  à la 0.2.1.
+- La 0.3.0 suit un audit complet (dépendances, chaîne de fabrication, liste des tâches, annonce) : piles et légendes protégées,
+  dépendances réduites et vérifiées par empreinte, APK compilé à part, nouvelle icône, README en anglais ([fr.md](fr.md) en français).
 - La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord
   explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`). Elle ne part pas sur un brouillon.
 - Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs. La version 32 y est jugée bonne.
@@ -32,7 +34,7 @@ une grande photothèque, et renvoie ses journaux.
 | Corbeille active dès la connexion | Demandé ; l'essai sans effet reste possible en la coupant |
 | Jamais de suppression définitive | Une erreur doit toujours pouvoir se reprendre |
 | Étiquette « Florilège » sur les photos gardées | Seule mémoire du tri qui survit à une réinstallation ; ne jamais la renommer |
-| Icône : la fleur d'Immich dans un cadre bleu | Choisie parmi les [maquettes](maquettes/README.md) |
+| Icône : deux photos et un bouquet, sur fond jaune ([logo](logo/)) | Proposée par la personne ; la fleur d'Immich, une marque, n'y est plus |
 | Réglage personnel des poids : non | Mesuré : 84,5 % → 85,0 %, pas la peine |
 | Comparaison en famille : pas encore | À reprendre seulement si on le demande |
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
@@ -48,10 +50,12 @@ une grande photothèque, et renvoie ses journaux.
 
 ## Ensuite
 
-1. Essayer la mise à jour automatique avec deux versions publiées de suite ([release.md](release.md), « Tester soi-même la mise à
-   jour ») : installer la première depuis la page des releases, publier la seconde, puis la chercher dans les options.
+Dans l'ordre de [TODO.md](../TODO.md) :
+
+1. « Avant de donner l'application aux proches » : surtout des essais sur de vraies photos et un vrai téléphone, par la personne.
 2. Donner l'application à la famille.
-3. Découper `TriViewModel`, devenu long. Pas urgent.
+3. « Avant de l'annoncer à la communauté ». Le nom et la phrase sur l'IA sont des décisions de la personne.
+4. Découper `TriViewModel`, devenu long. Pas urgent.
 
 La vraie clé de signature ne passe jamais par un assistant.
 
@@ -64,9 +68,12 @@ La vraie clé de signature ne passe jamais par un assistant.
 - Émulateur sans accélération matérielle : possible avec `ANDROID_I_WANT_MY_TCG=yes` et `-accel off`, mais environ 50 fois plus lent.
   Les captures d'écran y sont noires : lire l'écran avec `uiautomator dump`. Les photos poussées doivent avoir une date EXIF, sinon
   elles forment un seul grand groupe.
-- Un vrai Immich d'essai : voir le README, « Tests sur un vrai Immich ». Jamais de suppression d'essai sur celui de quelqu'un.
+- Un vrai Immich d'essai : voir [tests.md](tests.md), « Sur un vrai Immich ». Jamais de suppression d'essai sur celui de quelqu'un.
 
 ## Lire un journal reçu
+
+Le trouver sous GrapheneOS : appui long sur l'icône > Infos sur l'appli > Afficher les journaux. Seules les lignes `Florilege` sont
+sans adresse, nom ni photo ; les autres viennent d'Android, à relire avant de les partager.
 
 Les lignes `Florilege` : `12 compared, 4 found, 20000 listed, … 3 apart: CONTENT` se lit « 12 photos comparées, 4 séries trouvées,
 20 000 photos connues, 3 paires voisines séparées par leur contenu ». Beaucoup de `0 found` de suite : la photothèque est déjà

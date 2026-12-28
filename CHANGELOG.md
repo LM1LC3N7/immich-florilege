@@ -2,8 +2,25 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Options : « Signaler un problème » ouvre la page de GitHub dans le navigateur.
+- README en anglais, version française dans `docs/fr.md`. Formulaire de signalement dans les deux langues.
+- Le fichier des résultats dit où l'application s'est arrêtée la dernière fois : l'endroit du programme, jamais le message de
+  l'erreur. Il ne part que si on l'envoie, et la trace est effacée ensuite.
+
 ### Modifié
+- Nouvelle icône : deux photos et un bouquet. La fleur d'Immich n'y est plus.
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
+- Release : l'APK signé est compilé sur une machine sans test ni cache, puis vérifié (application, version, débogage) avant la
+  signature.
+- L'application ne demande plus de police d'emojis à Play Services au démarrage.
+- Chaque dépendance est vérifiée par son empreinte SHA-256. Kover, MockWebServer et le portail de plugins Gradle sont retirés.
+- Textes des licences Apache 2.0 et MIT (ThumbHash) joints au dépôt.
+
+### Corrigé
+- Connexion : un certificat que le téléphone ne reconnaît pas a son propre message, au lieu de « Impossible de joindre ».
+- Une photo avec une légende est toujours gardée, comme une favorite.
+- Une photo rangée dans une pile d'Immich n'est plus jamais proposée ni mise à la corbeille : la recherche ne la signalait pas.
 
 ## [0.2.1] - 2026-12-28
 

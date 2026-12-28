@@ -21,6 +21,8 @@ data class Photo(
     val isFavorite: Boolean = false,
     val rating: Int? = null,
     val isEdited: Boolean = false,
+    /** Somebody wrote a few words about it. */
+    val hasCaption: Boolean = false,
     val isStacked: Boolean = false,
     val isPanorama: Boolean = false,
     val thumbHash: ThumbHash? = null,
@@ -42,7 +44,7 @@ data class Photo(
 
     /** The person already said this photo matters: never proposed for removal. */
     val isProtected: Boolean
-        get() = isFavorite || isEdited || (rating ?: 0) > 0 || EDITED_NAME.containsMatchIn(stem)
+        get() = isFavorite || isEdited || hasCaption || (rating ?: 0) > 0 || EDITED_NAME.containsMatchIn(stem)
 
     private companion object {
         val RAW_EXTENSIONS = setOf("dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw", "raw")

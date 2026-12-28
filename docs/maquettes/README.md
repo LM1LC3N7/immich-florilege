@@ -30,7 +30,8 @@ Roboto Flex) n'y sont pas jointes : sans elles, le navigateur en prend une autre
 
 ## Icône
 
-Dans l'ordre des essais. Le dernier, « C. Fond blanc », est l'icône d'aujourd'hui.
+Dans l'ordre des essais. Le dernier, « C. Fond blanc », a servi jusqu'à la 0.2.1. L'icône d'aujourd'hui est dans
+[docs/logo](../logo/).
 
 1. [Premières pistes](icones/1-premieres-pistes.png)
 2. [Aux couleurs du téléphone](icones/2-couleurs-du-telephone.png)

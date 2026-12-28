@@ -1,6 +1,8 @@
 package co.milcent.florilege.immich
 
 import java.io.IOException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /** What the app keeps after a login. The password is never part of it. */
 data class Connection(
@@ -15,6 +17,9 @@ data class Connection(
 enum class ConnectionProblem {
     BAD_ADDRESS,
     NOT_FOUND,
+
+    /** Something answers, but the phone cannot tell that it is the right server. */
+    UNKNOWN_CERTIFICATE,
     TOO_OLD,
     WRONG_PASSWORD,
     WRONG_KEY,
@@ -142,7 +147,7 @@ class Connector(
     private fun findServer(address: String): String {
         val candidates = ServerAddress.candidates(address)
         if (candidates.isEmpty()) throw ConnectionFailure(ConnectionProblem.BAD_ADDRESS)
-        val failure = ConnectionFailure(ConnectionProblem.NOT_FOUND)
+        val failures = ArrayList<IOException>()
         for (origin in candidates) {
             val api = ImmichApi(origin)
             try {
@@ -150,12 +155,22 @@ class Connector(
                 if (api.version().major < MIN_VERSION) throw ConnectionFailure(ConnectionProblem.TOO_OLD)
                 return origin
             } catch (e: IOException) {
-                // One per address tried: the last one alone would often hide the real cause.
-                failure.addSuppressed(e)
+                failures += e
             }
         }
+        val isUnknown = failures.any(::isCertificate)
+        val failure =
+            ConnectionFailure(if (isUnknown) ConnectionProblem.UNKNOWN_CERTIFICATE else ConnectionProblem.NOT_FOUND)
+        // One per address tried: the last one alone would often hide the real cause.
+        failures.forEach(failure::addSuppressed)
         throw failure
     }
+
+    /** Not any failure of https: a server without it, on the same port, fails there too. */
+    private fun isCertificate(failure: IOException) =
+        generateSequence<Throwable>(failure) { it.cause }
+            // The second one is the name of another address, as Android tells it.
+            .any { it is CertificateException || it is SSLPeerUnverifiedException }
 
     companion object {
         const val MIN_VERSION = 4

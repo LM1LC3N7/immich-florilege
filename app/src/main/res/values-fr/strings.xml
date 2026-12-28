@@ -41,7 +41,7 @@
     <string name="results_lost">Photos que vous avez gardées en plus</string>
     <string name="results_ratio">%1$d sur %2$d</string>
     <string name="results_share">Envoyer les résultats</string>
-    <string name="results_share_note">Un petit fichier, avec seulement les choix et des chiffres : jamais les photos.</string>
+    <string name="results_share_note">Un petit fichier, avec seulement les choix, des chiffres et, après une panne, l’endroit du programme où elle a eu lieu : jamais les photos.</string>
     <string name="sign_out">Changer de compte</string>
     <string name="sign_out_text">Votre progression sera effacée de ce téléphone : trophées, jours de suite, dernières photos à reprendre. Vos photos ne changent pas.</string>
     <string name="sign_out_access">L’accès de ce téléphone reste ouvert dans Immich, où l’on peut le supprimer.</string>
@@ -62,7 +62,7 @@
     <string name="verdict_removed_copy">Non choisie : copie</string>
     <string name="verdict_close">Très proche de la meilleure</string>
     <string name="verdict_no_reason">Un peu moins bonne note</string>
-    <string name="verdict_protected">Gardée : favorite, notée ou retouchée</string>
+    <string name="verdict_protected">Gardée : favorite, notée, retouchée ou avec une légende</string>
     <string name="verdict_series">Gardée : série d’expositions</string>
     <string name="reason_eyes">yeux ouverts</string>
     <string name="reason_sharper">plus nette</string>
@@ -74,7 +74,7 @@
     <string name="reason_level">horizon droit</string>
     <string name="reason_larger">plus grande</string>
     <string name="reason_original">fichier d’origine</string>
-    <string name="reason_protected">favorite, notée ou retouchée</string>
+    <string name="reason_protected">favorite, notée, retouchée ou avec une légende</string>
     <string name="criterion_eyes">Yeux</string>
     <string name="criterion_sharpness">Netteté</string>
     <string name="criterion_smile">Sourire</string>
@@ -514,7 +514,7 @@
     <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Pour une série précise, touchez « Voir le choix de l’application ».</string>
     <string name="how_weight">%1$d %%</string>
     <string name="how_doubt">Dans le doute, je garde</string>
-    <string name="how_doubt_text">Une photo favorite, notée ou retouchée ne va jamais à la corbeille. Un album garde aussi son souvenir : la photo gardée y remplace l’autre. Je garde plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez. Et tout peut se reprendre dans la corbeille.</string>
+    <string name="how_doubt_text">Une photo favorite, notée, retouchée ou avec une légende ne va jamais à la corbeille. Un album garde aussi son souvenir : la photo gardée y remplace l’autre. Je garde plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez. Et tout peut se reprendre dans la corbeille.</string>
     <string name="how_doubt_text_phone">Une photo favorite ou retouchée ne va jamais à la corbeille. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez, et tout peut se reprendre dans la corbeille pendant 30 jours.</string>
     <string name="how_home">Et vos photos ?</string>
     <string name="how_home_text">Tous ces calculs se font sur ce téléphone. Vos photos viennent de votre Immich et ne partent nulle part ailleurs.</string>
@@ -584,6 +584,8 @@
     <string name="help">Besoin d’aide ?</string>
     <string name="help_text">Un message tout prêt, à envoyer à un proche.</string>
     <string name="help_button">Demander de l’aide</string>
+    <string name="report_text">Ou sur GitHub, dans le navigateur. Ce site est public : tout le monde peut lire ce qui y est écrit, et il faut un compte.</string>
+    <string name="report_button">Signaler un problème</string>
     <string name="help_message">Bonjour, j’ai besoin d’aide avec Florilège, l’application qui trie mes photos. Peux-tu m’appeler ?\n\nFlorilège %1$s, Android %2$s</string>
     <string name="vote_slide">Glissez pour passer à la série suivante.</string>
     <string name="series_ok_one">OK pour cette série</string>
@@ -598,6 +600,7 @@
     <string name="login_no_key">Il manque la clé d’API.</string>
     <string name="mishap_room">Il n’y a plus de place sur ce téléphone : le fichier n’a pas pu être préparé.</string>
     <string name="mishap_settings">Ce téléphone n’a pas ouvert ses réglages. Vous pouvez les ouvrir vous-même, puis chercher Florilège.</string>
+    <string name="mishap_browser">Ce téléphone n’a pas de navigateur pour ouvrir cette page.</string>
     <string name="mishap_ok">D’accord</string>
     <plurals name="series_all">
         <item quantity="one">Voir %1$d photo</item>
@@ -615,6 +618,7 @@
         <item quantity="other">Encore %1$,d avant %2$,d</item>
     </plurals>
     <string name="problem_not_found_home">Immich ne répond pas en https à cette adresse. S’il est à la maison et sans https, écrivez http:// devant l’adresse.</string>
+    <string name="problem_certificate">Ce téléphone ne reconnaît pas le certificat de cette adresse : il ne peut pas vérifier que c’est bien votre Immich. Demandez à la personne qui l’a installé.</string>
     <string name="wait_leave">Vous pouvez quitter l’application : la préparation continue.</string>
     <string name="wait_leave_told">Vous pouvez quitter l’application : la préparation continue, et une notification dira quand c’est prêt.</string>
     <string name="wait_tell">Prévenir quand c’est prêt</string>

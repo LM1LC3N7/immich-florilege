@@ -27,20 +27,28 @@ need() {
     done
 }
 
-# apksigner comes with the build tools of Android, rarely in the PATH.
-apksigner() {
+# Where a build tool of Android is: rarely in the PATH.
+build_tool() {
     local sdk found=""
-    if [ -z "${APKSIGNER:-}" ]; then
-        for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$(sed -n 's/^sdk.dir=//p' local.properties 2>/dev/null)" \
-            "$HOME/Android/Sdk" "$HOME/Library/Android/sdk"; do
-            [ -n "$sdk" ] && [ -d "$sdk/build-tools" ] || continue
-            found=$(find "$sdk/build-tools" -name apksigner | sort -V | tail -1)
-            [ -z "$found" ] || break
-        done
-        APKSIGNER=${found:-$(type -P apksigner || true)}
-        [ -n "$APKSIGNER" ] || fail "Missing: apksigner (Android SDK build-tools), or set APKSIGNER=/path/to/apksigner"
-    fi
+    for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$(sed -n 's/^sdk.dir=//p' local.properties 2>/dev/null)" \
+        "$HOME/Android/Sdk" "$HOME/Library/Android/sdk"; do
+        [ -n "$sdk" ] && [ -d "$sdk/build-tools" ] || continue
+        found=$(find "$sdk/build-tools" -name "$1" | sort -V | tail -1)
+        [ -z "$found" ] || break
+    done
+    printf '%s\n' "${found:-$(type -P "$1" || true)}"
+}
+
+apksigner() {
+    [ -n "${APKSIGNER:-}" ] || APKSIGNER=$(build_tool apksigner)
+    [ -n "$APKSIGNER" ] || fail "Missing: apksigner (Android SDK build-tools), or set APKSIGNER=/path/to/apksigner"
     "$APKSIGNER" "$@"
+}
+
+aapt2() {
+    [ -n "${AAPT2:-}" ] || AAPT2=$(build_tool aapt2)
+    [ -n "$AAPT2" ] || fail "Missing: aapt2 (Android SDK build-tools), or set AAPT2=/path/to/aapt2"
+    "$AAPT2" "$@"
 }
 
 digests() { sed -n 's/.*certificate SHA-256 digest: *\([0-9a-f]\{64\}\).*/\1/p'; }

@@ -18,7 +18,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Sans Immich | Photo gardée disparue, favorite, refus d'Android, puis passage à Immich sans refaire le tri | `PhoneSourceTest`, `JourneyTest` |
 | Autorisations | Chacune expliquée avant d'être demandée ; refus, retrait dans les réglages | `ScreensTest`, `JourneyTest` |
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
-| Signature | Changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
+| Signature | APK d'une autre application, d'une autre version ou débogable, changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
 | Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |
 | Petits visiteurs | Fréquence, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
 | Première recherche | Hors de l'application, une seule fois, une heure au plus ; arrêt avant le départ | `FirstSearchTest`, `JourneyTest` |
@@ -30,7 +30,6 @@ l'ordinateur, sans téléphone, en deux minutes environ.
   désactive sous Robolectric et réussit toujours ; Roborazzi contourne cela.
 - Peu d'images de référence, sans date qui change avec les années. Après un changement voulu :
   `./gradlew recordRoborazziDebug`, regarder les images, les valider avec le code.
-- La couverture (`./gradlew koverHtmlReport`) montre les oublis ; ce n'est pas un objectif chiffré.
 - Aucune photo de personne, aucun résultat d'utilisateur dans le dépôt.
 - La version `debug` signale dans le journal le travail lent sur l'écran et les fichiers oubliés (StrictMode).
 
@@ -47,6 +46,12 @@ Aucun n'envoie le code ailleurs. Les quatre premiers tournent dans la CI, avec `
 | `semgrep --metrics=off --config p/kotlin --config p/secrets` | Failles courantes | SHA-1, imposé par Immich |
 | API OSV sur les dépendances de la release | Failles connues | Rien sur 104 bibliothèques |
 | `detekt` | Complexité du code Kotlin | Surtout du style ; pas retenu, ktlint et Lint suffisent |
+
+## Sur un vrai Immich
+
+Un serveur de test, jamais celui de quelqu'un. Créer un compte, le remplir avec `scripts/dev/fake-library.py URL EMAIL MOT_DE_PASSE`,
+attendre la fin de l'analyse d'Immich, puis lancer `./gradlew :immich:test` avec `IMMICH_TEST_URL`, `IMMICH_TEST_EMAIL` et
+`IMMICH_TEST_PASSWORD`.
 
 ## Laissé de côté
 - Parcours sur émulateur avec la version minifiée : à faire avant chaque release. Il manque ici l'accélération
