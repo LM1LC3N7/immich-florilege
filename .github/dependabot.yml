@@ -8,6 +8,11 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      # Only our tests use it, but from 1.29 it carries the telemetry of Microsoft (libcurl and an address of
+      # events.data.microsoft.com in its Linux library). To be looked at again by hand, never taken automatically.
+      - dependency-name: "com.microsoft.onnxruntime:onnxruntime"
+        versions: [">=1.29"]
     groups:
       libraries:
         patterns: ["*"]
