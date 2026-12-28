@@ -550,10 +550,10 @@
     <string name="login_goal">Gardez la plus belle photo de chaque série. Les autres vont à la corbeille, d’où on peut les reprendre.</string>
     <string name="series_check">À vérifier : deux photos se valent</string>
     <string name="series_trial">Essai : aucune photo n’est retirée</string>
-    <plurals name="series_below">
-        <item quantity="one">Encore %1$d série plus bas</item>
-        <item quantity="many">Encore %1$d séries plus bas</item>
-        <item quantity="other">Encore %1$d séries plus bas</item>
+    <plurals name="series_unseen">
+        <item quantity="one">%1$d série pas encore vue</item>
+        <item quantity="many">%1$d séries pas encore vues</item>
+        <item quantity="other">%1$d séries pas encore vues</item>
     </plurals>
     <string name="selection_album">Album %1$s</string>
     <string name="selection_folder">Dossier %1$s</string>

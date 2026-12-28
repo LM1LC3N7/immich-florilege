@@ -560,7 +560,7 @@ class ScreensTest {
     @Test
     fun `one OK is enough for the ten next scenes`() {
         showSeries(UiState(signedIn = true, waiting = series + advice, answered = 30, canGoBack = true))
-        compose.onNodeWithText("Encore 9 séries plus bas").assertIsDisplayed()
+        compose.onNodeWithText("9 séries pas encore vues").assertIsDisplayed()
         compose.onAllNodesWithText("1 gardée sur 3", substring = true)[0].assertIsDisplayed()
         save("2-serie")
         look()
@@ -1500,13 +1500,13 @@ class ScreensTest {
         showSeries(UiState(signedIn = true, waiting = series, selection = Selection(album)))
         compose.onNodeWithText("Album Bretagne").assertIsDisplayed()
         compose.onNodeWithText("Essai : aucune photo n’est retirée").assertIsDisplayed()
-        compose.onNodeWithText("Encore 9 séries plus bas").assertIsDisplayed()
+        compose.onNodeWithText("9 séries pas encore vues").assertIsDisplayed()
         save("49-serie-album")
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(11)
-        compose.onNodeWithText("plus bas", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("pas encore vue", substring = true).assertDoesNotExist()
         // Seen once, it is not asked again; the way back never leaves.
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
-        compose.onNodeWithText("plus bas", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("pas encore vue", substring = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("Accueil").assertIsDisplayed()
     }
 
@@ -1690,7 +1690,7 @@ class ScreensTest {
     @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
     fun `the scenes below are counted, even when none has been seen`() {
         showSeries(UiState(signedIn = true, waiting = series, answered = 30))
-        compose.onNodeWithText("Encore 10 séries plus bas").assertIsDisplayed()
+        compose.onNodeWithText("10 séries pas encore vues").assertIsDisplayed()
         save("51-rien-vu")
     }
 

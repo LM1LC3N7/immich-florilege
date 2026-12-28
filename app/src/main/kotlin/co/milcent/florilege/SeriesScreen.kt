@@ -105,7 +105,7 @@ internal fun SeriesScreen(
         snapshotFlow { list.lastSeen() }.collect { if (it != null) end = maxOf(end ?: 0, it) }
     }
     // Nothing is said for the instant before the list is laid out.
-    val below = end?.let { series.size - it } ?: 0
+    val unseen = end?.let { series.size - it } ?: 0
     Framed(content = { modifier ->
         Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!wide) header()
@@ -158,7 +158,7 @@ internal fun SeriesScreen(
         }
         if (state.canAccept) {
             // Said before the OK, not after.
-            if (below > 0) Text(pluralStringResource(R.plurals.series_below, below, below))
+            if (unseen > 0) Text(pluralStringResource(R.plurals.series_unseen, unseen, unseen))
             if (!state.trash) Text(stringResource(R.string.series_trial))
             val spare = series.sumOf { it.photos.size - state.kept(it).size }
             if (state.trash && spare > 0) Text(pluralStringResource(R.plurals.series_to_trash, spare, spare))

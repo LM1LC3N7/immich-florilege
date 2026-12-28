@@ -516,9 +516,9 @@
     <string name="login_goal">Keep the best photo of each set. The others go to the trash, where they can be taken back.</string>
     <string name="series_check">To check: two photos are as good</string>
     <string name="series_trial">Trial: no photo is removed</string>
-    <plurals name="series_below">
-        <item quantity="one">%1$d more set below</item>
-        <item quantity="other">%1$d more sets below</item>
+    <plurals name="series_unseen">
+        <item quantity="one">%1$d set not seen yet</item>
+        <item quantity="other">%1$d sets not seen yet</item>
     </plurals>
     <string name="selection_album">Album %1$s</string>
     <string name="selection_folder">Folder %1$s</string>

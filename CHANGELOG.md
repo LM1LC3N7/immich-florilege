@@ -5,6 +5,7 @@
 ### Modifié
 - Accueil : l'application salue par le prénom seul. Le nom complet reste dans les options.
 - Accueil et récompense : dans l'anneau, la partie faite ressort, et non plus ce qui reste.
+- Série : « 4 séries pas encore vues » au lieu de « Encore 4 séries plus bas », trompeur une fois remonté en haut.
 
 ### Documentation
 - Captures d'écran dans le README, avec des photos de la NASA.
