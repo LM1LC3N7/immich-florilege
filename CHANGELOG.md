@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Ajouté
 - Première préparation : elle continue quand on quitte l'application, une heure au plus, et peut prévenir quand c'est prêt. Les
   séries suivantes se préparent pendant le tri, comme avant.
