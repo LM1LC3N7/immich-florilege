@@ -71,11 +71,12 @@ class CleaningTest {
         size: Int = 900_000,
         make: String? = "Pixel",
         owner: String = "me",
+        caption: String? = null,
     ) {
         items +=
             """{"id":"$id","ownerId":"$owner","originalFileName":"$name","localDateTime":"2020-01-01T10:00:00Z",""" +
             """"width":4000,"height":3000$more,"exifInfo":{"fileSizeInByte":$size""" +
-            (make?.let { ""","make":"$it"""" } ?: "") + "}}"
+            (make?.let { ""","make":"$it"""" } ?: "") + (caption?.let { ""","description":"$it"""" } ?: "") + "}}"
     }
 
     private fun look(
@@ -112,10 +113,13 @@ class CleaningTest {
         add("edited", shot, ""","isEdited":true""", make = null)
         add("stacked", shot, make = null)
         stacked += items.last()
+        add("captioned", shot, make = null, caption = "Le chalet")
+        add("factory", shot, make = null, caption = "OLYMPUS DIGITAL CAMERA ")
+        add("no words", shot, make = null, caption = " ")
         add("gone", shot, ""","isTrashed":true""", make = null)
         add("camera", shot)
         add("other", "drawing.jpg", make = null)
-        assertEquals(listOf("mine"), found(Clutter.SCREENSHOTS))
+        assertEquals(listOf("mine", "factory", "no words"), found(Clutter.SCREENSHOTS))
         assertEquals(Place(0, "more"), look(Clutter.SCREENSHOTS, null).next)
     }
 

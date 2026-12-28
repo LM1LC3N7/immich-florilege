@@ -16,6 +16,7 @@ class TrashTest {
         var trashed: Boolean = false,
         var favorite: Boolean = false,
         var rating: Int? = null,
+        var caption: String = "",
         var isStacked: Boolean = false,
         val tags: MutableSet<String> = HashSet(),
         val albums: MutableSet<String> = HashSet(),
@@ -129,7 +130,8 @@ class TrashTest {
         photo: Stored,
     ) = """{"id":"${call.substringAfterLast('/')}","ownerId":"${photo.owner}","originalFileName":"x.jpg",""" +
         """"localDateTime":"2026-01-01T10:00:00Z","isTrashed":${photo.trashed},"isFavorite":${photo.favorite},""" +
-        """"stack":${if (photo.isStacked) """{"id":"s"}""" else null},"exifInfo":{"rating":${photo.rating}}}"""
+        """"stack":${if (photo.isStacked) """{"id":"s"}""" else null},"exifInfo":{"rating":${photo.rating},""" +
+        """"description":"${photo.caption}"}}"""
 
     private fun gone() = photos.filterValues { it.trashed }.keys
 
@@ -189,6 +191,13 @@ class TrashTest {
         assertEquals(emptySet<String>(), gone() + tagged())
         photos.getValue("a").isStacked = true
         assertEquals("a kept one may be in a stack", setOf("c"), trash.apply(decision).trashed)
+    }
+
+    @Test
+    fun `a photo with a caption stays, unless the camera wrote it`() {
+        photos.getValue("b").caption = "Le premier vélo de Paul"
+        photos.getValue("c").caption = "SONY DSC"
+        assertEquals(Applied(setOf("c"), spared = 1), trash.apply(Decision(setOf("a"), setOf("b", "c"))))
     }
 
     @Test

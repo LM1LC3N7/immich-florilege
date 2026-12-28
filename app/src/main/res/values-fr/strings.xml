@@ -62,7 +62,7 @@
     <string name="verdict_removed_copy">Non choisie : copie</string>
     <string name="verdict_close">Très proche de la meilleure</string>
     <string name="verdict_no_reason">Un peu moins bonne note</string>
-    <string name="verdict_protected">Gardée : favorite, notée ou retouchée</string>
+    <string name="verdict_protected">Gardée : favorite, notée, retouchée ou avec une légende</string>
     <string name="verdict_series">Gardée : série d’expositions</string>
     <string name="reason_eyes">yeux ouverts</string>
     <string name="reason_sharper">plus nette</string>
@@ -74,7 +74,7 @@
     <string name="reason_level">horizon droit</string>
     <string name="reason_larger">plus grande</string>
     <string name="reason_original">fichier d’origine</string>
-    <string name="reason_protected">favorite, notée ou retouchée</string>
+    <string name="reason_protected">favorite, notée, retouchée ou avec une légende</string>
     <string name="criterion_eyes">Yeux</string>
     <string name="criterion_sharpness">Netteté</string>
     <string name="criterion_smile">Sourire</string>
@@ -514,7 +514,7 @@
     <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Pour une série précise, touchez « Voir le choix de l’application ».</string>
     <string name="how_weight">%1$d %%</string>
     <string name="how_doubt">Dans le doute, je garde</string>
-    <string name="how_doubt_text">Une photo favorite, notée ou retouchée ne va jamais à la corbeille. Un album garde aussi son souvenir : la photo gardée y remplace l’autre. Je garde plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez. Et tout peut se reprendre dans la corbeille.</string>
+    <string name="how_doubt_text">Une photo favorite, notée, retouchée ou avec une légende ne va jamais à la corbeille. Un album garde aussi son souvenir : la photo gardée y remplace l’autre. Je garde plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez. Et tout peut se reprendre dans la corbeille.</string>
     <string name="how_doubt_text_phone">Une photo favorite ou retouchée ne va jamais à la corbeille. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez, et tout peut se reprendre dans la corbeille pendant 30 jours.</string>
     <string name="how_home">Et vos photos ?</string>
     <string name="how_home_text">Tous ces calculs se font sur ce téléphone. Vos photos viennent de votre Immich et ne partent nulle part ailleurs.</string>

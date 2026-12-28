@@ -6,6 +6,7 @@
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
 
 ### Corrigé
+- Une photo avec une légende est toujours gardée, comme une favorite.
 - Une photo rangée dans une pile d'Immich n'est plus jamais proposée ni mise à la corbeille : la recherche ne la signalait pas.
 
 ## [0.2.1] - 2026-12-28

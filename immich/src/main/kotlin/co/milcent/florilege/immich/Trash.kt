@@ -49,8 +49,8 @@ class Trash(
 
     /**
      * The answer may be hours old: everything is looked at again before touching anything. A photo stays where it is
-     * when it is not the person's own, or became a favorite, rated, edited or part of a stack; and the whole scene stays as it is
-     * when a photo to keep is gone, for instance sorted differently from another phone.
+     * when it is not the person's own, or became a favorite, rated, edited, captioned or part of a stack; and the whole
+     * scene stays as it is when a photo to keep is gone, for instance sorted differently from another phone.
      */
     @Throws(IOException::class)
     override fun apply(decision: Decision): Applied {

@@ -129,7 +129,7 @@ Son poids est de 0,20 avec des visages. Elle départage des photos nettes, ne ra
 yeux fermés, et ne suffit jamais à elle seule à dire un retrait sûr.
 
 Un retrait n'est dit sûr que si l'écart atteint 0,08 **et** qu'une raison claire existe. Les
-favoris, les photos notées et les retouches ne sont jamais proposés. Une photo illisible non plus.
+favoris, les photos notées, les retouches et les photos avec une légende ne sont jamais proposés. Une photo illisible non plus.
 
 | Confiance | Sens |
 |---|---|
@@ -138,15 +138,16 @@ favoris, les photos notées et les retouches ne sont jamais proposés. Une photo
 | `UNSURE` | pas de gagnante nette |
 
 **Une photo est toujours choisie** (`Advice.chosen`), même quand les autres sont très proches : c'est ce que garde
-un simple OK. L'écran signale alors « À vérifier : deux photos se valent ». Restent en plus les favoris, les photos notées ou retouchées
-et les séries d'expositions. Les retraits sûrs (`remove`) restent distingués dans les résultats.
+un simple OK. L'écran signale alors « À vérifier : deux photos se valent ». Restent en plus les favoris, les photos notées, retouchées
+ou avec une légende et les séries d'expositions. Les retraits sûrs (`remove`) restent distingués dans les résultats.
 
 Chaque photo garde son détail (`Detail`) : verdict et points par critère, affichables dans l'application et
 présents dans les résultats envoyés.
 
 ### Ce que la personne a déjà dit
 Le moteur ne sait pas pourquoi une photo compte. Il se fie donc à ce qui a été fait dans Immich :
-- favorite, notée ou retouchée : jamais retirée ;
+- favorite, notée, retouchée ou avec une légende : jamais retirée. Les mots que certains appareils écrivent d'office
+  (« OLYMPUS DIGITAL CAMERA »...) ne comptent pas (`Exif.hasCaption`) ;
 - rangée dans une pile : jamais proposée, et vérifiée de nouveau juste avant la corbeille ;
 - dans un album où la meilleure n'est pas : gardée elle aussi (`KEPT_ALBUM`), la mieux notée s'il y en a plusieurs.
 

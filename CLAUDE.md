@@ -37,8 +37,7 @@ commands above before pushing.
 ## Rules
 
 - **Never lose a photo.** Favorites, rated, edited or captioned photos, stacks and exposure series are always kept. Removing always means a trash
-  that can be undone: the
-  Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
+  that can be undone: the Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
 - **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too.
 - **`Trash` is the only code that changes anything in Immich.** It looks at each photo again just before (owner, favorite, kept
   photo still there, trash turned on), tags what is kept first, and never sends `force`. In doubt the scene stays whole. Each

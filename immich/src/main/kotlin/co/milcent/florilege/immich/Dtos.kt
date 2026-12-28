@@ -287,6 +287,7 @@ class Asset(
             isFavorite = isFavorite,
             rating = exif.rating,
             isEdited = isEdited,
+            hasCaption = exif.hasCaption,
             isStacked = stack != JsonNull,
             isPanorama = exif.projectionType != null || (h > 0 && w > 0 && maxOf(w, h) > 2.2 * minOf(w, h)),
             thumbHash = thumbhash?.let(::hash),
@@ -303,6 +304,27 @@ class Asset(
     }
 }
 
+/** A missing one only keeps a photo too many. */
+private val FACTORY_WORDS =
+    setOf(
+        "OLYMPUS DIGITAL CAMERA",
+        "MINOLTA DIGITAL CAMERA",
+        "KONICA MINOLTA DIGITAL CAMERA",
+        "SAMSUNG DIGITAL CAMERA",
+        "SAMSUNG",
+        "SONY DSC",
+        "DIGITAL CAMERA",
+        "EXIF_JPEG_PICTURE",
+        // Modes of the Huawei and Honor phones.
+        "COF",
+        "DAV",
+        "HDR",
+        "MDE",
+        "NOR",
+        "OZNOR",
+        "SDR",
+    )
+
 @Serializable
 class Exif(
     val make: String? = null,
@@ -318,7 +340,12 @@ class Exif(
     val iso: Int? = null,
     val rating: Int? = null,
     val projectionType: String? = null,
-)
+    val description: String? = null,
+) {
+    /** Immich also takes for a description what some cameras write in each file. */
+    val hasCaption: Boolean
+        get() = !description.isNullOrBlank() && description.trim().uppercase() !in FACTORY_WORDS
+}
 
 @Serializable
 class Face(
