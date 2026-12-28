@@ -87,6 +87,13 @@ class ReleasesTest {
     }
 
     @Test
+    fun `an app from before the repository was renamed still finds the updates`() {
+        publish("v0.2.0")
+        redirect = "/latest"
+        assertEquals("0.2.0", Releases("$origin/moved").newerThan("0.1.0")?.version)
+    }
+
+    @Test
     fun `a redirect to anywhere but GitHub is refused`() {
         val file = folder.newFile()
         val moved = Release("0.2.0", "$origin/moved", digest)

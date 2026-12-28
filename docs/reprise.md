@@ -15,7 +15,8 @@ une grande photothèque, et renvoie ses journaux.
   dans une autre branche.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
-  désinstaller. Le dépôt est public.
+  désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
+- Versions publiées : 0.2.0 et 0.2.1, au même code que la version de test 32.
 - La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord
   explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`). Elle ne part pas sur un brouillon.
 - Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs. La version 32 y est jugée bonne.

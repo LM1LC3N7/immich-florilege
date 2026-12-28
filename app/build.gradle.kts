@@ -50,7 +50,7 @@ android {
             buildConfigField(
                 "String",
                 "UPDATE_URL",
-                "\"https://api.github.com/repos/LM1LC3N7/immich-tri/releases/latest\"",
+                "\"https://api.github.com/repos/LM1LC3N7/immich-florilege/releases/latest\"",
             )
         }
         // For testers: built and hardened like the release, installed beside it.

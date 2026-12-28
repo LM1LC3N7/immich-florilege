@@ -98,6 +98,9 @@ Reste le compte GitHub lui-même. À régler une fois :
 Pour ne pas attendre : Options > « Chercher une nouvelle version ». La version installée est écrite tout en bas des options. Sinon, la
 recherche se refait seule à l'ouverture, et au retour dans l'application après 12 heures.
 
+Le dépôt s'appelait `immich-tri` : les versions 0.2.0 et 0.2.1 cherchent encore à cette adresse, et GitHub les redirige. **Ne jamais
+recréer un dépôt de ce nom** : la redirection s'arrêterait, et ces versions ne verraient plus les mises à jour.
+
 Rien n'est installé si un seul contrôle échoue :
 
 | Contrôle | Où |
