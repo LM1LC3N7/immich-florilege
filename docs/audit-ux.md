@@ -1,0 +1,219 @@
+# Audit de l'expérience utilisateur
+
+Fiche à traiter après l'étape en cours. Faite le 28 décembre 2026 sur `837d167` (version de développement 27 et la
+suivante), en lisant tout le code des écrans et tous les textes, puis en mesurant 121 écrans : téléphone, petit
+téléphone, paysage, tablette, sombre, texte à 150 % et 200 %. Rien n'a été essayé sur un vrai téléphone ni avec
+TalkBack.
+
+- **P1** : on peut perdre quelque chose, se tromper ou rester bloqué. À faire avant de donner l'application.
+- **P2** : on comprend mal ou on hésite.
+- **P3** : finitions.
+- **⏸** : attend une décision de l'utilisateur (voir [Décisions](#décisions)). Le reste peut être fait sans attendre.
+
+Les chemins partent de `app/src/main/kotlin/co/milcent/florilege/`. Les numéros de ligne sont ceux de `837d167`.
+
+## Ce qui est bien, à ne pas toucher
+- Contrôleur d'accessibilité de Google : 8 489 contrôles sur 121 écrans, aucune erreur, aucun avertissement, aucune
+  note.
+- Android Lint avec **toutes** ses règles, plus les règles Compose de Slack : 30 remarques, toutes internes au code,
+  aucune visible à l'écran.
+- LanguageTool sur les 453 textes français : aucune faute réelle. Lisibilité de Kandel et Moles : 93 sur 100 en moyenne
+  (« très facile »), 5 phrases seulement au-dessus de 20 mots.
+- Une photo toujours choisie d'avance, un seul OK, des mots simples, un écran avant chaque autorisation, un seul bouton
+  fort par écran presque partout, les visiteurs et les trophées.
+- Les espaces simples avant « ? ! : ; » ne posent pas de problème : 0 signe en début de ligne sur 5 219 retours à la
+  ligne.
+
+## P1
+
+- [ ] **1. Un appui un peu tardif sur « Ça suffit » valide 10 séries jamais vues.** Le bravo s'en va seul après 3 s
+  (`RewardScreen.kt:220`). « OK pour ces 10 séries » arrive alors exactement sous « Ça suffit pour l'instant » (796 à
+  844 dp contre 788 à 844 dp). La protection ne dure que 400 ms (`LOOK`, `SeriesScreen.kt:254`). Mesuré : un appui
+  450 ms après le départ du bravo valide les 10 séries. Les personnes âgées sont [43 % plus
+  lentes](https://www.nngroup.com/articles/usability-for-senior-citizens/), et Apple recommande de [limiter les écrans
+  qui partent seuls](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+  → ⏸ décision A. Dans tous les cas : pas deux boutons de sens opposé à la même place d'un écran à l'autre, et 1 500 ms
+  de protection quand la série est arrivée sans que la personne ait touché.
+  *Contrôle : test qui touche « Ça suffit », 450 ms puis 1 000 ms après le départ ; rien n'est validé.*
+
+- [ ] **2. On ne peut pas annuler juste après l'OK.** C'est là que l'on voit son erreur. « Revenir en arrière » n'est ni
+  sur le bravo ni sur l'accueil après « Ça suffit » (mesuré : 0 et 0) ; il faut relancer le tri puis remonter en haut de
+  la liste. Et ce nom se confond avec « Retour ».
+  → « Annuler le dernier OK » : sur le bravo, sur l'accueil tant que c'est possible, et dans la série. Android fait de
+  même avec [« Annuler » dans la barre du
+  bas](https://developer.android.com/develop/ui/views/notifications/snackbar/action). Apple : [dire ce qui sera
+  annulé](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo).
+
+- [ ] **3. La flèche « ‹ » en haut à gauche change de sens.** Partout elle veut dire « retour ». Dans une série ouverte,
+  même dessin et même place, elle veut dire « série précédente » (`SceneScreen.kt:113`), et aucun bouton ne ramène à la
+  liste (mesuré : 0). `ic_previous` sert à quatre choses : retour (`Screens.kt:343`), série précédente, photo précédente
+  (`PhotoViewer.kt:172`), « Ça suffit » (`RewardScreen.kt:95`).
+  → `Header` avec le retour en haut à gauche ; « ‹ Série 2 sur 10 › » sur sa propre ligne, au-dessus de « Garder ce
+  choix ». Flèche avec une tige pour le retour, chevron pour précédent et suivant.
+
+- [ ] **4. Quatre écrans sans retour visible.** Attente, connexion perdue, tri terminé, album terminé (`Screens.kt`,
+  `SelectionScreen.kt`) : seul le geste d'Android en fait sortir. `docs/ergonomie.md` promet le contraire.
+  → `Header` vers l'accueil sur les quatre. *Contrôle : un test qui cherche le retour sur chaque écran hors accueil.*
+
+- [ ] **5. Clé refusée : l'adresse est effacée et le message trompe.** Sur une erreur 401, `signedOut()`
+  (`TriViewModel.kt:807`) vide la connexion et affiche « Immich a refusé. Réessayez dans un instant. » Réessayer ne sert
+  à rien, et la personne ne connaît pas l'adresse.
+  → Garder l'adresse dans le champ, et une erreur à part : « Immich ne reconnaît plus ce téléphone. Reconnectez-vous :
+  votre tri est gardé. » (vérifier que c'est bien le cas).
+
+- [ ] **6. La panne de corbeille est cachée tout en bas de l'accueil.** `trashTrouble` s'affiche à 5 726 px, soit deux
+  écrans et demi plus bas (`HomeScreen.kt:121`), sans bouton, et demande d'aller « dans l'administration d'Immich ».
+  → Premier bloc de l'accueil, avec un bouton « Voir les options » : « La corbeille d'Immich est éteinte. Vos photos ne
+  risquent rien : aucune n'est retirée. Demandez à la personne qui a installé Immich de la rallumer. »
+
+- [ ] **7. « Changer de compte » ne dit pas ce que l'on perd.** « Vos réponses seront effacées », sans titre
+  (`Screens.kt`, `sign_out_text`). `forget()` (`TriViewModel.kt:1390`) efface aussi les trophées, les jours de suite, la
+  liste des photos à reprendre et les choix pas encore envoyés à Immich. Seuls restent le carnet de rencontres et, avec
+  Immich, les photos gardées déjà étiquetées.
+  → Titre « Changer de compte ? ». Texte : « Votre progression sera effacée de ce téléphone : trophées, jours de suite,
+  dernières photos à reprendre. Vos photos ne changent pas. » Si des choix attendent : « 2 choix ne sont pas encore
+  envoyés à Immich : ils seront perdus. » Bouton « Effacer et changer ». En local : « Effacer et recommencer ».
+
+- [ ] **8. « Tickets et factures : la garantie est passée » est faux dans certains cas.** Deux ans, c'est la garantie
+  courante ; pour de gros travaux il faut garder la facture [dix
+  ans](https://www.service-public.gouv.fr/particuliers/vosdroits/F19134).
+  → « Ceux de plus de deux ans. Gardez ceux des travaux et des gros achats. »
+
+## P2
+
+- [ ] **9. ⏸ Qui parle ?** « Je » désigne l'application (« Voici mon choix », « de mes choix gardés ») puis la personne
+  (« Me connecter », « Utiliser mon mot de passe », « Ne plus me le demander », « J'ai compris »), et ailleurs
+  « l'application » parle d'elle à la troisième personne : 51 textes sur 453 à la première personne, 13 avec
+  « l'application ». C'est sans doute la cause du malentendu sur « Comment je choisis ». Apple : [ne pas changer de
+  point de vue](https://developer.apple.com/design/human-interface-guidelines/writing).
+  → Sans attendre : aucun « je, me, mon » dans un bouton, un titre, une ligne ou une option (tableau plus bas). Pour les
+  phrases : décision B.
+- [ ] **10. ⏸ « Résultats » est un outil de testeur, à une place de choix.** Et il parle d'essai même quand la corbeille
+  marche : « L'essai devient fiable vers 200 », « Vous avez assez répondu pour l'essai » (mesuré). Même chose pour
+  « Serait retirée » dans le détail d'une photo : → « Ira à la corbeille » quand la corbeille est active. Emplacement :
+  décision C.
+- [ ] **11. ⏸ Accueil trop long** : 208 mots, 12 zones à toucher, 3 écrans de haut (6 à 200 %). Le souvenir du jour, qui
+  donne envie, est presque à la fin (`HomeScreen.kt:87` à `127`).
+  → Décision D.
+- [ ] **12. Rien n'indique les photos qui partent, sauf leur pâleur** (0,4 dans les séries, `SeriesScreen.kt:234` ; 0,55
+  dans le ménage, `TidyScreens.kt:287`). On les juge mal, et `docs/ergonomie.md` demande un signe en plus de la couleur.
+  → Petite corbeille dans le coin, comme la coche, et pâleur réduite (0,6).
+- [ ] **13. Les portraits sont coupés dans la liste.** Cadre presque carré et `ContentScale.Crop`
+  (`SeriesScreen.kt:234`) : une photo 3:4 en hauteur perd près de 30 % en haut et en bas, donc souvent une tête. C'est
+  là que l'on valide 10 séries.
+  → Photo entière sur fond neutre quand elle est en hauteur, ou cadre qui suit ses proportions.
+- [ ] **14. L'OK porte sur 10 séries, on en voit deux.** Choix de l'utilisateur, à garder.
+  → Écrire « Série 1 sur 10 » sur chaque carte (déjà dit au lecteur d'écran, `position`) et, tant que le bas n'a pas été
+  vu, « Encore 8 séries plus bas » au-dessus de l'OK.
+- [ ] **15. « Choix serré » passe inaperçu**, en petit au bout d'une ligne, alors que c'est là que l'avis compte.
+  → Pastille « À vérifier : deux photos se valent ».
+- [ ] **16. Pendant le tri, on ne sait plus ce que l'on trie.** Le nom de l'album ou de la période n'est pas dans la
+  série (mesuré : 0), et en essai rien près de l'OK ne dit que rien n'est retiré.
+  → « Album Bretagne » sous le titre ; « Essai : aucune photo n'est retirée » à la place de « 20 photos iront à la
+  corbeille ».
+- [ ] **17. ⏸ La corbeille est difficile à trouver.** « Dernières photos écartées » est le tout dernier lien de
+  l'accueil, limité aux 30 dernières, sans agrandissement, et un seul appui reprend la photo (`TidyScreens.kt:294`).
+  → Décision E.
+- [ ] **18. Œil et œil barré pour « Les garder toutes » et « N'en garder aucune »** (`SceneScreen.kt:145` et `148`). Les
+  mêmes dessins montrent et cachent le mot de passe.
+  → Double coche et corbeille.
+- [ ] **19. « ✓ Gardée » est un état, et c'est aussi le bouton** en plein écran.
+  → L'état en texte sous « Photo 2 sur 3 » ; le bouton dit l'action : « La garder » ou « Ne pas la garder ».
+- [ ] **20. Textes coupés à 200 %** sur un téléphone de 360 dp : « Résultats » (accueil, `HomeScreen.kt:133`) et
+  « Agrandir » (série ouverte). `SmallButton` tient sur une ligne et ne descend pas sous 12 sp.
+  → `Pair` à l'accueil, et deux lignes permises. Toujours à 200 %, la série ouverte ne montre que 77 dp de photo sur
+  640 : faire défiler « Les garder toutes » et « N'en garder aucune » avec les photos.
+- [ ] **21. Erreurs de connexion loin du champ.** Le message est sous le bloc de la corbeille.
+  → `supportingText` du champ en cause. Et « Cet Immich n'autorise pas la connexion par mot de passe » ne mène nulle
+  part : ajouter « Utilisez une clé d'API » avec le bouton.
+- [ ] **22. Premier écran sans le nom ni le but de l'application.** « Bienvenue. Où sont vos photos ? »
+  → « Florilège », puis « Gardez la plus belle photo de chaque série. Les autres vont à la corbeille, d'où on peut les
+  reprendre. »
+- [ ] **23. Autorisations.** Bouton principal hors de l'écran à 200 % sur un petit téléphone : utiliser `Framed`. Pas de
+  `Header`. « Tout autoriser » n'existe qu'à partir d'Android 14 ; Android 12 et 13 écrivent « Autoriser » (à vérifier
+  sur un téléphone).
+- [ ] **24. Sans Immich, une autorisation est demandée trop tôt.** « Mettre à la corbeille sans redemander » arrive
+  avant la première photo (`TriViewModel.kt:453`). Android : [demander au moment
+  utile](https://developer.android.com/training/permissions/requesting).
+  → À la deuxième confirmation d'Android, quand on comprend l'intérêt.
+- [ ] **25. « Que trier ? »** : seulement l'été, cette année et l'an dernier ; pour Noël 2012 il faut faire défiler tous
+  les mois.
+  → Liste des années présentes, avec le nombre de photos ; vignette pour chaque album ; recherche au-delà de 15 albums.
+- [ ] **26. Options.** Titres sur tous les blocs, dans l'ordre : Tri, Corbeille, Compte, Application. Dire à quel compte
+  et à quelle adresse on est connecté (mesuré : 0). Changer « Quelles photos d'abord ? » efface sans le dire les
+  corrections en cours (`TriViewModel.kt:1185`) : les garder, ou n'appliquer qu'à la série suivante.
+
+## P3
+
+- [ ] 27. « Du 1 juin » et « 1 janvier » : en français, « 1er » (`SceneScreen.kt:228`, `SelectionScreen.kt:224`).
+- [ ] 28. « 1250 photos » dans la liste des albums, « 12 345 » ailleurs : `%1$,d` dans `selection_count`.
+- [ ] 29. Interrupteur de la corbeille retiré de la connexion ordinaire, où il inquiète avant d'avoir rien vu. Active
+  par défaut comme aujourd'hui, réglable dans les options, et gardé sur la page de la clé d'API.
+- [ ] 30. Agrandir dans le ménage : 36 dp dessinés sur une photo qui réagit aussi au toucher (`TidyScreens.kt:213`).
+  → 48 dp.
+- [ ] 31. Six `TextButton` sans fond, contre la règle du projet (`HomeScreen.kt:125`, `PermissionScreen.kt:50`,
+  `PhoneAccess.kt:92`, `120`, `135`, `Screens.kt:546`).
+- [ ] 32. « Annuler » perdu après un redémarrage : garder au moins le dernier OK.
+- [ ] 33. « Bravo, 30 séries triées ! » reste en haut de chaque série : le bravo suffit.
+- [ ] 34. En-tête fixe dans la série : le retour et l'annulation disparaissent en faisant défiler.
+- [ ] 35. [Retour prédictif](https://developer.android.com/guide/navigation/predictive-back-gesture) : une transition
+  courte entre l'accueil, la série et la photo.
+- [ ] 36. « Besoin d'aide ? » dans les options, avec un message à envoyer à un proche.
+- [ ] 37. « Œil curieux » apparaît sans explication : « Niveau : Œil curieux ».
+
+## Intitulés
+
+Un mot par idée. **Garder** et **mettre à la corbeille**, jamais écarter, retirer, rattraper ni « en trop ». **Série**,
+jamais lot ni scène. **Annuler** pour défaire, **Retour** pour changer de page.
+
+| Texte | Aujourd'hui | Proposé | Anglais |
+|---|---|---|---|
+| `login_button` | Me connecter | Se connecter | Sign in |
+| `login_with_password` | Utiliser mon mot de passe | Utiliser un mot de passe | Use a password |
+| `phone_manage` | Ne plus me le demander à chaque fois | Ne plus demander à chaque fois | Stop asking each time |
+| `no_faces_agree` | J'ai compris | Continuer sans les visages | Go on without faces |
+| `ask_never` | Ce que je ne fais jamais | Ce qui n'arrivera jamais | What will never happen |
+| `series_title` | Voici mon choix | Le choix proposé | Suggested choice |
+| `series_text` | Je garde les photos marquées ✓. Touchez une série pour changer. | Les photos marquées ✓ sont gardées. Touchez une série pour changer. | Photos marked ✓ are kept. Tap a set to change it. |
+| `series_renew` | D'autres photos | Voir d'autres séries | Show other sets |
+| `vote_back` | Revenir en arrière | Annuler le dernier OK | Undo the last OK |
+| `tidy_ok` | OK pour ces photos | Mettre 11 photos à la corbeille (pluriel, avec le nombre) | Put 11 photos in the trash |
+| `tidy_text` | Que voulez-vous ranger ? Rien ne part sans votre accord. | Que voulez-vous nettoyer ? Rien ne part sans votre OK. | What would you like to clean up? Nothing goes without your OK. |
+| `removed_title` | Dernières photos écartées | Reprendre une photo (décision E) | Take a photo back |
+| `phone_title` | Et sur ce téléphone ? | Libérer aussi ce téléphone ? | Free up this phone too? |
+| `phone_text` | Les photos écartées peuvent être encore sur ce téléphone. Je peux les y mettre… | Des photos mises à la corbeille d'Immich sont peut-être encore ici. Elles peuvent aller à la corbeille du téléphone, si Immich a exactement la même. | Photos in the Immich trash may still be here. They can go to the trash of the phone, if Immich has the very same one. |
+| `phone_yes`, `options_phone` | Les écarter aussi du téléphone | Les mettre aussi à la corbeille du téléphone | Put them in the phone's trash too |
+| `trash_aside`, `leftovers` | vous avez écarté 131 photos / 4 photos écartées sont encore dans Immich | 131 photos non gardées pendant l'essai sont toujours dans Immich / 4 photos non gardées sont encore dans Immich | 131 photos not kept during the trial are still in Immich / 4 photos not kept are still in Immich |
+| `verdict_removed` | Serait retirée | Ira à la corbeille (essai : Non gardée) | Will go to the trash (trial: Not kept) |
+| `home_agreed` | de mes choix gardés | de choix gardés tels quels | of suggestions kept as they are |
+| `home_spare_label` | photos en trop, 312 Mo | photos non gardées, 312 Mo | photos not kept, 312 MB |
+| `reward_size` | 85 Mo de photos en trop trouvés | 85 Mo gagnés (essai : 85 Mo à gagner) | 85 MB saved (trial: 85 MB to save) |
+| `trophy_light` et suivants | 100 Mo en trop | 100 Mo gagnés | 100 MB saved |
+| `trophy_first`, `reward_run` | Premier lot, 2 lots d'affilée | Premier OK, 2 OK d'affilée | First OK, 2 OKs in a row |
+| `options_series` | Nombre de séries à valider d'un coup | Séries par OK | Sets per OK |
+| `home_first_goal`, `reward_goal` | Premier palier : 50 | Premier objectif : 50 photos | First goal: 50 photos |
+| `results_title` | L'application et vous | Vos choix et ceux proposés | Your choices and the suggestions |
+| `results_safe` / `results_lost` | Séries sans photo à rattraper / Photos que vous avez rattrapées | Séries sans correction / Photos que vous avez gardées en plus | Sets with no change / Photos you kept as well |
+| `finished_renew` | Chercher de nouvelles photos | Chercher à nouveau | Search again |
+
+## Décisions
+
+| | Question | Recommandé |
+|---|---|---|
+| A | Le bravo part-il seul ? | Non : il attend « Continuer » |
+| B | L'application dit-elle « je » dans ses phrases ? | Oui dans les phrases, jamais dans les titres et boutons |
+| C | Où mettre « Résultats » ? | Dans les options ; la place sert à la corbeille |
+| D | Que garder sur l'accueil ? | Alerte, souvenir du jour, progression, série prête, Que trier, Ménage. Semaine, trophées, carnet et chiffres sur une page « Ma progression » |
+| E | La corbeille est-elle plus visible ? | Oui : bouton « Corbeille » en bas de l'accueil, photo agrandie avant de la reprendre |
+
+## Contrôles à ajouter aux tests
+Quelques lignes chacun dans `ScreensTest`. Tous échouent aujourd'hui, sauf les écrans à 200 %, qui sont à ajouter.
+- **Texte coupé**, que le contrôleur de Google ne voit pas : pour chaque texte, `GetTextLayoutResult`, puis échec si
+  `lineCount == 1 && multiParagraph.maxIntrinsicWidth > size.width + 1.5f` ou si
+  `multiParagraph.height > size.height + 1.5f`. `hasVisualOverflow` ne convient pas : il est vrai presque partout.
+- **Les écrans principaux à 200 %** sur 360 × 640 dp (aujourd'hui 150 % au plus).
+- **Retour présent** sur chaque écran hors accueil.
+- **Appui tardif** après un écran qui part seul (point 1).
+- **Voix** : aucun « je, j', me, m', mon, ma, mes » dans les boutons, options, lignes et titres de page. Les messages
+  d'attente et la page « Comment l'application choisit » suivent la décision B.
+- **Essai** : aucun texte contenant « essai » quand la corbeille est active.
