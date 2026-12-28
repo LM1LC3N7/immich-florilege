@@ -57,7 +57,7 @@ class Trash(
         if (api.trashDays() == null) throw TrashOffException()
         val kept = decision.kept.mapNotNull(::own)
         val spare = (decision.spare - decision.kept).mapNotNull(::own)
-        val removable =
+        val allowed =
             if (kept.size <
                 decision.kept.size
             ) {
@@ -65,11 +65,12 @@ class Trash(
             } else {
                 spare.filter { it.hasDate && it.toPhoto().run { !isProtected && !isStacked } }
             }
+        val to = kept.map { it.id }
+        val removable = allowed.filter { to.isEmpty() || inherit(it.id, to) }
         // What stays first: cut in the middle, this must never leave a removal without the rest.
         val stay = kept + (spare - removable.toSet())
         if (stay.isNotEmpty()) api.tag(tagId(), stay.map { it.id })
         if (removable.isEmpty()) return Applied(spared = spare.size)
-        if (kept.isNotEmpty()) removable.forEach { inherit(it.id, kept.map { photo -> photo.id }) }
         val ids = removable.map { it.id }
         api.trash(ids)
         return Applied(ids.toSet(), spare.size - ids.size)
@@ -99,11 +100,14 @@ class Trash(
 
     private fun own(id: String): Asset? = unlessGone { api.asset(id) }?.takeIf { it.ownerId == userId && !it.isTrashed }
 
-    /** An album must not lose its moment: a photo that is kept takes the place of the one that goes. */
+    /**
+     * An album must not lose its moment: a photo that is kept takes the place of the one that goes. False when an album
+     * does not take it: the other one stays then.
+     */
     private fun inherit(
         from: String,
         to: List<String>,
-    ) {
+    ): Boolean {
         val present = to.flatMapTo(HashSet()) { api.albums(it) }
         for (album in api.albums(from) - present) {
             try {
@@ -112,8 +116,10 @@ class Trash(
                 // An album of somebody else, where this person may only look. Any other failure stops here, before the
                 // removal: it is done again later, else the album would lose its moment without a word.
                 if (e.status !in NO_ACCESS) throw e
+                return false
             }
         }
+        return true
     }
 
     /** Immich gives the same answer for a photo that is gone and for one of somebody else. */

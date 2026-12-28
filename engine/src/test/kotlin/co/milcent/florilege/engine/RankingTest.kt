@@ -105,6 +105,26 @@ class RankingTest {
     }
 
     @Test
+    fun `one of two photos nearly the same is enough for two albums`() {
+        // As large, from the same camera and under other names: nothing tells that one is a copy.
+        fun scene(
+            second: Raster,
+            favorite: Boolean = false,
+        ) = listOf(
+            shot(photo("a").copy(fileName = "Camp (4).jpg", albums = setOf("one")), image),
+            shot(
+                photo("b", 2.0).copy(fileName = "camp 09 (4).jpg", albums = setOf("two"), isFavorite = favorite),
+                second,
+            ),
+        )
+        val advice = ranking.advise(scene(image))
+        assertEquals(setOf(advice.best.id), advice.chosen)
+        assertTrue(advice.isNarrow)
+        assertEquals(setOf("a", "b"), ranking.advise(scene(image, favorite = true)).chosen)
+        assertEquals(setOf("a", "b"), ranking.advise(scene(image.blurred())).chosen)
+    }
+
+    @Test
     fun `more is kept of somebody seldom seen, but no closed eyes and not a whole burst`() {
         fun rare(
             id: String,

@@ -41,6 +41,15 @@ Il faut **Android 12** ou plus récent, et **Immich 4** ou plus récent avec la 
 L'adresse est en `https`, sauf si vous écrivez `http://` devant, ce qui n'est accepté qu'à la maison (`http://192.168.1.20`) : un mot de
 passe ne passe jamais en clair sur Internet. Le port 2283 est essayé aussi.
 
+**Avec [Obtainium](https://github.com/ImranR98/Obtainium)**, si vous l'utilisez déjà pour suivre vos applications, toucher sur le
+téléphone :
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/LM1LC3N7/immich-florilege"><img src="obtainium.png" height="48" alt="Installer avec Obtainium"></a>
+
+Le lien passe par le site d'Obtainium, qui affiche des publicités et compte les visites. Pour l'éviter, coller
+`https://github.com/LM1LC3N7/immich-florilege` dans Obtainium > « Ajouter une application ». Couper ensuite la recherche automatique dans
+Florilège : une seule suffit.
+
 **Mises à jour.** À l'ouverture, l'application cherche une nouvelle version sur GitHub et propose « Mettre à jour ». Pour chercher tout de
 suite : Options > « Chercher une nouvelle version ». Android demande une autorisation la première fois. La recherche automatique se coupe
 dans les options.
@@ -65,7 +74,7 @@ Avec la corbeille active, après chaque OK :
   a disparu ;
 - les photos gardées reçoivent l'étiquette **« Florilège »** : elles ne sont plus proposées, même après une nouvelle installation.
   Supprimer cette étiquette fait tout recommencer. Le fichier de la photo ne change pas ;
-- la photo gardée prend la place de la photo retirée dans ses albums.
+- la photo gardée prend la place de la photo retirée dans ses albums. Si un album ne l'accepte pas, les deux restent.
 
 **Bibliothèques externes.** Quand sa corbeille se vide, Immich supprime aussi le fichier d'origine d'une bibliothèque externe, sauf si le
 dossier est [monté en lecture seule](https://docs.immich.app/features/libraries) (`:ro`).

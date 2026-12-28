@@ -38,6 +38,13 @@ You need **Android 12** or later, and **Immich 4** or later with password sign-i
 The address uses `https` unless you write `http://` in front, which is accepted only at home (`http://192.168.1.20`): a password never
 travels in clear over the Internet. Port 2283 is tried too.
 
+**With [Obtainium](https://github.com/ImranR98/Obtainium)**, if you already use it to follow your apps, tap on the phone:
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/LM1LC3N7/immich-florilege"><img src="docs/obtainium.png" height="48" alt="Get it on Obtainium"></a>
+
+The link goes through the site of Obtainium, which has ads and counts visits. To avoid it, paste
+`https://github.com/LM1LC3N7/immich-florilege` in Obtainium > “Add app”. Then turn off the automatic search in Florilège: one is enough.
+
 **Updates.** The app looks for a new version on GitHub when it opens and offers “Update”. To look right now: Options > “Look for a new
 version”. Android asks for a permission the first time. The automatic search can be turned off in the options.
 
@@ -59,7 +66,7 @@ With the trash on, after each OK:
 - the photos not kept go to the Immich trash. Nothing leaves if that trash is turned off in Immich, or if the photo to keep is gone;
 - the photos kept get the tag **“Florilège”**, so that they are not offered again, even after a new installation. Deleting this tag
   starts everything again. The photo file does not change;
-- the photo kept takes the place of the removed one in its albums.
+- the photo kept takes the place of the removed one in its albums. If an album does not take it, both stay.
 
 **External libraries.** When its trash is emptied, Immich also deletes the original file of an external library, unless the folder is
 [mounted read-only](https://docs.immich.app/features/libraries) (`:ro`).

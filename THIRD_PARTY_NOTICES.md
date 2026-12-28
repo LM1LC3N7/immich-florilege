@@ -8,6 +8,7 @@
 | Kotlin, kotlinx.serialization, kotlinx.coroutines (JetBrains) | Apache 2.0 | Langage |
 | ThumbHash (© 2023 Evan Wallace) | MIT | Format des aperçus, lecture réécrite |
 | Logo d'Immich (projet Immich) | AGPL 3.0 | Fleur visible dans les anciennes maquettes (`docs/maquettes`), plus dans l'application. Application indépendante, non approuvée par Immich |
+| Badge d'Obtainium (Imran Remtulla) | GPL 3.0 | README seulement (`docs/obtainium.png`), marges retirées |
 | Material Icons (Google) | Apache 2.0 | Icônes des boutons |
 
 Textes complets, à joindre à toute copie de l'application :
