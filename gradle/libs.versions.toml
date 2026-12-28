@@ -6,7 +6,7 @@ ktlint = "1.8.0"
 serialization = "1.13.0"
 coroutines = "1.11.0"
 # For the tests only: what the face models must answer.
-onnxruntime = "1.28.0"
+onnxruntime = "1.32.0"
 composeBom = "2026.12.00"
 activity = "1.13.1"
 lifecycle = "2.11.1"
