@@ -15,7 +15,7 @@ if [ "${1:-}" = --lost ]; then
     shift
 fi
 [ -n "${1:-}" ] || fail "usage: setup-signing.sh [--lost] FOLDER [OWNER/REPO] (a new folder, outside the repository)"
-repo=${2:-LM1LC3N7/immich-tri}
+repo=${2:-LM1LC3N7/immich-florilege}
 need keytool openssl gh
 apksigner --version >/dev/null
 gh auth status >/dev/null || fail "Run first: gh auth login"

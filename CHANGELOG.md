@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Modifié
+- Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
+
 ## [0.2.1] - 2026-12-28
 
 ## [0.2.0] - 2026-12-28

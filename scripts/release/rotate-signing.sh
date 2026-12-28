@@ -9,7 +9,7 @@ set -euo pipefail
 . "$(dirname "$0")/signing-lib.sh"
 
 [ -n "${2:-}" ] || fail "usage: rotate-signing.sh CURRENT_FOLDER NEW_FOLDER [OWNER/REPO]"
-repo=${3:-LM1LC3N7/immich-tri}
+repo=${3:-LM1LC3N7/immich-florilege}
 need keytool openssl gh
 gh auth status >/dev/null || fail "Run first: gh auth login"
 old=$(cd "$1" && pwd -P)

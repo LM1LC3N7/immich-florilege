@@ -14,7 +14,7 @@ if [ "${1:-}" = --lost ]; then
 fi
 [ -n "${1:-}" ] || fail "usage: send-signing.sh [--lost] FOLDER [OWNER/REPO]"
 folder=$1
-repo=${2:-LM1LC3N7/immich-tri}
+repo=${2:-LM1LC3N7/immich-florilege}
 need keytool openssl gh
 chain=$(folder_chain "$folder") || fail "No usable key in $folder"
 
