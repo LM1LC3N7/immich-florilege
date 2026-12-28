@@ -119,7 +119,7 @@ Le vrai chemin, de bout en bout, sur son propre téléphone :
 1. Lancer le workflow Release (`minor`) : il publie la 0.2.0, avec la clé déjà confiée à GitHub. L'installer depuis la page des releases. Elle s'installe à
    côté de la version `dev` ; les photos déjà triées avec la corbeille active ne sont pas reproposées, grâce à l'étiquette.
 2. Lancer Release une seconde fois (`patch`) : 0.2.1.
-3. Dans l'application 0.2.0 : Options > « L'application » > « Chercher une nouvelle version », puis « Mettre à jour ». Android demande une fois
+3. Dans l'application 0.2.0 : Options > « Application » > « Chercher une nouvelle version », puis « Mettre à jour ». Android demande une fois
    d'autoriser l'application à en installer.
 4. Rouvrir : Options affiche « Version 0.2.1 », et le compte et les réponses sont toujours là.
 
