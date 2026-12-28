@@ -17,7 +17,6 @@ records the corrections of the person and never changes anything. See TODO.md fo
 scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
 scripts/ci/check-scripts.sh   # ShellCheck, actionlint, zizmor, Gitleaks (Docker)
 ./gradlew recordRoborazziDebug                   # after a wanted change of look; then look at the pictures
-./gradlew koverHtmlReport                        # coverage
 ```
 
 Kotlin and lint warnings are errors. The CI does not run on each push: run the
@@ -133,6 +132,11 @@ commands above before pushing.
   nobody when animations are off, nothing to miss. Drawn in code; enum names are stored, never rename them.
 - CI: three jobs side by side (scripts, tests, release). `lintVitalRelease` is left out there since `lintRelease` looks for more. The
   cache is written by main only: that is why the CI also runs on main when the build changes.
+- **Dependencies**: `gradle/verification-metadata.xml` holds the SHA-256 of each file Gradle downloads; an unknown one stops the
+  build. A version changes: run `./gradlew --write-verification-metadata sha256 spotlessCheck test verifyRoborazziDebug lintRelease
+  assembleRelease assembleDev`, read the diff (only what was expected), remove what is no longer used, and when `aapt2` changes
+  add its `osx` and `windows` files too, by hand. Dependabot's pull requests stay red until this is done on their branch. An update
+  made by hand waits too until the version is 7 days old, as for Dependabot. Never turn the check off to get through.
 - Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `tests` and `build` jobs have no secret, no cache
   and a machine each: no test code runs where the APK is built. Only `publish`, without Gradle, signs. After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.

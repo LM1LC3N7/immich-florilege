@@ -13,6 +13,9 @@
 - Le dépôt s'appelle `immich-florilege`. Les versions déjà installées suivent la redirection de GitHub.
 - Release : l'APK signé est compilé sur une machine sans test ni cache, puis vérifié (application, version, débogage) avant la
   signature.
+- L'application ne demande plus de police d'emojis à Play Services au démarrage.
+- Chaque dépendance est vérifiée par son empreinte SHA-256. Kover, MockWebServer et le portail de plugins Gradle sont retirés.
+- Textes des licences Apache 2.0 et MIT (ThumbHash) joints au dépôt.
 
 ### Corrigé
 - Connexion : un certificat que le téléphone ne reconnaît pas a son propre message, au lieu de « Impossible de joindre ».

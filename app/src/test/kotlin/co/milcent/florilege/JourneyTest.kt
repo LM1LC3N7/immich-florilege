@@ -35,14 +35,11 @@ import co.milcent.florilege.immich.Connection
 import co.milcent.florilege.immich.Connector
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import mockwebserver3.Dispatcher
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import mockwebserver3.RecordedRequest
-import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,11 +52,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.InetSocketAddress
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 import kotlin.random.Random
 
 /** The whole app, from the sign in to the saved answers, against a pretend Immich: only the faces are left out. */
@@ -72,7 +71,8 @@ class JourneyTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val calls = CopyOnWriteArrayList<String>()
-    private val server = MockWebServer()
+    private val threads = Executors.newCachedThreadPool()
+    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
 
     @Volatile
     private var keyRefused = false
@@ -220,10 +220,16 @@ class JourneyTest {
     @Before
     fun prepare() {
         Memory.kept = null
-        server.dispatcher =
-            object : Dispatcher() {
-                override fun dispatch(request: RecordedRequest) = answer(request)
+        // Several calls at once, as Immich takes them.
+        server.executor = threads
+        server.createContext("/") { exchange ->
+            // Closed whatever happens: a check that fails in answer() must not leave the app waiting.
+            exchange.use {
+                val answer = answer(Request(it))
+                it.sendResponseHeaders(answer.code, if (answer.body.isEmpty()) -1 else answer.body.size.toLong())
+                it.responseBody.write(answer.body)
             }
+        }
         server.start()
         model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
         compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, {}, { asked += it }) } } }
@@ -232,15 +238,33 @@ class JourneyTest {
     @After
     fun stop() {
         model.viewModelScope.cancel()
-        server.close()
+        server.stop(0)
+        threads.shutdownNow()
     }
 
-    private fun answer(request: RecordedRequest): MockResponse {
-        val path = request.url.encodedPath.removePrefix("/api/")
+    private class Request(
+        exchange: HttpExchange,
+    ) {
+        val method: String = exchange.requestMethod
+        val path: String = exchange.requestURI.rawPath
+        val query: String? = exchange.requestURI.rawQuery
+        val key: String? = exchange.requestHeaders.getFirst("x-api-key")
+        val body = exchange.requestBody.readBytes().decodeToString()
+    }
+
+    private class Answer(
+        val body: ByteArray = ByteArray(0),
+        val code: Int = 200,
+    ) {
+        constructor(body: String) : this(body.encodeToByteArray())
+    }
+
+    private fun answer(request: Request): Answer {
+        val path = request.path.removePrefix("/api/")
         calls += "${request.method} $path"
-        val key = request.headers["x-api-key"]
-        if (key != null && keyRefused) return MockResponse(code = 401)
-        if (broken && path == "search/metadata") return MockResponse(body = "<html>Bad gateway</html>")
+        val key = request.key
+        if (key != null && keyRefused) return Answer(code = 401)
+        if (broken && path == "search/metadata") return Answer("<html>Bad gateway</html>")
         if (path == "assets" || path.startsWith("trash/") || path.startsWith("tags/")) return change(path, request)
         val body =
             when (path) {
@@ -299,7 +323,7 @@ class JourneyTest {
                 }
 
                 "albums" -> {
-                    if (request.url.query == null) {
+                    if (request.query == null) {
                         """[{"id":"holidays","albumName":"Bretagne","assetCount":2,"endDate":"2025-08-01T10:00:00Z","updatedAt":"$albumChanged"}]"""
                     } else {
                         "[]"
@@ -307,9 +331,9 @@ class JourneyTest {
                 }
 
                 "search/metadata" -> {
-                    if ("hasPeople" in request.body!!.utf8()) return MockResponse(body = clutter())
-                    val inAlbum = "holidays" in request.body!!.utf8()
-                    if (inAlbum && albumGone) return MockResponse(code = 400)
+                    if ("hasPeople" in request.body) return Answer(clutter())
+                    val inAlbum = "holidays" in request.body
+                    if (inAlbum && albumGone) return Answer(code = 400)
                     val photos = if (inAlbum) PHOTOS.filter { it[0] == 'a' } else PHOTOS
                     """{"assets":{"items":[${photos.joinToString(",", transform = ::item)}]}}"""
                 }
@@ -323,7 +347,7 @@ class JourneyTest {
                     }
                 }
             }
-        return MockResponse(body = body)
+        return Answer(body)
     }
 
     /** Screenshots, without those already done. */
@@ -339,10 +363,10 @@ class JourneyTest {
 
     private fun change(
         path: String,
-        request: RecordedRequest,
-    ): MockResponse {
-        if (trashDown) return MockResponse(code = 503)
-        val body = request.body!!.utf8()
+        request: Request,
+    ): Answer {
+        if (trashDown) return Answer(code = 503)
+        val body = request.body
         assertTrue("never for good", "\"force\":true" !in body)
         val ids = (PHOTOS + SCREENSHOTS).filter { "\"$it\"" in body }
         when {
@@ -351,12 +375,12 @@ class JourneyTest {
             request.method == "PUT" -> tagged += ids
             else -> tagged -= ids.toSet()
         }
-        return MockResponse(body = "[]")
+        return Answer("[]")
     }
 
-    private fun login(request: RecordedRequest): MockResponse {
-        val right = "\"secret\"" in request.body!!.utf8()
-        return if (right) MockResponse(body = LOGIN) else MockResponse(code = 401)
+    private fun login(request: Request): Answer {
+        val right = "\"secret\"" in request.body
+        return if (right) Answer(LOGIN) else Answer(code = 401)
     }
 
     /** Two photos a second apart for each subject; one has a date that nobody can read. */
@@ -369,11 +393,11 @@ class JourneyTest {
             """"exifInfo":{"make":"Pixel","fileSizeInByte":${size(name)}}}"""
     }
 
-    private fun picture(name: String): MockResponse {
+    private fun picture(name: String): Answer {
         val bitmap = drawing(name)
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
-        return MockResponse.Builder().body(Buffer().write(out.toByteArray())).build()
+        return Answer(out.toByteArray())
     }
 
     /** The same one for the photos of the same subject: the first letter tells it. */
@@ -400,7 +424,7 @@ class JourneyTest {
         withTrash: Boolean = false,
     ) {
         if (Memory.kept == null && !model.state.value.isLocal) compose.onNodeWithText("Dans Immich").tap()
-        val address = "http://127.0.0.1:${server.port}"
+        val address = "http://127.0.0.1:${server.address.port}"
         // As those who chose it with their key, or before the trash was there.
         if (!withTrash) {
             return compose.runOnIdle { model.signIn(address, "mamie@exemple.fr", password, withTrash = false) }
@@ -672,7 +696,7 @@ class JourneyTest {
         tagged += listOf("old1", "old2", "old3")
         compose.onNodeWithText("Dans Immich").tap()
         compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().tap()
-        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.port}")
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.address.port}")
         compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("my key")
         compose.onNodeWithText("Se connecter").performScrollTo().tap()
         waitFor("Bonjour Mamie")
@@ -723,17 +747,15 @@ class JourneyTest {
         }
         until { albums()?.isEmpty() == true && model.state.value.albumsDone == 1 }
         albumChanged = "2025-09-01"
-        until { albums()?.size == 1 && model.state.value.albumsDone == 0 }
+        // Kept as soon as seen: an answer asked for before the change may still come after it.
+        var changed: Album? = null
+        until {
+            changed = albums()?.singleOrNull()
+            changed != null && model.state.value.albumsDone == 0
+        }
 
         // Nothing at all in it this time: said, then the whole library again.
-        compose.runOnIdle {
-            model.select(
-                Selection(
-                    model.state.value.albums!!
-                        .single(),
-                ),
-            )
-        }
+        compose.runOnIdle { model.select(Selection(changed!!)) }
         waitFor("Parfait !")
         compose.onNodeWithText("Continuer avec toute la photothèque").tap()
         until { model.state.value.selection == null && model.state.value.waiting.size == 2 }
@@ -983,7 +1005,7 @@ class JourneyTest {
         // Also the next time: the address is still there, and the reason.
         restart()
         waitFor("Immich ne reconnaît plus ce téléphone")
-        compose.onNodeWithText("http://127.0.0.1:${server.port}").assertExists()
+        compose.onNodeWithText("http://127.0.0.1:${server.address.port}").assertExists()
         keyRefused = false
         // A mistake then says so, and not again that the key is refused.
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
@@ -1005,7 +1027,7 @@ class JourneyTest {
         Memory.kept = Memory.kept?.copy(userId = "somebody else")
         Memory.expire()
         restart()
-        compose.runOnIdle { model.signIn("http://127.0.0.1:${server.port}", "mamie@exemple.fr", "secret") }
+        compose.runOnIdle { model.signIn("http://127.0.0.1:${server.address.port}", "mamie@exemple.fr", "secret") }
         until { model.state.value.signedIn }
         assertEquals(0, model.state.value.sorted)
     }

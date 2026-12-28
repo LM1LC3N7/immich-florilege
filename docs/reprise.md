@@ -9,17 +9,16 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (28 décembre 2026, version de test 32)
+## Où en est-on (28 décembre 2026, version 0.3.0)
 
-- `main` contient tout, version de test 32 comprise (demandes n° 1 à 3 et 5 à 7 ; la n° 4 est remplacée par la n° 7). La suite est
-  dans `claude/avant-annonce`.
+- `main` contient tout. Rien n'attend dans une autre branche.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
-- Versions publiées : 0.2.0 et 0.2.1, au même code que la version de test 32. La mise à jour de l'une à l'autre, depuis
-  l'application, a réussi sur un vrai téléphone.
-- La branche `claude/avant-annonce` prépare l'annonce : release sans cache ni test à côté de la compilation, README en anglais
-  (le français est dans [fr.md](fr.md)), formulaire de signalement, `TODO.md` rangé par échéance.
+- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
+  à la 0.2.1.
+- La 0.3.0 suit un audit complet (dépendances, chaîne de fabrication, liste des tâches, annonce) : piles et légendes protégées,
+  dépendances réduites et vérifiées par empreinte, APK compilé à part, nouvelle icône, README en anglais ([fr.md](fr.md) en français).
 - La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord
   explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`). Elle ne part pas sur un brouillon.
 - Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs. La version 32 y est jugée bonne.
