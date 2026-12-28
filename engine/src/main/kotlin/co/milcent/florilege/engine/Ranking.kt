@@ -229,7 +229,7 @@ class Ranking(
         val limits = limits(values[0].keys, uneven)
         val scores = values.map { Detail(Verdict.BEST, it, limits).score }
         val top = scores.indices.maxBy { scores[it] }
-        val chosen = chosenForAlbums(measures.map { it.shot.photo }, scores, top)
+        val chosen = chosenForAlbums(measures.map { it.shot }, scores, top)
         val verdicts =
             measures.mapIndexedTo(ArrayList()) { i, m ->
                 when {
@@ -263,16 +263,26 @@ class Ranking(
         )
     }
 
-    /** For each album without the best photo, the best one of those that somebody put there. */
+    /**
+     * For each album without the best photo, the best one of those that somebody put there. Not when it looks the same as
+     * one already kept, and is not better: that one takes its place in the album (see Trash.inherit).
+     */
     private fun chosenForAlbums(
-        photos: List<Photo>,
+        shots: List<Shot>,
         scores: List<Double>,
         top: Int,
     ): Set<Int> {
-        val served = photos[top].albums.toHashSet()
-        return photos.indices
-            .sortedByDescending { scores[it] }
-            .filterTo(HashSet()) { it != top && served.addAll(photos[it].albums) }
+        val served = shots[top].photo.albums.toHashSet()
+        val kept = linkedSetOf(top)
+        for (i in shots.indices.sortedByDescending { scores[it] }) {
+            val same =
+                kept.any {
+                    abs(scores[it] - scores[i]) < weights.margin &&
+                        Grouping.looksSame(shots[it], shots[i])
+                }
+            if (!same && served.addAll(shots[i].photo.albums)) kept += i
+        }
+        return kept - top
     }
 
     /** Closed eyes or a blur stay out, whoever it is: only what is hardly less good than the best one. */

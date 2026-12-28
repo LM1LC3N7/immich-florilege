@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Modifié
+- Deux photos presque identiques dans des albums différents : une seule est gardée, et elle est mise dans les deux albums.
+- Une photo reste si l'un de ses albums, par exemple celui de quelqu'un d'autre, n'accepte pas la photo gardée.
+
+### Documentation
+- README : raccourci pour installer et suivre l'application avec Obtainium.
+
 ## [0.3.1] - 2026-12-28
 
 ### Modifié

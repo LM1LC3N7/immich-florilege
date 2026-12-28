@@ -204,9 +204,18 @@ object Grouping {
         val pa = a.photo
         val pb = b.photo
         if (pa.checksum != null && pa.checksum == pb.checksum) return true
+        return isSavedAgain(pa, pb) && looksSame(a, b, similarity)
+    }
+
+    /** Hardly any difference to be seen, wherever the two files come from: maybe one picture, maybe two frames of a burst. */
+    internal fun looksSame(
+        a: Shot,
+        b: Shot,
+        similarity: Double = a.fingerprint.similarity(b.fingerprint),
+    ): Boolean {
         if (similarity < COPY || otherScreen(a, b)) return false
         if ((isPage(a) || isPage(b)) && commonWords(a.text, b.text) < COPY_WORDS) return false
-        return isSavedAgain(pa, pb) && sameDetails(a, b, COPY_DETAILS)
+        return sameDetails(a, b, COPY_DETAILS)
     }
 
     /**

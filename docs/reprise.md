@@ -9,16 +9,17 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (28 décembre 2026, version 0.3.0)
+## Où en est-on (28 décembre 2026, version 0.3.1)
 
 - `main` contient tout. Rien n'attend dans une autre branche.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
-- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
+- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0 et 0.3.1. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
   à la 0.2.1.
-- Après la 0.3.0 : prénom seul à l'accueil, anneau corrigé, captures dans les deux README (faites par `ReferenceTest`, voir
+- 0.3.1 : prénom seul à l'accueil, anneau corrigé, captures dans les deux README (faites par `ReferenceTest`, voir
   [tests.md](tests.md)).
+- Après la 0.3.1 : une seule photo gardée quand deux presque identiques sont dans des albums différents.
 - La 0.3.0 suit un audit complet (dépendances, chaîne de fabrication, liste des tâches, annonce) : piles et légendes protégées,
   dépendances réduites et vérifiées par empreinte, APK compilé à part, nouvelle icône, README en anglais ([fr.md](fr.md) en français).
 - La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord

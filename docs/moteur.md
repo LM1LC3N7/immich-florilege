@@ -149,7 +149,9 @@ Le moteur ne sait pas pourquoi une photo compte. Il se fie donc à ce qui a ét�
 - favorite, notée, retouchée ou avec une légende : jamais retirée. Les mots que certains appareils écrivent d'office
   (« OLYMPUS DIGITAL CAMERA »...) ne comptent pas (`Exif.hasCaption`) ;
 - rangée dans une pile : jamais proposée, et vérifiée de nouveau juste avant la corbeille ;
-- dans un album où la meilleure n'est pas : gardée elle aussi (`KEPT_ALBUM`), la mieux notée s'il y en a plusieurs.
+- dans un album où la meilleure n'est pas : gardée elle aussi (`KEPT_ALBUM`), la mieux notée s'il y en a plusieurs. Sauf si elle est
+  presque identique à une photo déjà gardée (`Grouping.looksSame`, et moins de 0,08 d'écart) : une seule suffit, elle prend la
+  place de l'autre dans ses albums.
 
 Une personne **nommée** dans Immich et présente sur 30 photos ou moins est « rare » : jusqu'à deux photos de plus sont gardées
 parmi celles qui valent presque la meilleure (`KEPT_RARE`). Une personne sans nom ne compte pas : les inconnus de

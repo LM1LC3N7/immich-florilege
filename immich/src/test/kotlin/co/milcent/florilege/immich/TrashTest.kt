@@ -214,13 +214,22 @@ class TrashTest {
 
     @Test
     fun `the kept photo takes the place of the others in their albums`() {
-        photos.getValue("b").albums += listOf("holidays", "both", "theirs")
+        photos.getValue("b").albums += listOf("holidays", "both")
         photos.getValue("a").albums += "both"
-        failures["PUT albums/theirs/assets"] = 400
         trash.apply(Decision(setOf("a"), setOf("b")))
         assertEquals(setOf("holidays", "both"), photos.getValue("a").albums)
         assertEquals(setOf("b"), gone())
         assertTrue("PUT albums/both/assets" !in calls)
+    }
+
+    @Test
+    fun `a photo stays when the album of somebody else does not take the kept one`() {
+        photos.getValue("b").albums += "theirs"
+        failures["PUT albums/theirs/assets"] = 400
+        val done = trash.apply(Decision(setOf("a"), setOf("b", "c")))
+        assertEquals(setOf("c"), gone())
+        assertEquals(setOf("a", "b"), tagged())
+        assertEquals(Applied(setOf("c"), 1), done)
     }
 
     @Test
