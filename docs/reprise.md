@@ -33,6 +33,7 @@ une grande photothèque, et renvoie ses journaux.
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
 | Les doublons d'Immich servent au départ, pas au choix | Il en manque beaucoup et se trompe parfois : voir [moteur.md](moteur.md) |
 | Bravo qui attend, « Résultats » dans les options, accueil inchangé, bouton « Corbeille » | Les quatre décisions de l'audit d'ergonomie (demande de fusion n° 2, documentation seule) |
+| Toutes les photos d'une série sur sa carte, jusqu'à 9 | Décision E du deuxième audit d'ergonomie : l'OK jetait des photos jamais montrées |
 | Deux pages de document ne vont jamais ensemble | Demandé ; deux pages différentes se ressemblent autant que deux photos de la même |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
@@ -42,10 +43,12 @@ une grande photothèque, et renvoie ses journaux.
 
 ## Ensuite
 
-1. Retours sur la version de test 30 (l'audit d'ergonomie est fait, sauf le point 35).
-2. Fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
+1. Deuxième audit d'ergonomie, fait sur la version 30 ([audit-ux.md](audit-ux.md)) : points 39 à 42 avant de donner
+   l'application, surtout le double appui dans une série ouverte. Puis les points 43 à 61.
+2. Retours sur la version de test 30.
+3. Fusion, dépôt public, clé de signature créée **par la personne, sur son ordinateur** ([release.md](release.md)). La vraie clé
    ne passe jamais par un assistant.
-3. Deux versions de suite pour essayer la mise à jour automatique, puis donner l'application à la famille.
+4. Deux versions de suite pour essayer la mise à jour automatique, puis donner l'application à la famille.
 
 ## Travailler sans téléphone
 
