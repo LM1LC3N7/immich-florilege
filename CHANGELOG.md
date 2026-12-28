@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-28
+
 ### Modifié
 - Accueil : l'application salue par le prénom seul. Le nom complet reste dans les options.
 - Accueil et récompense : dans l'anneau, la partie faite ressort, et non plus ce qui reste.
