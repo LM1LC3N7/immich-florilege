@@ -7,7 +7,7 @@ things stand, what was decided and why, what comes next, how to test without a p
 
 An Android app that helps an elderly person sort an Immich 4 library, or the photos of the phone alone. What is not kept goes to the trash of Immich (`Trash`),
 which is on from the sign in. Turned off in the options (or at the sign in with an API key), it is a **trial**: the app shows the engine's choices,
-records the corrections of the person and never changes anything. See TODO.md for the stages.
+records the corrections of the person and never changes anything. See TODO.md for what is left.
 
 ## Commands
 

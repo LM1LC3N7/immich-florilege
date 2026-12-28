@@ -11,12 +11,15 @@ une grande photothèque, et renvoie ses journaux.
 
 ## Où en est-on (28 décembre 2026, version de test 32)
 
-- `main` contient tout, version de test 32 comprise (demandes n° 1 à 3 et 5 à 7 ; la n° 4 est remplacée par la n° 7). Rien n'attend
-  dans une autre branche.
+- `main` contient tout, version de test 32 comprise (demandes n° 1 à 3 et 5 à 7 ; la n° 4 est remplacée par la n° 7). La suite est
+  dans `claude/avant-annonce`.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
-- Versions publiées : 0.2.0 et 0.2.1, au même code que la version de test 32.
+- Versions publiées : 0.2.0 et 0.2.1, au même code que la version de test 32. La mise à jour de l'une à l'autre, depuis
+  l'application, a réussi sur un vrai téléphone.
+- La branche `claude/avant-annonce` prépare l'annonce : release sans cache ni test à côté de la compilation, README en anglais
+  (le français est dans [fr.md](fr.md)), formulaire de signalement, `TODO.md` rangé par échéance.
 - La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord
   explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`). Elle ne part pas sur un brouillon.
 - Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs. La version 32 y est jugée bonne.
@@ -48,10 +51,12 @@ une grande photothèque, et renvoie ses journaux.
 
 ## Ensuite
 
-1. Essayer la mise à jour automatique avec deux versions publiées de suite ([release.md](release.md), « Tester soi-même la mise à
-   jour ») : installer la première depuis la page des releases, publier la seconde, puis la chercher dans les options.
+Dans l'ordre de [TODO.md](../TODO.md) :
+
+1. « Avant de donner l'application aux proches » : surtout des essais sur de vraies photos et un vrai téléphone, par la personne.
 2. Donner l'application à la famille.
-3. Découper `TriViewModel`, devenu long. Pas urgent.
+3. « Avant de l'annoncer à la communauté ». L'icône, le nom et la phrase sur l'IA sont des décisions de la personne.
+4. Découper `TriViewModel`, devenu long. Pas urgent.
 
 La vraie clé de signature ne passe jamais par un assistant.
 
