@@ -46,7 +46,7 @@
 - [x] Workflow de release signée et mise à jour depuis l'application
 - [x] Actions GitHub fixées par leur empreinte
 - [ ] Tester soi-même la mise à jour automatique (docs/release.md) avant de donner l'application
-- [ ] Clé de signature, secrets GitHub et releases publiques (docs/release.md)
+- [x] Clé de signature, secrets GitHub et dépôt public (docs/release.md)
 
 ## Étape 3 : souvenirs et jeu
 - [x] Souvenir du jour sur l'accueil
