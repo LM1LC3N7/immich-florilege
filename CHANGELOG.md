@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-29
+
 ### Modifié
 - Comparaison des photos : l'image n'est plus lue qu'une fois au lieu de dix. Ce calcul prend environ deux fois moins de temps, donc moins de
   batterie, et les photos proposées sont exactement les mêmes.
