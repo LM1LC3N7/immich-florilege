@@ -78,7 +78,7 @@ commands above before pushing.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
   One exception, asked for: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
   that series is there, one hour at most, and never again (`SEARCHED`). The costly work last: faces
-  are read once the scenes are known. What is saved after each group is written at most every 5 s (`saveSoon`).
+  are read once the scenes are known. What is noted after each group is added at the end of a file (`PhotoLog`).
 - **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.
 - **Large libraries**: tens of thousands of photos on a real phone. Nothing that compares each photo with all the others, and at most
   `PICTURES_IN_MEMORY` decoded pictures at once (Android gives 256 MB).
