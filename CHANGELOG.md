@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-29
+
 ### Modifié
 - Petits visiteurs : le premier arrive dès l'accueil ou au deuxième OK, tout de suite et sans traîner, puis ils viennent un peu plus souvent
   jusqu'à en avoir rencontré trois.
