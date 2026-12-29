@@ -10,24 +10,6 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import kotlin.math.roundToInt
 
-/** The last lines of the log, for the report. The same rule holds: figures and types of errors only. */
-class Journal {
-    private val lines = ArrayDeque<String>()
-
-    @Synchronized
-    fun add(line: String) {
-        if (lines.size == MAX_LINES) lines.removeFirst()
-        lines += line
-    }
-
-    @Synchronized
-    fun lines(): List<String> = lines.toList()
-
-    private companion object {
-        const val MAX_LINES = 150
-    }
-}
-
 /**
  * What the person sends: one small file with all it takes to judge the choices and how the app holds up, so that
  * nobody has to look for the log of Android.

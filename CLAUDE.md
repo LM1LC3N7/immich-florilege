@@ -28,7 +28,9 @@ commands above before pushing.
 - `faces`: eyes and smile; `Network` runs the two ONNX models in plain Kotlin, checked against ONNX Runtime in the tests (1.28 at most: telemetry
   after; Dependabot is told so).
 - `immich`: API client, login and key creation, `Simulation` that ties everything together.
-- `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`) and all the work; `Screens.kt`
+- `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`), the answers given and who is signed in.
+  One class for each other work, which changes that state and knows nothing of the view model: `Analysis`, `Sending`, `PhoneMoves`, `SignIn`,
+  `Updates`, `Tidying`, `Asking`... `Library` tells where the photos are, `Answers` saves, `Stored` has the names of the options. `Screens.kt`
   chooses the screen (`TriApp`) and defines what a screen may do (`Actions`); one file for each other screen (`HomeScreen`,
   `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
   code that touches the photos of the phone.

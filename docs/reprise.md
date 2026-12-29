@@ -63,7 +63,7 @@ Dans l'ordre de [TODO.md](../TODO.md) :
 1. « Avant de donner l'application aux proches » : surtout des essais sur de vraies photos et un vrai téléphone, par la personne.
 2. Donner l'application à la famille.
 3. « Avant de l'annoncer à la communauté ». Le nom et la phrase sur l'IA sont des décisions de la personne.
-4. Découper `TriViewModel`, devenu long. Pas urgent.
+4. `TriViewModel` est découpé (une classe par travail, voir CLAUDE.md). Ne pas y remettre ce qui a déjà sa classe.
 
 La vraie clé de signature ne passe jamais par un assistant.
 
