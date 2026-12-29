@@ -56,6 +56,10 @@ sealed interface News {
         val cause: String,
     ) : News
 
+    /** This browser reads the calculations one by one instead of compiling them: a hundred times slower. */
+    @Serializable
+    data object Slow : News
+
     /** See [Door]. */
     @Serializable
     data object Closed : News

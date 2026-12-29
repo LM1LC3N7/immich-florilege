@@ -29,8 +29,6 @@ val shared by tasks.registering(TakeShared::class) {
         "SeriesScreen",
         "Shapes",
         "SortingShow",
-        "Taps",
-        "TidyScreens",
         "TrophyScreen",
         "UiState",
         "VisitScreens",
@@ -42,6 +40,24 @@ val shared by tasks.registering(TakeShared::class) {
     file("$app/Screens.kt") {
         // The page does not know the address of Immich, only that of the small server in front of it.
         replace("canOpen = !state.isLocal", "canOpen = false")
+        // This trial cannot use the trash: no switch for it, in the options nor at the login.
+        regex("^    Toggle\\(if \\(state.isLocal\\) R.string.options_trash_phone.*\n", "    Text(noTrashYet())\n")
+        regex("^        // The others find it in the options[\\s\\S]*?^        }\n", "")
+    }
+    file("$app/Taps.kt") {
+        // Android closes a question by its back button; here it is told apart, or the screen behind would go too.
+        replace(
+            "    NewPlace()\n    AlertDialog(",
+            "    NewPlace()\n    BackHandler(onBack = onDismiss)\n    AlertDialog(",
+        )
+        replace("DialogProperties(dismiss", "DialogProperties(dismissOnBackPress = false, dismiss")
+        top = "import androidx.activity.compose.BackHandler\n"
+    }
+    file("$app/TidyScreens.kt") {
+        regex(
+            "^        Text\\(stringResource\\(if \\(state.isLocal\\) R.string.tidy_needs.*\n.*tidy_turn_on.*\n",
+            "        Text(noTrashYet())\n",
+        )
     }
     file("$app/Stored.kt") {
         regex("^.*\n.*DONE_ALBUMS.*\n", "")

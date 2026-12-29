@@ -178,6 +178,7 @@ internal class Model(
                 // Found again by the same person, and by nobody else.
                 if (connection.userId != kept.getString(USER, connection.userId)) {
                     save(Session())
+                    kept.edit { remove(Stored.EARLIER) }
                     memories.forget()
                 }
                 kept.edit {
@@ -209,11 +210,19 @@ internal class Model(
         search()
         scope.launch {
             val source = ImmichSource(api, connection.userId)
+            quietly { countEarlier(api) }
             quietly { source.count().let { count -> mutableState.update { it.copy(library = count) } } }
             // The scenes to sort come first.
             state.first { it.waiting.isNotEmpty() || it.finished || it.connectionLost }
             memories.load(source, LocalDate.now())
         }
+    }
+
+    /** What was sorted with the application: Immich tells it by the tag. Nothing sorted here gets that tag. */
+    private suspend fun countEarlier(api: ImmichApi) {
+        val count = api.countTagged(api.sortedTags())
+        kept.edit { putInt(Stored.EARLIER, count) }
+        refresh { it }
     }
 
     /** What the home screen can do without. */
@@ -252,6 +261,10 @@ internal class Model(
             is News.Finished -> {
                 times.value = news.times
                 mutableState.update { it.copy(finished = true).broughtBack() }
+            }
+
+            News.Slow -> {
+                tell(SLOW.said())
             }
 
             News.Closed -> {
@@ -376,7 +389,17 @@ internal class Model(
     }
 
     private fun signOut() {
-        kept.edit { listOf(KEY, USER, NAME, SESSION, CHANGES, Stored.HIDDEN_MEMORIES).forEach(::remove) }
+        kept.edit {
+            listOf(
+                KEY,
+                USER,
+                NAME,
+                SESSION,
+                CHANGES,
+                Stored.HIDDEN_MEMORIES,
+                Stored.EARLIER,
+            ).forEach(::remove)
+        }
         // The worker has the key too: the page starts again from nothing.
         reload()
     }
@@ -415,7 +438,7 @@ internal class Model(
 
     private fun refresh(change: (UiState) -> UiState) {
         val today = LocalDate.now()
-        mutableState.update { change(it).with(session, earlier = 0, today) }
+        mutableState.update { change(it).with(session, kept.getInt(Stored.EARLIER, 0), today) }
     }
 
     /** Still to be sorted, or not kept: no memory to show. */
@@ -463,9 +486,6 @@ internal class Model(
     /** A touch always shows something, and the person must know what this trial does not do. */
     private fun notYet() = tell(NOT_YET.said())
 
-    /** In English, then in French: only the trial says these, so they are not among the words of the application. */
-    private fun Pair<String, String>.said() = if (pageLanguage() == "fr") second else first
-
     private companion object {
         const val KEY = "key"
         const val USER = "user"
@@ -482,6 +502,12 @@ internal class Model(
         val CLOSED =
             "The login of your home has ended. Open the page again? What you sorted is kept." to
                 "La connexion à votre maison a expiré. Rouvrir la page ? Votre tri est gardé."
+        val SLOW =
+            "This browser slows this page down: a first set may take minutes. In the settings of this site, look for " +
+                "“JIT”, allow it, then open the page again. On Android, the Florilège app does without it." to
+                "Ce navigateur ralentit cette page : la première série peut prendre des minutes. Dans les " +
+                "réglages de ce site, cherchez « JIT », autorisez-le, puis rouvrez la page. Sur Android, " +
+                "l’application Florilège n’en a pas besoin."
         val NOT_YET =
             "This web version is a trial: it does not do this yet, and changes nothing in Immich." to
                 "Cette version web est un essai : elle ne fait pas encore cela, et ne change rien dans Immich."
@@ -496,6 +522,16 @@ internal class Model(
         const val TILES = 24
     }
 }
+
+/** In English, then in French: only the trial says these, so they are not among the words of the application. */
+private fun Pair<String, String>.said() = if (pageLanguage() == "fr") second else first
+
+/** In place of what turns the trash on: a switch that cannot be moved would look like a choice. */
+internal fun noTrashYet() = NO_TRASH.said()
+
+private val NO_TRASH =
+    "The web version cannot use the trash yet: it only shows what would be kept." to
+        "La version web ne sait pas encore se servir de la corbeille : elle montre seulement ce qui serait gardé."
 
 private fun host(origin: String): String = js("new URL(origin).hostname")
 

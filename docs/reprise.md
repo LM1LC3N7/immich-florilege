@@ -11,8 +11,9 @@ une grande photothèque, et renvoie ses journaux.
 
 ## Où en est-on (29 décembre 2026, version 0.6.0, et 0.6.1 à l'essai)
 
-- `main` contient l'application Android. Un prototype web pour iPhone (dossier `web`, voir [web.md](web.md)) attend dans une demande
-  de fusion, en lecture seule. Il peut être placé derrière un SSO. **Jamais essayé sur un vrai iPhone** : c'est l'étape suivante.
+- `main` contient l'application Android. Un prototype web pour iPhone, ordinateur et Android (dossier `web`, voir [web.md](web.md)) attend
+  dans une demande de fusion, en lecture seule. Il peut être placé derrière un SSO. Bon sur un ordinateur ; très lent sur Android
+  quand le JIT est coupé (GrapheneOS), ce que la page dit. **Jamais essayé sur un vrai iPhone** : c'est l'étape suivante.
 - 0.6.1 : pixels lus une seule fois (mêmes résultats, moitié moins de temps). Publiée comme **pré-version** : personne ne la reçoit tant que
   la personne ne l'a pas essayée, puis proposée à tous ([release.md](release.md)). La 0.6.0 reste la dernière version pour tout le monde.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à

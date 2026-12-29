@@ -117,6 +117,7 @@ private class Worker(
 
     init {
         Door.onClosed = { tell(News.Closed) }
+        if (isSlow()) tell(News.Slow)
     }
 
     private fun tell(news: News) = post(WIRE.encodeToString(News.serializer(), news))
@@ -187,6 +188,28 @@ private class Clock {
         const val FILES = 40
     }
 }
+
+/**
+ * Some browsers, Vanadium on GrapheneOS first, do not compile the page unless the person allows it. Nothing tells it but
+ * the time of a small calculation: under 3 ms on a computer, 24 and more when it is not compiled. The best of three: the
+ * phone may be busy with the rest of the page.
+ */
+private fun isSlow() = (1..3).minOf { timeOfLoop() } > SLOW
+
+private fun timeOfLoop(): Double {
+    // Tables, as in the engine: these are what a browser that does not compile is the slowest at.
+    val values = FloatArray(1_000) { it.toFloat() }
+    val before = now()
+    repeat(100) {
+        for (i in 1 until values.lastIndex) values[i] = (values[i - 1] + 2 * values[i] + values[i + 1]) / 4
+    }
+    val time = now() - before
+    // Used, or the compiler could leave the loop out.
+    return if (values[500].isNaN()) 0.0 else time
+}
+
+/** In milliseconds. */
+private const val SLOW = 20.0
 
 private fun now(): Double = js("performance.now()")
 

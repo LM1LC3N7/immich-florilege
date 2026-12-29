@@ -30,10 +30,11 @@ Sur un vrai téléphone :
 - [ ] Liste des licences dans l'application
 - [ ] Une phrase sur l'usage de l'IA
 
-## Version web pour iPhone ([docs/web.md](docs/web.md))
+## Version web : iPhone, ordinateur, Android ([docs/web.md](docs/web.md))
 
 - [x] Prototype en lecture seule, avec les écrans d'Android
-- [ ] L'essayer sur un vrai iPhone (iOS 18.2 ou plus), avec `?times`
+- [x] Essai sur un ordinateur
+- [ ] L'essayer sur Android avec le JIT, et sur un vrai iPhone (iOS 18.2 ou plus), avec `?times`
 - [ ] Ensuite seulement : corbeille, SSO, image de conteneur, construction dans la CI, test automatique des écrans
 
 ## Plus tard

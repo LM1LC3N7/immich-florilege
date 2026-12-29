@@ -36,7 +36,7 @@ commands above before pushing.
   `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
   code that touches the photos of the phone.
 
-- `web`: trial of a web version for iPhone, read only (docs/web.md). A Gradle build of its own that takes the files of the modules above
+- `web`: trial of a web version (iPhone, computer, Android), read only (docs/web.md). A Gradle build of its own that takes the files of the modules above
   and changes a few lines by rules. A rule that finds nothing stops it: after a change in the shared files, run
   `cd web && ../gradlew -p . site`. The CI does not build it.
 

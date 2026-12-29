@@ -1,8 +1,8 @@
 # La version web (essai)
 
-Pour les personnes qui ont un iPhone et un Immich à la maison. L'application s'ouvre dans Safari, s'ajoute à l'écran d'accueil et montre
+Pour un iPhone, un ordinateur ou un téléphone Android, avec un Immich à la maison. La page s'ouvre dans le navigateur et montre
 **les mêmes écrans que sur Android** : ce sont les mêmes fichiers Kotlin, pris dans `app` au moment de la construction. Rien à payer à
-Apple, et ni Mac ni App Store.
+Apple, et ni Mac ni App Store. Sur Android, l'application reste plus rapide et sait mettre à la corbeille.
 
 C'est un **prototype** : il lit et propose, il ne met rien à la corbeille. Il n'est pas publié et la CI ne le construit pas.
 
@@ -10,14 +10,33 @@ C'est un **prototype** : il lit et propose, il ne met rien à la corbeille. Il n
 
 | Marche | Manque |
 |---|---|
-| Connexion par mot de passe ou clé, clé en lecture seule | Corbeille et reprise d'une photo |
+| Connexion par mot de passe ou clé, clé en lecture seule | Corbeille et reprise d'une photo : les réglages le disent, sans interrupteur |
 | Recherche des séries, visages, choix proposé | SSO |
 | OK, corrections, annuler, trophées, visiteurs | Ménage (captures d'écran, photos floues) |
 | Albums, périodes, ordre, options, français et anglais | Première recherche quand la page est fermée |
-| Reprise du tri après fermeture | Mode sans Immich : impossible, une page ne voit pas les photos du téléphone |
+| Reprise du tri après fermeture, total des photos déjà triées avec l'application | Mode sans Immich : impossible, une page ne voit pas les photos du téléphone |
 
 En `http://`, le navigateur interdit à la page de lire le presse-papiers : coller une clé peut échouer, le mot de passe se tape.
-Un bouton qui ne fait rien ici le dit. Le tri est gardé par le navigateur : l'effacer (données de Safari) l'oublie.
+Sur un ordinateur, Échap fait comme le bouton retour. Un bouton qui ne fait rien ici le dit. Le tri est gardé par le navigateur :
+l'effacer (données de Safari) l'oublie.
+
+### Très lent : le JIT est coupé
+
+Certains navigateurs ne compilent pas la page et l'interprètent : Vanadium (GrapheneOS) le fait par défaut, pour la sécurité. La page
+mesure un petit calcul à l'ouverture et, dans ce cas, dit d'autoriser « JIT » dans les réglages du site. Elle ne peut pas le faire
+elle-même. L'autoriser rend un peu de surface d'attaque à cette seule page.
+
+| Même ordinateur, 36 photos | Compilé | Interprété |
+|---|---|---|
+| Première série | 1,3 s | 36 s |
+| Comparer une photo | 39 ms | 4 300 ms |
+| Décoder une photo | 113 ms | 4 800 ms |
+| Lire un visage | 82 ms | 1 450 ms |
+| Lire 250 photos de la liste | 46 ms | 1 060 ms |
+| Petit calcul de la mesure (message au-delà de 20 ms) | 0,4 à 3 ms | 24 à 41 ms |
+
+Mesuré avec Edge, le seul navigateur d'ordinateur qui a cet interpréteur (`--js-flags=--jitless,--wasm-jitless`) ; la liste compilée,
+avec Chromium. Avec un demi-cœur pour tout le navigateur, mais compilé : première série en 6,2 s, et pas de message.
 
 ## L'essayer
 
@@ -115,6 +134,9 @@ Calcul principal d'un visage, seul : 100 à 115 ms en Kotlin/Wasm, 15 à 17 ms e
 cd web/faces && cargo test && cargo clippy --all-targets -- -D warnings
 ```
 
+En essayant la page avec un robot, taper avec 30 ms par touche : sans délai, Compose inverse parfois des lettres. À vitesse humaine, jamais
+vu.
+
 `cargo test` compare les visages aux valeurs données par le Kotlin d'Android. `./gradlew spotlessCheck` à la racine relit aussi les
 fichiers Kotlin de `web`. Il n'y a pas encore de test automatique des écrans web : ils ont été parcourus à la main dans Chromium, en
 taille iPhone 15.
@@ -127,7 +149,8 @@ pyftsubset NotoColorEmoji-Regular.ttf --unicodes=1F331,1F388 --drop-tables+=SVG 
 
 ## Ce qui décidera de la suite
 
-1. **Essai sur un vrai iPhone** : saisie du mot de passe, glisser les photos, retour, fluidité, mémoire avec une grande photothèque,
+1. Essai sur un ordinateur : bon. Sur Android sans JIT : bien trop lent, d'où le message ; à refaire avec le JIT.
+2. **Essai sur un vrai iPhone** : saisie du mot de passe, glisser les photos, retour, fluidité, mémoire avec une grande photothèque,
    temps de `?times`. Rien de cela n'est encore vérifié.
-2. Si l'essai est bon : corbeille (par le vrai `Trash`, et ses tests), SSO, image de conteneur publiée, construction dans la CI.
-3. Compose pour le web est encore en bêta : à surveiller à chaque version.
+3. Si l'essai est bon : corbeille (par le vrai `Trash`, et ses tests), SSO, image de conteneur publiée, construction dans la CI.
+4. Compose pour le web est encore en bêta : à surveiller à chaque version.
