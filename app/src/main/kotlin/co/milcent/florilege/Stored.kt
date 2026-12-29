@@ -1,0 +1,37 @@
+package co.milcent.florilege
+
+import android.content.SharedPreferences
+import co.milcent.florilege.immich.Selection
+import kotlinx.serialization.json.Json
+
+/** What is remembered beside the answers: all the names in one place, since signing out forgets several of them at once. */
+internal object Stored {
+    /** The first series was found: what follows waits for the person. */
+    const val SEARCHED = "searched"
+    const val LISTED_AT = "listedAt"
+    const val SERIES_SIZE = "seriesSize"
+    const val ORDER = "order"
+    const val TRASH = "trash"
+    const val BY_KEY = "byKey"
+    const val BY_SSO = "bySso"
+    const val PHONE = "phone"
+
+    /** Android asked once already, and the person said yes. */
+    const val CONFIRMED = "phoneConfirmed"
+    const val MANAGE_TOLD = "manageTold"
+    const val LOCAL = "local"
+    const val SELECTION = "selection"
+
+    /** With other rules, there may be something to compare again. */
+    const val DONE_ALBUMS = "done-albums-${AnswerStore.RULES}"
+
+    /** Photos sorted that the answers of this phone do not tell. */
+    const val EARLIER = "earlier"
+    const val LATER_TOLD = "laterTold"
+    const val CHECK_UPDATES = "checkUpdates"
+    const val ALWAYS_EXPLAIN = "alwaysExplain"
+}
+
+/** The part of the library being sorted; null for all of it. */
+internal fun SharedPreferences.selection(): Selection? =
+    getString(Stored.SELECTION, null)?.let { runCatching { Json.decodeFromString<Selection>(it) }.getOrNull() }

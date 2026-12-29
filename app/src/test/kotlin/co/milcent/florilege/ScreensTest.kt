@@ -1,9 +1,11 @@
 package co.milcent.florilege
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.ColorScheme
@@ -54,8 +56,10 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import co.milcent.florilege.engine.Advice
@@ -81,6 +85,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.time.LocalDate
 
@@ -388,6 +393,13 @@ class ScreensTest {
         what: SemanticsNodeInteraction,
     ) {
         what.checkAccessibility()
+        picture(name, what)
+    }
+
+    private fun picture(
+        name: String,
+        what: SemanticsNodeInteraction,
+    ) {
         val dir = System.getenv("SCREENSHOT_DIR") ?: return
         val picture = what.captureToImage().asAndroidBitmap()
         File(dir, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -1154,6 +1166,107 @@ class ScreensTest {
         save("15-corbeille-options")
         compose.onNodeWithText("Chercher une nouvelle version").performScrollTo()
         save("16-mise-a-jour")
+    }
+
+    /** Where the finger is, from 0 to 1. */
+    private fun swipe(progress: Float) =
+        compose.runOnIdle {
+            back.dispatchOnBackProgressed(BackEventCompat(0f, 0f, progress, BackEventCompat.EDGE_LEFT))
+        }
+
+    private fun startSwipe() {
+        compose.runOnIdle { back.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT)) }
+        swipe(0.3f)
+        swipe(0.6f)
+    }
+
+    private fun width(text: String) = compose.onNodeWithText(text).getBoundsInRoot().width
+
+    @Test
+    fun `a back gesture given up leaves the screen as it was`() {
+        showSeries(UiState(signedIn = true, waiting = series))
+        list().performScrollToNode(hasText("Série 3 sur 10"))
+        val before = compose.onNodeWithText("Série 3 sur 10").getBoundsInRoot()
+        val button = width("OK pour ces 10 séries")
+        startSwipe()
+        assertTrue(width("OK pour ces 10 séries") < button * 0.95f)
+        picture("50-geste-retour", compose.onRoot())
+        compose.onNodeWithText("Commencer").assertDoesNotExist()
+        compose.runOnIdle { back.dispatchOnBackCancelled() }
+        assertEquals(before, compose.onNodeWithText("Série 3 sur 10").getBoundsInRoot())
+        look()
+        compose.onNodeWithText("OK pour ces 10 séries").performClick()
+        assertEquals(series, accepted)
+    }
+
+    @Test
+    fun `a back gesture goes from the photo to the scene, the series and the home screen`() {
+        show(UiState(signedIn = true, waiting = series))
+        val home = width("Commencer")
+        compose.onNodeWithText("Commencer").performClick()
+        val ok = width("OK pour ces 10 séries")
+        compare()
+        val choice = width("Garder ce choix")
+        compose.onAllNodesWithText("Agrandir")[0].performScrollTo().performClick()
+
+        fun goBack(
+            text: String,
+            expected: Dp,
+        ) {
+            startSwipe()
+            // One screen at a time: nothing else can be touched or read out.
+            compose.onNodeWithText(text).assertDoesNotExist()
+            compose.runOnIdle { back.onBackPressed() }
+            assertEquals(expected, width(text))
+        }
+        goBack("Garder ce choix", choice)
+        goBack("OK pour ces 10 séries", ok)
+        goBack("Commencer", home)
+    }
+
+    @Test
+    fun `nothing moves under a back gesture when animations are off`() {
+        showSeries(UiState(signedIn = true, waiting = series))
+        val button = width("OK pour ces 10 séries")
+        animations(0f)
+        try {
+            startSwipe()
+            assertEquals(button, width("OK pour ces 10 séries"))
+            compose.runOnIdle { back.onBackPressed() }
+            compose.onNodeWithText("Commencer").assertIsDisplayed()
+        } finally {
+            animations(1f)
+        }
+    }
+
+    private fun animations(scale: Float) =
+        ReflectionHelpers.callStaticMethod<Unit>(
+            ValueAnimator::class.java,
+            "setDurationScale",
+            ReflectionHelpers.ClassParameter.from(Float::class.java, scale),
+        )
+
+    @Test
+    fun `a screen that comes by itself during a back gesture is at its place`() {
+        showSeries(UiState(signedIn = true))
+        startSwipe()
+        // The first scenes are found: the one that was to answer the gesture is gone.
+        shown = shown.copy(waiting = series)
+        val button = width("OK pour ces 10 séries")
+        compose.runOnIdle { back.dispatchOnBackCancelled() }
+        assertEquals(button, width("OK pour ces 10 séries"))
+        startSwipe()
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Commencer").assertIsDisplayed()
+        val home = width("Commencer")
+        // The place just touched is held back for a moment.
+        look()
+        compose.onNodeWithText("Commencer").performClick()
+        assertEquals(button, width("OK pour ces 10 séries"))
+        startSwipe()
+        assertTrue(width("OK pour ces 10 séries") < button)
+        compose.runOnIdle { back.onBackPressed() }
+        assertEquals(home, width("Commencer"))
     }
 
     @Test

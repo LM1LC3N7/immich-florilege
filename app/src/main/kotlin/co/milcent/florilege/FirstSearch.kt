@@ -88,7 +88,7 @@ class PhoneAway(
     }
 }
 
-/** Keeps the phone awake and the app alive, no more: the work itself is in [TriViewModel]. */
+/** Keeps the phone awake and the app alive, no more: the work itself is in [Analysis]. */
 class FirstSearch : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var lock: PowerManager.WakeLock? = null

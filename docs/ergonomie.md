@@ -45,11 +45,11 @@ répond, comme un interrupteur, pour ne pas avoir à viser (demandé). Un second
 ## Donner envie
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :
 - après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place gagnée, le chemin vers le palier ;
-- niveaux (`levels`) à chaque palier et six trophées (`Trophy`), dont l'image reste une surprise ;
+- niveaux (`levels`) à chaque palier et 21 trophées (`Trophy`), dont l'image reste une surprise ;
 - jours de suite et OK d'affilée, affichés seulement à partir de deux.
 
-Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, notification, bouton d'arrêt caché. « Ça
-suffit pour l'instant » est toujours là.
+Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, bouton d'arrêt caché, notification (sauf celle
+des premières séries, une seule fois). « Ça suffit pour l'instant » est toujours là.
 
 ## Corbeille
 - Pas d'alerte à chaque OK, puisque cela s'annule ; mais le nombre de photos qui partent est écrit juste au-dessus du bouton.

@@ -6,6 +6,7 @@
 - Bravo : selon la saison, des pétales, des graines, des feuilles mortes ou des flocons à la place des confettis. L'application ne
   demande pas où l'on est : le fuseau horaire suffit. Sous les tropiques, rien ne change.
 - Petits visiteurs de saison : une hirondelle, un crabe, un écureuil et un rouge-gorge, qui reviennent chaque année.
+- L'écran suit le geste de retour du téléphone, à partir d'Android 16.
 
 ## [0.5.1] - 2026-12-29
 

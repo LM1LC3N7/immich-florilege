@@ -28,7 +28,9 @@ commands above before pushing.
 - `faces`: eyes and smile; `Network` runs the two ONNX models in plain Kotlin, checked against ONNX Runtime in the tests (1.28 at most: telemetry
   after; Dependabot is told so).
 - `immich`: API client, login and key creation, `Simulation` that ties everything together.
-- `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`) and all the work; `Screens.kt`
+- `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`), the answers given and who is signed in.
+  One class for each other work, which changes that state and knows nothing of the view model: `Analysis`, `Sending`, `PhoneMoves`, `SignIn`,
+  `Updates`, `Tidying`, `Asking`... `Library` tells where the photos are, `Answers` saves, `Stored` has the names of the options. `Screens.kt`
   chooses the screen (`TriApp`) and defines what a screen may do (`Actions`); one file for each other screen (`HomeScreen`,
   `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
   code that touches the photos of the phone.
@@ -78,7 +80,7 @@ commands above before pushing.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
   One exception, asked for: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
   that series is there, one hour at most, and never again (`SEARCHED`). The costly work last: faces
-  are read once the scenes are known. What is saved after each group is written at most every 5 s (`saveSoon`).
+  are read once the scenes are known. What is noted after each group is added at the end of a file (`PhotoLog`).
 - **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.
 - **Large libraries**: tens of thousands of photos on a real phone. Nothing that compares each photo with all the others, and at most
   `PICTURES_IN_MEMORY` decoded pictures at once (Android gives 256 MB).
@@ -152,6 +154,7 @@ commands above before pushing.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
 - **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed
   proves nothing: see it fail once (`AccessibilityProbeTest`).
+- **Way back**: each screen has its `BackHandler`. `followsBack`, at the root, only draws the gesture: one screen at a time, never two.
 - **Gestures** always have a button that does the same; what changes by itself is read out (`liveRegion`); the rest in
   docs/ergonomie.md.
 - Test pictures: never commit photos of people, never retouch a real face.
