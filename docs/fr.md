@@ -36,8 +36,8 @@ Il faut **Android 12** ou plus récent, et **Immich 4** ou plus récent avec un 
 1. Sur le téléphone, ouvrir la [dernière version](https://github.com/LM1LC3N7/immich-florilege/releases/latest) et télécharger le fichier
    qui finit par `.apk`.
 2. L'ouvrir. Android demande d'autoriser le navigateur à installer des applications : accepter, puis revenir et installer.
-3. Ouvrir Florilège, choisir « Dans Immich », puis écrire l'adresse de votre Immich, votre e-mail et votre mot de passe.
-   Sans mot de passe dans Immich : « Passer par le navigateur (SSO) ».
+3. Ouvrir Florilège, écrire l'adresse de votre Immich, puis se connecter. L'application ne montre que ce que votre Immich accepte :
+   e-mail et mot de passe, ou votre page de connexion habituelle (SSO). Une clé d'API fonctionne aussi.
 
 L'adresse est en `https`, sauf si vous écrivez `http://` devant, ce qui n'est accepté qu'à la maison (`http://192.168.1.20`) : un mot de
 passe ne passe jamais en clair sur Internet. Le port 2283 est essayé aussi.
@@ -95,7 +95,7 @@ près, dans la sienne.
 
 ## Sans Immich (expérimental)
 
-« Seulement sur ce téléphone » trie les photos du téléphone, sans serveur. **C'est peut-être leur seule copie** : Android vide sa corbeille
+« Je n'ai pas de serveur Immich », sous l'adresse, trie les photos du téléphone, sans serveur. **C'est peut-être leur seule copie** : Android vide sa corbeille
 après 30 jours, et les photos sont alors perdues. Ce mode n'a été essayé que sur émulateur. Faites une sauvegarde et commencez par un petit
 dossier. Les visages, les yeux fermés et les tickets n'y sont pas reconnus. On peut passer à Immich plus tard sans refaire le tri.
 

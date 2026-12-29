@@ -8,11 +8,15 @@ import android.graphics.Color
 import android.graphics.Paint
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import co.milcent.florilege.engine.Advice
@@ -66,6 +70,8 @@ class ReferenceTest {
 
     private fun actions(picture: (String) -> Bitmap) =
         Actions(
+            findServer = {},
+            forgetServer = {},
             signIn = { _, _, _, _ -> },
             signInWithKey = { _, _, _ -> },
             signInWithSso = { _, _ -> },
@@ -155,7 +161,7 @@ class ReferenceTest {
 
     private fun openScene() {
         compose.onNodeWithText("Continuer le tri").performClick()
-        compose.onAllNodesWithText("1 gardée sur 3", useUnmergedTree = true)[0].performClick()
+        compose.onAllNodesWithText("Comparer les 3 photos")[0].performScrollTo().performClick()
     }
 
     @Test
@@ -192,7 +198,7 @@ class ReferenceTest {
         show()
         openScene()
         compose.onAllNodesWithText("Agrandir")[0].performClick()
-        compose.onNodeWithText("Zoomer").performClick()
+        compose.onNodeWithContentDescription("Photo 1").performTouchInput { doubleClick() }
         compare("viewer-zoomed")
     }
 

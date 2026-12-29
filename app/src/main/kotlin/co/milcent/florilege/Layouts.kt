@@ -88,23 +88,6 @@ internal fun Ending(
     )
 }, buttons)
 
-/** Two choices of the same weight: both on screen at once, whichever way it is held. */
-@Composable
-internal fun Choices(
-    first: @Composable (Modifier) -> Unit,
-    second: @Composable (Modifier) -> Unit,
-) = if (isWide()) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        first(Modifier.weight(1f))
-        second(Modifier.weight(1f))
-    }
-} else {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        first(Modifier)
-        second(Modifier)
-    }
-}
-
 /** One column on a phone, two where there is room; each block goes where the column is the shortest, and stays there. */
 @Composable
 internal fun Blocks(

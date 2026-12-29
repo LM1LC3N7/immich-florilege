@@ -16,6 +16,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Confidence
@@ -32,6 +34,7 @@ import co.milcent.florilege.engine.Verdict
 import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.Selection
+import co.milcent.florilege.immich.Server
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,6 +57,8 @@ class TapsTest {
 
     private val actions =
         Actions(
+            findServer = { done += "find" },
+            forgetServer = { shown = shown.copy(server = null) },
             signIn = { _, _, _, _ -> done += "sign in" },
             signInWithKey = { _, _, _ -> done += "key" },
             signInWithSso = { _, _ -> done += "sso" },
@@ -169,8 +174,8 @@ class TapsTest {
     private val screens: Map<String, Pair<UiState, () -> Unit>> =
         mapOf(
             "first" to (UiState() to {}),
-            "login" to (UiState() to { tap("Dans Immich") }),
-            "faces" to (UiState() to { tap("Seulement sur ce téléphone") }),
+            "login" to (UiState(server = Server("https://photos.exemple.fr")) to {}),
+            "faces" to (UiState() to { tap("Je n’ai pas de serveur Immich") }),
             "home" to (home to {}),
             "phone" to (home.copy(trashed = 3) to {}),
             "leftovers" to (home.copy(leftovers = 3, phone = PhoneState(on = false)) to {}),
@@ -248,7 +253,16 @@ class TapsTest {
     }
 
     private fun tapFirstScene() {
-        compose.onAllNodes(hasText("1 gardée sur 3", substring = true))[0].performClick()
+        val button = hasText("Comparer les 3 photos")
+        val list =
+            compose.onNode(
+                hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
+            )
+        // By hand: performScrollTo does not move a card that holds photos to slide.
+        val place = compose.onAllNodes(button)[0].fetchSemanticsNode().let { it.positionInRoot.y + it.size.height }
+        val hidden = place - list.fetchSemanticsNode().boundsInRoot.bottom
+        if (hidden > 0) list.performSemanticsAction(SemanticsActions.ScrollBy) { assertTrue(it(0f, hidden)) }
+        compose.onAllNodes(button)[0].performClick()
         rest()
     }
 
@@ -379,7 +393,6 @@ class TapsTest {
     private companion object {
         /** Made to be tapped again at once. */
         val AGAIN =
-            setOf("Série précédente", "Série suivante", "Photo précédente", "Photo suivante", "Zoomer", "Voir") +
-                setOf("Ne pas la garder")
+            setOf("Série précédente", "Série suivante", "Photo précédente", "Photo suivante", "Voir")
     }
 }

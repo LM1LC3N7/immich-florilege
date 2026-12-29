@@ -33,8 +33,8 @@ You need **Android 12** or later, and **Immich 4** or later with a password, an 
 1. On the phone, open the [latest release](https://github.com/LM1LC3N7/immich-florilege/releases/latest) and download the file ending
    in `.apk`.
 2. Open it. Android asks to allow your browser to install apps: allow it, then go back and install.
-3. Open Florilège, choose “In Immich”, then type the address of your Immich, your email and your password.
-   Without a password in Immich: “Go through the browser (SSO)”.
+3. Open Florilège, type the address of your Immich, then sign in. The app shows only the ways that your Immich accepts: email and
+   password, or your usual sign-in page (SSO). An API key works too.
 
 The address uses `https` unless you write `http://` in front, which is accepted only at home (`http://192.168.1.20`): a password never
 travels in clear over the Internet. Port 2283 is tried too.
@@ -87,7 +87,7 @@ its own trash.
 
 ## Without Immich (experimental)
 
-“Only on this phone” sorts the photos of the phone, without a server. **These may be the only copy**: Android empties its trash after
+“I don’t have an Immich server”, under the address, sorts the photos of the phone, without a server. **These may be the only copy**: Android empties its trash after
 30 days, and the photos are then lost. This mode has only been tried on an emulator. Make a backup and start with a small folder. Faces,
 closed eyes and receipts are not recognized there. You can move to Immich later without sorting again.
 

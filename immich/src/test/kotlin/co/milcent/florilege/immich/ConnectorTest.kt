@@ -109,6 +109,22 @@ class ConnectorTest {
         .jsonPrimitive.content
 
     @Test
+    fun `what an Immich accepts is known before the sign in`() {
+        fun find() = Connector("phone").find(address)
+        answers["GET server/features"] = 200 to """{"trash":true,"oauth":true,"passwordLogin":false}"""
+        assertEquals(Server(address, takesPassword = false, hasSso = true), find())
+        answers["GET server/features"] = 200 to """{"trash":true,"oauth":false,"passwordLogin":true}"""
+        assertEquals(Server(address, takesPassword = true, hasSso = false), find())
+        // Not told: both are offered, and the sign in will tell.
+        answers["GET server/features"] = 500 to ""
+        assertEquals(Server(address), find())
+        answers["GET server/ping"] = 500 to ""
+        val failure = assertThrows(ConnectionFailure::class.java) { find() }
+        assertEquals(ConnectionProblem.NOT_FOUND, failure.problem)
+        assertTrue(calls.none { it.startsWith("POST") })
+    }
+
+    @Test
     fun `through the browser too, only a key of this phone is left`() {
         val sso = startSso()
         assertEquals("https://sso.example/login", sso.page)

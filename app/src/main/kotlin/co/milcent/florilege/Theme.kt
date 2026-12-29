@@ -32,3 +32,8 @@ fun TriTheme(content: @Composable () -> Unit) {
         content = content,
     )
 }
+
+/** Around photos on a black screen, by day too: light buttons would be brighter than the photo. */
+@Composable
+internal fun DarkTheme(content: @Composable () -> Unit) =
+    MaterialTheme(dynamicDarkColorScheme(LocalContext.current), typography = Type, content = content)

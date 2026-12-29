@@ -51,6 +51,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -94,9 +95,12 @@ import co.milcent.florilege.immich.ConnectionProblem
 import co.milcent.florilege.immich.Connector
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
+import co.milcent.florilege.immich.Server
 import co.milcent.florilege.immich.ServerAddress
 
 class Actions(
+    val findServer: (address: String) -> Unit,
+    val forgetServer: () -> Unit,
     val signIn: (address: String, email: String, password: String, withTrash: Boolean) -> Unit,
     val signInWithKey: (address: String, apiKey: String, withTrash: Boolean) -> Unit,
     val signInWithSso: (address: String, withTrash: Boolean) -> Unit,
@@ -204,7 +208,7 @@ private fun Screens(
             // Before the next one: this is the way out of it.
             state.signedIn && state.asksImmich -> {
                 BackHandler(onBack = actions.forgetImmich)
-                LoginScreen(state, actions)
+                SignInScreens(state, actions)
             }
 
             // Taken back in the settings of Android: nothing works without it.
@@ -213,12 +217,12 @@ private fun Screens(
             }
 
             !state.signedIn -> {
-                FirstScreens(state, actions)
+                SignInScreens(state, actions)
             }
 
             state.asksTrash -> {
                 BackHandler(onBack = actions.forgetTrash)
-                LoginScreen(state, actions)
+                SignInScreens(state, actions)
             }
 
             // Above the options, where these two open from.
@@ -500,18 +504,60 @@ internal fun SmallButton(
     )
 }
 
-/** Where the photos are, then the login if they are in Immich. */
+/** The address of Immich, then the login that it accepts. */
 @Composable
-private fun FirstScreens(
+private fun SignInScreens(
     state: UiState,
     actions: Actions,
 ) {
-    // Known already, or tried a moment ago: no need to ask again.
-    var hasImmich by rememberSaveable { mutableStateOf(state.address != null || state.problem != null) }
-    if (hasImmich || state.signingIn) {
-        BackHandler { hasImmich = false }
-        LoginScreen(state, actions) { hasImmich = false }
-        return
+    val server = state.server
+    if (server == null) {
+        AddressScreen(state, actions)
+    } else {
+        // Those of the trash and of the move to Immich are left at once.
+        if (!state.signedIn) BackHandler(onBack = actions.forgetServer)
+        LoginScreen(state, server, actions)
+    }
+}
+
+/** Why the person is here: at the first start, or to go on from the options. */
+@Composable
+private fun SignInHeader(
+    state: UiState,
+    actions: Actions,
+    onBack: (() -> Unit)?,
+) {
+    if (state.asksTrash) {
+        Header(R.string.trash_title, R.string.back, actions.forgetTrash)
+    } else if (state.asksImmich) {
+        Header(R.string.link_title, R.string.back, actions.forgetImmich)
+        Text(stringResource(R.string.link_text))
+    } else {
+        onBack?.let { BackButton(R.string.back, it) }
+        Welcome()
+    }
+    // Why this screen is back: before anything is typed.
+    state.problem?.takeIf { it in EXPIRED }?.let { Trouble(it.message()) }
+}
+
+/** One question at a time: most people have Immich, the others have a way out below. */
+@Composable
+private fun AddressScreen(
+    state: UiState,
+    actions: Actions,
+) {
+    var address by rememberSaveable { mutableStateOf(state.address.orEmpty()) }
+    var hasTried by rememberSaveable { mutableStateOf(false) }
+    NewPlace(hasTried)
+    val place = remember { FocusRequester() }
+    val lacks = hasTried && address.isBlank()
+    val submit: () -> Unit = {
+        if (address.isBlank()) {
+            hasTried = true
+            place.requestFocus()
+        } else if (!state.signingIn) {
+            actions.findServer(address)
+        }
     }
     var warn by rememberSaveable { mutableStateOf(false) }
     if (warn) {
@@ -521,32 +567,53 @@ private fun FirstScreens(
         }) { warn = false }
     }
     Page {
-        Welcome()
-        Text(stringResource(R.string.login_goal))
+        SignInHeader(state, actions, onBack = null)
+        if (!state.signedIn) Text(stringResource(R.string.login_goal))
+        // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
         Text(stringResource(R.string.where_title), style = MaterialTheme.typography.titleLarge)
-        Choices({
-            Block(it) {
-                Text(stringResource(R.string.where_immich_text))
-                BigButton(R.string.where_immich) { hasImmich = true }
-            }
-        }) {
-            Block(it) {
-                Text(stringResource(R.string.where_phone_text))
-                BigButton(R.string.where_phone) { warn = true }
+        Text(stringResource(R.string.where_text))
+        OutlinedTextField(
+            value = address,
+            onValueChange = { address = it },
+            modifier = Modifier.fillMaxWidth().focusRequester(place),
+            label = { Text(stringResource(R.string.login_address)) },
+            placeholder = { Text(stringResource(R.string.login_address_hint)) },
+            isError = lacks || state.problem in ADDRESS_PROBLEMS,
+            supportingText = if (lacks) told(R.string.login_no_address) else trouble(state, ADDRESS_PROBLEMS),
+            colors = fieldColors(),
+            singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Go,
+                ),
+            keyboardActions = KeyboardActions(onGo = { submit() }),
+        )
+        OtherProblem(state, ADDRESS_PROBLEMS)
+        BigButton(if (state.signingIn) R.string.where_wait else R.string.phone_go, !state.signingIn) { submit() }
+        if (!state.signedIn) {
+            TextButton({ warn = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.where_none))
             }
         }
-        Text(stringResource(R.string.where_later), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
-/** Finding faces is the work of Immich: without it, the person has to know before starting. */
+/** What the phone alone does, and does not: finding faces is the work of Immich. Said before starting. */
 @Composable
 private fun NoFaces(
     onAgree: () -> Unit,
     onCancel: () -> Unit,
 ) = Question(
-    { QuestionText(stringResource(R.string.no_faces_text)) },
+    {
+        Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+            for (text in listOf(R.string.where_phone_text, R.string.no_faces_text, R.string.where_later)) {
+                QuestionText(stringResource(text))
+            }
+        }
+    },
     R.string.no_faces_agree,
     onAgree,
     R.string.no_faces_title,
@@ -556,16 +623,22 @@ private fun NoFaces(
 @Composable
 private fun LoginScreen(
     state: UiState,
+    server: Server,
     actions: Actions,
-    onBack: () -> Unit = {},
 ) {
-    var address by rememberSaveable { mutableStateOf(state.address.orEmpty()) }
     var email by rememberSaveable { mutableStateOf("") }
     // Not saveable: a password does not belong in the saved state of the system.
     val password = remember { TextFieldState() }
-    var way by rememberSaveable { mutableStateOf(state.way) }
+    val ways =
+        Way.entries.filter {
+            when (it) {
+                Way.PASSWORD -> server.takesPassword
+                Way.SSO -> server.hasSso
+                Way.KEY -> true
+            }
+        }
+    var way by rememberSaveable { mutableStateOf(state.way.takeIf { it in ways } ?: ways.first()) }
     val withKey = way == Way.KEY
-    val withSso = way == Way.SSO
     // Chosen here, there is no need to sign in twice.
     var withTrash by rememberSaveable { mutableStateOf(state.asksTrash || state.wantsTrash) }
     // Immich shows a key only once: the one in use may have been given more rights there.
@@ -573,9 +646,8 @@ private fun LoginScreen(
     // From the top of the screen: the cursor goes to the first one.
     val missing =
         buildSet {
-            if (address.isBlank()) add(Field.ADDRESS)
             if (way == Way.PASSWORD && email.isBlank()) add(Field.EMAIL)
-            if (password.text.isEmpty() && !withSso && !sameKey) add(Field.SECRET)
+            if (password.text.isEmpty() && way != Way.SSO && !sameKey) add(Field.SECRET)
         }
     // Said once the person wants to go on, not while they type.
     var hasTried by rememberSaveable { mutableStateOf(false) }
@@ -590,50 +662,32 @@ private fun LoginScreen(
         } else if (!state.signingIn) {
             val secret = password.text.toString()
             when (way) {
-                Way.PASSWORD -> actions.signIn(address, email, secret, withTrash)
-                Way.SSO -> actions.signInWithSso(address, withTrash)
-                Way.KEY -> actions.signInWithKey(address, secret, withTrash)
+                Way.PASSWORD -> actions.signIn(server.address, email, secret, withTrash)
+                Way.SSO -> actions.signInWithSso(server.address, withTrash)
+                Way.KEY -> actions.signInWithKey(server.address, secret, withTrash)
             }
         }
     }
     val lacks = { field: Field -> hasTried && field in missing }
     val lack = { field: Field, text: Int -> if (lacks(field)) told(text) else null }
+    NewPlace()
     Page {
-        if (state.asksTrash) {
-            Header(R.string.trash_title, R.string.back, actions.forgetTrash)
-        } else if (state.asksImmich) {
-            Header(R.string.link_title, R.string.back, actions.forgetImmich)
-            Text(stringResource(R.string.link_text))
-        } else {
-            BackButton(R.string.back, onBack)
-            Welcome()
-        }
-        // Why this screen is back: before anything is typed.
-        state.problem?.takeIf { it in EXPIRED }?.let { Trouble(it.message()) }
+        SignInHeader(state, actions, actions.forgetServer)
         // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
         if (state.asksTrash && !sameKey) Text(stringResource(R.string.trash_sign_in))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // https goes without saying; the other one does not.
+            Text(
+                server.address.removePrefix("https://"),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            SmallButton(null, R.string.where_change, onClick = actions.forgetServer)
+        }
         Text(stringResource(way.text))
         if (withKey) KeyRights(withTrash)
         if (sameKey) Text(stringResource(R.string.login_key_same))
-        OutlinedTextField(
-            value = address,
-            onValueChange = { address = it },
-            modifier = Modifier.fillMaxWidth().focusRequester(places.getValue(Field.ADDRESS)),
-            label = { Text(stringResource(R.string.login_address)) },
-            placeholder = { Text(stringResource(R.string.login_address_hint)) },
-            isError = lacks(Field.ADDRESS) || state.problem in ADDRESS_PROBLEMS,
-            supportingText = lack(Field.ADDRESS, R.string.login_no_address) ?: trouble(state, ADDRESS_PROBLEMS),
-            colors = fieldColors(),
-            singleLine = true,
-            keyboardOptions =
-                KeyboardOptions(
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = if (withSso) ImeAction.Go else ImeAction.Next,
-                ),
-            keyboardActions = KeyboardActions(onGo = { submit() }),
-        )
         if (way == Way.PASSWORD) {
             EmailField(
                 email,
@@ -648,7 +702,7 @@ private fun LoginScreen(
                 Way.SSO -> emptySet()
                 Way.KEY -> KEY_PROBLEMS
             }
-        if (!withSso) {
+        if (way != Way.SSO) {
             SecretField(
                 password,
                 withKey,
@@ -666,19 +720,13 @@ private fun LoginScreen(
                 SafetyNote(state.copy(trash = withTrash, isLocal = false, trashDays = null, trashTrouble = null))
             }
         }
-        state.problem?.takeIf { it !in EXPIRED + ADDRESS_PROBLEMS + secretProblems }?.let {
-            Text(
-                stringResource(it.message()),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+        OtherProblem(state, secretProblems)
         BigButton(if (state.signingIn) R.string.login_wait else way.button, !state.signingIn) { submit() }
         Text(
             stringResource(way.privacy),
             style = MaterialTheme.typography.bodyMedium,
         )
-        for (other in Way.entries - way) {
+        for (other in ways - way) {
             SmallButton(null, other.choice) {
                 password.clearText()
                 hasTried = false
@@ -688,7 +736,21 @@ private fun LoginScreen(
     }
 }
 
-private enum class Field { ADDRESS, EMAIL, SECRET }
+/** What is not told under a field, nor at the top. */
+@Composable
+private fun OtherProblem(
+    state: UiState,
+    told: Set<ConnectionProblem>,
+) {
+    val problem = state.problem?.takeIf { it !in EXPIRED + told } ?: return
+    Text(
+        stringResource(problem.message()),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+    )
+}
+
+private enum class Field { EMAIL, SECRET }
 
 private val Way.text get() =
     when (this) {
@@ -821,7 +883,7 @@ internal fun SafetyNote(state: UiState) {
     )
 }
 
-private val ADDRESS_PROBLEMS =
+internal val ADDRESS_PROBLEMS =
     setOf(ConnectionProblem.BAD_ADDRESS, ConnectionProblem.NOT_FOUND, ConnectionProblem.UNKNOWN_CERTIFICATE)
 
 private val PASSWORD_PROBLEMS = setOf(ConnectionProblem.WRONG_PASSWORD)
@@ -940,8 +1002,8 @@ private fun OptionsScreen(
         Block { Toggle(R.string.options_explain, state.alwaysExplain, actions.setAlwaysExplain) }
         Block(Modifier.selectableGroup()) {
             SectionTitle(R.string.options_order)
-            Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
             Choice(R.string.options_surprise, state.order == Order.SURPRISE) { actions.setOrder(Order.SURPRISE) }
+            Choice(R.string.options_recent, state.order == Order.RECENT) { actions.setOrder(Order.RECENT) }
         }
         Block(Modifier.selectableGroup()) {
             SectionTitle(R.string.options_series)

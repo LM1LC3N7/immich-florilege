@@ -3,10 +3,14 @@ package co.milcent.florilege
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,11 +20,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,8 +56,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -78,6 +90,19 @@ internal fun SeriesScreen(
         seen = true
     }
     NewPlace(series.first().key)
+    // The photo shown full screen from here, by its scene and its place in it.
+    var enlarged by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
+    enlarged?.takeIf { it.first <= series.lastIndex }?.let { shown ->
+        val toggle = { scene: Advice, id: String ->
+            val now = state.kept(scene)
+            actions.change(scene, if (id in now) now - id else now + id)
+        }
+        PhotoViewer(series, shown, state::kept, state.trash, actions.picture, toggle) {
+            if (it != shown.first) list.requestScrollToItem(it + 1)
+            enlarged = null
+        }
+        return
+    }
     val scene = series.indexOfFirst { it.key == opened }
     if (scene >= 0) {
         SceneScreen(
@@ -85,6 +110,7 @@ internal fun SeriesScreen(
             scene,
             state::kept,
             state.alwaysExplain,
+            state.trash,
             actions.picture,
             actions.change,
             onLeave = {
@@ -142,9 +168,9 @@ internal fun SeriesScreen(
                 }
                 itemsIndexed(series, key = { _, it -> it.key }) { index, advice ->
                     val position = stringResource(R.string.scene_position, index + 1, series.size)
-                    SceneCard(advice, position, state.kept(advice), state.trash, actions.picture) {
-                        opened = advice.key
-                    }
+                    SceneCard(advice, position, state.kept(advice), state.trash, actions.picture, {
+                        enlarged = index to it
+                    }) { opened = advice.key }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     // The trial says it by the OK already.
@@ -203,10 +229,10 @@ private fun SceneCard(
     kept: Set<String>,
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
+    onEnlarge: (Int) -> Unit,
     onOpen: () -> Unit,
 ) {
-    // The kept ones first: they are what the person has to look at.
-    val photos = advice.photos.sortedBy { it.id !in kept }
+    val photos = advice.photos
     val change = stringResource(R.string.series_change)
     val colors = MaterialTheme.colorScheme
     Card(
@@ -220,43 +246,9 @@ private fun SceneCard(
                 MaterialTheme.colorScheme.onSurface,
             ),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // The first one is larger, so that it can be judged without opening the scene. Upright photos get an upright
-            // place: cut to a square, they often lose a head.
-            val isTall = photos[0].isTall
-            val beside = photos.subList(1, minOf(1 + BESIDE, photos.size))
-            val under = photos.drop(1 + BESIDE).take(MOST - 1 - BESIDE)
-            val shape = Modifier.fillMaxWidth().aspectRatio(if (isTall) 1.125f else 1.6f)
-            Row(shape, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val large = Modifier.weight(if (isTall) 2f else 2.1f).fillMaxHeight()
-                Tile(photos[0], photos[0].id in kept, toTrash, picture, large, 24.dp, isTall)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    beside.forEach { photo ->
-                        val small = Modifier.weight(1f).fillMaxWidth()
-                        Tile(photo, photo.id in kept, toTrash, picture, small, 16.dp, isTall)
-                    }
-                }
-            }
-            // The OK is for these too: they are all here.
-            under.chunked(ACROSS).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { photo ->
-                        val small = Modifier.weight(1f).aspectRatio(if (isTall) 0.8f else 1.25f)
-                        Tile(photo, photo.id in kept, toTrash, picture, small, 16.dp, isTall)
-                    }
-                    repeat(ACROSS - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-            // Too many for a card: a real button, for a small number in a corner is easily missed.
-            if (photos.size > MOST) {
-                SmallButton(
-                    R.drawable.ic_enlarge,
-                    pluralStringResource(R.plurals.series_all, photos.size, photos.size),
-                    Modifier.fillMaxWidth(),
-                    onOpen,
-                )
-            }
-            Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Slides(advice, position, kept, toTrash, picture, onEnlarge)
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(position, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (advice.isNarrow) {
                     Text(
@@ -281,6 +273,75 @@ private fun SceneCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            // The whole card opens it too, but nothing says so.
+            val compare = pluralStringResource(R.plurals.series_compare, photos.size, photos.size)
+            val said = "$compare, $position"
+            SmallButton(
+                R.drawable.ic_compare,
+                compare,
+                // Read out with the set: the same words are on each card.
+                Modifier.padding(horizontal = 14.dp).fillMaxWidth().semantics { contentDescription = said },
+                onOpen,
+            )
+        }
+    }
+}
+
+/**
+ * The photos of a scene, to be slid in the card itself, the kept one first in sight; the next one shows at the edge.
+ * Below, all of them, small: the OK is for these too.
+ */
+@Composable
+private fun Slides(
+    advice: Advice,
+    position: String,
+    kept: Set<String>,
+    toTrash: Boolean,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onEnlarge: (Int) -> Unit,
+) {
+    val photos = advice.photos
+    val first = photos.indexOfFirst { it.id in kept }.coerceAtLeast(0)
+    val pager = rememberPagerState(first) { photos.size }
+    // Upright photos get an upright place: cut to a square, they often lose a head.
+    val isTall = photos[first].isTall
+    val enlarge = stringResource(R.string.photo_zoom)
+    val tile: @Composable (Int, Modifier, Dp, Boolean?) -> Unit = { index, modifier, corner, isPlaceTall ->
+        val photo = photos[index]
+        val name = stringResource(R.string.photo_name, index + 1) + ", " + position
+        val state = stringResource(if (photo.id in kept) R.string.photo_kept else R.string.photo_not_kept)
+        val touched =
+            modifier
+                .clip(RoundedCornerShape(corner))
+                .clickable(onClickLabel = enlarge, role = Role.Button) { onEnlarge(index) }
+                .semantics {
+                    contentDescription = name
+                    stateDescription = state
+                }
+        Tile(photo, photo.id in kept, toTrash, picture, touched, isPlaceTall)
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = maxWidth * if (isTall) 0.64f else 0.82f
+        HorizontalPager(
+            pager,
+            Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = (maxWidth - width) / 2),
+            pageSize = PageSize.Fixed(width),
+            beyondViewportPageCount = 1,
+            pageSpacing = 8.dp,
+            key = { photos[it].id },
+        ) { tile(it, Modifier.fillMaxWidth().aspectRatio(if (isTall) 0.8f else 1.4f), 24.dp, isTall) }
+    }
+    FlowRow(
+        // The same photos: read out once is enough.
+        Modifier.padding(horizontal = 14.dp).fillMaxWidth().clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (index in photos.indices.take(MOST)) {
+            val isShown = index == pager.currentPage
+            val line = if (isShown) MaterialTheme.colorScheme.primary else Color.Transparent
+            tile(index, Modifier.size(SMALL).border(3.dp, line, RoundedCornerShape(16.dp)), 16.dp, null)
         }
     }
 }
@@ -292,16 +353,15 @@ private fun Tile(
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     modifier: Modifier,
-    corner: Dp,
-    isPlaceTall: Boolean,
+    isPlaceTall: Boolean?,
 ) {
     val colors = MaterialTheme.colorScheme
-    // Whole when its place has another shape.
-    val scale = if (photo.isTall == isPlaceTall) ContentScale.Crop else ContentScale.Fit
-    Box(modifier.clip(RoundedCornerShape(corner)).background(colors.surfaceContainerHighest)) {
+    // Whole when its place has another shape. Small, it is only there to be told from the others.
+    val scale = if (isPlaceTall == null || photo.isTall == isPlaceTall) ContentScale.Crop else ContentScale.Fit
+    Box(modifier.background(colors.surfaceContainerHighest)) {
         Photo(photo.id, false, picture, scale, Modifier.alpha(if (kept) 1f else PALE))
-        val mark = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-        val size = if (corner > 20.dp) 32.dp else 24.dp
+        val mark = Modifier.align(Alignment.BottomEnd).padding(if (isPlaceTall == null) 5.dp else 8.dp)
+        val size = if (isPlaceTall == null) 22.dp else 32.dp
         if (kept) Tick(size, mark) else Leaving(size, toTrash, mark)
     }
 }
@@ -321,11 +381,10 @@ private fun LazyGridState.lastSeen(): Int? {
 internal const val PALE = 0.6f
 
 /** Photos shown for a scene without opening it: nothing goes to the trash unseen. */
-private const val MOST = 9
+private const val MOST = 15
 
-/** Of these, beside the large one, then across in the rows below. */
-private const val BESIDE = 2
-private const val ACROSS = 3
+/** Of the small ones, large enough for a finger: five side by side on most phones. */
+private val SMALL = 58.dp
 
 /** Time to see that the photos have changed, in milliseconds. Old hands tap twice slowly. */
 internal const val LOOK = 1_000L

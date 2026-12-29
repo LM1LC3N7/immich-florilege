@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+Après un essai avec une personne qui découvre l'application.
+
+### Ajouté
+- Séries : les photos d'une série se glissent dans sa carte. Les toucher les ouvre en plein écran, où l'on choisit.
+- Séries : bouton « Comparer les 3 photos », pour les voir côte à côte.
+- Plein écran : un trait sépare deux séries quand on glisse de l'une à l'autre.
+
+### Modifié
+- Première ouverture : l'adresse d'Immich d'abord, puis seulement la connexion que cet Immich accepte. Sans serveur : « Je n'ai pas de
+  serveur Immich », sous l'adresse.
+- Plein écran : un seul bouton « Gardée / Corbeille », qui glisse d'un côté à l'autre quand on le touche.
+- Plein écran : boutons sombres, même de jour, pour laisser la place à la photo.
+- L'ordre « Surprise » est celui de départ. Un ordre déjà choisi dans les options ne change pas.
+
+### Retiré
+- Plein écran : le bouton « Zoomer ». Pincer ou toucher deux fois agrandit toujours.
+
 ## [0.4.0] - 2026-12-28
 
 ### Ajouté

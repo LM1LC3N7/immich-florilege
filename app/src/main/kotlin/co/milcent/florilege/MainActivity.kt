@@ -136,6 +136,8 @@ internal fun TriRoot(
             state = state,
             actions =
                 Actions(
+                    findServer = model::findServer,
+                    forgetServer = model::forgetServer,
                     signIn = model::signIn,
                     signInWithKey = model::signInWithKey,
                     signInWithSso = model::signInWithSso,

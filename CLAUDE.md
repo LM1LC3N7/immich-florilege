@@ -121,7 +121,7 @@ commands above before pushing.
 - **Icon**: two photos and a bunch of flowers on yellow, sources in `docs/logo`. Never the flower of Immich, a trademark. Themed version
   in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
-  black and white around a full screen photo.
+  black and white around a full screen photo. That screen is dark by day too (`DarkTheme`).
 - User-facing text in English (`values/`) and French (`values-fr/`). README.md in English and docs/fr.md in French say the
   same: change both. The other docs in French, code comments in English that explain why.
 - **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
