@@ -298,6 +298,7 @@ private fun Screens(
             state.reward != null -> {
                 RewardScreen(
                     state.reward,
+                    state.season,
                     visit,
                     actions.picture,
                     state.canGoBack,

@@ -87,6 +87,8 @@ data class UiState(
     val spare: Int = 0,
     val spareBytes: Long = 0,
     val today: LocalDate = LocalDate.now(),
+    /** Outside, when it is known: only for the drawings. */
+    val season: Season? = null,
     /** Photos sorted on each of the last seven days, [today] at the end. */
     val week: List<Int> = emptyList(),
     /** Days in a row with some sorting. */
@@ -1683,6 +1685,7 @@ class TriViewModel(
                 spare = session.spare,
                 spareBytes = session.spareBytes,
                 today = today,
+                season = Season.of(today),
                 week = session.week(today.toEpochDay()),
                 run = session.run(today.toEpochDay()),
                 trophies = Trophy.of(session),

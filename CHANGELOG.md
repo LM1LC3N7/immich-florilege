@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Bravo : selon la saison, des pétales, des graines, des feuilles mortes ou des flocons à la place des confettis. L'application ne
+  demande pas où l'on est : le fuseau horaire suffit. Sous les tropiques, rien ne change.
+
 ## [0.5.1] - 2026-12-29
 
 ### Modifié

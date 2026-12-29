@@ -3,10 +3,6 @@ package co.milcent.florilege
 import android.graphics.Bitmap
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +12,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,10 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -46,10 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.random.Random
 
 /**
  * After each OK: it was heard, here is what it brought, and it can be undone. It waits for the person: leaving by itself,
@@ -58,6 +45,7 @@ import kotlin.random.Random
 @Composable
 internal fun RewardScreen(
     reward: Reward,
+    season: Season?,
     visit: Visit?,
     picture: suspend (String, Boolean) -> Bitmap?,
     canGoBack: Boolean,
@@ -81,7 +69,7 @@ internal fun RewardScreen(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                 ) {
-                    Gains(reward, toTrash, picture) { if (isInside) Confetti(reward.sorted, reward.isLarge) }
+                    Gains(reward, toTrash, picture) { if (isInside) Confetti(reward.sorted, reward.isLarge, season) }
                 }
                 Visiting(visit)
             }
@@ -91,7 +79,7 @@ internal fun RewardScreen(
             // Last: the next OK comes at this place, and never under a button that means the opposite.
             BigButton(R.string.reward_next) { if (seen) onGoOn() }
         }
-        if (!isInside) Confetti(reward.sorted, reward.isLarge)
+        if (!isInside) Confetti(reward.sorted, reward.isLarge, season)
     }
 }
 
@@ -171,52 +159,3 @@ private fun Prize(
         }
     }
 }
-
-/**
- * Falls once, all over its place; not at all when animations are off in Android. Like paper: each piece at its own steady
- * pace, swinging and turning over. Time is in seconds, speed in heights of that place.
- */
-@Composable
-internal fun Confetti(
-    seed: Int,
-    isLarge: Boolean,
-) {
-    var falling by remember(seed) { mutableStateOf(false) }
-    LaunchedEffect(seed) { falling = true }
-    val length = if (isLarge) 6f else 3.6f
-    val passed by animateFloatAsState(
-        if (falling) length else 0f,
-        tween((length * 1_000).toInt(), easing = LinearEasing),
-    )
-    val scheme = MaterialTheme.colorScheme
-    val colors = listOf(scheme.primary, scheme.tertiary, scheme.secondary, scheme.primaryContainer)
-    val pieces =
-        remember(seed) {
-            val random = Random(seed)
-            List(if (isLarge) 160 else 80) { List(5) { random.nextFloat() } }
-        }
-    if (passed <= 0f || passed >= length) return
-    Canvas(Modifier.fillMaxSize()) {
-        val thick = 10.dp.toPx()
-        pieces.forEachIndexed { index, (x, delay, speed, turn, width) ->
-            val time = passed - delay * length / 3
-            if (time <= 0f) return@forEachIndexed
-            val swing = sin(time * (2 + 2 * turn) + TURN * turn)
-            val center = Offset((x + 0.04f * swing) * size.width, time * (0.34f + 0.2f * speed) * size.height - thick)
-            // Seen from the side, then flat again.
-            val piece = Size((7 + 6 * width).dp.toPx(), thick * (0.15f + 0.85f * abs(cos(time * (3 + 3 * width)))))
-            rotate(TURN_DEGREES * turn + 40 * swing, center) {
-                drawRoundRect(
-                    colors[index % colors.size],
-                    center - Offset(piece.width / 2, piece.height / 2),
-                    piece,
-                    CornerRadius(2.dp.toPx()),
-                    alpha = minOf(1f, 2 * (length - passed)),
-                )
-            }
-        }
-    }
-}
-
-private const val TURN = 6.28f
-private const val TURN_DEGREES = 360

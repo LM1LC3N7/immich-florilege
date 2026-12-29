@@ -1531,6 +1531,28 @@ class ScreensTest {
         save("32-carnet-plein")
     }
 
+    private fun seasons(name: String) {
+        val reward = Reward(sorted = 120, photos = 20, spareBytes = 48_000_000, best = advice.best, run = 1)
+        showSeries(withTrash)
+        compose.mainClock.autoAdvance = false
+        for (season in listOf(null) + Season.entries) {
+            shown = shown.copy(season = season, reward = null)
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(500)
+            shown = shown.copy(reward = reward)
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(1_900)
+            save("33-bravo-$name-${season?.name?.lowercase() ?: "sans"}")
+        }
+    }
+
+    @Test
+    fun `each season has its confetti`() = seasons("jour")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `each season has its confetti, in the dark too`() = seasons("nuit")
+
     @Test
     fun `an album or a period, in one touch`() {
         val albums = listOf(Album("1", "Bretagne", 240), Album("2", "Import Lightroom", 1_250))
