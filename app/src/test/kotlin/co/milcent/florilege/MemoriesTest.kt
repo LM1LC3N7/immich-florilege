@@ -76,6 +76,8 @@ class MemoriesTest {
                 size: Int,
             ): ClutterPage = error("Not here")
 
+            override fun knows(clutter: Clutter): Boolean = error("Not here")
+
             override fun count(clutter: Clutter): Int = error("Not here")
 
             override fun count(): LibraryCount = error("Not here")

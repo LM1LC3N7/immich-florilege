@@ -8,7 +8,7 @@ Une application Android pour trier sans effort les photos d'un serveur [Immich](
 ressemblent, choisit la meilleure de chaque série, et vous validez d'un seul bouton. Les autres vont à la corbeille.
 
 <p>
-  <img src="captures/home-fr.webp" width="24%" alt="Accueil : 640 photos triées, 3 séries prêtes">
+  <img src="captures/home-fr.webp" width="24%" alt="Accueil : 640 photos triées, 3 séries prêtes, et le mois de juin au fil des ans">
   <img src="captures/series-fr.webp" width="24%" alt="Le choix proposé : une photo gardée par série">
   <img src="captures/viewer-fr.webp" width="24%" alt="Plein écran : un seul bouton pour garder la photo ou la mettre à la corbeille">
   <img src="captures/scene-fr.webp" width="24%" alt="Que gardez-vous : les photos côte à côte et leurs notes">

@@ -52,7 +52,10 @@ class TidyingTest {
                 selection: Selection?,
             ) = PhotoPage(emptyList())
 
-            override fun memory(today: LocalDate): Photo? = null
+            override fun memory(
+                today: LocalDate,
+                isOut: (String) -> Boolean,
+            ): Photo? = null
 
             override fun albums() = emptyList<Album>()
         }
