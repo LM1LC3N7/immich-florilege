@@ -31,7 +31,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 - Peu d'images de référence, sans date qui change avec les années. Après un changement voulu :
   `./gradlew recordRoborazziDebug`, regarder les images, les valider avec le code.
 - Captures du README : `CAPTURES=1 ./gradlew :app:testDebugUnitTest --tests '*ReferenceTest.pictures*'` les refait dans
-  `docs/captures`, après un changement visible de l'accueil, de la série ou du choix.
+  `docs/captures`, après un changement visible de l'accueil, de la série, du plein écran ou du choix.
 - Aucune photo de personne, aucun résultat d'utilisateur dans le dépôt.
 - La version `debug` signale dans le journal le travail lent sur l'écran et les fichiers oubliés (StrictMode).
 
