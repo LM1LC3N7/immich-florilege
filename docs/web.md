@@ -31,6 +31,13 @@ cd web && ../gradlew -p . site
 cd web/server && IMMICH_URL=http://192.168.1.20:2283 SITE=../build/site docker compose up -d
 ```
 
+Ou tout dans une image, sans Java ni Rust sur la machine (environ 3 min et 5 Go de mémoire sur 4 cœurs ;
+si Maven Central refuse avec « 429 », relancer : ce qui est déjà téléchargé est gardé) :
+
+```bash
+docker build -f web/server/Dockerfile -t florilege-web .
+```
+
 `IMMICH_URL` est l'adresse d'Immich vue depuis ce conteneur : `localhost` y désignerait le conteneur lui-même. La page est ensuite
 à `http://<cet ordinateur>:2284`.
 
@@ -38,6 +45,19 @@ Sur l'iPhone (**iOS 18.2 ou plus**) : ouvrir l'adresse dans Safari, puis Partage
 l'adresse montre les temps de lecture en bas de l'écran : c'est ce qu'il faut relever sur un iPhone prêté.
 
 La clé créée s'appelle « Florilège - web - … » dans Immich. Se déconnecter l'oublie dans le navigateur ; la supprimer se fait dans Immich.
+
+## Derrière une connexion (SSO)
+
+La page peut être placée derrière un proxy qui demande de se connecter d'abord (oauth2-proxy, par exemple). C'est une porte **en plus** : on
+se connecte ensuite à Immich comme d'habitude.
+
+- Protéger **tout** le site, `/api` compris, et ne publier aucun port qui contourne le proxy.
+- Le proxy doit laisser passer `Authorization` et `x-api-key` tels quels, et répondre 401 (ou une redirection) à `/api` sans session.
+- La page envoie le cookie du proxy avec chaque appel ; nginx le retire avant Immich.
+- Session expirée : nginx marque ses réponses (`X-Florilege`). Un refus sans cette marque vient du proxy : la page garde la clé et le tri, et
+  propose de se rouvrir. Les corrections de la série affichée sont gardées aussi.
+- `/health` répond sans interroger Immich.
+- Pas encore vérifié : l'icône et la connexion d'une page ajoutée à l'écran d'accueil d'un iPhone, qui peut avoir ses propres cookies.
 
 ## Comment c'est fait
 
@@ -61,6 +81,9 @@ Safari ── page (Compose, écrans d'Android) ── nginx ── Immich
 
 - nginx ne laisse passer que les demandes utiles à l'essai : lire, se connecter, créer et supprimer la clé. Toute autre est
   refusée, même si la page se trompait.
+- nginx ne regarde pas quels droits sont demandés à la création d'une clé : c'est la page qui n'en demande que de lecture. Une page
+  modifiée pourrait en créer une plus forte. Elle ne servirait à rien ici, où seules ces routes passent, mais elle marcherait
+  directement sur Immich.
 - La clé est en lecture seule, gardée dans le navigateur. Le mot de passe n'est ni gardé ni écrit dans un journal. En `http://`, la page
   refuse de se connecter hors d'une adresse de la maison.
 - Rien ne part ailleurs : Compose demande à Google les dessins qui lui manquent (✓, trophées). Ils sont dans `emoji.ttf` et `symbols.ttf`,

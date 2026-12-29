@@ -55,6 +55,10 @@ sealed interface News {
         val isRefused: Boolean,
         val cause: String,
     ) : News
+
+    /** See [Door]. */
+    @Serializable
+    data object Closed : News
 }
 
 /** What the trial is for: how long a phone takes. In milliseconds, added up. */

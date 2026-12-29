@@ -5,6 +5,7 @@ import co.milcent.florilege.engine.Raster
 import co.milcent.florilege.faces.ModelFaceReader
 import co.milcent.florilege.faces.Networks
 import co.milcent.florilege.immich.Credential
+import co.milcent.florilege.immich.Door
 import co.milcent.florilege.immich.ImmichApi
 import co.milcent.florilege.immich.ImmichException
 import co.milcent.florilege.immich.ImmichSource
@@ -112,6 +113,10 @@ private class Worker(
         } catch (e: IllegalStateException) {
             tell(News.Lost(isRefused = false, "faces: ${e.message}"))
         }
+    }
+
+    init {
+        Door.onClosed = { tell(News.Closed) }
     }
 
     private fun tell(news: News) = post(WIRE.encodeToString(News.serializer(), news))

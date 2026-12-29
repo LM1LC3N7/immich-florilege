@@ -38,6 +38,12 @@ server {
     }
     gzip_static on;
 
+    # Alive, without asking anything of Immich.
+    location = /health {
+        default_type text/plain;
+        return 200 "ok";
+    }
+
     location / {
         try_files $uri $uri/index.html =404;
     }
@@ -60,6 +66,8 @@ server {
         proxy_set_header Cookie "";
         proxy_hide_header Set-Cookie;
         client_max_body_size 1m;
+        # Tells the page that nothing in between, such as a login, answered instead.
+        add_header X-Florilege immich always;
         # No photo is written on the phone.
         proxy_hide_header Cache-Control;
         add_header Cache-Control no-store always;

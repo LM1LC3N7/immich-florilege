@@ -11,6 +11,7 @@ import co.milcent.florilege.immich.ConnectionFailure
 import co.milcent.florilege.immich.ConnectionProblem
 import co.milcent.florilege.immich.Connector
 import co.milcent.florilege.immich.Credential
+import co.milcent.florilege.immich.Door
 import co.milcent.florilege.immich.ImmichApi
 import co.milcent.florilege.immich.ImmichException
 import co.milcent.florilege.immich.ImmichSource
@@ -29,6 +30,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.SetSerializer
+import kotlinx.serialization.builtins.serializer
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
@@ -127,7 +131,11 @@ internal class Model(
             picture = ::picture,
         )
 
+    /** Asked once, not for each picture that is missing. */
+    private var toldClosed = false
+
     init {
+        Door.onClosed = ::closed
         val key = kept.getString(KEY, null)
         val user = kept.getString(USER, null)
         if (key != null && user != null) {
@@ -210,6 +218,7 @@ internal class Model(
 
     private fun search() {
         val now = state.value
+        toldClosed = false
         mutableState.update { it.copy(finished = false, connectionLost = false, lookedInVain = 0) }
         val key = kept.getString(KEY, null) ?: return
         val user = kept.getString(USER, null) ?: return
@@ -235,6 +244,10 @@ internal class Model(
             is News.Finished -> {
                 times.value = news.times
                 mutableState.update { it.copy(finished = true).broughtBack() }
+            }
+
+            News.Closed -> {
+                closed()
             }
 
             is News.Lost -> {
@@ -355,8 +368,17 @@ internal class Model(
     }
 
     private fun signOut() {
-        kept.edit { listOf(KEY, USER, NAME, SESSION).forEach(::remove) }
+        kept.edit { listOf(KEY, USER, NAME, SESSION, CHANGES).forEach(::remove) }
         // The worker has the key too: the page starts again from nothing.
+        reload()
+    }
+
+    /** What was sorted is kept already; what the person corrected on the series in front of them must be too. */
+    private fun closed() {
+        if (toldClosed) return
+        toldClosed = true
+        if (!confirm(CLOSED.said())) return
+        kept.putString(CHANGES, WIRE.encodeToString(CORRECTIONS, state.value.changes))
         reload()
     }
 
@@ -413,6 +435,7 @@ internal class Model(
             server = Server(origin, hasSso = false),
             address = origin,
             wantsTrash = false,
+            changes = read(CHANGES, CORRECTIONS).orEmpty().also { kept.edit { remove(CHANGES) } },
             alwaysExplain = kept.getBoolean(EXPLAIN, false),
             visits = visits.isOn,
             met = visits.met(),
@@ -451,8 +474,13 @@ internal class Model(
         const val EXPLAIN = "alwaysExplain"
         const val SERIES_SIZE = "seriesSize"
         const val ORDER = "order"
+        const val CHANGES = "changes"
+        val CORRECTIONS = MapSerializer(String.serializer(), SetSerializer(String.serializer()))
         const val UNDO = 20
 
+        val CLOSED =
+            "The login of your home has ended. Open the page again? What you sorted is kept." to
+                "La connexion à votre maison a expiré. Rouvrir la page ? Votre tri est gardé."
         val NOT_YET =
             "This web version is a trial: it does not do this yet, and changes nothing in Immich." to
                 "Cette version web est un essai : elle ne fait pas encore cela, et ne change rien dans Immich."
@@ -471,5 +499,7 @@ internal class Model(
 private fun host(origin: String): String = js("new URL(origin).hostname")
 
 private fun tell(text: String): Unit = js("{ alert(text); }")
+
+private fun confirm(text: String): Boolean = js("window.confirm(text)")
 
 private fun reload(): Unit = js("{ location.reload(); }")

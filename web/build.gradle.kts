@@ -23,6 +23,9 @@ val faces by tasks.registering(Exec::class) {
     outputs.file("faces/target/wasm32-unknown-unknown/release/florilege_faces.wasm")
 }
 
+/** Made elsewhere when the image is built: that machine has Java, and not Rust. */
+val madeFaces = providers.gradleProperty("faces").map<Any> { file(it) }.orElse(faces)
+
 /** All that the small server gives: build/site. */
 val site by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("site"))
@@ -30,7 +33,7 @@ val site by tasks.registering(Sync::class) {
     from("$phone/docs/logo/florilege.svg") { rename { "icon.svg" } }
     from("$phone/faces/src/main/resources/co/milcent/florilege/faces") { include("*.onnx") }
     from("$phone/LICENSE")
-    from(faces) { rename { "faces.wasm" } }
+    from(madeFaces) { rename { "faces.wasm" } }
     for (part in listOf("ui", "worker")) {
         val made = "$part/build/compileSync/wasmJs/main/productionExecutable"
         dependsOn(":$part:compileProductionExecutableKotlinWasmJsOptimize")

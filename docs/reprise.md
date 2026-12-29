@@ -12,7 +12,7 @@ une grande photothèque, et renvoie ses journaux.
 ## Où en est-on (29 décembre 2026, version 0.5.1)
 
 - `main` contient l'application Android. Un prototype web pour iPhone (dossier `web`, voir [web.md](web.md)) attend dans une demande
-  de fusion, en lecture seule. **Jamais essayé sur un vrai iPhone** : c'est l'étape suivante.
+  de fusion, en lecture seule. Elle peut être placée derrière un SSO. **Jamais essayé sur un vrai iPhone** : c'est l'étape suivante.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
