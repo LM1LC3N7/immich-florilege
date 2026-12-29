@@ -1,9 +1,11 @@
 package co.milcent.florilege
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.ColorScheme
@@ -54,8 +56,10 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import co.milcent.florilege.engine.Advice
@@ -81,6 +85,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.time.LocalDate
 
@@ -164,6 +169,13 @@ class ScreensTest {
             forgetImmich = {},
             followLeftovers = { done += "leftovers $it" },
             askPhone = { done += "ask" },
+            seeMemory = { done += "see $it" },
+            leaveMemory = { done += "leave memory" },
+            hideMemory = { id, isHidden ->
+                val hidden = shown.memories.hidden.let { if (isHidden) it + id else it - id }
+                shown = shown.copy(memories = shown.memories.copy(hidden = hidden))
+            },
+            openInImmich = { done += "open $it" },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -388,6 +400,13 @@ class ScreensTest {
         what: SemanticsNodeInteraction,
     ) {
         what.checkAccessibility()
+        picture(name, what)
+    }
+
+    private fun picture(
+        name: String,
+        what: SemanticsNodeInteraction,
+    ) {
         val dir = System.getenv("SCREENSHOT_DIR") ?: return
         val picture = what.captureToImage().asAndroidBitmap()
         File(dir, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -1032,6 +1051,148 @@ class ScreensTest {
         compose.onNodeWithText("Résultats").assertExists()
     }
 
+    private val month =
+        MemoryState(
+            listOf(2019, 2021, 2024).mapIndexed { n, year ->
+                Photo("${'a' + n}", "p.jpg", LocalDate.of(year, 6, 1 + n).toEpochDay() * 86_400_000L, 4000, 3000)
+            },
+            places = mapOf("a" to "Quimper, France"),
+        )
+
+    private fun showMonth(old: MemoryState = month) =
+        show(one(UiState(userName = "Mamie", answered = 30, sorted = 87, memories = old)))
+
+    private fun openMemory(year: Int) {
+        compose.onNodeWithContentDescription("Photo de $year").performScrollTo().performClick()
+        look()
+    }
+
+    @Test
+    fun `this month over the years, from the home screen to one photo and to Immich`() {
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo().assertIsDisplayed()
+        save("40-mois")
+        openMemory(2019)
+        compose.onNodeWithText("1er juin 2019", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Quimper, France").assertIsDisplayed()
+        save("41-souvenir")
+        assertEquals("one request, for this one", listOf<Any>("see a"), done)
+        compose.onNodeWithText("Voir dans Immich").performClick()
+        assertEquals("open a", done.last())
+        compose.onNodeWithContentDescription("Photo 1").performTouchInput { swipeLeft() }
+        look()
+        compose.onNodeWithText("2 juin 2021", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").performClick()
+        look()
+        compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
+        assertEquals("see c", done.last())
+        compose.onNodeWithContentDescription("Retour").performClick()
+        assertEquals("leave memory", done.last())
+        compose.onNodeWithText("Bonjour Mamie").assertExists()
+        look()
+        openMemory(2024)
+        compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.onNodeWithText("Bonjour Mamie").assertExists()
+    }
+
+    /** Android stopped the app behind Immich: the photos are found again later, maybe under a finger. */
+    @Test
+    fun `an old photo never opens by itself when it is found again`() {
+        showMonth()
+        openMemory(2019)
+        compose.onNodeWithText("Voir dans Immich").assertIsDisplayed()
+        shown = shown.copy(memories = MemoryState())
+        compose.onNodeWithText("Bonjour Mamie").assertExists()
+        shown = shown.copy(memories = month)
+        compose.onNodeWithText("Juin, au fil des ans").assertExists()
+        compose.onNodeWithText("Voir dans Immich").assertDoesNotExist()
+    }
+
+    @Test
+    fun `nothing can be kept nor trashed from a memory, and a painful one can be hidden`() {
+        showMonth()
+        openMemory(2021)
+        listOf(
+            "Garder",
+            "Corbeille",
+            "Gardée",
+        ).forEach { compose.onNodeWithText(it, substring = true).assertDoesNotExist() }
+        compose.onNodeWithText("Ne plus montrer cette photo").performClick()
+        // A second tap at the same place does not take it back.
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Cette photo ne sera plus montrée.").assertIsDisplayed()
+        save("42-souvenir-cache")
+        look()
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Ne plus montrer cette photo").assertIsDisplayed()
+    }
+
+    @Test
+    fun `without Immich there is no button to it`() {
+        show(
+            one(
+                UiState(
+                    answered = 30,
+                    sorted = 87,
+                    memories = month,
+                    isLocal = true,
+                    phone = PhoneState(canRead = true),
+                ),
+            ),
+        )
+        openMemory(2019)
+        compose.onNodeWithText("Voir dans Immich").assertDoesNotExist()
+        compose.onNodeWithText("Ne plus montrer cette photo").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the memory of today opens too, alone`() {
+        showMonth(MemoryState(month.photos.take(1)))
+        compose.onNodeWithText("1er juin 2019", substring = true).performScrollTo().performClick()
+        look()
+        compose.onNodeWithText("Voir dans Immich").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").assertDoesNotExist()
+        save("43-souvenir-seul")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w400dp-h860dp-night-420dpi")
+    fun `this month in the dark`() {
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo()
+        save("40-mois-nuit")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi")
+    fun `a memory with the largest text on a small phone`() {
+        RuntimeEnvironment.setFontScale(2f)
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo()
+        compose.onNodeWithContentDescription("Photo de 2024").performScrollTo()
+        save("40-mois-grand-texte")
+        openMemory(2019)
+        save("41-souvenir-grand-texte")
+        val photo = compose.onNodeWithContentDescription("Photo 1").getBoundsInRoot()
+        assertTrue("${photo.height}", photo.height > 150.dp)
+        compose.onNodeWithText("Ne plus montrer cette photo").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")
+    fun `a memory when the phone is on its side`() {
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo()
+        compose.onNodeWithContentDescription("Photo de 2024").performScrollTo()
+        save("40-mois-paysage")
+        openMemory(2019)
+        save("41-souvenir-paysage")
+        compose.onNodeWithText("Voir dans Immich").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").performScrollTo().assertIsDisplayed()
+    }
+
     @Test
     fun `the home screen counts the library and the work done`() {
         val count = LibraryCount(images = 12_345, videos = 321)
@@ -1039,7 +1200,7 @@ class ScreensTest {
         val state =
             UiState(userName = "Mamie", library = count, answered = 30, agreed = 26, sorted = 87, spare = 54)
                 .copy(spareBytes = 312_000_000, week = listOf(12, 0, 24, 8, 0, 31, 12))
-        show(one(state.copy(memory = memory)))
+        show(one(state.copy(memories = MemoryState(listOf(memory)))))
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
         compose.onNodeWithContentDescription("345 photos", substring = true).performScrollTo()
         compose.onNodeWithContentDescription("321 vidéos").performScrollTo()
@@ -1154,6 +1315,107 @@ class ScreensTest {
         save("15-corbeille-options")
         compose.onNodeWithText("Chercher une nouvelle version").performScrollTo()
         save("16-mise-a-jour")
+    }
+
+    /** Where the finger is, from 0 to 1. */
+    private fun swipe(progress: Float) =
+        compose.runOnIdle {
+            back.dispatchOnBackProgressed(BackEventCompat(0f, 0f, progress, BackEventCompat.EDGE_LEFT))
+        }
+
+    private fun startSwipe() {
+        compose.runOnIdle { back.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT)) }
+        swipe(0.3f)
+        swipe(0.6f)
+    }
+
+    private fun width(text: String) = compose.onNodeWithText(text).getBoundsInRoot().width
+
+    @Test
+    fun `a back gesture given up leaves the screen as it was`() {
+        showSeries(UiState(signedIn = true, waiting = series))
+        list().performScrollToNode(hasText("Série 3 sur 10"))
+        val before = compose.onNodeWithText("Série 3 sur 10").getBoundsInRoot()
+        val button = width("OK pour ces 10 séries")
+        startSwipe()
+        assertTrue(width("OK pour ces 10 séries") < button * 0.95f)
+        picture("50-geste-retour", compose.onRoot())
+        compose.onNodeWithText("Commencer").assertDoesNotExist()
+        compose.runOnIdle { back.dispatchOnBackCancelled() }
+        assertEquals(before, compose.onNodeWithText("Série 3 sur 10").getBoundsInRoot())
+        look()
+        compose.onNodeWithText("OK pour ces 10 séries").performClick()
+        assertEquals(series, accepted)
+    }
+
+    @Test
+    fun `a back gesture goes from the photo to the scene, the series and the home screen`() {
+        show(UiState(signedIn = true, waiting = series))
+        val home = width("Commencer")
+        compose.onNodeWithText("Commencer").performClick()
+        val ok = width("OK pour ces 10 séries")
+        compare()
+        val choice = width("Garder ce choix")
+        compose.onAllNodesWithText("Agrandir")[0].performScrollTo().performClick()
+
+        fun goBack(
+            text: String,
+            expected: Dp,
+        ) {
+            startSwipe()
+            // One screen at a time: nothing else can be touched or read out.
+            compose.onNodeWithText(text).assertDoesNotExist()
+            compose.runOnIdle { back.onBackPressed() }
+            assertEquals(expected, width(text))
+        }
+        goBack("Garder ce choix", choice)
+        goBack("OK pour ces 10 séries", ok)
+        goBack("Commencer", home)
+    }
+
+    @Test
+    fun `nothing moves under a back gesture when animations are off`() {
+        showSeries(UiState(signedIn = true, waiting = series))
+        val button = width("OK pour ces 10 séries")
+        animations(0f)
+        try {
+            startSwipe()
+            assertEquals(button, width("OK pour ces 10 séries"))
+            compose.runOnIdle { back.onBackPressed() }
+            compose.onNodeWithText("Commencer").assertIsDisplayed()
+        } finally {
+            animations(1f)
+        }
+    }
+
+    private fun animations(scale: Float) =
+        ReflectionHelpers.callStaticMethod<Unit>(
+            ValueAnimator::class.java,
+            "setDurationScale",
+            ReflectionHelpers.ClassParameter.from(Float::class.java, scale),
+        )
+
+    @Test
+    fun `a screen that comes by itself during a back gesture is at its place`() {
+        showSeries(UiState(signedIn = true))
+        startSwipe()
+        // The first scenes are found: the one that was to answer the gesture is gone.
+        shown = shown.copy(waiting = series)
+        val button = width("OK pour ces 10 séries")
+        compose.runOnIdle { back.dispatchOnBackCancelled() }
+        assertEquals(button, width("OK pour ces 10 séries"))
+        startSwipe()
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Commencer").assertIsDisplayed()
+        val home = width("Commencer")
+        // The place just touched is held back for a moment.
+        look()
+        compose.onNodeWithText("Commencer").performClick()
+        assertEquals(button, width("OK pour ces 10 séries"))
+        startSwipe()
+        assertTrue(width("OK pour ces 10 séries") < button)
+        compose.runOnIdle { back.onBackPressed() }
+        assertEquals(home, width("Commencer"))
     }
 
     @Test
@@ -1344,6 +1606,46 @@ class ScreensTest {
     }
 
     @Test
+    fun `the reminders are offered last, and only by an Immich that can look for them`() {
+        show(withTrash)
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        compose.onNodeWithText("Photos pense-bête").assertDoesNotExist()
+        shown = withTrash.copy(hasReminders = true, isLocal = true, phone = PhoneState(canRead = true))
+        compose.onNodeWithText("Tickets et factures").assertDoesNotExist()
+        compose.onNodeWithText("Photos ratées").assertExists()
+        compose.onNodeWithText("Photos pense-bête").assertDoesNotExist()
+        shown = withTrash.copy(hasReminders = true)
+        compose.onNodeWithText("Photos pense-bête").performScrollTo()
+        save("20-menage-pense-bete")
+        compose.onNodeWithText("Photos pense-bête").performClick()
+        assertEquals(listOf<Any>(Clutter.REMINDERS), done)
+        shown = shown.copy(tidy = tidy.copy(clutter = Clutter.REMINDERS, kept = setOf("b1")))
+        compose.onNodeWithText("Mettre 11 photos à la corbeille").assertIsDisplayed()
+        save("21-menage-pense-bete-page")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w400dp-h860dp-night-420dpi")
+    fun `the reminders in the dark`() = reminders("sombre")
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
+    fun `the reminders in very large text`() = reminders("texte-geant")
+
+    private fun reminders(name: String) {
+        show(withTrash.copy(hasReminders = true))
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        compose.onNodeWithText("Photos pense-bête").performScrollTo().assertIsDisplayed()
+        save("20-menage-pense-bete-$name")
+        compose.mainClock.autoAdvance = false
+        shown = shown.copy(tidy = TidyState(Clutter.REMINDERS))
+        Snapshot.sendApplyNotifications()
+        repeat(6) { compose.mainClock.advanceTimeBy(500) }
+        compose.onNodeWithText("Dans le doute, je ne montre pas la photo", substring = true).assertExists()
+        save("22-menage-pense-bete-attente-$name")
+    }
+
+    @Test
     fun `the cleaning shows what it looks for until there is a page`() {
         show(withTrash)
         compose.onNodeWithText("Ménage").performScrollTo().performClick()
@@ -1356,7 +1658,15 @@ class ScreensTest {
             compose.runOnIdle { shown = withTrash.copy(tidy = TidyState(clutter, seen = 40, total = 200)) }
             Snapshot.sendApplyNotifications()
             repeat(6) { compose.mainClock.advanceTimeBy(500) }
-            compose.onNodeWithText("Je regarde vos photos une à une", substring = true).assertExists()
+            val wait =
+                if (clutter ==
+                    Clutter.REMINDERS
+                ) {
+                    "Immich cherche vos photos"
+                } else {
+                    "Je regarde vos photos une à une"
+                }
+            compose.onNodeWithText(wait, substring = true).assertExists()
             compose.onNodeWithText("Touchez les photos à garder", substring = true).assertDoesNotExist()
             save("22-menage-attente-$clutter")
         }
@@ -1527,9 +1837,50 @@ class ScreensTest {
         compose.onNodeWithText("3 visites").assertIsDisplayed()
         compose.onNodeWithText("Un hérisson").assertDoesNotExist()
         save("32-carnet")
+        for (season in Season.entries) compose.onNodeWithText(season.liked).assertDoesNotExist()
         shown = withTrash.copy(met = Visitor.entries.associateWith { 2 })
         save("32-carnet-plein")
+        shown = shown.copy(season = Season.WINTER)
+        save("32-carnet-hiver")
+        val robin = compose.onNodeWithText("Un rouge-gorge").getBoundsInRoot()
+        assertTrue("on top", robin.top < compose.onNodeWithText("Un papillon").getBoundsInRoot().top)
     }
+
+    private val Season.liked get() =
+        when (this) {
+            Season.SPRING -> "Elle aime le printemps"
+            Season.SUMMER -> "Il aime l’été"
+            Season.AUTUMN -> "Il aime l’automne"
+            Season.WINTER -> "Il aime l’hiver"
+        }
+
+    @Test
+    fun `those of a season are not counted among the six`() {
+        show(withTrash.copy(met = mapOf(Visitor.CAT to 1, Visitor.ROBIN to 2, Visitor.CRAB to 1)))
+        compose.onNodeWithText("1 visiteur rencontré sur 6", useUnmergedTree = true).assertExists()
+    }
+
+    private fun seasons(name: String) {
+        val reward = Reward(sorted = 120, photos = 20, spareBytes = 48_000_000, best = advice.best, run = 1)
+        showSeries(withTrash)
+        compose.mainClock.autoAdvance = false
+        for (season in listOf(null) + Season.entries) {
+            shown = shown.copy(season = season, reward = null)
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(500)
+            shown = shown.copy(reward = reward)
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(1_900)
+            save("33-bravo-$name-${season?.name?.lowercase() ?: "sans"}")
+        }
+    }
+
+    @Test
+    fun `each season has its confetti`() = seasons("jour")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `each season has its confetti, in the dark too`() = seasons("nuit")
 
     @Test
     fun `an album or a period, in one touch`() {

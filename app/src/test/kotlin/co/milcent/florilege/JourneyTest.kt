@@ -31,6 +31,7 @@ import androidx.test.core.app.ApplicationProvider
 import co.milcent.florilege.engine.FaceReader
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Album
+import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.Connection
 import co.milcent.florilege.immich.ConnectionProblem
 import co.milcent.florilege.immich.Connector
@@ -56,6 +57,7 @@ import java.io.File
 import java.net.InetSocketAddress
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -98,7 +100,14 @@ class JourneyTest {
     private val tagged = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
+    private var hasSmartSearch = false
+
+    @Volatile
     private var hasTrash = true
+
+    /** This month in three past years: there is a photo in each. */
+    @Volatile
+    private var hasMonths = false
 
     @Volatile
     private var trashDown = false
@@ -239,7 +248,7 @@ class JourneyTest {
         }
         server.start()
         model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
-        compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, {}, { asked += it }) } } }
+        compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, {}, { asked += it }, {}) } } }
     }
 
     @After
@@ -276,7 +285,8 @@ class JourneyTest {
         val body =
             when (path) {
                 "server/features" -> {
-                    """{"trash":$hasTrash,"oauth":true,"passwordLogin":$takesPassword}"""
+                    """{"trash":$hasTrash,"oauth":true,"passwordLogin":$takesPassword,""" +
+                        """"smartSearch":$hasSmartSearch,"ocr":true}"""
                 }
 
                 "server/config" -> {
@@ -335,8 +345,23 @@ class JourneyTest {
                 }
 
                 "timeline/buckets" -> {
+                    if (hasMonths) {
+                        return Answer(
+                            MONTHS.joinToString(",", "[", "]") { """{"timeBucket":"$it","count":1}""" },
+                        )
+                    }
                     """[{"timeBucket":"2024-07-01","count":5},{"timeBucket":"2024-01-01T00:00:00.000Z","count":2},""" +
                         """{"timeBucket":"2012-12-01","count":3}]"""
+                }
+
+                "search/random" -> {
+                    // A day before the month that is wanted.
+                    val from =
+                        LocalDate
+                            .parse(
+                                request.body.substringAfter(""""gte":"""", "2000-01-01").take(10),
+                            ).plusDays(1)
+                    if (hasMonths) "[${memory(from)}]" else "[]"
                 }
 
                 "albums" -> {
@@ -345,6 +370,11 @@ class JourneyTest {
                     } else {
                         "[]"
                     }
+                }
+
+                // Turned off since the app asked, or a key without this right.
+                "search/smart" -> {
+                    return Answer(code = 403)
                 }
 
                 "search/metadata" -> {
@@ -409,6 +439,10 @@ class JourneyTest {
             """"isTrashed":${name in trashed},"checksum":"${Base64.getEncoder().encodeToString(phone.sha1(name))}",""" +
             """"exifInfo":{"make":"Pixel","fileSizeInByte":${size(name)}}}"""
     }
+
+    private fun memory(day: LocalDate) =
+        """{"id":"old${day.year}","ownerId":"me","originalFileName":"p.jpg","localDateTime":"${day}T10:00:00Z",""" +
+            """"exifInfo":{"make":"Pixel"}}"""
 
     private fun picture(name: String): Answer {
         val bitmap = drawing(name)
@@ -565,6 +599,35 @@ class JourneyTest {
     }
 
     @Test
+    fun `this month over the years, and a photo that is never shown again`() {
+        hasMonths = true
+        signIn()
+        until { model.state.value.memories.photos.size == 3 }
+        assertEquals(1, calls.count { it.endsWith("timeline/buckets") })
+        assertEquals(
+            "one for each year, and the first look of the search",
+            4,
+            calls.count { it.endsWith("search/random") },
+        )
+        waitFor("au fil des ans")
+        val id = "old${MONTHS[1].take(4)}"
+        compose.onNodeWithContentDescription("Photo de ${MONTHS[1].take(4)}").performScrollTo().tap()
+        until { "GET assets/$id" in calls }
+        compose.onNodeWithText("Ne plus montrer cette photo").tap()
+        compose.onNodeWithContentDescription("Retour").tap()
+        // Two years are left: a single old photo, as for a young library.
+        until {
+            model.state.value.memories.photos
+                .map { it.id } == listOf("old2000")
+        }
+        restart()
+        until { model.state.value.finished }
+        assertEquals(setOf(id), model.state.value.memories.hidden)
+        compose.runOnIdle { model.signOut() }
+        assertEquals(emptySet<String>(), model.state.value.memories.hidden)
+    }
+
+    @Test
     fun `the visitor of the first opening is still there once signed in`() {
         compose.runOnIdle { model.onStart() }
         val visitor = model.state.value.visitor
@@ -687,6 +750,22 @@ class JourneyTest {
         until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
         waitFor("Mettre 12 photos à la corbeille")
         assertEquals(0, model.state.value.sorted)
+    }
+
+    @Test
+    fun `an Immich that refuses the search of the reminders has none, and says no more`() {
+        hasSmartSearch = true
+        signIn()
+        waitFor("Commencer")
+        turnTrashOn()
+        until { model.state.value.hasReminders }
+        compose.runOnIdle { model.tidy(Clutter.REMINDERS) }
+        until {
+            model.state.value.tidy
+                ?.finished == true
+        }
+        val tidy = model.state.value.tidy!!
+        assertTrue(tidy.found.isEmpty() && !tidy.connectionLost)
     }
 
     @Test
@@ -1151,6 +1230,7 @@ class JourneyTest {
     private companion object {
         const val KEY = "api-key-of-the-test"
         const val LOGIN = """{"accessToken":"t","userId":"me","name":"Mamie"}"""
+        val MONTHS = (1L..3L).map { "${LocalDate.now().withDayOfMonth(1).minusYears(it)}" }
         val PHOTOS = listOf("c2", "c1", "b2", "b1", "a2", "a1", "x1")
         val SCREENSHOTS = List(15) { "s$it" }
     }

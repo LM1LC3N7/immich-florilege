@@ -169,12 +169,49 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 | Captures d'écran | Nom du fichier et aucun appareil photo ; plus de 30 jours |
 | Tickets, factures | Texte lu par Immich : au moins 3 mots de caisse et 3 prix ; plus de 2 ans |
 | Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
+| Photos pense-bête | Recherche d'Immich par le sens, puis texte lu ; prises par un appareil photo, plus de 6 mois (`Reminders`) |
 
 Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
 La vignette (3 Ko) suffit à reconnaître une photo nette : au-dessus de 14, l'aperçu n'est pas téléchargé. Sur ces 15 images,
 15,8 ou plus quand elles sont nettes, 12,6 ou moins avec un flou de 0,6 %. Mesuré sur un serveur : 88 ms par photo avant, 4 ms
 après. Un fichier lourd pour sa taille n'est pas flou : il n'est même pas téléchargé. Le flou de bougé, net dans un sens, échappe
 encore à cette mesure.
+
+#### Photos pense-bête : où s'arrêter
+La recherche d'Immich range **toutes** les photos de la plus proche à la plus lointaine, sans dire à quelle distance. « Une
+étiquette de prix » donne donc toujours des photos, même sans aucune étiquette. Une distance fixe ne vaudrait que pour un modèle.
+
+Immich donne la suite d'une page avec un curseur : la distance de sa dernière photo. Il accepte le même curseur avec d'autres
+mots. Pour chaque sujet (étiquettes, écrans, places de parking, tableaux), par pages de 50 :
+
+1. la dernière photo de la page fixe la limite ;
+2. la photo doit être dans cette limite pour le sujet dit de deux façons ;
+3. elle doit être **hors** de cette limite pour 30 choses que l'on garde (`DEAR`) : personnes, lettres, recettes, échographies,
+   tombes, dessins, œuvres, plats... Elle est donc plus proche du pense-bête que de chacune ;
+4. Immich a lu dessus au moins deux mots ou un chiffre, mais moins de 30 mots (une page), et rien qui dure : passeport, mot de
+   passe, ordonnance, garantie, naissance... ;
+5. la première page où rien ne reste arrête le sujet.
+
+La dernière page de la photothèque n'est jamais montrée : rien ne dit à quelle distance elle est. Avec moins de 50 photos, il n'y
+a donc rien. Au plus 33 questions par page, aucune par photo de la photothèque ; plus une par photo restante, pour son texte.
+
+Si Immich change le sens du curseur, tout reste dehors. Recherche ou lecture du texte éteinte : la ligne n'est pas dans le menu.
+Aucune autorisation de plus (`asset.read`).
+
+**Mesuré** sur un vrai Immich 4.0.1, avec 2 352 photos publiques (Open Images, étiquettes d'Open Food Facts, tableaux blancs),
+**pas sur les photos d'une famille** :
+
+| Modèle de recherche | Montrées | Étiquettes, sur 120 | Tableaux blancs, sur 21 | Montrées sans pense-bête connu |
+|---|---|---|---|---|
+| `ViT-B-16-SigLIP2__webli` (d'office en 4.0) | 80 | 33 | 14 | 9 sur 1 960, presque toutes des écrans |
+| `ViT-B-32__openai` (d'office avant) | 107 | 43 | 19 | 26 sur 1 960 : emballages, bouteilles, un jean vu de dos... |
+
+Dernière colonne : les mêmes photos, sans celles d'étiquettes, de tableaux ou d'écrans. L'ancien modèle se trompe plus : une
+photo d'objet peut être montrée. Beaucoup de pense-bête ne sont pas trouvés, c'est voulu. Places de parking : une seule photo trouvée
+(un garage), trop peu pour conclure. Durée sur cette machine : 2 à 7 secondes en tout, plus le chargement du modèle (15 s).
+
+Les phrases de `DEAR` ont été choisies en regardant ces mêmes photos : sur d'autres, le résultat sera sans doute moins bon. Les
+limites de 30 mots et de six mois sont choisies à la main.
 
 ## 4. Lire les visages
 

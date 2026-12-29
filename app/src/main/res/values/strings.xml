@@ -152,6 +152,11 @@
     <string name="scene_next">Next set</string>
     <string name="viewer_zoom">Zoom in</string>
     <string name="viewer_whole">Whole photo</string>
+    <string name="memory_month">%1$s, over the years</string>
+    <string name="memory_year">Photo from %1$d</string>
+    <string name="memory_open">See in Immich</string>
+    <string name="memory_hide">Don’t show this photo again</string>
+    <string name="memory_hidden">This photo won’t be shown again.</string>
     <string name="photo_missing">Photo not available yet</string>
     <plurals name="home_ready">
         <item quantity="one">%1$d set ready to sort</item>
@@ -280,6 +285,8 @@
     <string name="tidy_receipts_text">More than two years old. Keep those of building work and of large purchases.</string>
     <string name="tidy_blurred">Failed photos</string>
     <string name="tidy_blurred_text">Blurred all over, black or empty</string>
+    <string name="tidy_reminders">Photos taken as a reminder</string>
+    <string name="tidy_reminders_text">Price tags, screens, parking spaces, whiteboards. More than six months old.</string>
     <string name="tidy_spared">I never offer a favorite, a photo in an album, or one with a person that Immich knows.</string>
     <string name="tidy_needs_trash">To clean up, first turn on the Immich trash: what goes can be taken back.</string>
     <string name="tidy_turn_on">Turn on the trash</string>
@@ -385,8 +392,20 @@
     <string name="visitor_hedgehog_answer">Rolled up!</string>
     <string name="visitor_ducks">A family of ducks</string>
     <string name="visitor_ducks_answer">Quack quack!</string>
+    <string name="visitor_swallow">A swallow</string>
+    <string name="visitor_swallow_answer">Whoosh!</string>
+    <string name="visitor_crab">A crab</string>
+    <string name="visitor_crab_answer">Click, clack!</string>
+    <string name="visitor_squirrel">A squirrel</string>
+    <string name="visitor_squirrel_answer">Crunch, crunch!</string>
+    <string name="visitor_robin">A robin</string>
+    <string name="visitor_robin_answer">Tweet, tweet!</string>
     <string name="meetings_title">Visitors’ book</string>
-    <string name="meetings_text">Small visitors come by now and then. Tap them!</string>
+    <string name="meetings_text">Small visitors come by now and then. Some have their season. Tap them!</string>
+    <string name="meetings_spring">It likes the spring</string>
+    <string name="meetings_summer">It likes the summer</string>
+    <string name="meetings_autumn">It likes the autumn</string>
+    <string name="meetings_winter">It likes the winter</string>
     <string name="meetings_unknown">Not met yet</string>
     <string name="options_visits">Small surprise visitors, now and then</string>
     <plurals name="meetings_met">
@@ -474,6 +493,7 @@
     </plurals>
     <string name="wait_long">Nothing to choose among those: they are all different, or already sorted. I go on further. You can close the app, I will pick up where I left off.</string>
     <string name="tidy_wait">I look at your photos one by one, and only show what is no longer useful.</string>
+    <string name="tidy_wait_reminders">Immich looks for your photos of price tags, screens or parking spaces. When in doubt, I do not show the photo.</string>
     <string name="how_title">How the app chooses</string>
     <string name="how_row">Explained step by step</string>
     <string name="how_intro">I only make suggestions. Here is how I go about it, step by step.</string>

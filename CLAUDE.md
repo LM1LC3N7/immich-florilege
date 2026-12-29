@@ -28,7 +28,9 @@ commands above before pushing.
 - `faces`: eyes and smile; `Network` runs the two ONNX models in plain Kotlin, checked against ONNX Runtime in the tests (1.28 at most: telemetry
   after; Dependabot is told so).
 - `immich`: API client, login and key creation, `Simulation` that ties everything together.
-- `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`) and all the work; `Screens.kt`
+- `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`), the answers given and who is signed in.
+  One class for each other work, which changes that state and knows nothing of the view model: `Analysis`, `Sending`, `PhoneMoves`, `SignIn`,
+  `Updates`, `Tidying`, `Asking`, `Memories`... `Library` tells where the photos are, `Answers` saves, `Stored` has the names of the options. `Screens.kt`
   chooses the screen (`TriApp`) and defines what a screen may do (`Actions`); one file for each other screen (`HomeScreen`,
   `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
   code that touches the photos of the phone.
@@ -44,7 +46,9 @@ commands above before pushing.
 - **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
   has them. What is undone goes first. The answers of the trial are never applied without being asked.
 - **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves
-  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine.
+  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine. `Reminders` asks the search
+  of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
+  Measure any change of words on two search models (docs/moteur.md).
 - **Two sources, one engine**: `PhotoSource` lists the photos (`ImmichSource`, `PhoneSource`) and `Bin` removes them (`Trash`,
   `PhoneBin`). `Simulation` and `Cleaning` know nothing else. Without Immich the phone holds the only copy: say so wherever the
   trash is spoken of, and `PhoneBin` looks again that a kept photo is still there just before.
@@ -78,7 +82,7 @@ commands above before pushing.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
   One exception, asked for: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
   that series is there, one hour at most, and never again (`SEARCHED`). The costly work last: faces
-  are read once the scenes are known. What is saved after each group is written at most every 5 s (`saveSoon`).
+  are read once the scenes are known. What is noted after each group is added at the end of a file (`PhotoLog`).
 - **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.
 - **Large libraries**: tens of thousands of photos on a real phone. Nothing that compares each photo with all the others, and at most
   `PICTURES_IN_MEMORY` decoded pictures at once (Android gives 256 MB).
@@ -117,11 +121,19 @@ commands above before pushing.
 - **Weak network**: reads are tried again (`ImmichApi.request`), the analysis restarts alone; the scenes already found stay usable.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
   blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
+- **Old photos** (`Memories`, `MemoryViewer`): one request for the years, one for each of a few of them, after the first series; the place only
+  for the photo that is opened. Never a photo that waits to be sorted, was not kept or was hidden (names only, on the phone). Nothing is kept
+  nor trashed from there.
+- **Link to Immich** (`ImmichLink`): `immich://asset?id=`, to the named app only, else `/photos?at=` on the saved server. Never my.immich.app,
+  which would tell the id outside. That app has no link to a date: it opens the photo, whose menu leads to the timeline.
 - **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
 - **Icon**: two photos and a bunch of flowers on yellow, sources in `docs/logo`. Never the flower of Immich, a trademark. Themed version
   in `ic_launcher_monochrome` (cut out shapes).
 - **Colors**: only the roles of the phone's dynamic scheme (`MaterialTheme.colorScheme`), never a fixed color, except
-  black and white around a full screen photo. That screen is dark by day too (`DarkTheme`).
+  black and white around a full screen photo. That screen is dark by day too (`DarkTheme`). Drawings have their own: the visitors, and
+  the autumn leaves of the confetti, since blue leaves say nothing of the autumn (`LEAVES`).
+- **Seasons** (`Season`): whole months, the country from the time zone, never a place asked nor a network. Null in the tropics and in doubt:
+  the app as it always was. Only for drawings, never a holiday, never a hurry. Tests give the season, they never depend on today's.
 - User-facing text in English (`values/`) and French (`values-fr/`). README.md in English and docs/fr.md in French say the
   same: change both. The other docs in French, code comments in English that explain why.
 - **Logs** (tag `Florilege`): error types and status codes only, never an address, a name or a file name. They are part of
@@ -132,6 +144,8 @@ commands above before pushing.
 - **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.
 - **Visitors** (`Visits.kt`, `VisitScreens.kt`, `VisitorDrawings.kt`): never beside photos to sort, never over the main buttons,
   nobody when animations are off, nothing to miss. The first ones come early (first opening, second OK). Drawn in code; enum names are stored, never rename them.
+  One comes only in its season (`Visitor.season`): not counted in the notebook (`USUAL`) nor shown there before it was met, so that nothing
+  is missing the rest of the year. The very first visitor is never one of these.
 - CI: three jobs side by side (scripts, tests, release). `lintVitalRelease` is left out there since `lintRelease` looks for more. The
   cache is written by main only: that is why the CI also runs on main when the build changes.
 - **Dependencies**: `gradle/verification-metadata.xml` holds the SHA-256 of each file Gradle downloads; an unknown one stops the
@@ -147,6 +161,7 @@ commands above before pushing.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
 - **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed
   proves nothing: see it fail once (`AccessibilityProbeTest`).
+- **Way back**: each screen has its `BackHandler`. `followsBack`, at the root, only draws the gesture: one screen at a time, never two.
 - **Gestures** always have a button that does the same; what changes by itself is read out (`liveRegion`); the rest in
   docs/ergonomie.md.
 - Test pictures: never commit photos of people, never retouch a real face.

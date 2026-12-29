@@ -16,7 +16,8 @@ import kotlin.random.Random
 class VisitsTest {
     private val kept =
         ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("visits", Context.MODE_PRIVATE)
-    private val visits = Visits(kept, Random(7))
+    private var season: Season? = null
+    private val visits = Visits(kept, Random(7)) { season }
 
     @Test
     fun `somebody comes the first time, then now and then, never the same twice in a row`() {
@@ -35,7 +36,7 @@ class VisitsTest {
         }
         assertEquals("not always as long", setOf(1, 2, 3, 4), gaps.toSet())
         assertEquals("every two or three times", 2.5, gaps.average(), 0.3)
-        assertEquals(Visitor.entries.toSet(), visits.met().keys)
+        assertEquals(Visitor.USUAL.toSet(), visits.met().keys)
         assertEquals(gaps.size, visits.met().values.sum())
     }
 
@@ -78,6 +79,49 @@ class VisitsTest {
             assertNull(visits.sorted())
         }
         assertEquals(mapOf(Visitor.CAT to 1), Visits(kept).met())
+    }
+
+    @Test
+    fun `each season brings its own among the others, and they are gone with it`() {
+        for (now in Season.entries) {
+            season = now
+            val came = List(400) { visits.opened()?.also(visits::meet) }.filterNotNull()
+            val own = Visitor.entries.single { it.season == now }
+            assertEquals((Visitor.USUAL + own).toSet(), came.toSet())
+            // One among seven: it does not take the place of the others.
+            assertTrue("$own", came.count { it == own } in came.size / 14..came.size / 4)
+        }
+        season = null
+        assertTrue(List(400) { visits.opened()?.also(visits::meet) }.all { it?.season == null })
+        assertEquals("who was met stays in the notebook", Visitor.entries.toSet(), visits.met().keys)
+    }
+
+    @Test
+    fun `the first one of all is never of a season`() {
+        for (now in Season.entries) {
+            season = now
+            repeat(50) {
+                kept.edit().clear().commit()
+                assertEquals(null, visits.opened()!!.season)
+            }
+        }
+    }
+
+    @Test
+    fun `what version 0_5_1 has saved is still read`() {
+        kept
+            .edit()
+            .putInt("met-CAT", 3)
+            .putInt("met-DUCKS", 1)
+            .putString("lastVisitor", "CAT")
+            .putInt("openingsToVisit", 2)
+            .putInt("seriesToVisit", 5)
+            .putBoolean("visits", true)
+            .commit()
+        season = Season.WINTER
+        assertEquals(mapOf(Visitor.CAT to 3, Visitor.DUCKS to 1), visits.met())
+        assertNull(visits.opened())
+        assertTrue(visits.opened() !in listOf(null, Visitor.CAT))
     }
 
     @Test

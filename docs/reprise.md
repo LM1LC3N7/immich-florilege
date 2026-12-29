@@ -9,25 +9,20 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (29 décembre 2026, version 0.5.1)
+## Où en est-on (29 décembre 2026, version 0.6.0)
 
 - `main` contient tout. Rien n'attend dans une autre branche.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
-- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0, 0.3.1, 0.3.2, 0.4.0, 0.5.0 et 0.5.1. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
-  à la 0.2.1.
-- 0.3.1 : prénom seul à l'accueil, anneau corrigé, captures dans les deux README (faites par `ReferenceTest`, voir
-  [tests.md](tests.md)).
-- 0.4.0 : connexion par SSO, qui marche sur le téléphone de la personne.
-- 0.5.0 : ce qu'a montré un essai avec une personne qui découvre, voir [ergonomie.md](ergonomie.md).
-- 0.5.1 : les premiers petits visiteurs arrivent plus tôt.
-- 0.3.2 : une seule photo gardée quand deux presque identiques sont dans des albums différents.
-- La 0.3.0 suit un audit complet (dépendances, chaîne de fabrication, liste des tâches, annonce) : piles et légendes protégées,
-  dépendances réduites et vérifiées par empreinte, APK compilé à part, nouvelle icône, README en anglais ([fr.md](fr.md) en français).
-- La CI prend environ 5 min 30, contre 9 à 14 avant, en trois tâches côte à côte. La lancer sur une demande requiert un accord
+- 0.6.0 : saisons, souvenirs du mois et lien vers Immich, photos pense-bête, geste de retour. Rien de
+  tout cela n'a été essayé sur un vrai téléphone. La recherche des pense-bête l'a été sur un vrai Immich 4.0.1, avec des photos publiques.
+- Les branches fusionnées sont supprimées par GitHub.
+- Ce que chaque version a changé est dans [CHANGELOG.md](../CHANGELOG.md).
+- La CI prend environ 5 min 30. La lancer sur une demande requiert un accord
   explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`). Elle ne part pas sur un brouillon.
-- Essayé sur un vrai téléphone : connexion, tri, corbeille d'Immich, personnes rares, visiteurs. La version 32 y est jugée bonne.
+- Essayé sur un vrai téléphone : connexion (SSO compris), tri, corbeille d'Immich, mise à jour depuis l'application, personnes rares,
+  visiteurs. La version de test 32 y est jugée bonne.
 - Pas encore essayé sur un vrai téléphone : le mode sans Immich (vérifié sur émulateur Android 15 : lecture, 7 photos à la
   corbeille, une reprise), l'autorisation du réseau local d'Android 17, l'affichage à l'horizontale, l'ordre des groupes
   prometteurs sur une grande photothèque.
@@ -42,18 +37,20 @@ une grande photothèque, et renvoie ses journaux.
 | Jamais de suppression définitive | Une erreur doit toujours pouvoir se reprendre |
 | Étiquette « Florilège » sur les photos gardées | Seule mémoire du tri qui survit à une réinstallation ; ne jamais la renommer |
 | Icône : deux photos et un bouquet, sur fond jaune ([logo](logo/)) | Proposée par la personne ; la fleur d'Immich, une marque, n'y est plus |
-| Réglage personnel des poids : non | Mesuré : 84,5 % → 85,0 %, pas la peine |
+| Réglage personnel des poids : non | Mesuré sur 207 séries : 84,5 % → 85,0 % de bons choix, pas la peine |
 | Comparaison en famille : pas encore | À reprendre seulement si on le demande |
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
 | Les doublons d'Immich servent au départ, pas au choix | Il en manque beaucoup et se trompe parfois : voir [moteur.md](moteur.md) |
-| Bravo qui attend, « Résultats » dans les options, accueil inchangé, bouton « Corbeille » | Les quatre décisions de l'audit d'ergonomie (demande de fusion n° 2, documentation seule) |
+| Bravo qui attend, « Résultats » dans les options, accueil inchangé, bouton « Corbeille » | Décisions de l'[audit d'ergonomie](audit-ux.md) |
 | ONNX Runtime des tests reste en 1.28 | La suite contient la télémétrie de Microsoft ; Dependabot ne la propose plus |
-| Toutes les photos d'une série sur sa carte, à glisser et en petit | Décision E du deuxième audit d'ergonomie (l'OK jetait des photos jamais montrées), puis essai avec une personne qui découvre |
+| Toutes les photos d'une série sur sa carte, à glisser et en petit | Décision E du même audit (l'OK jetait des photos jamais montrées), puis essai avec une personne qui découvre |
 | L'adresse d'abord, « Surprise » par défaut, pas de bouton « Zoomer » | Demandé après cet essai |
 | Deux pages de document ne vont jamais ensemble | Demandé ; deux pages différentes se ressemblent autant que deux photos de la même |
 | La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois. Les autres séries se préparent pendant le tri |
 | `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |
 | « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |
+| « Voir dans Immich » ouvre la photo, pas la chronologie | L'appli Immich 4.0.1 n'a pas de lien vers une date ; sans elle, la page web s'ouvre bien dans la chronologie |
+| Les feuilles d'automne ont leurs couleurs, pas celles du téléphone | Des feuilles bleues ne disent rien de l'automne |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
 ## Ensuite
@@ -63,7 +60,7 @@ Dans l'ordre de [TODO.md](../TODO.md) :
 1. « Avant de donner l'application aux proches » : surtout des essais sur de vraies photos et un vrai téléphone, par la personne.
 2. Donner l'application à la famille.
 3. « Avant de l'annoncer à la communauté ». Le nom et la phrase sur l'IA sont des décisions de la personne.
-4. Découper `TriViewModel`, devenu long. Pas urgent.
+4. `TriViewModel` est découpé (une classe par travail, voir CLAUDE.md). Ne pas y remettre ce qui a déjà sa classe.
 
 La vraie clé de signature ne passe jamais par un assistant.
 

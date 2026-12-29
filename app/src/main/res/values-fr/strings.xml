@@ -159,6 +159,11 @@
     <string name="scene_next">Série suivante</string>
     <string name="viewer_zoom">Zoomer</string>
     <string name="viewer_whole">Photo entière</string>
+    <string name="memory_month">%1$s, au fil des ans</string>
+    <string name="memory_year">Photo de %1$d</string>
+    <string name="memory_open">Voir dans Immich</string>
+    <string name="memory_hide">Ne plus montrer cette photo</string>
+    <string name="memory_hidden">Cette photo ne sera plus montrée.</string>
     <string name="photo_missing">Photo pas encore disponible</string>
     <plurals name="home_ready">
         <item quantity="one">%1$d série prête à trier</item>
@@ -301,6 +306,8 @@
     <string name="tidy_receipts_text">Ceux de plus de deux ans. Gardez ceux des travaux et des gros achats.</string>
     <string name="tidy_blurred">Photos ratées</string>
     <string name="tidy_blurred_text">Entièrement floues, noires ou vides</string>
+    <string name="tidy_reminders">Photos pense-bête</string>
+    <string name="tidy_reminders_text">Étiquettes, écrans, places de parking, tableaux. Celles de plus de six mois.</string>
     <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich.</string>
     <string name="tidy_needs_trash">Pour faire le ménage, activez d’abord la corbeille d’Immich : ce qui part peut être repris.</string>
     <string name="tidy_turn_on">Activer la corbeille</string>
@@ -412,8 +419,20 @@
     <string name="visitor_hedgehog_answer">Pouf, en boule !</string>
     <string name="visitor_ducks">Une famille de canards</string>
     <string name="visitor_ducks_answer">Coin coin !</string>
+    <string name="visitor_swallow">Une hirondelle</string>
+    <string name="visitor_swallow_answer">Elle file !</string>
+    <string name="visitor_crab">Un crabe</string>
+    <string name="visitor_crab_answer">Clac, clac !</string>
+    <string name="visitor_squirrel">Un écureuil</string>
+    <string name="visitor_squirrel_answer">Croc, croc !</string>
+    <string name="visitor_robin">Un rouge-gorge</string>
+    <string name="visitor_robin_answer">Tuit, tuit !</string>
     <string name="meetings_title">Carnet des visiteurs</string>
-    <string name="meetings_text">De petits visiteurs passent de temps en temps. Touchez-les !</string>
+    <string name="meetings_text">De petits visiteurs passent de temps en temps. Certains ont leur saison. Touchez-les !</string>
+    <string name="meetings_spring">Elle aime le printemps</string>
+    <string name="meetings_summer">Il aime l’été</string>
+    <string name="meetings_autumn">Il aime l’automne</string>
+    <string name="meetings_winter">Il aime l’hiver</string>
     <string name="meetings_unknown">Pas encore rencontré</string>
     <string name="options_visits">De petits visiteurs surprises, de temps en temps</string>
     <plurals name="meetings_met">
@@ -507,6 +526,7 @@
     </plurals>
     <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
     <string name="tidy_wait">Je regarde vos photos une à une, et je n’en montre que ce qui ne sert plus.</string>
+    <string name="tidy_wait_reminders">Immich cherche vos photos d’étiquettes, d’écrans ou de parking. Dans le doute, je ne montre pas la photo.</string>
     <string name="how_title">Comment l’application choisit</string>
     <string name="how_row">L’explication, étape par étape</string>
     <string name="how_intro">Je ne fais que proposer. Voici comment je m’y prends, étape par étape.</string>

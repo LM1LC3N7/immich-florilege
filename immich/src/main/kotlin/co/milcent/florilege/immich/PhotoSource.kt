@@ -10,6 +10,9 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
+/** On the wall where it was taken. */
+val Photo.day: LocalDate get() = LocalDate.ofEpochDay(Math.floorDiv(takenAt, 24 * 3_600_000L))
+
 /** Some photos, and where the next ones are. */
 class PhotoPage(
     val photos: List<Photo>,
@@ -83,6 +86,10 @@ interface PhotoSource {
     @Throws(IOException::class)
     fun countPerson(id: String): Int = 0
 
+    /** Whether [clutter] can be told from the rest here. */
+    @Throws(IOException::class)
+    fun knows(clutter: Clutter): Boolean
+
     /** Photos that may be clutter: [Cleaning] then looks closer. */
     @Throws(IOException::class)
     fun clutter(
@@ -100,7 +107,22 @@ interface PhotoSource {
 
     /** A photo of around this day in an earlier year, else any old one, else null. */
     @Throws(IOException::class)
-    fun memory(today: LocalDate): Photo?
+    fun memory(
+        today: LocalDate,
+        isOut: (String) -> Boolean = { false },
+    ): Photo?
+
+    /** Some photos of this month in [years] past years, by year; nothing when there are not as many years. */
+    @Throws(IOException::class)
+    fun sameMonth(
+        today: LocalDate,
+        years: Int,
+        isOut: (String) -> Boolean,
+    ): Map<Int, List<Photo>> = emptyMap()
+
+    /** Where the photo was taken, in words. */
+    @Throws(IOException::class)
+    fun place(id: String): String? = null
 
     @Throws(IOException::class)
     fun albums(): List<Album>
@@ -115,6 +137,8 @@ class ClutterPage(
     val photos: List<Photo>,
     val next: Place?,
     val seen: Int,
+    /** Where to go on from when [Cleaning] finds nothing on this page. */
+    val otherwise: Place? = next,
 )
 
 /** The photos of one user of an Immich server. */
@@ -205,13 +229,30 @@ class ImmichSource(
 
     override fun count() = api.count()
 
-    override fun memory(today: LocalDate) = api.memory(userId, today)
+    override fun memory(
+        today: LocalDate,
+        isOut: (String) -> Boolean,
+    ) = api.memory(userId, today, isOut = isOut)
+
+    override fun sameMonth(
+        today: LocalDate,
+        years: Int,
+        isOut: (String) -> Boolean,
+    ) = api.sameMonth(userId, today, years, isOut = isOut)
+
+    override fun place(id: String) = api.place(id)
 
     override fun albums() = api.albums()
 
     override fun years() = api.years()
 
-    override fun count(clutter: Clutter): Int = filters(clutter).sumOf(api::count)
+    /** The reminders need the search by meaning and the reading of the text, which can each be off in Immich. */
+    override fun knows(clutter: Clutter): Boolean =
+        clutter != Clutter.REMINDERS || api.features().let { it.smartSearch && it.ocr }
+
+    /** Not told for the reminders: the search stops long before the end of the library. */
+    override fun count(clutter: Clutter): Int =
+        if (clutter == Clutter.REMINDERS) 0 else filters(clutter).sumOf(api::count)
 
     /** The library may hold 100 000 photos: the server chooses the candidates, and the most likely ones come first. */
     override fun clutter(
@@ -219,6 +260,7 @@ class ImmichSource(
         place: Place,
         size: Int,
     ): ClutterPage {
+        if (clutter == Clutter.REMINDERS) return reminders(place)
         val passes = filters(clutter)
         val page = api.search(passes[place.pass], place.cursor, size)
         val next =
@@ -230,6 +272,19 @@ class ImmichSource(
         return ClutterPage(own(page.items), next, page.items.size)
     }
 
+    /** An Immich that does not answer this search, or no longer, has no reminders: it is no failure. */
+    private fun reminders(place: Place): ClutterPage {
+        val page =
+            try {
+                // A camera: what was received or saved is another matter.
+                Reminders(api).page(place, filter(REMINDER_AGE, hasCamera = true))
+            } catch (e: ImmichException) {
+                if (e.status == 401 || e.isPassing) throw e
+                return ClutterPage(emptyList(), null, 0)
+            }
+        return ClutterPage(own(page.items), page.next, page.seen, page.otherwise)
+    }
+
     private fun filters(clutter: Clutter): List<SearchFilter> =
         when (clutter) {
             Clutter.SCREENSHOTS -> {
@@ -238,6 +293,11 @@ class ImmichSource(
 
             Clutter.RECEIPTS -> {
                 listOf(filter(RECEIPT_AGE, or = RECEIPT_WORDS.map { SearchBranch(ocr = Matches(it)) }))
+            }
+
+            // They have a search of their own.
+            Clutter.REMINDERS -> {
+                emptyList()
             }
 
             // A blurred photo makes a small file: the smallest ones first, so that the first page is soon full.
@@ -268,6 +328,9 @@ class ImmichSource(
     private companion object {
         /** Two years: the time a receipt serves as a guarantee in Europe. */
         const val RECEIPT_AGE = 730L
+
+        /** Six months: the car is no longer parked there, and what the label was for is bought. */
+        const val REMINDER_AGE = 182L
         const val TINY_FILE = 1_000_000L
 
         /** A place where something is likely: just what is around it. */
