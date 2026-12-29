@@ -13,11 +13,12 @@ Sur de vraies photos de famille :
 Sur un vrai téléphone :
 
 - [ ] Essayer avec TalkBack et le texte au plus grand
+- [ ] Refaire l'essai avec une personne qui découvre, avec les cartes à glisser et l'adresse d'abord
 - [ ] Photos du téléphone : essayer la corbeille, et vérifier que l'app Immich ne renvoie pas une photo retirée
 
 ## Avant de l'annoncer à la communauté
 
-- [ ] SSO : essayer sur un vrai téléphone, avec un vrai service (Authelia, Authentik...)
+- [x] SSO : essayé sur un vrai téléphone
 - [ ] Sans Immich : essayer sur un vrai téléphone, d'abord sur un petit lot
 - [ ] Essayer la première recherche écran éteint, sur un vrai téléphone (Android 17)
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
@@ -52,7 +53,7 @@ Sur un vrai téléphone :
 - [x] Connexion simple, clé d'API en lecture seule créée automatiquement
 - [x] Moteur : candidates, scènes, classement, confiance
 - [x] Choix déjà faits, un seul OK pour 10 séries, corrections et résultats
-- [x] Démarrage rapide, plein écran à glisser, ordre récent ou « Surprise »
+- [x] Démarrage rapide, plein écran à glisser, ordre « Surprise » (par défaut) ou récent
 - [x] Composition : horizon penché, sujet coupé, place du visage
 - [x] Habillage « Formes », couleurs du téléphone
 - [x] Réglage personnel d'après les réponses : mesuré sur 207 séries, 84,5 % → 85,0 % de bons choix. Pas la peine

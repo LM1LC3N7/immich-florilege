@@ -20,7 +20,7 @@ images libres reprises 6 fois par calcul : 0,16 au plus pour une même scène, 0
 
 **Le départ avec Immich** (`PhotoSource.promising`). La liste complète peut prendre une minute, et les premières pages ne rien
 contenir de neuf. En même temps qu'elle, l'application demande les doublons d'Immich et lit 100 photos autour des 8 derniers
-endroits où deux photos du même moment vont ensemble (au hasard en mode « Surprise »), sauf ce qui est déjà trié. Toute la
+endroits où deux photos du même moment vont ensemble (au hasard en mode « Surprise », celui de départ), sauf ce qui est déjà trié. Toute la
 rafale est là, pas seulement les deux photos d'Immich. Mesuré sur un vrai Immich de 100 000 photos dont les 40 000 dernières
 étaient triées : premier groupe comparé en 1,5 s au lieu de 3,2 s, et 1,2 s au lieu de 15,2 s avec 0,3 s d'attente par page.
 

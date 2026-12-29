@@ -74,6 +74,7 @@ internal fun SceneScreen(
     first: Int,
     kept: (Advice) -> Set<String>,
     alwaysExplain: Boolean,
+    toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     onChange: (Advice, Set<String>) -> Unit,
     onLeave: (Int) -> Unit,
@@ -91,7 +92,7 @@ internal fun SceneScreen(
     }
     val shown = enlarged
     if (shown != null) {
-        PhotoViewer(series, shown, kept, picture, toggle) { scene ->
+        PhotoViewer(series, shown, kept, toTrash, picture, toggle) { scene ->
             enlarged = null
             pager.requestScrollToPage(scene)
         }

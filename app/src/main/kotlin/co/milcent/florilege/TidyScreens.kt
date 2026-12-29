@@ -176,6 +176,7 @@ private fun TidyPage(
             all,
             0 to open,
             { tidy.kept },
+            state.trash,
             actions.picture,
             onToggle = { _, id -> actions.keepTidy(id) },
             onClose = { opened = null },
@@ -338,6 +339,7 @@ internal fun RemovedScreen(
             all,
             0 to open,
             { back },
+            toTrash = true,
             actions.picture,
             onToggle = { _, id ->
                 if (id !in back && (asked != id || state.removedLost)) {

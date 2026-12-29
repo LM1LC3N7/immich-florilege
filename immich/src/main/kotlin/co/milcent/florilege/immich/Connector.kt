@@ -48,6 +48,13 @@ enum class ConnectionProblem {
     SIGNED_OUT,
 }
 
+/** An Immich that answers, and how it lets people in. */
+data class Server(
+    val address: String,
+    val takesPassword: Boolean = true,
+    val hasSso: Boolean = true,
+)
+
 class ConnectionFailure(
     val problem: ConnectionProblem,
     cause: Throwable? = null,
@@ -99,6 +106,18 @@ class Connector(
         return keep(origin, login, canTrash)
     }
 
+    /** Before anything is asked: only what this Immich accepts has to be shown. */
+    fun find(address: String): Server {
+        val origin = findServer(address)
+        return try {
+            val features = ImmichApi(origin).features()
+            Server(origin, features.passwordLogin, features.oauth)
+        } catch (_: IOException) {
+            // It has just answered: the sign in will tell.
+            Server(origin)
+        }
+    }
+
     /**
      * First half of a sign in through the service that Immich trusts (OAuth). The password is typed in the browser, on the
      * page of that service: the app never sees it. Then [finishSso], with what the browser gave back.
@@ -111,7 +130,7 @@ class Connector(
         val api = ImmichApi(origin)
         try {
             if (canTrash && api.trashDays() == null) throw ConnectionFailure(ConnectionProblem.TRASH_OFF)
-            if (!api.hasSso()) throw ConnectionFailure(ConnectionProblem.SSO_OFF)
+            if (!api.features().oauth) throw ConnectionFailure(ConnectionProblem.SSO_OFF)
             val state = random()
             val verifier = random()
             val page = api.ssoPage(SsoRequest(Sso.RETURN, state, challenge(verifier)))
@@ -215,7 +234,7 @@ class Connector(
 
     private fun takesPasswords(origin: String) =
         try {
-            ImmichApi(origin).takesPasswords()
+            ImmichApi(origin).features().passwordLogin
         } catch (_: IOException) {
             true
         }

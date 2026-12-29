@@ -86,7 +86,7 @@
     <string name="criterion_exposure">Light</string>
     <string name="criterion_size">Size</string>
     <string name="viewer_position">Photo %1$d of %2$d</string>
-    <string name="viewer_keep">Keep it</string>
+    <string name="viewer_keep">Keep</string>
     <string name="viewer_previous">Previous photo</string>
     <string name="viewer_next">Next photo</string>
     <string name="series_title">Suggested choice</string>
@@ -106,9 +106,9 @@
         <item quantity="one">, %1$d year ago</item>
         <item quantity="other">, %1$d years ago</item>
     </plurals>
-    <string name="series_text">Photos marked ✓ are kept. Tap a set to change it.</string>
+    <string name="series_text">Photos with ✓ are kept. Slide to see the others, tap one to choose.</string>
     <string name="series_wait">Getting ready: %1$d of %2$d</string>
-    <string name="series_change">Change</string>
+    <string name="series_change">Compare</string>
     <plurals name="series_ok">
         <item quantity="one">OK for %1$d set</item>
         <item quantity="other">OK for these %1$d sets</item>
@@ -299,7 +299,7 @@
     <string name="removed_lost">Immich does not answer. Try again in a moment.</string>
     <string name="login_with_key">Use an API key</string>
     <string name="login_with_sso">Go through the browser (SSO)</string>
-    <string name="login_sso_text">The address is enough. Your usual sign-in page then opens in the browser.</string>
+    <string name="login_sso_text">Your usual sign-in page opens in the browser.</string>
     <string name="login_sso_button">Open the sign-in page</string>
     <string name="login_sso_privacy">Florilège does not see your password: it stays in the browser.</string>
     <string name="login_with_password">Use a password</string>
@@ -399,9 +399,10 @@
     </plurals>
     <string name="visitor_new">New! %1$s</string>
     <string name="where_title">Where are your photos?</string>
-    <string name="where_immich">In Immich</string>
-    <string name="where_immich_text">Your photos are in Immich, at home or elsewhere.</string>
-    <string name="where_phone">Only on this phone</string>
+    <string name="where_text">The address you open to see Immich. If in doubt, ask the person who installed it.</string>
+    <string name="where_none">I don’t have an Immich server</string>
+    <string name="where_wait">Looking for it…</string>
+    <string name="where_change">Change</string>
     <string name="where_phone_text">No account needed. Photos you don’t keep go to the phone’s trash for 30 days, then they are gone.</string>
     <string name="no_faces_title">Without Immich, faces don’t count</string>
     <string name="no_faces_text">Without Immich, I can’t read faces: I don’t see closed eyes, smiles or who is in the photo. Check my choice carefully when there are people.\n\nEverything else works: sharpness, light, framing and duplicates.</string>
@@ -544,7 +545,8 @@
         <item quantity="other">Show the %1$d others</item>
     </plurals>
     <string name="selection_not_found">None has this name.</string>
-    <string name="viewer_drop">Do not keep it</string>
+    <string name="viewer_trash">Trash</string>
+    <string name="viewer_drop">Don’t keep</string>
     <string name="options_sorting">Sorting</string>
     <string name="options_account">Account</string>
     <string name="options_app">App</string>
@@ -572,9 +574,9 @@
     <string name="mishap_settings">This phone did not open its settings. You can open them yourself, then look for Florilège.</string>
     <string name="mishap_browser">This phone has no browser to open this page.</string>
     <string name="mishap_ok">All right</string>
-    <plurals name="series_all">
-        <item quantity="one">See %1$d photo</item>
-        <item quantity="other">See all %1$d photos</item>
+    <plurals name="series_compare">
+        <item quantity="one">Compare %1$d photo</item>
+        <item quantity="other">Compare the %1$d photos</item>
     </plurals>
     <plurals name="tidy_undo">
         <item quantity="one">Take back %1$d photo</item>

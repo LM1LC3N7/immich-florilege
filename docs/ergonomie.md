@@ -5,10 +5,13 @@ Nielsen Norman Group (utilisateurs âgés).
 
 | Principe | Dans l'application |
 |---|---|
-| Chaque geste a un bouton (Android, Apple) | Glisser : flèches. Pincer ou toucher deux fois : « Zoomer » |
+| Chaque geste a un bouton (Android, Apple) | Glisser : flèches ou petites photos. Pincer ou toucher deux fois : une action du lecteur d'écran; pas de bouton à l'écran, inutile à l'essai |
 | Double appui : zoom, puis retour à la photo entière (Apple) | Plein écran |
-| Prévenir l'erreur plutôt que la signaler (Nielsen) | Le deuxième d'un double appui ne compte pas si autre chose est arrivé sous le doigt (1 s et 48 dp, `Taps`) ; toutes les photos sont sur la carte, jusqu'à 9 |
+| Prévenir l'erreur plutôt que la signaler (Nielsen) | Le deuxième d'un double appui ne compte pas si autre chose est arrivé sous le doigt (1 s et 48 dp, `Taps`) ; toutes les photos sont sur la carte, en petit (jusqu'à 15) et en grand en glissant |
 | Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Annuler le dernier OK », sur le bravo, dans les séries et en haut de la corbeille ; pas sur l'accueil, où il restait en permanence |
+| Montrer l'état et l'action ensemble | Plein écran : « Gardée / Corbeille », les deux toujours visibles, celui en cours rempli |
+| Dire où l'on est (Nielsen) | Plein écran : un cadre entoure les photos d'une série, d'une autre couleur à la suivante, avec « Série 2 sur 10 » et une vibration au passage |
+| Une question par écran | Première ouverture : l'adresse, puis la seule connexion que cet Immich accepte |
 | Une ou deux actions fortes par écran (Apple) | `BigButton` pour la suite, `SmallButton` pour le reste |
 | Un mot ou un signe en plus de la couleur (les deux) | « ✓ Gardée » ; petite corbeille sur les photos qui partent, pâles à 0,6 |
 | Texte agrandi jusqu'à 200 % (Apple) | Aucun mot coupé, vérifié à 200 % sur 360 × 640 ; ce qui prend trop de place défile avec les photos |
@@ -25,6 +28,16 @@ Nielsen Norman Group (utilisateurs âgés).
 | Retrouver son travail (Android) | Changements gardés après rotation ou fermeture |
 | Vibration discrète que l'on peut couper (Apple) | Suit le réglage du téléphone |
 | Lecteur d'écran | Titres, numéros des séries et des photos, annonces quand l'écran change seul |
+
+## Essai avec une personne qui découvre (29 décembre 2026)
+| Vu | Changé |
+|---|---|
+| « Dans Immich » ou « Seulement sur ce téléphone » : choix flou dès l'ouverture | L'adresse d'abord ; « Je n'ai pas de serveur Immich » en lien dessous |
+| Sur la liste, elle glisse la grande photo pour voir les autres ; elle ne devine pas qu'il faut toucher la série | Les photos glissent dans la carte ; un bouton « Comparer les 3 photos » dit le reste |
+| « Garder » ou « Ne pas garder » : état ou action ? | Deux choix toujours visibles, celui en cours rempli |
+| Elle trie en plein écran sans voir qu'elle change de série | Cadre de couleur et « Série 2 sur 10 » |
+| « Zoomer » ne sert pas | Bouton retiré |
+| « Surprise » donne plus envie | Ordre par défaut |
 
 ## Donner envie
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :

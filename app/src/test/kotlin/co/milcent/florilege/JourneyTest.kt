@@ -79,6 +79,9 @@ class JourneyTest {
     private var keyRefused = false
 
     @Volatile
+    private var takesPassword = true
+
+    @Volatile
     private var ssoState = ""
 
     @Volatile
@@ -273,7 +276,7 @@ class JourneyTest {
         val body =
             when (path) {
                 "server/features" -> {
-                    """{"trash":$hasTrash,"oauth":true}"""
+                    """{"trash":$hasTrash,"oauth":true,"passwordLogin":$takesPassword}"""
                 }
 
                 "server/config" -> {
@@ -432,18 +435,24 @@ class JourneyTest {
         part: Boolean = true,
     ) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text, part).fetchSemanticsNodes().isNotEmpty() }
 
+    /** The first question: what the login shows depends on the answer. */
+    private fun findServer() {
+        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.address.port}")
+        compose.onNodeWithText("Continuer").performScrollTo().tap()
+        until { model.state.value.server != null }
+    }
+
     /** The trash is proposed; most of these tests begin with a trial. */
     private fun signIn(
         password: String = "secret",
         withTrash: Boolean = false,
     ) {
-        if (Memory.kept == null && !model.state.value.isLocal) compose.onNodeWithText("Dans Immich").tap()
         val address = "http://127.0.0.1:${server.address.port}"
         // As those who chose it with their key, or before the trash was there.
         if (!withTrash) {
             return compose.runOnIdle { model.signIn(address, "mamie@exemple.fr", password, withTrash = false) }
         }
-        compose.onNodeWithText("Adresse de vos photos").performTextInput(address)
+        findServer()
         compose.onNodeWithText("Adresse e-mail").performTextInput("mamie@exemple.fr")
         compose.onNodeWithText("Mot de passe").performTextInput(password)
         compose.onNodeWithText("Se connecter").performScrollTo().tap()
@@ -467,7 +476,7 @@ class JourneyTest {
         waitFor("Commencer")
         compose.onNodeWithText("Commencer").tap()
         waitFor("OK pour ces 3 séries")
-        compose.onAllNodesWithText("1 gardée sur 2", true)[0].tap()
+        compose.onAllNodesWithText("Comparer les 2 photos")[0].performScrollTo().tap()
         compose.onNodeWithText("N’en garder aucune").tap()
         // The next scenes follow, then the series comes back.
         repeat(2) { compose.onNodeWithText("Garder ce choix").tap() }
@@ -629,7 +638,7 @@ class JourneyTest {
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
         val scene = model.state.value.waiting[1]
         compose.runOnIdle { model.change(scene, emptySet()) }
-        compose.runOnIdle { model.setOrder(Order.SURPRISE) }
+        compose.runOnIdle { model.setOrder(Order.RECENT) }
         assertEquals(listOf(scene), model.state.value.waiting)
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
         assertEquals(emptySet<String>(), model.state.value.kept(scene))
@@ -707,9 +716,10 @@ class JourneyTest {
 
     @Test
     fun `through the browser, closed once, then up to the photos`() {
-        compose.onNodeWithText("Dans Immich").tap()
-        compose.onNodeWithText("Passer par le navigateur (SSO)").performScrollTo().tap()
-        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.address.port}")
+        takesPassword = false
+        findServer()
+        // The only way that this Immich takes comes first.
+        compose.onNodeWithText("Mot de passe").assertDoesNotExist()
 
         fun open() {
             compose.onNodeWithText("Ouvrir la page de connexion").performScrollTo().tap()
@@ -739,7 +749,6 @@ class JourneyTest {
 
     @Test
     fun `without a browser for it, the person is told`() {
-        compose.onNodeWithText("Dans Immich").tap()
         compose.runOnIdle { model.signInWithSso("http://127.0.0.1:${server.address.port}") }
         until { model.state.value.ssoPage != null }
         compose.runOnIdle { model.ssoShown(hasBrowser = false) }
@@ -753,9 +762,8 @@ class JourneyTest {
     @Test
     fun `with a key, and what was sorted before the installation counts`() {
         tagged += listOf("old1", "old2", "old3")
-        compose.onNodeWithText("Dans Immich").tap()
+        findServer()
         compose.onNodeWithText("Utiliser une clé d’API").performScrollTo().tap()
-        compose.onNodeWithText("Adresse de vos photos").performTextInput("http://127.0.0.1:${server.address.port}")
         compose.onNodeWithText("Clé d’API").performScrollTo().performTextInput("my key")
         compose.onNodeWithText("Se connecter").performScrollTo().tap()
         waitFor("Bonjour Mamie")
@@ -880,7 +888,7 @@ class JourneyTest {
 
     private fun usePhone() {
         fillPhone()
-        compose.onNodeWithText("Seulement sur ce téléphone").tap()
+        compose.onNodeWithText("Je n’ai pas de serveur Immich").tap()
         compose.onNodeWithText("J’ai compris").tap()
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
     }
@@ -958,14 +966,14 @@ class JourneyTest {
     fun `each question of Android is explained first, and a no is respected`() {
         fillPhone()
         phone.readable = false
-        compose.onNodeWithText("Seulement sur ce téléphone").tap()
+        compose.onNodeWithText("Je n’ai pas de serveur Immich").tap()
         compose.onNodeWithText("J’ai compris").tap()
         compose.onNodeWithText("Voir vos photos").assertExists()
         assertEquals("not yet", emptyList<Ask>(), asked)
         compose.onNodeWithText("Pas maintenant").tap()
         compose.onNodeWithText("Où sont vos photos ?").assertExists()
 
-        compose.onNodeWithText("Seulement sur ce téléphone").tap()
+        compose.onNodeWithText("Je n’ai pas de serveur Immich").tap()
         compose.onNodeWithText("J’ai compris").tap()
         compose.onNodeWithText("Continuer").tap()
         assertEquals(listOf(Ask.PHOTOS), asked)
@@ -1040,7 +1048,7 @@ class JourneyTest {
 
     @Test
     fun `a wrong password can be typed again`() {
-        signIn("wrong")
+        signIn("wrong", withTrash = true)
         waitFor("mot de passe est incorrect")
         compose.onNodeWithText("Adresse e-mail").assertExists()
         assertEquals(null, Memory.kept)

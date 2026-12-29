@@ -85,7 +85,7 @@
     <string name="criterion_exposure">Lumière</string>
     <string name="criterion_size">Taille</string>
     <string name="viewer_position">Photo %1$d sur %2$d</string>
-    <string name="viewer_keep">La garder</string>
+    <string name="viewer_keep">Garder</string>
     <string name="viewer_previous">Photo précédente</string>
     <string name="viewer_next">Photo suivante</string>
     <string name="series_title">Le choix proposé</string>
@@ -108,9 +108,9 @@
         <item quantity="many">, il y a %1$d ans</item>
         <item quantity="other">, il y a %1$d ans</item>
     </plurals>
-    <string name="series_text">Les photos marquées ✓ sont gardées. Touchez une série pour changer.</string>
+    <string name="series_text">Les photos ✓ sont gardées. Glissez pour voir les autres, touchez-en une pour choisir.</string>
     <string name="series_wait">Je prépare : %1$d sur %2$d</string>
-    <string name="series_change">Changer</string>
+    <string name="series_change">Comparer</string>
     <plurals name="series_ok">
         <item quantity="one">OK pour %1$d série</item>
         <item quantity="many">OK pour ces %1$d séries</item>
@@ -321,7 +321,7 @@
     <string name="removed_lost">Immich ne répond pas. Réessayez dans un instant.</string>
     <string name="login_with_key">Utiliser une clé d’API</string>
     <string name="login_with_sso">Passer par le navigateur (SSO)</string>
-    <string name="login_sso_text">L’adresse suffit. Votre page de connexion habituelle s’ouvre ensuite dans le navigateur.</string>
+    <string name="login_sso_text">Votre page de connexion habituelle s’ouvre dans le navigateur.</string>
     <string name="login_sso_button">Ouvrir la page de connexion</string>
     <string name="login_sso_privacy">Florilège ne voit pas votre mot de passe : il reste dans le navigateur.</string>
     <string name="login_with_password">Utiliser un mot de passe</string>
@@ -428,9 +428,10 @@
     </plurals>
     <string name="visitor_new">Nouveau ! %1$s</string>
     <string name="where_title">Où sont vos photos ?</string>
-    <string name="where_immich">Dans Immich</string>
-    <string name="where_immich_text">Vos photos sont dans Immich, à la maison ou ailleurs.</string>
-    <string name="where_phone">Seulement sur ce téléphone</string>
+    <string name="where_text">L’adresse que vous ouvrez pour voir Immich. En cas de doute, demandez-la à la personne qui l’a installé.</string>
+    <string name="where_none">Je n’ai pas de serveur Immich</string>
+    <string name="where_wait">Recherche en cours…</string>
+    <string name="where_change">Changer</string>
     <string name="where_phone_text">Pas besoin de compte. Les photos non gardées vont 30 jours à la corbeille du téléphone, puis disparaissent.</string>
     <string name="no_faces_title">Sans Immich, les visages ne comptent pas</string>
     <string name="no_faces_text">Sans Immich, je ne reconnais pas les visages : je ne vois ni les yeux fermés, ni les sourires, ni qui est sur la photo. Vérifiez bien mon choix quand il y a du monde.\n\nTout le reste fonctionne : netteté, lumière, cadrage et doubles.</string>
@@ -581,7 +582,8 @@
         <item quantity="other">Voir les %1$d autres</item>
     </plurals>
     <string name="selection_not_found">Aucun ne porte ce nom.</string>
-    <string name="viewer_drop">Ne pas la garder</string>
+    <string name="viewer_trash">Corbeille</string>
+    <string name="viewer_drop">Ne pas garder</string>
     <string name="options_sorting">Tri</string>
     <string name="options_account">Compte</string>
     <string name="options_app">Application</string>
@@ -609,10 +611,10 @@
     <string name="mishap_settings">Ce téléphone n’a pas ouvert ses réglages. Vous pouvez les ouvrir vous-même, puis chercher Florilège.</string>
     <string name="mishap_browser">Ce téléphone n’a pas de navigateur pour ouvrir cette page.</string>
     <string name="mishap_ok">D’accord</string>
-    <plurals name="series_all">
-        <item quantity="one">Voir %1$d photo</item>
-        <item quantity="many">Voir les %1$d photos</item>
-        <item quantity="other">Voir les %1$d photos</item>
+    <plurals name="series_compare">
+        <item quantity="one">Comparer %1$d photo</item>
+        <item quantity="many">Comparer les %1$d photos</item>
+        <item quantity="other">Comparer les %1$d photos</item>
     </plurals>
     <plurals name="tidy_undo">
         <item quantity="one">Reprendre %1$d photo</item>

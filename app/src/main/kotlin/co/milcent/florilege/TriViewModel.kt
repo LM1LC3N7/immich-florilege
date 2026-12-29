@@ -36,6 +36,7 @@ import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Pace
 import co.milcent.florilege.immich.PhotoSource
 import co.milcent.florilege.immich.Selection
+import co.milcent.florilege.immich.Server
 import co.milcent.florilege.immich.Simulation
 import co.milcent.florilege.immich.Sso
 import co.milcent.florilege.immich.Trash
@@ -75,6 +76,8 @@ data class UiState(
     val ssoPage: String? = null,
     /** Known from an earlier connection. */
     val address: String? = null,
+    /** The Immich to sign in to, once found; before, its address is asked. */
+    val server: Server? = null,
     val userName: String = "",
     val library: LibraryCount? = null,
     /** An old photo for the home screen. */
@@ -116,7 +119,7 @@ data class UiState(
     /** The phone refused to keep the last answers. */
     val notSaved: Boolean = false,
     val scores: Map<Confidence, Score> = emptyMap(),
-    val order: Order = Order.RECENT,
+    val order: Order = Order.SURPRISE,
     /** A newer version of the app, and what is being done with it. */
     val update: Update? = null,
     /** Option: look for updates; null when this build has none. */
@@ -354,7 +357,7 @@ class TriViewModel(
         } else if (isLocal) {
             startPhone()
         } else if (connections.address != null) {
-            mutableState.update { it.copy(problem = expired(), address = connections.address) }
+            mutableState.update { it.copy(problem = expired()).at(connections.address) }
         }
     }
 
@@ -388,6 +391,8 @@ class TriViewModel(
             state.waiting.size < state.seriesSize && (!state.isLocal || state.phone.canRead) &&
             !options.getBoolean(SEARCHED, false)
 
+    private fun UiState.at(address: String?) = copy(address = address, server = address?.let { Server(it) })
+
     private fun expired() = if (connections.isExpired) ConnectionProblem.SIGNED_OUT else ConnectionProblem.SIGN_IN_AGAIN
 
     fun signIn(
@@ -416,6 +421,22 @@ class TriViewModel(
         withTrash: Boolean,
         connect: Connector.(canTrash: Boolean) -> Connection,
     ) = reach(address) { signInNow(way, withTrash, connect) }
+
+    /** Asked first: the rest depends on what this Immich accepts. */
+    fun findServer(address: String) =
+        reach(address) {
+            viewModelScope.launch {
+                try {
+                    val found = withContext(Dispatchers.IO) { connector().find(address) }
+                    mutableState.update { it.copy(signingIn = false, address = found.address, server = found) }
+                } catch (e: ConnectionFailure) {
+                    failed(e)
+                }
+            }
+        }
+
+    /** To type another address. */
+    fun forgetServer() = mutableState.update { it.copy(server = null, problem = null) }
 
     /** Through the browser: first the page to open there, asked to Immich. */
     fun signInWithSso(
@@ -473,7 +494,15 @@ class TriViewModel(
 
     private fun failed(e: ConnectionFailure) {
         log("Sign in failed: ${e.problem}", e)
-        mutableState.update { it.copy(signingIn = false, problem = e.problem, missingRights = e.missing) }
+        mutableState.update {
+            it.copy(
+                signingIn = false,
+                problem = e.problem,
+                missingRights = e.missing,
+                // Said under the address, where it can be put right.
+                server = it.server.takeIf { e.problem !in ADDRESS_PROBLEMS },
+            )
+        }
     }
 
     /** Then [go], once Android lets the app speak to that address. */
@@ -620,7 +649,7 @@ class TriViewModel(
         }
     }
 
-    fun linkImmich() = mutableState.update { it.copy(asksImmich = true, problem = null) }
+    fun linkImmich() = mutableState.update { it.copy(asksImmich = true, problem = null, address = null, server = null) }
 
     fun forgetImmich() = mutableState.update { it.copy(asksImmich = false, problem = null) }
 
@@ -785,7 +814,7 @@ class TriViewModel(
 
     fun setTrash(on: Boolean) {
         if (on && !isLocal && link?.canTrash != true) {
-            mutableState.update { it.copy(asksTrash = true, address = link?.origin, problem = null) }
+            mutableState.update { it.copy(asksTrash = true, problem = null).at(link?.origin) }
             return
         }
         options.edit { putBoolean(TRASH, on) }
@@ -987,6 +1016,7 @@ class TriViewModel(
                 update = state.value.update,
                 problem = ConnectionProblem.SIGNED_OUT,
                 address = connections.address,
+                server = connections.address?.let { Server(it) },
             )
     }
 
@@ -1368,7 +1398,7 @@ class TriViewModel(
             canTell = access.canTell,
             selection = selection(),
             isLocal = isLocal,
-            order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.RECENT,
+            order = Order.entries.firstOrNull { it.name == options.getString(ORDER, null) } ?: Order.SURPRISE,
         )
 
     fun setSeriesSize(size: Int) {
