@@ -69,7 +69,7 @@ Sur un vrai téléphone :
 - [x] Retrouver le nombre de photos triées après une réinstallation (les photos gardées ; celles retirées sont inconnues)
 - [x] Écran « Corbeille » pour reprendre une photo sans ouvrir Immich
 - [x] Audit d'ergonomie (`docs/audit-ux.md`, demande de fusion n° 2) : points 1 à 8, 10 et 17, et les quatre décisions
-- [x] Audit d'ergonomie : les autres points P2 et P3, et le tableau des intitulés (sauf la transition du retour, point 35)
+- [x] Audit d'ergonomie : les autres points P2 et P3, et le tableau des intitulés
 - [x] Deuxième audit d'ergonomie (`docs/audit-ux.md`) : points 39 à 61 et le tableau des intitulés
 - [x] Ne jamais proposer les pages d'un document
 - [x] Écarter du téléphone ce qui l'est d'Immich, par empreinte SHA-1, dans la corbeille Android

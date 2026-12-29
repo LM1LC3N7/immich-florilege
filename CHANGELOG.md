@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Ajouté
+- L'écran suit le geste de retour du téléphone, à partir d'Android 16.
+
 ## [0.5.1] - 2026-12-29
 
 ### Modifié

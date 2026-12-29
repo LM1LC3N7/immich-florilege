@@ -1,7 +1,7 @@
 # Audit de l'expérience utilisateur
 
 Deux audits, dans un seul fichier. Le **deuxième** porte sur la version de test 30 (`29ea1c7`) : il est fait dans la version 31.
-Le [premier](#premier-audit-fait), sur les versions 27 à 29, est fait, sauf le point 35.
+Le [premier](#premier-audit-fait), sur les versions 27 à 29, est fait.
 
 - **P1** : on peut perdre quelque chose, se tromper ou rester bloqué. À faire avant de donner l'application.
 - **P2** : on comprend mal ou on hésite.
@@ -184,7 +184,7 @@ Ensuite, mettre à jour `docs/ergonomie.md` (ligne « Prévenir l'erreur », qui
 
 Fait le 28 décembre 2026 sur `837d167` (version de développement 27 et la suivante), en lisant tout le code des écrans et tous
 les textes, puis en mesurant 121 écrans : téléphone, petit téléphone, paysage, tablette, sombre, texte à 150 % et 200 %. Les
-numéros de ligne sont ceux de `837d167`. Les points cochés ont été vérifiés dans les versions 29 et 30 ; reste le point 35.
+numéros de ligne sont ceux de `837d167`. Les points cochés ont été vérifiés dans les versions 29 et 30 ; le point 35 est venu après la 0.5.1.
 
 ### Ce qui est bien, à ne pas toucher
 - Contrôleur d'accessibilité de Google : 8 489 contrôles sur 121 écrans, aucune erreur, aucun avertissement, aucune
@@ -341,9 +341,10 @@ numéros de ligne sont ceux de `837d167`. Les points cochés ont été vérifié
 - [x] 33. « Bravo, 30 séries triées ! » reste en haut de chaque série : le bravo suffit.
 - [x] 34. En-tête fixe dans la série : le retour et l'annulation disparaissent en faisant défiler.
   Fait pour le retour et le titre. « Annuler le dernier OK » défile encore : il est aussi sur le bravo et sur l'accueil.
-- [ ] 35. [Retour prédictif](https://developer.android.com/guide/navigation/predictive-back-gesture) : une transition
+- [x] 35. [Retour prédictif](https://developer.android.com/guide/navigation/predictive-back-gesture) : une transition
   courte entre l'accueil, la série et la photo.
-  Pas fait : beaucoup de risque sur des écrans qui marchent, pour un gain faible.
+  Fait au plus simple (`followsBack`) : l'écran se réduit sous le geste, puis il revient, ou le précédent prend sa place. Pas fait :
+  l'écran précédent visible derrière pendant le geste, qui demanderait deux écrans vivants à la fois.
 - [x] 36. « Besoin d'aide ? » dans les options, avec un message à envoyer à un proche.
 - [x] 37. « Œil curieux » apparaît sans explication : « Niveau : Œil curieux ».
 

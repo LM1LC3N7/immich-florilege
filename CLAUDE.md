@@ -149,6 +149,7 @@ commands above before pushing.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
 - **Tests**: strategy in docs/tests.md. A bug gets a test that fails without the fix. A check that has never failed
   proves nothing: see it fail once (`AccessibilityProbeTest`).
+- **Way back**: each screen has its `BackHandler`. `followsBack`, at the root, only draws the gesture: one screen at a time, never two.
 - **Gestures** always have a button that does the same; what changes by itself is read out (`liveRegion`); the rest in
   docs/ergonomie.md.
 - Test pictures: never commit photos of people, never retouch a real face.

@@ -164,7 +164,7 @@ fun TriApp(
     actions: Actions,
 ) = CompositionLocalProvider(LocalTaps provides remember { Taps() }) {
     Surface(Modifier.fillMaxSize().oneTapAtATime(), color = MaterialTheme.colorScheme.background) {
-        Screens(state, actions)
+        Box(Modifier.followsBack(), propagateMinConstraints = true) { Screens(state, actions) }
         state.mishap?.let {
             Question(
                 { QuestionText(stringResource(it.text)) },
