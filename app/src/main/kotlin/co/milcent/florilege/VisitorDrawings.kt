@@ -83,6 +83,18 @@ internal fun DrawScope.draw(
                 Visitor.ROBIN -> {
                     robin(pose)
                 }
+
+                Visitor.FOX -> {
+                    if (pose.isResting || pose.touched != null) sittingFox(pose) else walkingFox(pose)
+                }
+
+                Visitor.BALLOON -> {
+                    balloon(pose)
+                }
+
+                Visitor.OWL -> {
+                    if (pose.isResting || pose.touched != null) sittingOwl(pose) else flyingOwl(pose)
+                }
             }
         }
     }
@@ -848,4 +860,272 @@ private fun DrawScope.robin(pose: Pose) {
         }
     }
     pose.touched?.let { hearts(it, 60f, 14f) }
+}
+
+private val Russet = Color(0xFFE0672E)
+private val RussetDark = Color(0xFFB74A1C)
+private val Socks = Color(0xFF4E342E)
+
+private fun DrawScope.foxHead(
+    x: Float,
+    y: Float,
+    isClosed: Boolean,
+) = translate(x, y) {
+    for (ear in listOf(-9f, 5f)) {
+        drawPath(
+            shape {
+                moveTo(ear - 5, -6f)
+                lineTo(ear - 1, -23f)
+                lineTo(ear + 8, -8f)
+                close()
+            },
+            Socks,
+        )
+        drawPath(
+            shape {
+                moveTo(ear - 4, -6f)
+                lineTo(ear - 0.5f, -18f)
+                lineTo(ear + 7, -7f)
+                close()
+            },
+            Russet,
+        )
+    }
+    // The long muzzle, white below.
+    drawPath(
+        shape {
+            moveTo(-15f, -4f)
+            quadraticTo(-10f, -14f, 3f, -12f)
+            quadraticTo(13f, -9f, 24f, 4f)
+            quadraticTo(22f, 9f, 12f, 9f)
+            quadraticTo(-4f, 14f, -13f, 6f)
+            close()
+        },
+        Russet,
+    )
+    drawPath(
+        shape {
+            moveTo(-13f, 5f)
+            quadraticTo(-4f, 3f, 4f, 3f)
+            quadraticTo(12f, 1f, 24f, 4f)
+            quadraticTo(22f, 9f, 12f, 9f)
+            quadraticTo(-4f, 14f, -13f, 5f)
+        },
+        Cream,
+    )
+    drawCircle(Ink, 2.7f, Offset(23.5f, 3.4f))
+    eye(4f, -3f, 2.4f, isClosed)
+}
+
+private fun DrawScope.foxTail(
+    path: Path,
+    tip: Path,
+) {
+    drawPath(path, Russet, style = Stroke(13f, cap = StrokeCap.Round))
+    drawPath(tip, Cream, style = Stroke(11f, cap = StrokeCap.Round))
+}
+
+private fun DrawScope.walkingFox(pose: Pose) {
+    val step = 6 * wave(pose.walk, 8f)
+    val bob = abs(wave(pose.walk, 8f))
+    val sway = 2.5f * wave(pose.age, 3f)
+    foxTail(
+        shape {
+            moveTo(33f, 45f)
+            quadraticTo(22f, 47f, 13f, 41f + sway)
+        },
+        shape {
+            moveTo(11f, 40f + sway)
+            lineTo(8f, 38f + sway)
+        },
+    )
+    leg(Socks, 40f, 52f, 72f, 5.5f, -step)
+    leg(Socks, 66f, 52f, 72f, 5.5f, step)
+    drawPath(
+        shape {
+            moveTo(30f, 45f - bob)
+            quadraticTo(34f, 35f - bob, 50f, 37f - bob)
+            quadraticTo(66f, 36f - bob, 78f, 32f - bob)
+            quadraticTo(82f, 48f - bob, 70f, 55f - bob)
+            quadraticTo(50f, 57f - bob, 38f, 57f - bob)
+            quadraticTo(29f, 54f - bob, 30f, 45f - bob)
+        },
+        Russet,
+    )
+    leg(RussetDark, 36f, 50f, 60f, 7f, step / 2)
+    leg(Socks, 36f + step / 2, 58f, 72f, 5.5f, step / 2)
+    leg(RussetDark, 70f, 50f, 60f, 7f, -step / 2)
+    leg(Socks, 70f - step / 2, 58f, 72f, 5.5f, -step / 2)
+    foxHead(78f, 30f - bob, pose.blinks)
+}
+
+/** Sits with its tail around it; touched, it yelps with joy. */
+private fun DrawScope.sittingFox(pose: Pose) {
+    drawPath(
+        shape {
+            moveTo(56f, 32f)
+            cubicTo(42f, 36f, 32f, 54f, 36f, 72f)
+            lineTo(72f, 72f)
+            cubicTo(74f, 56f, 74f, 42f, 68f, 34f)
+            close()
+        },
+        Russet,
+    )
+    oval(Cream, 66f, 49f, 12f, 20f)
+    leg(Socks, 60f, 56f, 72f, 6f, 0f)
+    leg(Socks, 69f, 56f, 72f, 6f, 0f)
+    val sway = 2 * wave(pose.age, 2f)
+    foxTail(
+        shape {
+            moveTo(39f, 63f)
+            quadraticTo(20f, 58f + sway, 22f, 65f)
+            quadraticTo(26f, 67f, 42f, 65f)
+        },
+        shape {
+            moveTo(46f, 65f)
+            lineTo(51f, 65.5f)
+        },
+    )
+    val jump = pose.touched?.let { 2.5f * abs(wave(it, 9f)) } ?: 0f
+    foxHead(66f, 27f - jump, pose.blinks)
+    pose.touched?.let { hearts(it, 84f, 14f) }
+}
+
+/** Its flame lights up now and then, and for as long as it is touched. */
+private fun DrawScope.balloon(pose: Pose) {
+    val isLit = pose.touched != null || pose.age % 3.5f > 2.6f
+    val rope = Color(0xFF8D6E63)
+    rotate(2 * wave(pose.age, 1.1f), Offset(42f, 40f)) {
+        line(rope, Offset(28f, 76f), Offset(35f, 97f), 1.2f)
+        line(rope, Offset(56f, 76f), Offset(49f, 97f), 1.2f)
+        if (isLit) {
+            val dance = wave(pose.age, 21f)
+            oval(Color(0xFFFFB74D), 42f, 87f, 8f, 15f + 2 * dance)
+            oval(Color(0xFFFFF3C4), 42f, 89f, 4f, 8f + dance)
+        }
+        val envelope =
+            shape {
+                moveTo(29f, 78f)
+                cubicTo(18f, 62f, 6f, 54f, 6f, 37f)
+                cubicTo(6f, 15f, 22f, 2f, 42f, 2f)
+                cubicTo(62f, 2f, 78f, 15f, 78f, 37f)
+                cubicTo(78f, 54f, 66f, 62f, 55f, 78f)
+                close()
+            }
+        drawPath(envelope, Color(0xFFE8596B))
+        // The gores, narrower towards the edge as on a sphere.
+        for ((half, color) in listOf(25f to Color(0xFFFFCF5C), 15f to Color(0xFF5BA8C9), 6f to Color(0xFFFFF3E2))) {
+            drawPath(
+                shape {
+                    moveTo(42f, 2f)
+                    cubicTo(42f - half * 1.3f, 14f, 42f - half * 1.3f, 54f, 42f - half * 0.42f, 78f)
+                    lineTo(42f + half * 0.42f, 78f)
+                    cubicTo(42f + half * 1.3f, 54f, 42f + half * 1.3f, 14f, 42f, 2f)
+                    close()
+                },
+                color,
+            )
+        }
+        if (isLit) drawPath(envelope, Color(0xFFFFE9A8), alpha = 0.25f)
+        drawRoundRect(Color(0xFFA9743F), Offset(33f, 97f), Size(18f, 15f), CornerRadius(4f))
+        drawRoundRect(Color(0xFF7F5228), Offset(32f, 95.5f), Size(20f, 4.5f), CornerRadius(2f))
+        for (y in listOf(104f, 108f)) line(Color(0xFF8C5E32), Offset(35.5f, y), Offset(48.5f, y), 1f)
+    }
+    pose.touched?.let { hearts(it, 60f, 92f) }
+}
+
+private val Feathers = Color(0xFF9A7B5F)
+private val FeathersDark = Color(0xFF705742)
+
+private fun DrawScope.owlFace(
+    x: Float,
+    y: Float,
+    isClosed: Boolean,
+) = translate(x, y) {
+    for (side in listOf(-1f, 1f)) {
+        scale(side, 1f, Offset.Zero) {
+            drawPath(
+                shape {
+                    moveTo(6f, -13f)
+                    lineTo(17f, -21f)
+                    lineTo(17f, -6f)
+                    close()
+                },
+                FeathersDark,
+            )
+        }
+    }
+    oval(Feathers, 0f, 0f, 37f, 31f)
+    for (eye in listOf(-7.5f, 7.5f)) {
+        drawCircle(Cream, 8.6f, Offset(eye, 0f))
+        if (isClosed) {
+            eye(eye, 0f, 3.6f, isClosed = true)
+        } else {
+            drawCircle(Color(0xFFF5B83D), 6.2f, Offset(eye, 0f))
+            drawCircle(Ink, 3.7f, Offset(eye, 0f))
+            drawCircle(Color.White, 1.3f, Offset(eye + 1.3f, -1.4f))
+        }
+    }
+    drawPath(
+        shape {
+            moveTo(-2.6f, 3.5f)
+            lineTo(2.6f, 3.5f)
+            lineTo(0f, 9.5f)
+            close()
+        },
+        Color(0xFFE0A94A),
+    )
+}
+
+private fun DrawScope.flyingOwl(pose: Pose) {
+    val beat = wave(pose.walk, 6f)
+    drawPath(
+        shape {
+            moveTo(22f, 44f)
+            lineTo(4f, 42f)
+            lineTo(6f, 54f)
+            lineTo(24f, 54f)
+            close()
+        },
+        FeathersDark,
+    )
+
+    fun wing(
+        x: Float,
+        color: Color,
+    ) = drawPath(
+        shape {
+            moveTo(x + 15, 42f)
+            quadraticTo(x + 10, 26f - 20 * beat, x - 6, 22f - 20 * beat)
+            quadraticTo(x - 13, 30f - 14 * beat, x - 10, 46f)
+            close()
+        },
+        color,
+    )
+    wing(46f, FeathersDark)
+    oval(Feathers, 38f, 46f, 42f, 26f)
+    oval(Cream, 44f, 51f, 24f, 14f)
+    wing(34f, Color(0xFF856850))
+    owlFace(60f, 40f, pose.blinks)
+}
+
+/** Turns its head from one side to the other; touched, it closes its eyes and hoots. */
+private fun DrawScope.sittingOwl(pose: Pose) {
+    for (x in listOf(37f, 47f)) {
+        for (toe in listOf(-3f, 0f, 3f)) line(Color(0xFFE0A94A), Offset(x, 71f), Offset(x + toe, 74.5f), 2f)
+    }
+    oval(Feathers, 42f, 50f, 38f, 46f)
+    oval(Cream, 42f, 55f, 23f, 32f)
+    for ((row, y) in listOf(47f, 54f, 61f).withIndex()) {
+        for (x in if (row % 2 == 0) listOf(37f, 47f) else listOf(33f, 42f, 51f)) {
+            line(Feathers, Offset(x - 2, y), Offset(x, y + 2), 1.5f)
+            line(Feathers, Offset(x, y + 2), Offset(x + 2, y), 1.5f)
+        }
+    }
+    oval(FeathersDark, 25f, 52f, 11f, 34f)
+    oval(FeathersDark, 59f, 52f, 11f, 34f)
+    val hoot = if (pose.touched != null) 1.5f * abs(wave(pose.touched, 6f)) else 0f
+    val turn = if (pose.touched == null) 5 * wave(pose.age, 1.3f) else 0f
+    owlFace(42f + turn, 25f + hoot, pose.touched != null || pose.blinks)
+    pose.touched?.let { hearts(it, 66f, 16f) }
 }

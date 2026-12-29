@@ -18,6 +18,9 @@ enum class Clutter {
 
     /** Taken to remember something for a while: a price tag, a screen, a parking space. See [Reminders]. */
     REMINDERS,
+
+    /** Pictures with a few words on them, passed on by a messaging app: jokes, greetings, announcements. */
+    RECEIVED,
 }
 
 /** Where the search is: a page of one of its passes, see [Cleaning]. */
@@ -72,7 +75,8 @@ class Cleaning(
             val page = source.clutter(clutter, place, size)
             val photos = page.photos.filter { !it.isProtected && !it.isStacked }
             val new = photos.filterNot { known(it.id) || isCleared(it.id) }
-            val answers = new.map { async { looks.withPermit { isClutter(it, clutter) } } }.awaitAll()
+            val answers =
+                new.map { async { looks.withPermit { isClutter(it, clutter, page.isPlain) } } }.awaitAll()
             val found = new.filterIndexed { i, _ -> answers[i] == true }
             // What was answered another day was found too, unlike what was ruled out then.
             val isDry = found.isEmpty() && photos.all { isCleared(it.id) || !known(it.id) }
@@ -93,12 +97,14 @@ class Cleaning(
     private suspend fun isClutter(
         photo: Photo,
         clutter: Clutter,
+        isPlain: Boolean,
     ): Boolean? =
         when (clutter) {
             Clutter.SCREENSHOTS -> photo.isScreenshot
             Clutter.RECEIPTS -> read { source.text(photo.id) }?.let(::isReceipt)
             Clutter.BLURRED -> if (isDull(photo)) isBlurred(photo) else false
-            Clutter.REMINDERS -> read { source.text(photo.id) }?.let(::isReminder)
+            Clutter.REMINDERS -> read { source.text(photo.id) }?.let { isReminder(it, isPlain) }
+            Clutter.RECEIVED -> read { source.text(photo.id) }?.let(::isPassedOn)
         }
 
     /** The thumbnail weighs a hundred times less than the preview, and is enough for nearly all of the sharp photos. */
@@ -162,17 +168,40 @@ class Cleaning(
 
         /**
          * Something to read, but not a page of it: a label, a screen, the number of a parking space. Not a receipt, which
-         * may serve longer, nor what one looks for years later.
+         * may serve longer, nor what one looks for years later. [isPlain]: what it shows is enough, without a word.
          */
-        internal fun isReminder(lines: List<String>): Boolean {
-            val text = lines.joinToString("\n")
-            val words = WORD.findAll(text).mapTo(HashSet()) { it.value.lowercase() }
+        internal fun isReminder(
+            lines: List<String>,
+            isPlain: Boolean = false,
+        ): Boolean {
+            val words = words(lines)
             val long = words.count { it.length > 2 }
             val isLegible = long >= 2 || words.any { word -> word.any(Char::isDigit) }
-            return isLegible && long < PAGE_WORDS && !LASTING.containsMatchIn(text) && !isReceipt(lines)
+            return (isLegible || isPlain) && long < PAGE_WORDS && !mayServe(lines)
         }
 
+        /** A few words, but none that is said to somebody of the family. */
+        internal fun isPassedOn(lines: List<String>): Boolean {
+            val words = words(lines)
+            return words.count { it.length > 2 } in FEW_WORDS && words.none { it in FAMILY } && !mayServe(lines)
+        }
+
+        private fun words(lines: List<String>) =
+            WORD.findAll(lines.joinToString("\n")).mapTo(HashSet()) { it.value.lowercase() }
+
+        private fun mayServe(lines: List<String>) =
+            LASTING.containsMatchIn(lines.joinToString("\n")) || isReceipt(lines)
+
         private val WORD = Regex("[\\p{L}\\p{N}]+")
+        private val FEW_WORDS = 3 until PAGE_WORDS
+
+        /** A card that somebody wrote may be sent as a picture too. */
+        private val FAMILY =
+            (
+                "maman papa mamie mamy papi papy mémé pépé mémère pépère tata tonton tatie marraine parrain " +
+                    "mum mom mommy dad daddy grandma grandpa granny nana auntie uncle anniversaire birthday " +
+                    "bébé baby naissance birth"
+            ).split(' ').toSet()
 
         /** Several prices and several words of a till: a menu or a price tag has the first, a letter the second. */
         internal fun isReceipt(lines: List<String>): Boolean {

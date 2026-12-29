@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Duels : quand plusieurs photos se valent, « Choisir en duel » les montre deux par deux. On touche celle que l'on préfère, ou l'on garde les
+  deux. Rien ne change avant le dernier choix.
+- Ménage : les photos de parking couvert, même sans numéro écrit ; et les images reçues par message (blagues, vœux) qui portent un peu de
+  texte, sauf quand il parle de la famille.
+- Trois visiteurs rares, environ une visite sur douze : un renard, une montgolfière en journée, une chouette la nuit.
+
 ## [0.6.2] - 2026-12-29
 
 ### Ajouté

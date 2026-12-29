@@ -122,7 +122,7 @@ private fun TidyMenu(
 private val UiState.clutters get() =
     Clutter.entries.filter {
         when (it) {
-            Clutter.RECEIPTS -> !isLocal
+            Clutter.RECEIPTS, Clutter.RECEIVED -> !isLocal
             Clutter.REMINDERS -> !isLocal && hasReminders
             Clutter.SCREENSHOTS, Clutter.BLURRED -> true
         }
@@ -134,6 +134,7 @@ private fun Clutter.title() =
         Clutter.RECEIPTS -> R.string.tidy_receipts
         Clutter.BLURRED -> R.string.tidy_blurred
         Clutter.REMINDERS -> R.string.tidy_reminders
+        Clutter.RECEIVED -> R.string.tidy_received
     }
 
 private fun Clutter.text() =
@@ -142,6 +143,7 @@ private fun Clutter.text() =
         Clutter.RECEIPTS -> R.string.tidy_receipts_text
         Clutter.BLURRED -> R.string.tidy_blurred_text
         Clutter.REMINDERS -> R.string.tidy_reminders_text
+        Clutter.RECEIVED -> R.string.tidy_received_text
     }
 
 @Composable
@@ -272,7 +274,7 @@ private fun TidyPage(
 }
 
 /** For the full screen, which goes through the photos of a scene. */
-private fun asScene(page: List<Photo>) =
+internal fun asScene(page: List<Photo>) =
     Advice(page, page.first(), page.mapTo(HashSet()) { it.id }, Confidence.UNSURE, emptyList(), emptyMap())
 
 @Composable

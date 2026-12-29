@@ -38,13 +38,14 @@ internal class Reminders(
         var left: Set<String> = page.items.mapTo(HashSet()) { it.id }
         // An Immich that gives its cursor another meaning would fail here or below: then everything stays out.
         left = left - beyond(subject.other, left)
-        for (words in DEAR) left = left intersect beyond(words, left)
+        for (words in DEAR + subject.but) left = left intersect beyond(words, left)
         // This search cannot be asked to leave the stacks out, and does not tell them.
         if (left.isNotEmpty()) {
             left =
                 left intersect api.search(among(left), null, SIZE).items.mapTo(HashSet()) { it.id }
         }
-        return Page(page.items.filter { it.id in left }, place.copy(cursor = limit), otherwise, page.items.size)
+        val found = page.items.filter { it.id in left }
+        return Page(found, place.copy(cursor = limit), otherwise, page.items.size, subject.isPlain)
     }
 
     class Page(
@@ -54,12 +55,19 @@ internal class Reminders(
         val otherwise: Place?,
         /** Photos that the search gave. */
         val seen: Int,
+        /** Nothing has to be written on them. */
+        val isPlain: Boolean = false,
     )
 
-    /** In English: every model of Immich understands it, and most of them nothing else. [other]: the same, said differently. */
+    /**
+     * In English: every model of Immich understands it, and most of them nothing else. [other]: the same, said differently.
+     * [but]: what people keep and that looks like this one only.
+     */
     enum class Subject(
         val query: String,
         val other: String,
+        val isPlain: Boolean = false,
+        val but: List<String> = emptyList(),
     ) {
         LABEL("a close-up photo of a price tag in a shop", "a photo of a product label"),
         SCREEN("a photo of a computer or television screen", "a close-up photo of a screen displaying text"),
@@ -68,9 +76,20 @@ internal class Reminders(
             "the level number painted on a wall in a parking garage",
         ),
         BOARD("a photo of notes on a whiteboard", "a whiteboard with handwriting"),
+
+        /** Where the car was left: often without any number. */
+        GARAGE(
+            "a parked car in an underground parking garage",
+            "a parking garage with concrete pillars",
+            isPlain = true,
+            but = CARS,
+        ),
     }
 
     companion object {
+        /** The car itself is the subject. */
+        private val CARS = listOf("a beautiful car", "a vintage car at a car show", "a new car at a dealership")
+
         /** Large enough to hold something else than reminders, which sets the limit. */
         const val SIZE = 50
 

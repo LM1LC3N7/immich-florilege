@@ -64,15 +64,16 @@ dans les options.
 ## Utiliser
 
 L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 séries » valide tout ; « Annuler le dernier OK » reprend les
-derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune.
+derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune. Quand plusieurs photos se valent,
+« Choisir en duel » les montre deux par deux : on touche celle que l'on préfère, ou l'on garde les deux.
 
 - **Que trier ?** Tout, une année, un été, deux dates, ou un album.
 - **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans
   Immich » l'ouvre dans l'application Immich ou, sans elle, sur votre serveur dans le navigateur. « Ne plus montrer cette photo » écarte un
   souvenir pénible : rien ne change dans Immich.
-- **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires. On touche celles à garder. Si la recherche
-  intelligente et la lecture du texte d'Immich sont allumées, aussi les photos pense-bête : étiquettes, écrans, places de parking,
-  tableaux.
+- **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires, images reçues par message avec un peu de texte
+  (blagues, vœux). On touche celles à garder. Si la recherche intelligente et la lecture du texte d'Immich sont allumées, aussi les photos
+  pense-bête : étiquettes, écrans, parkings, tableaux.
 - **Vos chiffres** (photos triées, place gagnée, trophées) reviennent tout seuls si l'application est réinstallée, ou si vous triez sur
   un deuxième téléphone avec le même compte.
 - **En famille** (Trophées > « En famille ») : chacun peut montrer ses chiffres aux autres, dans un album Immich que vous partagez déjà.

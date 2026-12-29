@@ -9,13 +9,15 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (29 décembre 2026, version 0.6.1)
+## Où en est-on (29 décembre 2026, version 0.6.2)
 
-- `main` contient tout. Rien n'attend dans une autre branche.
-- 0.6.1 : pixels lus une seule fois (mêmes résultats, moitié moins de temps). Essayée par la personne en pré-version, puis proposée à tous.
-- En préparation, 0.6.2 : chiffres gardés dans Immich, comparaison en famille, texte sur l'IA. Vérifié sur un Immich 4.0.1 d'essai, pas
-  encore sur un vrai téléphone. Suite demandée : 0.6.3 (ménage plus étendu, duels, visiteurs rares), 0.6.4 (version web dans le même code,
-  pages statiques), 0.7.0 (recherche : vidéos, tri au-delà des doublons).
+- `main` contient tout. Rien n'attend dans une autre branche, sauf la version web (demande n° 17, brouillon).
+- 0.6.1 : proposée à tous. 0.6.2, en pré-version : chiffres gardés dans Immich, comparaison en famille, texte sur l'IA. La personne
+  l'essaie quand elle peut, et renvoie ses corrections.
+- En préparation, 0.6.3 : duels, ménage plus étendu (parkings, images reçues par message), visiteurs rares. Suite demandée : 0.6.4 (version
+  web dans le même code, pages statiques), 0.7.0 (recherche : vidéos, tri au-delà des doublons).
+- Accord donné le 29 décembre pour ces versions : lancer la CI, fusionner si tout est vert, publier **en pré-version** sans attendre, puis
+  un message par version avec les essais à faire. Proposer une pré-version à tous reste un geste de la personne.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).

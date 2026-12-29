@@ -57,6 +57,8 @@ des premières séries, une seule fois). « Ça suffit pour l'instant » est tou
 - « Corbeille » est un bouton de l'accueil (décidé le 28 décembre 2026, avant c'était un lien discret). La photo s'agrandit avant
   d'être reprise : un appui de trop ne change rien.
 - Ménage : les photos qui partent sont pâles, comme dans les séries ; la page entière tient à l'écran avant le OK.
+- Duel : deux photos, une question, et « Celle-ci » écrit sur chacune. La photo qui reste ne bouge pas, seule l'autre change ; un second appui
+  trop rapide ne compte pas. Partir en cours de route ne change rien.
 - Un envoi en attente se fait seul ; la personne n'a rien à relancer.
 
 ## Les mots

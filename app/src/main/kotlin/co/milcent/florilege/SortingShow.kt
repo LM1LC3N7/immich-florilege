@@ -191,14 +191,14 @@ private fun DrawScope.cleaned(
     }
 }
 
-/** A screenshot with its bars, or a receipt with its lines and its total. */
+/** A screenshot with its messages, or a receipt with its lines and its total. */
 private fun DrawScope.page(
     clutter: Clutter,
     card: Size,
     looked: Float,
     accent: Color,
 ) {
-    val isScreen = clutter == Clutter.SCREENSHOTS
+    val isScreen = clutter != Clutter.RECEIPTS
     val edge = card.width * 0.07f
     val corner = CornerRadius(card.width * if (isScreen) 0.14f else 0.03f)
     drawRoundRect(Color.Black.copy(alpha = 0.14f), Offset(0f, edge * 0.6f), card, corner)

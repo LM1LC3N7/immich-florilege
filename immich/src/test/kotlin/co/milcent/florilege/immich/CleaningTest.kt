@@ -183,6 +183,33 @@ class CleaningTest {
     }
 
     @Test
+    fun `a picture passed on has a few words, none of them for the family`() {
+        look(Clutter.RECEIVED, null)
+        val filter =
+            Json
+                .parseToJsonElement(bodies.last())
+                .jsonObject
+                .getValue("filter")
+                .jsonObject
+        assertEquals("""{"eq":null}""", filter.getValue("make").toString())
+        assertEquals("six months", """{"lte":"2025-12-15T00:00:00Z"}""", filter.getValue("takenAt").toString())
+        assertTrue("-WA" in filter.getValue("or").toString())
+        val said =
+            mapOf(
+                "joke" to listOf("Quand tu arrives", "au bureau un lundi"),
+                "wishes" to listOf("BONNE ANNÉE 2020", "Santé et bonheur"),
+                "card" to listOf("Bonne fête mamie", "je t'aime très fort"),
+                "birth" to listOf("Bienvenue à Louise", "née le 3 mai"),
+                "landscape" to emptyList(),
+                "word" to listOf("Super !"),
+                "letter" to listOf((1..40).joinToString(" ") { "mot$it" }),
+            )
+        texts += said
+        for (id in said.keys) add(id, "IMG-20200101-WA0001.jpg", make = null)
+        assertEquals(listOf("joke", "wishes"), found(Clutter.RECEIVED))
+    }
+
+    @Test
     fun `a key without the right to look stops the cleaning`() {
         add("blur1")
         refused = 403

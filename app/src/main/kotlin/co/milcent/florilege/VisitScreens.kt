@@ -237,6 +237,18 @@ internal class Road(
                     ground * 0.7f * far * far * (3 - 2 * far)
                 }
 
+                // In the sky all along, a little lower in the middle.
+                visitor == Visitor.BALLOON -> {
+                    val far = abs(moving(time) - half) / half
+                    ground * (0.35f + 0.3f * far) + 5 * sin(time)
+                }
+
+                visitor == Visitor.OWL -> {
+                    // Glides down, stays on the ground for a while, and goes up again.
+                    val far = abs(moving(time) - half) / half
+                    ground * 0.8f * far * far
+                }
+
                 else -> {
                     0f
                 }
@@ -257,8 +269,8 @@ internal fun MeetingsScreen(
         Header(R.string.meetings_title, R.string.home, onLeave)
         Text(stringResource(R.string.meetings_text))
         // The one of these days on top, then the ones met: the others are what is still to be discovered. Nothing is said of
-        // those of a season before they came: they cannot be waited for.
-        val shown = Visitor.entries.filter { it.season == null || it in state.met }
+        // those of a season nor of the rare ones before they came: they cannot be waited for.
+        val shown = Visitor.entries.filter { it in Visitor.USUAL || it in state.met }
         val isNow = { visitor: Visitor -> visitor.season != null && visitor.season == state.season }
         shown.sortedWith(compareBy({ !isNow(it) }, { it !in state.met })).forEach { visitor ->
             val times = state.met[visitor] ?: 0
@@ -291,8 +303,8 @@ private fun Meeting(
             if (times > 0) {
                 Text(stringResource(visitor.title), color = text, style = MaterialTheme.typography.titleLarge)
                 Text(pluralStringResource(R.plurals.meetings_times, times, times), color = text)
-                visitor.season?.let {
-                    Text(stringResource(it.liked()), color = text, style = MaterialTheme.typography.bodyMedium)
+                (visitor.season?.liked() ?: R.string.meetings_rare.takeIf { visitor.isRare })?.let {
+                    Text(stringResource(it), color = text, style = MaterialTheme.typography.bodyMedium)
                 }
             } else {
                 Text(stringResource(R.string.meetings_unknown), color = text)

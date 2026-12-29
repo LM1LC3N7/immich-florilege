@@ -169,6 +169,7 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 | Captures d'écran | Nom du fichier et aucun appareil photo ; plus de 30 jours |
 | Tickets, factures | Texte lu par Immich : au moins 3 mots de caisse et 3 prix ; plus de 2 ans |
 | Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
+| Images reçues par message | Nom donné par WhatsApp, Signal ou Messenger, aucun appareil photo ; de 3 à 29 mots lus, aucun pour la famille ; plus de 6 mois |
 | Photos pense-bête | Recherche d'Immich par le sens, puis texte lu ; prises par un appareil photo, plus de 6 mois (`Reminders`) |
 
 Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
@@ -182,7 +183,7 @@ La recherche d'Immich range **toutes** les photos de la plus proche à la plus l
 étiquette de prix » donne donc toujours des photos, même sans aucune étiquette. Une distance fixe ne vaudrait que pour un modèle.
 
 Immich donne la suite d'une page avec un curseur : la distance de sa dernière photo. Il accepte le même curseur avec d'autres
-mots. Pour chaque sujet (étiquettes, écrans, places de parking, tableaux), par pages de 50 :
+mots. Pour chaque sujet (étiquettes, écrans, places de parking, tableaux, voiture dans un parking couvert), par pages de 50 :
 
 1. la dernière photo de la page fixe la limite ;
 2. la photo doit être dans cette limite pour le sujet dit de deux façons ;
@@ -190,10 +191,11 @@ mots. Pour chaque sujet (étiquettes, écrans, places de parking, tableaux), par
    tombes, dessins, œuvres, plats... Elle est donc plus proche du pense-bête que de chacune ;
 4. Immich a lu dessus au moins deux mots ou un chiffre, mais moins de 30 mots (une page), et rien qui dure : passeport, mot de
    passe, ordonnance, garantie, naissance... ;
+   Pour la voiture dans un parking, aucun mot n'est nécessaire : une page ou un mot qui dure l'écarte quand même ;
 5. la première page où rien ne reste arrête le sujet.
 
 La dernière page de la photothèque n'est jamais montrée : rien ne dit à quelle distance elle est. Avec moins de 50 photos, il n'y
-a donc rien. Au plus 33 questions par page, aucune par photo de la photothèque ; plus une par photo restante, pour son texte.
+a donc rien. Au plus 36 questions par page, aucune par photo de la photothèque ; plus une par photo restante, pour son texte.
 
 Si Immich change le sens du curseur, tout reste dehors. Recherche ou lecture du texte éteinte : la ligne n'est pas dans le menu.
 Aucune autorisation de plus (`asset.read`).
@@ -207,8 +209,18 @@ Aucune autorisation de plus (`asset.read`).
 | `ViT-B-32__openai` (d'office avant) | 107 | 43 | 19 | 26 sur 1 960 : emballages, bouteilles, un jean vu de dos... |
 
 Dernière colonne : les mêmes photos, sans celles d'étiquettes, de tableaux ou d'écrans. L'ancien modèle se trompe plus : une
-photo d'objet peut être montrée. Beaucoup de pense-bête ne sont pas trouvés, c'est voulu. Places de parking : une seule photo trouvée
-(un garage), trop peu pour conclure. Durée sur cette machine : 2 à 7 secondes en tout, plus le chargement du modèle (15 s).
+photo d'objet peut être montrée. Beaucoup de pense-bête ne sont pas trouvés, c'est voulu. Durée sur cette machine : 2 à 7 secondes en tout, plus le chargement du modèle (15 s).
+
+**Parkings**, mesurés ensuite en ajoutant 100 photos de parkings couverts et 100 de parkings à étages ou en plein air (SUN397) :
+
+| Modèle de recherche | Parkings couverts, sur 100 | Autres parkings, sur 100 | Autre chose, sur 2 352 |
+|---|---|---|---|
+| `ViT-B-16-SigLIP2__webli` | 78 | 17 | 1 (un hall en béton) |
+| `ViT-B-32__openai` | 68 | 9 | 2 (le même hall, une voiture dans un garage) |
+
+Avant, avec le seul numéro de place à lire, 5 parkings couverts étaient montrés. Trois phrases écartent les photos où la voiture est le
+sujet (`Subject.but`) ; la seconde ligne a été mesurée sans elles, elles ne peuvent qu'en retirer. La phrase a été choisie parmi quatre sur
+ces mêmes photos. Les images reçues par message n'ont été mesurées sur aucune vraie photothèque.
 
 Les phrases de `DEAR` ont été choisies en regardant ces mêmes photos : sur d'autres, le résultat sera sans doute moins bon. Les
 limites de 30 mots et de six mois sont choisies à la main.

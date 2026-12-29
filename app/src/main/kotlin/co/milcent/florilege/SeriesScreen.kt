@@ -121,6 +121,17 @@ internal fun SeriesScreen(
         )
         return
     }
+    // Scenes that were chosen two by two: they are no longer to be checked.
+    var fought by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var fighting by rememberSaveable { mutableStateOf<String?>(null) }
+    series.firstOrNull { it.key == fighting }?.let { scene ->
+        DuelScreen(scene, state.trash, actions.picture, onDone = {
+            actions.change(scene, it)
+            fought = fought + scene.key
+            fighting = null
+        }) { fighting = null }
+        return
+    }
     BackHandler(onBack = onHome)
     val wide = isWide()
     // The way back stays in sight, unless the height is all for the photos.
@@ -168,9 +179,16 @@ internal fun SeriesScreen(
                 }
                 itemsIndexed(series, key = { _, it -> it.key }) { index, advice ->
                     val position = stringResource(R.string.scene_position, index + 1, series.size)
-                    SceneCard(advice, position, state.kept(advice), state.trash, actions.picture, {
-                        enlarged = index to it
-                    }) { opened = advice.key }
+                    SceneCard(
+                        advice,
+                        position,
+                        state.kept(advice),
+                        state.trash,
+                        actions.picture,
+                        isFought = advice.key in fought,
+                        onEnlarge = { enlarged = index to it },
+                        onDuel = { fighting = advice.key },
+                    ) { opened = advice.key }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     // The trial says it by the OK already.
@@ -229,7 +247,10 @@ private fun SceneCard(
     kept: Set<String>,
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
+    /** Chosen two by two already. */
+    isFought: Boolean,
     onEnlarge: (Int) -> Unit,
+    onDuel: () -> Unit,
     onOpen: () -> Unit,
 ) {
     val photos = advice.photos
@@ -252,7 +273,7 @@ private fun SceneCard(
                 Text(position, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (advice.isNarrow) {
                     Text(
-                        stringResource(R.string.series_check),
+                        stringResource(if (isFought) R.string.duel_done else R.string.series_check),
                         Modifier
                             .background(colors.tertiaryContainer, RoundedCornerShape(12.dp))
                             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -267,10 +288,19 @@ private fun SceneCard(
                     } else {
                         pluralStringResource(R.plurals.series_kept, kept.size, kept.size, photos.size)
                     } +
-                        (if (advice.isNarrow) tipping(advice) else "") +
+                        (if (advice.isNarrow && !isFought) tipping(advice) else "") +
                         (if (advice.isVaried) stringResource(R.string.series_varied) else "") +
                         if (advice.isRare) stringResource(R.string.series_rare) else "",
                     style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (advice.isNarrow) {
+                val duel = stringResource(R.string.duel_start) + ", " + position
+                SmallButton(
+                    R.drawable.ic_duel,
+                    R.string.duel_start,
+                    Modifier.padding(horizontal = 14.dp).fillMaxWidth().semantics { contentDescription = duel },
+                    onDuel,
                 )
             }
             // The whole card opens it too, but nothing says so.
