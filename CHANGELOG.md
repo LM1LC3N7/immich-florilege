@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-29
+
 ### Ajouté
 - Vos chiffres (photos triées, place gagnée, trophées, jours de suite) sont aussi gardés dans Immich : ils reviennent si l'application est
   réinstallée, et s'ajoutent quand on trie sur deux téléphones. Il faut se reconnecter une fois, depuis l'accueil.
