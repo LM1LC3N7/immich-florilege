@@ -118,6 +118,10 @@ class ReferenceTest {
             forgetImmich = {},
             followLeftovers = {},
             askPhone = {},
+            seeMemory = {},
+            leaveMemory = {},
+            hideMemory = { _, _ -> },
+            openInImmich = {},
             picture = { id, _ -> picture(id) },
         )
 

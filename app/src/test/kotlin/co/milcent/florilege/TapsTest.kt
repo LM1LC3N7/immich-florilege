@@ -132,6 +132,13 @@ class TapsTest {
             followLeftovers = { shown = shown.copy(leftovers = 0) },
             askPhone = {},
             forgetMishap = { shown = shown.copy(mishap = null) },
+            seeMemory = {},
+            leaveMemory = {},
+            hideMemory = { id, isHidden ->
+                done += "hide $id $isHidden"
+                shown = shown.copy(memories = shown.memories.copy(hidden = if (isHidden) setOf(id) else emptySet()))
+            },
+            openInImmich = { done += "open $it" },
             picture = { _, _ -> null },
         )
 
@@ -170,6 +177,13 @@ class TapsTest {
             removed = List(12) { Removed("r$it") },
         )
 
+    private val month =
+        MemoryState(
+            listOf(2019, 2021, 2024).map {
+                photo("m$it").copy(takenAt = LocalDate.of(it, 8, 5).toEpochDay() * 86_400_000L)
+            },
+        )
+
     /** How to get to each screen from the first one. */
     private val screens: Map<String, Pair<UiState, () -> Unit>> =
         mapOf(
@@ -178,6 +192,14 @@ class TapsTest {
             "faces" to (UiState() to { tap("Je n’ai pas de serveur Immich") }),
             "home" to (home to {}),
             "phone" to (home.copy(trashed = 3) to {}),
+            "memories" to (home.copy(memories = month) to {}),
+            "one memory" to
+                (
+                    home.copy(memories = month) to {
+                        compose.onNodeWithContentDescription("Photo de 2019").performScrollTo().performClick()
+                        rest()
+                    }
+                ),
             "leftovers" to (home.copy(leftovers = 3, phone = PhoneState(on = false)) to {}),
             "series" to (home to { tap("Continuer le tri") }),
             "scene" to
@@ -363,7 +385,7 @@ class TapsTest {
     fun `starting, twice`() = twice(listOf("first", "login", "faces", "permission", "no photos"))
 
     @Test
-    fun `home, twice`() = twice(listOf("home", "phone", "leftovers"))
+    fun `home, twice`() = twice(listOf("home", "phone", "leftovers", "memories", "one memory"))
 
     @Test
     fun `sorting, twice`() = twice(listOf("series", "scene", "last scene", "viewer"))
@@ -376,7 +398,7 @@ class TapsTest {
 
     @Test
     @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")
-    fun `sorting on its side, twice`() = twice(listOf("series", "scene", "last scene", "viewer"))
+    fun `sorting on its side, twice`() = twice(listOf("series", "scene", "last scene", "viewer", "one memory"))
 
     @Test
     fun `elsewhere, or where nothing has changed, a tap counts at once`() {

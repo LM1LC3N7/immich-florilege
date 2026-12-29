@@ -169,6 +169,13 @@ class ScreensTest {
             forgetImmich = {},
             followLeftovers = { done += "leftovers $it" },
             askPhone = { done += "ask" },
+            seeMemory = { done += "see $it" },
+            leaveMemory = { done += "leave memory" },
+            hideMemory = { id, isHidden ->
+                val hidden = shown.memories.hidden.let { if (isHidden) it + id else it - id }
+                shown = shown.copy(memories = shown.memories.copy(hidden = hidden))
+            },
+            openInImmich = { done += "open $it" },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -1044,6 +1051,135 @@ class ScreensTest {
         compose.onNodeWithText("Résultats").assertExists()
     }
 
+    private val month =
+        MemoryState(
+            listOf(2019, 2021, 2024).mapIndexed { n, year ->
+                Photo("${'a' + n}", "p.jpg", LocalDate.of(year, 6, 1 + n).toEpochDay() * 86_400_000L, 4000, 3000)
+            },
+            places = mapOf("a" to "Quimper, France"),
+        )
+
+    private fun showMonth(old: MemoryState = month) =
+        show(one(UiState(userName = "Mamie", answered = 30, sorted = 87, memories = old)))
+
+    private fun openMemory(year: Int) {
+        compose.onNodeWithContentDescription("Photo de $year").performScrollTo().performClick()
+        look()
+    }
+
+    @Test
+    fun `this month over the years, from the home screen to one photo and to Immich`() {
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo().assertIsDisplayed()
+        save("40-mois")
+        openMemory(2019)
+        compose.onNodeWithText("1er juin 2019", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Quimper, France").assertIsDisplayed()
+        save("41-souvenir")
+        assertEquals("one request, for this one", listOf<Any>("see a"), done)
+        compose.onNodeWithText("Voir dans Immich").performClick()
+        assertEquals("open a", done.last())
+        compose.onNodeWithContentDescription("Photo 1").performTouchInput { swipeLeft() }
+        look()
+        compose.onNodeWithText("2 juin 2021", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").performClick()
+        look()
+        compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
+        assertEquals("see c", done.last())
+        compose.onNodeWithContentDescription("Retour").performClick()
+        assertEquals("leave memory", done.last())
+        compose.onNodeWithText("Bonjour Mamie").assertExists()
+        look()
+        openMemory(2024)
+        compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.onNodeWithText("Bonjour Mamie").assertExists()
+    }
+
+    @Test
+    fun `nothing can be kept nor trashed from a memory, and a painful one can be hidden`() {
+        showMonth()
+        openMemory(2021)
+        listOf(
+            "Garder",
+            "Corbeille",
+            "Gardée",
+        ).forEach { compose.onNodeWithText(it, substring = true).assertDoesNotExist() }
+        compose.onNodeWithText("Ne plus montrer cette photo").performClick()
+        // A second tap at the same place does not take it back.
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Cette photo ne sera plus montrée.").assertIsDisplayed()
+        save("42-souvenir-cache")
+        look()
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Ne plus montrer cette photo").assertIsDisplayed()
+    }
+
+    @Test
+    fun `without Immich there is no button to it`() {
+        show(
+            one(
+                UiState(
+                    answered = 30,
+                    sorted = 87,
+                    memories = month,
+                    isLocal = true,
+                    phone = PhoneState(canRead = true),
+                ),
+            ),
+        )
+        openMemory(2019)
+        compose.onNodeWithText("Voir dans Immich").assertDoesNotExist()
+        compose.onNodeWithText("Ne plus montrer cette photo").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the memory of today opens too, alone`() {
+        showMonth(MemoryState(month.photos.take(1)))
+        compose.onNodeWithText("1er juin 2019", substring = true).performScrollTo().performClick()
+        look()
+        compose.onNodeWithText("Voir dans Immich").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").assertDoesNotExist()
+        save("43-souvenir-seul")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w400dp-h860dp-night-420dpi")
+    fun `this month in the dark`() {
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo()
+        save("40-mois-nuit")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi")
+    fun `a memory with the largest text on a small phone`() {
+        RuntimeEnvironment.setFontScale(2f)
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo()
+        compose.onNodeWithContentDescription("Photo de 2024").performScrollTo()
+        save("40-mois-grand-texte")
+        openMemory(2019)
+        save("41-souvenir-grand-texte")
+        val photo = compose.onNodeWithContentDescription("Photo 1").getBoundsInRoot()
+        assertTrue("${photo.height}", photo.height > 150.dp)
+        compose.onNodeWithText("Ne plus montrer cette photo").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")
+    fun `a memory when the phone is on its side`() {
+        showMonth()
+        compose.onNodeWithText("Juin, au fil des ans").performScrollTo()
+        compose.onNodeWithContentDescription("Photo de 2024").performScrollTo()
+        save("40-mois-paysage")
+        openMemory(2019)
+        save("41-souvenir-paysage")
+        compose.onNodeWithText("Voir dans Immich").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Photo suivante").performScrollTo().assertIsDisplayed()
+    }
+
     @Test
     fun `the home screen counts the library and the work done`() {
         val count = LibraryCount(images = 12_345, videos = 321)
@@ -1051,7 +1187,7 @@ class ScreensTest {
         val state =
             UiState(userName = "Mamie", library = count, answered = 30, agreed = 26, sorted = 87, spare = 54)
                 .copy(spareBytes = 312_000_000, week = listOf(12, 0, 24, 8, 0, 31, 12))
-        show(one(state.copy(memory = memory)))
+        show(one(state.copy(memories = MemoryState(listOf(memory)))))
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
         compose.onNodeWithContentDescription("345 photos", substring = true).performScrollTo()
         compose.onNodeWithContentDescription("321 vidéos").performScrollTo()

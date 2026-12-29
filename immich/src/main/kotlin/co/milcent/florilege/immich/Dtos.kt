@@ -222,6 +222,8 @@ internal class Taken(
 @Serializable
 internal class RandomRequest(
     val size: Int,
+    /** Without it nothing tells a photo from a received image. */
+    val withExif: Boolean = true,
     val withStacked: Boolean = false,
     val filter: SearchFilter = SearchFilter(),
 )
@@ -362,6 +364,8 @@ class Exif(
     val rating: Int? = null,
     val projectionType: String? = null,
     val description: String? = null,
+    val city: String? = null,
+    val country: String? = null,
 ) {
     /** Immich also takes for a description what some cameras write in each file. */
     val hasCaption: Boolean

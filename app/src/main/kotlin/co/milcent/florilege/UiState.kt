@@ -32,8 +32,8 @@ data class UiState(
     val server: Server? = null,
     val userName: String = "",
     val library: LibraryCount? = null,
-    /** An old photo for the home screen. */
-    val memory: Photo? = null,
+    /** Old photos for the home screen. */
+    val memories: MemoryState = MemoryState(),
     /** Photos of the validated scenes, and those among them that were not kept. */
     val sorted: Int = 0,
     val spare: Int = 0,

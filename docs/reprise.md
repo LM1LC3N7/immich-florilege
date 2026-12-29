@@ -46,6 +46,8 @@ une grande photothèque, et renvoie ses journaux.
 | La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois. Les autres séries se préparent pendant le tri |
 | `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |
 | « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |
+| « Voir dans Immich » ouvre la photo, pas la chronologie | L'appli Immich 4.0.1 n'a pas de lien vers une date ; sans elle, la page web s'ouvre bien dans la chronologie |
+| Les feuilles d'automne ont leurs couleurs, pas celles du téléphone | Des feuilles bleues ne disent rien de l'automne |
 | Un écran avant chaque autorisation | Demandé, par transparence |
 
 ## Ensuite

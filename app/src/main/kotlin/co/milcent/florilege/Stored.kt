@@ -30,7 +30,14 @@ internal object Stored {
     const val LATER_TOLD = "laterTold"
     const val CHECK_UPDATES = "checkUpdates"
     const val ALWAYS_EXPLAIN = "alwaysExplain"
+
+    /** Old photos that must not come back on the home screen: their names in Immich, nothing else. */
+    const val HIDDEN_MEMORIES = "hiddenMemories"
 }
+
+/** A copy: Android wants its own left as it is. */
+internal fun SharedPreferences.hiddenMemories(): Set<String> =
+    getStringSet(Stored.HIDDEN_MEMORIES, null).orEmpty().toSet()
 
 /** The part of the library being sorted; null for all of it. */
 internal fun SharedPreferences.selection(): Selection? =

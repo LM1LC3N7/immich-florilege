@@ -22,6 +22,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |
 | Petits visiteurs | Fréquence, saison, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
 | Saisons | Nord, sud, tropiques, fuseau inconnu, limites des mois | `SeasonTest` |
+| Souvenirs | Choix du mois et des années, nombre de demandes, photo cachée puis reprise, lien avec et sans l'appli Immich | `MemoryTest`, `MemoriesTest`, `ImmichLinkTest`, `JourneyTest` |
 | Première recherche | Hors de l'application, une seule fois, une heure au plus ; arrêt avant le départ | `FirstSearchTest`, `JourneyTest` |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |
 

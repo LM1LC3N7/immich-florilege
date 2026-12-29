@@ -159,6 +159,11 @@
     <string name="scene_next">Série suivante</string>
     <string name="viewer_zoom">Zoomer</string>
     <string name="viewer_whole">Photo entière</string>
+    <string name="memory_month">%1$s, au fil des ans</string>
+    <string name="memory_year">Photo de %1$d</string>
+    <string name="memory_open">Voir dans Immich</string>
+    <string name="memory_hide">Ne plus montrer cette photo</string>
+    <string name="memory_hidden">Cette photo ne sera plus montrée.</string>
     <string name="photo_missing">Photo pas encore disponible</string>
     <plurals name="home_ready">
         <item quantity="one">%1$d série prête à trier</item>

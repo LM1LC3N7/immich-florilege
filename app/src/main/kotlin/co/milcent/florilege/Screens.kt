@@ -150,6 +150,11 @@ class Actions(
     val forgetImmich: () -> Unit,
     val followLeftovers: (toTrash: Boolean) -> Unit,
     val askPhone: () -> Unit,
+    /** One of the old photos of the home screen is on the whole screen. */
+    val seeMemory: (id: String) -> Unit,
+    val leaveMemory: () -> Unit,
+    val hideMemory: (id: String, isHidden: Boolean) -> Unit,
+    val openInImmich: (id: String) -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -192,6 +197,7 @@ private fun Screens(
     var showTrophies by rememberSaveable { mutableStateOf(false) }
     var showHow by rememberSaveable { mutableStateOf(false) }
     var showMeetings by rememberSaveable { mutableStateOf(false) }
+    var shownMemory by rememberSaveable { mutableStateOf<String?>(null) }
     // From the reward: the main button of the home screen is where the finger was.
     var hasStopped by remember { mutableStateOf(false) }
     val visit = visit(state, actions)
@@ -275,6 +281,14 @@ private fun Screens(
                 MeetingsScreen(state) { showMeetings = false }
             }
 
+            // Android may bring this screen back on other photos: then it is the home screen again.
+            state.memories.photos.any { it.id == shownMemory } -> {
+                MemoryViewer(state.memories, shownMemory.orEmpty(), canOpen = !state.isLocal, actions) {
+                    shownMemory = null
+                    actions.leaveMemory()
+                }
+            }
+
             !started -> {
                 HomeScreen(
                     state,
@@ -292,6 +306,7 @@ private fun Screens(
                     onHow = { showHow = true },
                     onTrophies = { showTrophies = true },
                     onMeetings = { showMeetings = true },
+                    onMemory = { shownMemory = it },
                 )
             }
 

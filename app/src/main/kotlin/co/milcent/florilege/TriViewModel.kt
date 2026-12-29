@@ -155,7 +155,12 @@ class TriViewModel(
             }
         }
 
-    private val home = HomeFacts(viewModelScope, mutableState, options, library, answers, journal, ::refresh)
+    private val memories =
+        Memories(viewModelScope, mutableState, options, isOut = {
+            isWaiting(it) || isSpare(it)
+        }) { journal.log("No memory", it) }
+    private val home =
+        HomeFacts(viewModelScope, mutableState, options, library, answers, journal, memories, ::refresh)
     private val analysis =
         Analysis(
             application,
@@ -186,6 +191,7 @@ class TriViewModel(
     init {
         updates.follow()
         viewModelScope.launch { tidying.state.collect { tidy -> mutableState.update { it.copy(tidy = tidy) } } }
+        memories.follow()
         viewModelScope.launch { away.isOn.collect { on -> mutableState.update { it.copy(goesOn = on) } } }
         viewModelScope.launch { searchAway() }
         updates.check()
@@ -362,6 +368,7 @@ class TriViewModel(
         doneSeries.clear()
         if (last.isNotEmpty()) doneSeries += last
         tidying.close()
+        memories.close()
         mutableState.value =
             emptyState().copy(
                 update = state.value.update,
@@ -443,6 +450,7 @@ class TriViewModel(
         sending.cancelRemoved()
         home.cancel()
         tidying.close()
+        memories.close()
         // The address is kept, which few people know, and whose photos these are: what was sorted is theirs.
         connections.expire()
         library.link = null
@@ -510,6 +518,22 @@ class TriViewModel(
 
     fun showAlbums() = albums.show()
 
+    fun seeMemory(id: String) = memories.see(id)
+
+    fun leaveMemory() = memories.leave()
+
+    fun hideMemory(
+        id: String,
+        isHidden: Boolean,
+    ) = memories.hide(id, isHidden)
+
+    /** Of the saved connection, never of what is being typed. */
+    val origin: String? get() = library.link?.origin
+
+    /** Not kept, in the trash or still on its way there. */
+    private fun isSpare(id: String) =
+        answers.session.run { id in answered && answers.any { answer -> id in answer.spare } }
+
     private fun isWaiting(id: String) = state.value.run { waiting.any { it.holds(id) } || later.any { it.holds(id) } }
 
     private fun Advice.holds(id: String) = photos.any { it.id == id }
@@ -562,6 +586,7 @@ class TriViewModel(
             goesOn = away.isOn.value,
             canTell = access.canTell,
             selection = options.selection(),
+            memories = MemoryState(hidden = options.hiddenMemories()),
             isLocal = library.isLocal,
             order = Order.entries.firstOrNull { it.name == options.getString(Stored.ORDER, null) } ?: Order.SURPRISE,
         )
@@ -751,6 +776,7 @@ class TriViewModel(
         sending.cancelRemoved()
         phone.cancel()
         tidying.close()
+        memories.close()
         connections.clear()
         options.edit {
             remove(Stored.LOCAL)
@@ -771,6 +797,7 @@ class TriViewModel(
     private fun forget() {
         phone.forget()
         answers.forget()
+        memories.forget()
         options.edit {
             remove(Stored.EARLIER)
             remove(Stored.DONE_ALBUMS)

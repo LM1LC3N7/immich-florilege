@@ -68,6 +68,9 @@ derniers, un par un. Pour changer une série, la toucher. On peut garder plusieu
 
 - **Que trier ?** Tout, une année, un été, deux dates, ou un album.
 - **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires. On touche celles à garder.
+- **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans
+  Immich » l'ouvre dans l'application Immich ou, sans elle, sur votre serveur dans le navigateur. « Ne plus montrer cette photo » écarte un
+  souvenir pénible : rien ne change dans Immich.
 - **Corbeille** : les 30 dernières photos retirées, à reprendre une par une. Les plus anciennes sont dans la corbeille d'Immich.
 - **Comment l'application choisit** : ce qui compte, et combien. Dans une série ouverte, « Voir le choix de l'application » donne les
   points de chaque photo.

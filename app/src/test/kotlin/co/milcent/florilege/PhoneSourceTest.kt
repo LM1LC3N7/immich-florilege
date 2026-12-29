@@ -130,6 +130,22 @@ class PhoneSourceTest {
     }
 
     @Test
+    fun `the same month of past years, from the camera only`() {
+        add("june 2020", "2020-06-01")
+        add("june 2021", "2021-06-30")
+        add("july", "2022-07-01")
+        add("received", "2022-06-10", camera = null)
+        add("trashed", "2023-06-10", isTrashed = true)
+        add("this year", "2026-06-02")
+        val today = LocalDate.of(2026, 6, 15)
+
+        fun years(out: String? = null) =
+            source.sameMonth(today, 2) { it == out }.mapValues { (_, photos) -> photos.map { it.id } }
+        assertEquals(mapOf(2020 to listOf("june 2020"), 2021 to listOf("june 2021")), years())
+        assertEquals("too few years", emptyMap<Int, List<String>>(), years(out = "june 2020"))
+    }
+
+    @Test
     fun `the memory is of these days in another year`() {
         add("winter", "2020-01-01")
         add("same days", "2021-06-13")

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -87,7 +88,7 @@ import co.milcent.florilege.engine.Advice
 import kotlinx.coroutines.launch
 
 /** Zoom shared by all the photos of a scene: the same face stays in view from one photo to the next. */
-private class Zoom {
+internal class Zoom {
     var scale by mutableFloatStateOf(1f)
         private set
     var offset by mutableStateOf(Offset.Zero)
@@ -174,10 +175,6 @@ private fun Viewer(
     val advice = series[scene]
     val id = advice.photos[photo].id
     val zoom = remember { Zoom() }
-    val scope = rememberCoroutineScope()
-    val go: (Int) -> Unit = { page ->
-        scope.launch { pager.animateScrollToPage(page) }
-    }
     val haptics = LocalHapticFeedback.current
     var before by rememberSaveable { mutableIntStateOf(scene) }
     LaunchedEffect(scene) {
@@ -191,15 +188,7 @@ private fun Viewer(
     NewPlace()
     val border = MaterialTheme.colorScheme.primary
     val photos: @Composable (Modifier) -> Unit = { modifier ->
-        HorizontalPager(
-            pager,
-            modifier.clipToBounds(),
-            beyondViewportPageCount = 1,
-            pageSpacing = SPACE,
-            // Zoomed in, a finger moves inside the photo.
-            userScrollEnabled = !zoom.isClose,
-            key = { pages[it].let { (s, p) -> series[s].photos[p].id } },
-        ) { page ->
+        Slides(pager, zoom, { pages[it].let { (s, p) -> series[s].photos[p].id } }, modifier) { page ->
             val (s, p) = pages[page]
             val before = if (s > 0 && p == 0) Modifier.sceneBorder(border) else Modifier
             ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture, before)
@@ -234,23 +223,58 @@ private fun Viewer(
                     Text((if (isKept) "✓ " else "") + stringResource(words(id)))
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Arrow(R.drawable.ic_previous, R.string.viewer_previous, pager.currentPage > 0) {
-                    go(pager.currentPage - 1)
-                }
-                Text(
-                    stringResource(R.string.viewer_position, photo + 1, advice.photos.size),
-                    Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                )
-                Arrow(R.drawable.ic_next, R.string.viewer_next, pager.currentPage < pages.lastIndex) {
-                    go(pager.currentPage + 1)
-                }
-            }
+            Arrows(pager, stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
         }
     }
+    FullScreen({ onClose(scene) }, photos, position, controls)
+}
+
+/** One photo after the other; zoomed in, a finger moves inside the photo. */
+@Composable
+internal fun Slides(
+    pager: PagerState,
+    zoom: Zoom,
+    key: (Int) -> Any,
+    modifier: Modifier,
+    photo: @Composable (page: Int) -> Unit,
+) = HorizontalPager(
+    pager,
+    modifier.clipToBounds(),
+    beyondViewportPageCount = 1,
+    pageSpacing = SPACE,
+    userScrollEnabled = !zoom.isClose,
+    key = key,
+) { photo(it) }
+
+/** The same as sliding, for a hand that does not slide well. */
+@Composable
+internal fun Arrows(
+    pager: PagerState,
+    position: String,
+) {
+    val scope = rememberCoroutineScope()
+    val go: (Int) -> Unit = { page ->
+        scope.launch { pager.animateScrollToPage(page) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Arrow(R.drawable.ic_previous, R.string.viewer_previous, pager.currentPage > 0) { go(pager.currentPage - 1) }
+        Text(position, Modifier.weight(1f), textAlign = TextAlign.Center)
+        Arrow(R.drawable.ic_next, R.string.viewer_next, pager.currentPage < pager.pageCount - 1) {
+            go(pager.currentPage + 1)
+        }
+    }
+}
+
+/** A photo as large as it can be, and what goes with it: below, or beside when the screen is on its side. */
+@Composable
+internal fun FullScreen(
+    onBack: () -> Unit,
+    photos: @Composable (Modifier) -> Unit,
+    position: @Composable (Modifier) -> Unit,
+    controls: @Composable (Modifier) -> Unit,
+) {
     // Where all the ways back are, and far from the buttons of the scene below.
-    val back = @Composable { BackButton(R.string.back) { onClose(scene) } }
+    val back = @Composable { BackButton(R.string.back, onBack) }
     Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
         if (isWide()) {
             Row(Modifier.fillMaxSize().safeDrawingPadding(), verticalAlignment = Alignment.CenterVertically) {
@@ -298,7 +322,7 @@ private fun Modifier.sceneBorder(color: Color) =
 
 /** The clock and the battery of the phone: dark on a light screen, they would not be seen on this black one. */
 @Composable
-private fun LightSystemIcons() {
+internal fun LightSystemIcons() {
     val window = LocalActivity.current?.window ?: return
     DisposableEffect(window) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
@@ -401,12 +425,12 @@ internal fun Arrow(
 }
 
 @Composable
-private fun ZoomablePhoto(
+internal fun ZoomablePhoto(
     id: String,
     number: Int,
     zoom: Zoom,
     picture: suspend (String, Boolean) -> Bitmap?,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val name = stringResource(R.string.photo_name, number)
     // No button for it: who cannot pinch nor tap twice finds it in the menu of the screen reader.

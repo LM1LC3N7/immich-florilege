@@ -13,6 +13,7 @@ import co.milcent.florilege.immich.PhotoPage
 import co.milcent.florilege.immich.PhotoSource
 import co.milcent.florilege.immich.Place
 import co.milcent.florilege.immich.Selection
+import co.milcent.florilege.immich.day
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Base64
@@ -84,15 +85,16 @@ class PhoneSource(
 
     override fun count() = LibraryCount(all.size, videos = 0)
 
-    override fun memory(today: LocalDate): Photo? {
+    override fun memory(
+        today: LocalDate,
+        isOut: (String) -> Boolean,
+    ): Photo? {
         val last = today.minusYears(1).plusDays(1).toEpochDay()
-        val old = all.map { it.photo }.filter { it.camera != null && it.takenAt < last * DAY }
+        val old = all.map { it.photo }.filter { it.camera != null && it.takenAt < last * DAY && !isOut(it.id) }
 
         // Around the same day, a few days early at most.
-        fun isNear(photo: Photo): Boolean {
-            val day = LocalDate.ofEpochDay(Math.floorDiv(photo.takenAt, DAY))
-            return (0..NEAR).any { day.plusDays(it).let { near -> near.dayOfYear == today.dayOfYear } }
-        }
+        fun isNear(photo: Photo): Boolean =
+            (0..NEAR).any { photo.day.plusDays(it).let { near -> near.dayOfYear == today.dayOfYear } }
         val near = old.filter(::isNear)
         return near
             .filter { it.isFavorite }
@@ -100,6 +102,19 @@ class PhoneSource(
             .ifEmpty { old }
             .randomOrNull()
     }
+
+    override fun sameMonth(
+        today: LocalDate,
+        years: Int,
+        isOut: (String) -> Boolean,
+    ): Map<Int, List<Photo>> =
+        all
+            .map { it.photo }
+            .filter { it.camera != null && it.day.month == today.month && it.day.year < today.year && !isOut(it.id) }
+            .shuffled()
+            .groupBy { it.day.year }
+            .takeIf { it.size >= years }
+            .orEmpty()
 
     /** The folders: the camera, the pictures received... */
     override fun albums() =
@@ -124,7 +139,7 @@ class PhoneSource(
 
     override fun years() =
         all
-            .groupingBy { LocalDate.ofEpochDay(Math.floorDiv(it.photo.takenAt, DAY)).year }
+            .groupingBy { it.photo.day.year }
             .eachCount()
 
     private companion object {

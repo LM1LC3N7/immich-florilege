@@ -62,6 +62,9 @@ after another. To change a set, tap it. You can keep several photos, or none.
 
 - **What to sort?** Everything, a year, a summer, two dates, or an album.
 - **Clean up**: old screenshots, receipts, photos entirely blurred or black. Tap the ones to keep.
+- **“June, over the years”**: on the home screen, three photos of this month, from different years. Tap one to enlarge it. “See in Immich”
+  opens it in the Immich app or, without it, on your server in the browser. “Don’t show this photo again” puts a painful memory aside:
+  nothing changes in Immich.
 - **Trash**: the last 30 photos removed, to take back one by one. Older ones are in the trash of Immich.
 - **How the app chooses**: what counts, and how much. In an open set, “Show the app’s choice” gives the marks of each photo.
 - Options > **Results**: what you corrected. “Send the results” shares choices and figures, never photos.

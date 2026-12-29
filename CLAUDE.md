@@ -30,7 +30,7 @@ commands above before pushing.
 - `immich`: API client, login and key creation, `Simulation` that ties everything together.
 - `app`: Compose screens, encrypted key, saved answers. `TriViewModel` holds the state (`UiState`), the answers given and who is signed in.
   One class for each other work, which changes that state and knows nothing of the view model: `Analysis`, `Sending`, `PhoneMoves`, `SignIn`,
-  `Updates`, `Tidying`, `Asking`... `Library` tells where the photos are, `Answers` saves, `Stored` has the names of the options. `Screens.kt`
+  `Updates`, `Tidying`, `Asking`, `Memories`... `Library` tells where the photos are, `Answers` saves, `Stored` has the names of the options. `Screens.kt`
   chooses the screen (`TriApp`) and defines what a screen may do (`Actions`); one file for each other screen (`HomeScreen`,
   `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
   code that touches the photos of the phone.
@@ -119,6 +119,11 @@ commands above before pushing.
 - **Weak network**: reads are tried again (`ImmichApi.request`), the analysis restarts alone; the scenes already found stay usable.
 - **Home screen**: figures that say something to the person, one short sentence for each chart, nothing that counts down or
   blames for a day without sorting. The day of an answer (`SavedAnswer.day`) is never sent.
+- **Old photos** (`Memories`, `MemoryViewer`): one request for the years, one for each of a few of them, after the first series; the place only
+  for the photo that is opened. Never a photo that waits to be sorted, was not kept or was hidden (names only, on the phone). Nothing is kept
+  nor trashed from there.
+- **Link to Immich** (`ImmichLink`): `immich://asset?id=`, to the named app only, else `/photos?at=` on the saved server. Never my.immich.app,
+  which would tell the id outside. That app has no link to a date: it opens the photo, whose menu leads to the timeline.
 - **Buttons**: `BigButton` for the next step, `SecondButton`, else `SmallButton` with an icon; no bare text button.
 - **Icon**: two photos and a bunch of flowers on yellow, sources in `docs/logo`. Never the flower of Immich, a trademark. Themed version
   in `ic_launcher_monochrome` (cut out shapes).

@@ -9,6 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.random.Random
 
 /** Proves who is asking: the temporary session of the login, then the stored key. */
@@ -114,12 +115,17 @@ class ImmichApi(
     internal fun me(): User = get("users/me", User.serializer())
 
     /** Any photos of the library, those of a partner included. */
-    fun randomPhotos(size: Int): List<Asset> =
+    fun randomPhotos(size: Int): List<Asset> = randomPhotos(size, SearchFilter())
+
+    private fun randomPhotos(
+        size: Int,
+        filter: SearchFilter,
+    ): List<Asset> =
         send(
             "POST",
             "search/random",
             RandomRequest.serializer(),
-            RandomRequest(size),
+            RandomRequest(size, filter = filter),
             ListSerializer(Asset.serializer()),
         )
 
@@ -148,9 +154,10 @@ class ImmichApi(
         owner: String,
         today: LocalDate,
         random: Random = Random.Default,
+        isOut: (String) -> Boolean = { false },
     ): Photo? {
         fun List<Asset>.memories(until: LocalDate) =
-            filter { it.ownerId == owner && !it.isTrashed && !it.isOffline && it.hasDate }
+            filter { it.ownerId == owner && !it.isTrashed && !it.isOffline && it.hasDate && !isOut(it.id) }
                 .map { it.toPhoto() }
                 .filter { it.camera != null && it.takenAt < until.plusDays(1).toEpochDay() * DAY }
         for (years in (1..MEMORY_YEARS).shuffled(random)) {
@@ -166,6 +173,52 @@ class ImmichApi(
         }
         return randomPhotos(50).memories(today.minusYears(1)).firstOrNull()
     }
+
+    /**
+     * Some photos of [owner] taken in the month of [today], for [years] of the past years; nothing when there are not as
+     * many. One request to know the years, then one for each. Only what comes from a camera, as for [memory].
+     */
+    fun sameMonth(
+        owner: String,
+        today: LocalDate,
+        years: Int,
+        random: Random = Random.Default,
+        isOut: (String) -> Boolean = { false },
+    ): Map<Int, List<Photo>> {
+        val now = YearMonth.from(today)
+        val past = months().keys.filter { it.month == now.month && it < now }
+        if (past.size < years) return emptyMap()
+        val found = LinkedHashMap<Int, List<Photo>>()
+        // A few more: a year may hold nothing but videos, or photos that are still to be sorted.
+        for (month in past.shuffled(random).take(years + MORE_YEARS)) {
+            // Immich compares the real time, the month is the one of the place: a day more on each side.
+            val from = month.atDay(1).minusDays(1)
+            val to = month.atEndOfMonth().plusDays(2)
+            val filter =
+                SearchFilter(
+                    takenAt = Taken(lte = "${to}T00:00:00Z", gte = "${from}T00:00:00Z"),
+                    trashedAt = IsNull(true),
+                    make = IsNull(false),
+                )
+            val photos =
+                randomPhotos(MONTH_PHOTOS, filter)
+                    .filter { it.ownerId == owner && !it.isTrashed && !it.isOffline && it.hasDate && !isOut(it.id) }
+                    .map { it.toPhoto() }
+                    .filter { it.camera != null && YearMonth.from(it.day) == month }
+            if (photos.isNotEmpty()) found[month.year] = photos
+            if (found.size == years) return found
+        }
+        return emptyMap()
+    }
+
+    /** Where a photo was taken, as Immich knows it: the town, then the country. */
+    fun place(id: String): String? =
+        asset(id)
+            .exifInfo
+            ?.let { listOfNotNull(it.city, it.country) }
+            ?.filter { it.isNotBlank() }
+            ?.joinToString(", ")
+            ?.ifEmpty { null }
 
     fun count(): LibraryCount = get("assets/statistics?visibility=timeline&isTrashed=false", LibraryCount.serializer())
 
@@ -194,10 +247,13 @@ class ImmichApi(
 
     /** Photos and videos of the person, by year. */
     fun years(): Map<Int, Int> =
+        months().entries.groupBy({ it.key.year }, { it.value }).mapValues { (_, counts) -> counts.sum() }
+
+    private fun months(): Map<YearMonth, Int> =
         get("timeline/buckets?visibility=timeline&isTrashed=false", ListSerializer(Month.serializer()))
-            .groupBy { it.first.take(4).toIntOrNull() }
-            .mapNotNull { (year, months) -> year?.let { it to months.sumOf(Month::count) } }
-            .toMap()
+            .mapNotNull { month ->
+                runCatching { YearMonth.parse(month.first.take(7)) }.getOrNull()?.let { it to month.count }
+            }.toMap()
 
     fun albums(): List<Album> = get("albums", ListSerializer(Album.serializer()))
 
@@ -333,6 +389,10 @@ class ImmichApi(
         val BUSY = setOf(429, 502, 503, 504)
 
         const val MEMORY_YEARS = 12
+
+        /** Of one month, chosen by the server: enough to replace those that are left out. */
+        const val MONTH_PHOTOS = 20
+        const val MORE_YEARS = 2
         const val DAY = 24 * 3_600_000L
 
         val JSON =

@@ -10,6 +10,9 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
+/** On the wall where it was taken. */
+val Photo.day: LocalDate get() = LocalDate.ofEpochDay(Math.floorDiv(takenAt, 24 * 3_600_000L))
+
 /** Some photos, and where the next ones are. */
 class PhotoPage(
     val photos: List<Photo>,
@@ -100,7 +103,22 @@ interface PhotoSource {
 
     /** A photo of around this day in an earlier year, else any old one, else null. */
     @Throws(IOException::class)
-    fun memory(today: LocalDate): Photo?
+    fun memory(
+        today: LocalDate,
+        isOut: (String) -> Boolean = { false },
+    ): Photo?
+
+    /** Some photos of this month in [years] past years, by year; nothing when there are not as many years. */
+    @Throws(IOException::class)
+    fun sameMonth(
+        today: LocalDate,
+        years: Int,
+        isOut: (String) -> Boolean,
+    ): Map<Int, List<Photo>> = emptyMap()
+
+    /** Where the photo was taken, in words. */
+    @Throws(IOException::class)
+    fun place(id: String): String? = null
 
     @Throws(IOException::class)
     fun albums(): List<Album>
@@ -205,7 +223,18 @@ class ImmichSource(
 
     override fun count() = api.count()
 
-    override fun memory(today: LocalDate) = api.memory(userId, today)
+    override fun memory(
+        today: LocalDate,
+        isOut: (String) -> Boolean,
+    ) = api.memory(userId, today, isOut = isOut)
+
+    override fun sameMonth(
+        today: LocalDate,
+        years: Int,
+        isOut: (String) -> Boolean,
+    ) = api.sameMonth(userId, today, years, isOut = isOut)
+
+    override fun place(id: String) = api.place(id)
 
     override fun albums() = api.albums()
 

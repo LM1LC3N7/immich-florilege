@@ -22,6 +22,7 @@ internal class HomeFacts(
     private val library: Library,
     private val answers: Answers,
     private val journal: Journal,
+    private val memories: Memories,
     /** The figures changed. */
     private val refresh: ((UiState) -> UiState) -> Unit,
 ) {
@@ -81,12 +82,7 @@ internal class HomeFacts(
     private suspend fun remember() {
         val source = library.source() ?: return
         state.first { it.waiting.isNotEmpty() || it.finished || it.connectionLost }
-        try {
-            val photo = withContext(Dispatchers.IO) { source.memory(LocalDate.now()) }
-            state.update { it.copy(memory = photo) }
-        } catch (e: IOException) {
-            journal.log("No memory", e)
-        }
+        memories.load(source, LocalDate.now())
     }
 
     private suspend fun readTrashDays(api: ImmichApi) {
