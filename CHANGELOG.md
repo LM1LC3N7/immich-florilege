@@ -4,6 +4,8 @@
 
 ### Ajouté
 - L'écran suit le geste de retour du téléphone, à partir d'Android 16.
+- Ménage : photos pense-bête de plus de six mois (étiquettes, écrans, places de parking, tableaux), trouvées par la recherche
+  d'Immich. Dans le doute, la photo n'est pas montrée.
 
 ## [0.5.1] - 2026-12-29
 

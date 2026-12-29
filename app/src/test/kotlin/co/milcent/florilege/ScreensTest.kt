@@ -1457,6 +1457,46 @@ class ScreensTest {
     }
 
     @Test
+    fun `the reminders are offered last, and only by an Immich that can look for them`() {
+        show(withTrash)
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        compose.onNodeWithText("Photos pense-bête").assertDoesNotExist()
+        shown = withTrash.copy(hasReminders = true, isLocal = true, phone = PhoneState(canRead = true))
+        compose.onNodeWithText("Tickets et factures").assertDoesNotExist()
+        compose.onNodeWithText("Photos ratées").assertExists()
+        compose.onNodeWithText("Photos pense-bête").assertDoesNotExist()
+        shown = withTrash.copy(hasReminders = true)
+        compose.onNodeWithText("Photos pense-bête").performScrollTo()
+        save("20-menage-pense-bete")
+        compose.onNodeWithText("Photos pense-bête").performClick()
+        assertEquals(listOf<Any>(Clutter.REMINDERS), done)
+        shown = shown.copy(tidy = tidy.copy(clutter = Clutter.REMINDERS, kept = setOf("b1")))
+        compose.onNodeWithText("Mettre 11 photos à la corbeille").assertIsDisplayed()
+        save("21-menage-pense-bete-page")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w400dp-h860dp-night-420dpi")
+    fun `the reminders in the dark`() = reminders("sombre")
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
+    fun `the reminders in very large text`() = reminders("texte-geant")
+
+    private fun reminders(name: String) {
+        show(withTrash.copy(hasReminders = true))
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        compose.onNodeWithText("Photos pense-bête").performScrollTo().assertIsDisplayed()
+        save("20-menage-pense-bete-$name")
+        compose.mainClock.autoAdvance = false
+        shown = shown.copy(tidy = TidyState(Clutter.REMINDERS))
+        Snapshot.sendApplyNotifications()
+        repeat(6) { compose.mainClock.advanceTimeBy(500) }
+        compose.onNodeWithText("Dans le doute, je ne montre pas la photo", substring = true).assertExists()
+        save("22-menage-pense-bete-attente-$name")
+    }
+
+    @Test
     fun `the cleaning shows what it looks for until there is a page`() {
         show(withTrash)
         compose.onNodeWithText("Ménage").performScrollTo().performClick()
@@ -1469,7 +1509,15 @@ class ScreensTest {
             compose.runOnIdle { shown = withTrash.copy(tidy = TidyState(clutter, seen = 40, total = 200)) }
             Snapshot.sendApplyNotifications()
             repeat(6) { compose.mainClock.advanceTimeBy(500) }
-            compose.onNodeWithText("Je regarde vos photos une à une", substring = true).assertExists()
+            val wait =
+                if (clutter ==
+                    Clutter.REMINDERS
+                ) {
+                    "Immich cherche vos photos"
+                } else {
+                    "Je regarde vos photos une à une"
+                }
+            compose.onNodeWithText(wait, substring = true).assertExists()
             compose.onNodeWithText("Touchez les photos à garder", substring = true).assertDoesNotExist()
             save("22-menage-attente-$clutter")
         }

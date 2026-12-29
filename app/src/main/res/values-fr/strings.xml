@@ -301,6 +301,8 @@
     <string name="tidy_receipts_text">Ceux de plus de deux ans. Gardez ceux des travaux et des gros achats.</string>
     <string name="tidy_blurred">Photos ratées</string>
     <string name="tidy_blurred_text">Entièrement floues, noires ou vides</string>
+    <string name="tidy_reminders">Photos pense-bête</string>
+    <string name="tidy_reminders_text">Étiquettes, écrans, places de parking, tableaux. Celles de plus de six mois.</string>
     <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich.</string>
     <string name="tidy_needs_trash">Pour faire le ménage, activez d’abord la corbeille d’Immich : ce qui part peut être repris.</string>
     <string name="tidy_turn_on">Activer la corbeille</string>
@@ -507,6 +509,7 @@
     </plurals>
     <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
     <string name="tidy_wait">Je regarde vos photos une à une, et je n’en montre que ce qui ne sert plus.</string>
+    <string name="tidy_wait_reminders">Immich cherche vos photos d’étiquettes, d’écrans ou de parking. Dans le doute, je ne montre pas la photo.</string>
     <string name="how_title">Comment l’application choisit</string>
     <string name="how_row">L’explication, étape par étape</string>
     <string name="how_intro">Je ne fais que proposer. Voici comment je m’y prends, étape par étape.</string>

@@ -10,8 +10,15 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Photos that seldom matter, whatever they look like. */
-enum class Clutter { SCREENSHOTS, RECEIPTS, BLURRED }
+/** Photos that seldom matter, whatever they look like. The names are stored with the answers. */
+enum class Clutter {
+    SCREENSHOTS,
+    RECEIPTS,
+    BLURRED,
+
+    /** Taken to remember something for a while: a price tag, a screen, a parking space. See [Reminders]. */
+    REMINDERS,
+}
 
 /** Where the search is: a page of one of its passes, see [Cleaning]. */
 data class Place(
@@ -62,9 +69,12 @@ class Cleaning(
             val photos = page.photos.filter { !it.isProtected && !it.isStacked }
             val new = photos.filterNot { known(it.id) }
             val answers = new.map { async { looks.withPermit { isClutter(it, clutter) } } }.awaitAll()
+            val found = new.filterIndexed { i, _ -> answers[i] == true }
+            // What was answered another day was found too.
+            val isDry = found.isEmpty() && new.size == photos.size
             Finds(
-                photos = new.filterIndexed { i, _ -> answers[i] == true },
-                next = page.next,
+                photos = found,
+                next = if (isDry) page.otherwise else page.next,
                 seen = page.seen,
                 cleared = new.filterIndexed { i, _ -> answers[i] == false }.mapTo(HashSet()) { it.id },
                 wasKnown = new.isEmpty(),
@@ -84,6 +94,7 @@ class Cleaning(
             Clutter.SCREENSHOTS -> photo.isScreenshot
             Clutter.RECEIPTS -> read { source.text(photo.id) }?.let(::isReceipt)
             Clutter.BLURRED -> if (isDull(photo)) isBlurred(photo) else false
+            Clutter.REMINDERS -> read { source.text(photo.id) }?.let(::isReminder)
         }
 
     /** The thumbnail weighs a hundred times less than the preview, and is enough for nearly all of the sharp photos. */
@@ -131,6 +142,33 @@ class Cleaning(
                     """rendu|vat|receipt|subtotal|tax|cash|change|visa|mastercard)\b""",
                 RegexOption.IGNORE_CASE,
             )
+
+        /** A page: see [co.milcent.florilege.engine.Grouping], which keeps each of them too. */
+        private const val PAGE_WORDS = 30
+
+        /** Of use for years, however plain the photo is. */
+        private val LASTING =
+            Regex(
+                """\b(passeport|passport|identit[eéy]|permis|licen[cs]e|ordonnance|prescription|vaccin\w*|""" +
+                    """garantie|warranty|mot de passe|password|wi-?fi|wpa2?|code|cl[eé]|key|pin|s[eé]rie|serial|""" +
+                    """s/n|iban|contrat|contract|police|assurance|insurance|recette|recipe|né|née|born|""" +
+                    """d[eé]c[eé]d[eé]e?|mariage|wedding|souvenir)\b""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        /**
+         * Something to read, but not a page of it: a label, a screen, the number of a parking space. Not a receipt, which
+         * may serve longer, nor what one looks for years later.
+         */
+        internal fun isReminder(lines: List<String>): Boolean {
+            val text = lines.joinToString("\n")
+            val words = WORD.findAll(text).mapTo(HashSet()) { it.value.lowercase() }
+            val long = words.count { it.length > 2 }
+            val isLegible = long >= 2 || words.any { word -> word.any(Char::isDigit) }
+            return isLegible && long < PAGE_WORDS && !LASTING.containsMatchIn(text) && !isReceipt(lines)
+        }
+
+        private val WORD = Regex("[\\p{L}\\p{N}]+")
 
         /** Several prices and several words of a till: a menu or a price tag has the first, a letter the second. */
         internal fun isReceipt(lines: List<String>): Boolean {

@@ -27,7 +27,10 @@ sealed class Credential(
 
 class ImmichException(
     val status: Int,
-) : IOException("Immich answered $status")
+) : IOException("Immich answered $status") {
+    /** Too many requests, or a proxy that waits for Immich: worth another try. */
+    val isPassing: Boolean get() = status in setOf(429, 502, 503, 504)
+}
 
 /** The few calls of the Immich API that the app needs. Blocking: call it away from the main thread. */
 class ImmichApi(
@@ -91,6 +94,20 @@ class ImmichApi(
     ): AssetPage {
         val request = SearchRequest(cursor, size, filter = filter)
         return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
+    }
+
+    /**
+     * One page of the photos that [filter] lets through, those nearest to the meaning of [query] first. The answer says
+     * nothing of how near they are: see [Reminders].
+     */
+    internal fun smart(
+        query: String,
+        filter: SearchFilter,
+        cursor: String?,
+        size: Int,
+    ): AssetPage {
+        val request = SmartRequest(query, cursor, size, filter)
+        return send("POST", "search/smart", SmartRequest.serializer(), request, SearchResult.serializer()).assets
     }
 
     /** Photos of the timeline that carry one of these tags, whatever put it there. */
@@ -284,7 +301,7 @@ class ImmichApi(
             try {
                 return once(method, path, body)
             } catch (e: IOException) {
-                if (e is ImmichException && e.status !in BUSY) throw e
+                if (e is ImmichException && !e.isPassing) throw e
                 Thread.sleep(RESTS[n])
             }
         }
@@ -328,9 +345,6 @@ class ImmichApi(
 
         /** Before each new try, in milliseconds. */
         val RESTS = listOf(500L, 2_000L)
-
-        /** Too many requests, or a proxy that waits for Immich. */
-        val BUSY = setOf(429, 502, 503, 504)
 
         const val MEMORY_YEARS = 12
         const val DAY = 24 * 3_600_000L

@@ -36,6 +36,8 @@ Sur un vrai téléphone :
 - [ ] Analyse la nuit, en charge et en Wi-Fi
 - [ ] Autorités de certification privées
 - [ ] Ménage : mesurer sur de vraies photos la part de celles que la personne garde ; flou de bougé et flou partiel
+- [ ] Photos pense-bête : mesurer sur une vraie photothèque de famille la part de celles que la personne garde. Les places de
+      parking n'ont presque pas été mesurées (une seule photo trouvée)
 - [ ] Personnes rares : mesurer le seuil de 30 photos, choisi à la main ; seules comptent les personnes nommées
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider

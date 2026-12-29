@@ -2,6 +2,7 @@ package co.milcent.florilege
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.ImmichApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,10 @@ internal class HomeFacts(
                 count()
                 if (api != null) {
                     countEarlier(api)
-                    if (canTrash) readTrashDays(api)
+                    if (canTrash) {
+                        readTrashDays(api)
+                        readReminders()
+                    }
                 }
                 remember()
             }
@@ -86,6 +90,17 @@ internal class HomeFacts(
             state.update { it.copy(memory = photo) }
         } catch (e: IOException) {
             journal.log("No memory", e)
+        }
+    }
+
+    /** Asked before the cleaning is opened: nothing then moves under the finger. Not said when it fails, one kind is missing. */
+    private suspend fun readReminders() {
+        val source = library.source() ?: return
+        try {
+            val has = withContext(Dispatchers.IO) { source.knows(Clutter.REMINDERS) }
+            state.update { it.copy(hasReminders = has) }
+        } catch (e: IOException) {
+            journal.log("Reminders not known", e)
         }
     }
 

@@ -163,6 +163,7 @@ class TapsTest {
             answered = 30,
             sorted = 87,
             canGoBack = true,
+            hasReminders = true,
             today = LocalDate.of(2026, 8, 1),
             met = mapOf(Visitor.CAT to 2),
             albums = List(20) { Album("$it", "Album $it", 9) },

@@ -61,7 +61,8 @@ The app shows 10 sets with a choice already made. “OK for these 10 sets” con
 after another. To change a set, tap it. You can keep several photos, or none.
 
 - **What to sort?** Everything, a year, a summer, two dates, or an album.
-- **Clean up**: old screenshots, receipts, photos entirely blurred or black. Tap the ones to keep.
+- **Clean up**: old screenshots, receipts, photos entirely blurred or black. Tap the ones to keep. With the smart search and the text
+  recognition of Immich turned on, also the photos taken as a reminder: price tags, screens, parking spaces, whiteboards.
 - **Trash**: the last 30 photos removed, to take back one by one. Older ones are in the trash of Immich.
 - **How the app chooses**: what counts, and how much. In an open set, “Show the app’s choice” gives the marks of each photo.
 - Options > **Results**: what you corrected. “Send the results” shares choices and figures, never photos.

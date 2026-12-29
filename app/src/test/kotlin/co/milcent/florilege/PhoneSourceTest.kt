@@ -127,6 +127,8 @@ class PhoneSourceTest {
         assertEquals(listOf("small"), source.clutter(Clutter.BLURRED, page.next!!, 1).photos.map { it.id })
         assertEquals(2, source.count(Clutter.BLURRED))
         assertEquals("nothing reads text", 0, source.count(Clutter.RECEIPTS))
+        assertFalse("nor knows what is on a photo", source.knows(Clutter.REMINDERS))
+        assertTrue(source.clutter(Clutter.REMINDERS, Place(), 10).photos.isEmpty())
     }
 
     @Test
