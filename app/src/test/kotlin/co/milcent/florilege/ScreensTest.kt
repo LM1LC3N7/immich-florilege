@@ -27,9 +27,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getBoundsInRoot
@@ -589,6 +588,9 @@ class ScreensTest {
 
     private fun open() = compare()
 
+    /** Full screen: one button, which slides from one side to the other. */
+    private fun keepOrNot() = compose.onNodeWithContentDescription("Garder cette photo")
+
     /** The photos themselves open full screen: the button opens them side by side. */
     private fun compare(count: Int = 3) {
         // The place just touched is held back for a moment.
@@ -788,7 +790,7 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Photo suivante").performClick()
         compose.onNodeWithText("Série 3 sur 10").assertIsDisplayed()
         compose.onNodeWithText("Photo 1 sur 3").assertIsDisplayed()
-        compose.onNodeWithText("Garder").performClick()
+        keepOrNot().performClick()
         assertEquals("a2" to setOf("a2", "b2"), changed)
         compose.onNodeWithContentDescription("Retour").performClick()
         compose.onNodeWithText("Série 3 sur 10").assertIsDisplayed()
@@ -804,19 +806,28 @@ class ScreensTest {
         save("59-carte-glissee")
         large.assert(hasStateDescription("Non gardée")).performClick()
         compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
-        compose.onNodeWithText("Corbeille").assertIsSelected().performClick()
-        assertEquals("already so", null, changed)
-        compose.onNodeWithText("Garder").performClick()
+        keepOrNot().assertIsOff().assert(hasStateDescription("Corbeille")).performClick()
         assertEquals("a0" to setOf("b0", "c0"), changed)
-        // Out of the frame of this set: the number of the next one is told.
+        keepOrNot().assertIsOn().assert(hasStateDescription("Gardée"))
+        // Hands that tap twice: the second one would have sent it back.
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithContentDescription("Photo 3").performTouchInput { swipeLeft(right, left, 300) }
-        compose.mainClock.advanceTimeBy(600)
-        save("59-nouvelle-serie")
-        compose.onNodeWithText("Série 2 sur 10").assertIsDisplayed()
+        keepOrNot().performClick()
+        compose.mainClock.advanceTimeBy(100)
+        keepOrNot().performClick()
         compose.mainClock.autoAdvance = true
-        compose.onNodeWithContentDescription("Retour").performClick()
-        compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
+        assertEquals("a0" to setOf("b0"), changed)
+        // A line passes between this set and the next one.
+        val photo = compose.onNodeWithContentDescription("Photo 3")
+        photo.performTouchInput {
+            down(centerRight)
+            repeat(10) { moveBy(Offset(-width / 20f, 0f)) }
+        }
+        save("59-entre-deux-series")
+        photo.performTouchInput {
+            repeat(5) { moveBy(Offset(-width / 20f, 0f)) }
+            up()
+        }
+        compose.onNodeWithText("Série 2 sur 10").assertIsDisplayed()
     }
 
     @Test
@@ -938,15 +949,14 @@ class ScreensTest {
         compose.onNodeWithText("Photo 1 sur 3").assertIsDisplayed()
         compose.onNodeWithContentDescription("Photo 1").performTouchInput { swipeLeft() }
         compose.onNodeWithText("Photo 2 sur 3").assertIsDisplayed()
-        compose.onNodeWithText("Gardée").assertIsSelected()
+        keepOrNot().assertIsOn()
         save("7-plein-ecran")
         compose.onNodeWithContentDescription("Photo suivante").performClick()
         compose.onNodeWithText("Photo 3 sur 3").assertIsDisplayed()
-        compose.onNodeWithText("Ne pas garder").assertIsSelected()
+        keepOrNot().assertIsOff().assert(hasStateDescription("Non gardée"))
         compose.onNodeWithContentDescription("Photo suivante").assertIsNotEnabled()
-        compose.onNodeWithText("Garder").performClick()
-        compose.onNodeWithText("Gardée").assertIsSelected()
-        compose.onNodeWithText("Ne pas garder").assertIsNotSelected()
+        keepOrNot().performClick()
+        keepOrNot().assertIsOn()
         compose.onNodeWithContentDescription("Retour").performClick()
         compose.onNodeWithText("Garder ce choix").performClick()
         assertEquals("a" to setOf("b", "c"), changed)
@@ -1363,7 +1373,7 @@ class ScreensTest {
         save("21-menage-page")
         compose.onNodeWithContentDescription("Agrandir Photo 1").performClick()
         compose.onNodeWithText("Photo 1 sur 12").assertIsDisplayed()
-        compose.onNodeWithText("Garder").performClick()
+        keepOrNot().performClick()
         compose.onNodeWithContentDescription("Retour").performClick()
         compose.mainClock.advanceTimeBy(LOOK + 100)
         compose.onNodeWithText("Mettre 11 photos à la corbeille").performClick()
@@ -1699,7 +1709,7 @@ class ScreensTest {
         val photo = onScreen(hasContentDescription("Photo 1")).getBoundsInRoot()
         assertTrue("$photo", photo.height > 90.dp)
         onScreen(hasText("Agrandir")).performScrollTo().performClick()
-        check("plein-ecran", "Garder", "Corbeille")
+        check("plein-ecran", "Gardée", "Corbeille")
         compose.onNodeWithContentDescription("Retour").performClick()
         compose.runOnIdle { back.onBackPressed() }
         compose.runOnIdle { back.onBackPressed() }

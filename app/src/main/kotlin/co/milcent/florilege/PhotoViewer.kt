@@ -2,11 +2,10 @@ package co.milcent.florilege
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -30,8 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,14 +54,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -75,18 +73,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import co.milcent.florilege.engine.Advice
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Zoom shared by all the photos of a scene: the same face stays in view from one photo to the next. */
@@ -138,8 +135,7 @@ private class Zoom {
 
 /**
  * The photos one by one, full screen: slide from one to the next, then to the next scene; pinch or tap twice to zoom.
- * The arrows do the same for a hand that does not slide well, and keep the zoom. A frame holds the photos of a scene
- * together: sliding out of it is seen.
+ * The arrows do the same for a hand that does not slide well, and keep the zoom. A line passes between two scenes.
  */
 @Composable
 internal fun PhotoViewer(
@@ -153,6 +149,22 @@ internal fun PhotoViewer(
     /** For photos that are not to be kept or not: on the only button, for each one. */
     words: ((id: String) -> Int)? = null,
     trouble: Int? = null,
+    onClose: (scene: Int) -> Unit,
+) = DarkTheme {
+    LightSystemIcons()
+    Viewer(series, first, kept, toTrash, picture, onToggle, words, trouble, onClose)
+}
+
+@Composable
+private fun Viewer(
+    series: List<Advice>,
+    first: Pair<Int, Int>,
+    kept: (Advice) -> Set<String>,
+    toTrash: Boolean,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onToggle: (Advice, String) -> Unit,
+    words: ((id: String) -> Int)?,
+    trouble: Int?,
     onClose: (scene: Int) -> Unit,
 ) {
     val pages = remember(series) { series.flatMapIndexed { s, scene -> scene.photos.indices.map { s to it } } }
@@ -168,39 +180,29 @@ internal fun PhotoViewer(
     }
     val haptics = LocalHapticFeedback.current
     var before by rememberSaveable { mutableIntStateOf(scene) }
-    var isNew by remember { mutableStateOf(false) }
     LaunchedEffect(scene) {
         // Another scene is another place: the zoomed detail means nothing there.
         zoom.reset()
         if (scene == before) return@LaunchedEffect
         before = scene
         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        isNew = true
-        delay(ANNOUNCED)
-        isNew = false
     }
     BackHandler { onClose(scene) }
     NewPlace()
+    val border = MaterialTheme.colorScheme.primary
     val photos: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier) {
-            HorizontalPager(
-                pager,
-                Modifier.fillMaxSize().clipToBounds(),
-                beyondViewportPageCount = 1,
-                // Zoomed in, a finger moves inside the photo.
-                userScrollEnabled = !zoom.isClose,
-                key = { pages[it].let { (s, p) -> series[s].photos[p].id } },
-            ) { page ->
-                val (s, p) = pages[page]
-                val frame =
-                    if (series.size > 1) {
-                        Modifier.sceneFrame(sceneColor(s), p == 0, p == series[s].photos.lastIndex)
-                    } else {
-                        Modifier
-                    }
-                ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture, frame)
-            }
-            NewScene(isNew, scene, series.size, Modifier.align(Alignment.TopCenter))
+        HorizontalPager(
+            pager,
+            modifier.clipToBounds(),
+            beyondViewportPageCount = 1,
+            pageSpacing = SPACE,
+            // Zoomed in, a finger moves inside the photo.
+            userScrollEnabled = !zoom.isClose,
+            key = { pages[it].let { (s, p) -> series[s].photos[p].id } },
+        ) { page ->
+            val (s, p) = pages[page]
+            val before = if (s > 0 && p == 0) Modifier.sceneBorder(border) else Modifier
+            ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture, before)
         }
     }
     val position: @Composable (Modifier) -> Unit = {
@@ -220,7 +222,7 @@ internal fun PhotoViewer(
             trouble?.let { Trouble(it) }
             val isKept = id in kept(advice)
             if (words == null) {
-                KeepOrNot(isKept, toTrash) {
+                KeepOrNot(id, isKept, toTrash) {
                     haptics.performHapticFeedback(toggleFeedback(!isKept))
                     onToggle(advice, id)
                 }
@@ -282,116 +284,104 @@ internal fun PhotoViewer(
     }
 }
 
-/** The same in the light and in the dark: the screen is black in both. One after the other, they differ. */
-@Composable
-private fun sceneColor(scene: Int): Color {
-    val colors = MaterialTheme.colorScheme
-    return if (scene % 2 == 0) colors.primaryFixedDim else colors.tertiaryFixedDim
-}
-
-/** Around all the photos of a scene, side by side: closed only before the first one and after the last one. */
-private fun Modifier.sceneFrame(
-    color: Color,
-    isFirst: Boolean,
-    isLast: Boolean,
-) = drawWithContent {
-    drawContent()
-    val line = 3.dp.toPx()
-    val gap = 4.dp.toPx()
-    val beyond = 48.dp.toPx()
-    val left = if (isFirst) gap else -beyond
-    val right = if (isLast) size.width - gap else size.width + beyond
-    clipRect {
+/** In the space before the first photo of a scene, so out of sight until the finger goes from one scene to the other. */
+private fun Modifier.sceneBorder(color: Color) =
+    drawBehind {
+        val line = 4.dp.toPx()
         drawRoundRect(
             color,
-            Offset(left, gap),
-            Size(right - left, size.height - 2 * gap),
-            CornerRadius(24.dp.toPx()),
-            Stroke(line),
+            Offset(-(SPACE.toPx() + line) / 2, size.height * 0.1f),
+            Size(line, size.height * 0.8f),
+            CornerRadius(line / 2),
         )
     }
-}.padding(horizontal = 10.dp, vertical = 10.dp)
 
-/** Said over the photos for a moment: the eyes are there, not on the title. */
+/** The clock and the battery of the phone: dark on a light screen, they would not be seen on this black one. */
 @Composable
-private fun NewScene(
-    isShown: Boolean,
-    scene: Int,
-    count: Int,
-    modifier: Modifier,
-) = AnimatedVisibility(isShown, modifier.padding(top = 24.dp), enter = fadeIn(), exit = fadeOut()) {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        stringResource(R.string.scene_position, scene + 1, count),
-        Modifier
-            // Read out by the title already.
-            .clearAndSetSemantics {}
-            .background(sceneColor(scene), CircleShape)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        color = if (scene % 2 == 0) colors.onPrimaryFixed else colors.onTertiaryFixed,
-        style = MaterialTheme.typography.titleLarge,
-    )
+private fun LightSystemIcons() {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        val before = bars.isAppearanceLightStatusBars to bars.isAppearanceLightNavigationBars
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
+        onDispose {
+            bars.isAppearanceLightStatusBars = before.first
+            bars.isAppearanceLightNavigationBars = before.second
+        }
+    }
 }
 
-/** Both always in sight, the one in force filled: what the photo becomes is read where it is changed. */
+/**
+ * One button for both: it slides to the other side wherever it is touched. The two words stay in sight, so what the photo
+ * is and what it can become are read at once.
+ */
 @Composable
 private fun KeepOrNot(
+    id: String,
     isKept: Boolean,
     toTrash: Boolean,
     onChange: () -> Unit,
-) = Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+) {
     val colors = MaterialTheme.colorScheme
-    Choice(
-        if (isKept) R.string.photo_kept else R.string.viewer_keep,
-        R.drawable.ic_check,
-        isKept,
-        colors.primary,
-        colors.onPrimary,
-        onChange,
-    )
-    Choice(
-        if (toTrash) R.string.viewer_trash else R.string.viewer_drop,
-        if (toTrash) R.drawable.ic_trash else R.drawable.ic_close,
-        !isKept,
-        Color.White,
-        Color.Black,
-        onChange,
-    )
+    val name = stringResource(R.string.viewer_keep)
+    val no = if (toTrash) R.string.viewer_trash else R.string.photo_not_kept
+    val state = stringResource(if (isKept) R.string.photo_kept else no)
+    // It slides when touched, not by itself for another photo.
+    val slide = remember(id) { Animatable(if (isKept) 0f else 1f) }
+    LaunchedEffect(slide, isKept) { slide.animateTo(if (isKept) 0f else 1f, tween(SLIDE)) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHighest)
+            // On its way, a second tap would send it back: old hands tap twice.
+            .toggleable(isKept, role = Role.Switch) { if (!slide.isRunning) onChange() }
+            .semantics {
+                contentDescription = name
+                stateDescription = state
+            }.drawBehind {
+                val gap = 4.dp.toPx()
+                val half = Size(size.width / 2 - gap, size.height - 2 * gap)
+                drawRoundRect(
+                    lerp(colors.primary, colors.onSurface, slide.value),
+                    Offset(gap + slide.value * half.width, gap),
+                    half,
+                    CornerRadius(half.height / 2),
+                )
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Side(R.string.photo_kept, R.drawable.ic_check, lerp(colors.onPrimary, colors.onSurfaceVariant, slide.value))
+        Side(
+            no,
+            if (toTrash) R.drawable.ic_trash else R.drawable.ic_close,
+            lerp(colors.onSurfaceVariant, colors.surface, slide.value),
+        )
+    }
 }
 
 @Composable
-private fun RowScope.Choice(
+private fun RowScope.Side(
     text: Int,
     icon: Int,
-    isOn: Boolean,
-    color: Color,
-    onColor: Color,
-    onChange: () -> Unit,
+    ink: Color,
+) = Row(
+    Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    verticalAlignment = Alignment.CenterVertically,
 ) {
-    val ink = if (isOn) onColor else Color.White
-    Row(
-        Modifier
-            .weight(1f)
-            .heightIn(min = 56.dp)
-            .clip(CircleShape)
-            .then(if (isOn) Modifier.background(color) else Modifier.border(1.dp, Color.White, CircleShape))
-            .selectable(isOn, role = Role.RadioButton) { if (!isOn) onChange() }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = ink)
-        val style = MaterialTheme.typography.labelLarge
-        Text(
-            stringResource(text),
-            color = ink,
-            // One word on one line, even with the largest text of Android.
-            autoSize = TextAutoSize.StepBased(10.sp / LocalDensity.current.fontScale.coerceAtLeast(1f), style.fontSize),
-            fontWeight = if (isOn) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            style = style,
-        )
-    }
+    Icon(painterResource(icon), null, Modifier.size(20.dp), tint = ink)
+    val style = MaterialTheme.typography.labelLarge
+    Text(
+        stringResource(text),
+        color = ink,
+        // On one line, even with the largest text of Android.
+        autoSize = TextAutoSize.StepBased(10.sp / LocalDensity.current.fontScale.coerceAtLeast(1f), style.fontSize),
+        maxLines = 1,
+        style = style,
+    )
 }
 
 @Composable
@@ -466,5 +456,8 @@ private fun ZoomablePhoto(
     }
 }
 
-/** How long the number of a new scene stays over the photos, in milliseconds. */
-private const val ANNOUNCED = 1_200L
+/** Between two photos: wide enough for what separates two scenes. */
+private val SPACE = 48.dp
+
+/** From one side to the other, in milliseconds. */
+private const val SLIDE = 250

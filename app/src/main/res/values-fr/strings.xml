@@ -85,7 +85,7 @@
     <string name="criterion_exposure">Lumière</string>
     <string name="criterion_size">Taille</string>
     <string name="viewer_position">Photo %1$d sur %2$d</string>
-    <string name="viewer_keep">Garder</string>
+    <string name="viewer_keep">Garder cette photo</string>
     <string name="viewer_previous">Photo précédente</string>
     <string name="viewer_next">Photo suivante</string>
     <string name="series_title">Le choix proposé</string>
@@ -583,7 +583,6 @@
     </plurals>
     <string name="selection_not_found">Aucun ne porte ce nom.</string>
     <string name="viewer_trash">Corbeille</string>
-    <string name="viewer_drop">Ne pas garder</string>
     <string name="options_sorting">Tri</string>
     <string name="options_account">Compte</string>
     <string name="options_app">Application</string>

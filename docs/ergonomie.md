@@ -9,8 +9,8 @@ Nielsen Norman Group (utilisateurs âgés).
 | Double appui : zoom, puis retour à la photo entière (Apple) | Plein écran |
 | Prévenir l'erreur plutôt que la signaler (Nielsen) | Le deuxième d'un double appui ne compte pas si autre chose est arrivé sous le doigt (1 s et 48 dp, `Taps`) ; toutes les photos sont sur la carte, en petit (jusqu'à 15) et en grand en glissant |
 | Pas d'alerte pour ce qui s'annule (Apple) | OK sans question, puis « Annuler le dernier OK », sur le bravo, dans les séries et en haut de la corbeille ; pas sur l'accueil, où il restait en permanence |
-| Montrer l'état et l'action ensemble | Plein écran : « Gardée / Corbeille », les deux toujours visibles, celui en cours rempli |
-| Dire où l'on est (Nielsen) | Plein écran : un cadre entoure les photos d'une série, d'une autre couleur à la suivante, avec « Série 2 sur 10 » et une vibration au passage |
+| Deux états qui ne vont pas de soi : montrer les deux (Nielsen, « State-Switch Controls ») | Plein écran : une seule bascule « Gardée / Corbeille », qui glisse d'un côté à l'autre |
+| Dire où l'on est (Nielsen) | Plein écran : un trait passe entre deux séries, seulement pendant le glissement, avec une petite vibration |
 | Une question par écran | Première ouverture : l'adresse, puis la seule connexion que cet Immich accepte |
 | Une ou deux actions fortes par écran (Apple) | `BigButton` pour la suite, `SmallButton` pour le reste |
 | Un mot ou un signe en plus de la couleur (les deux) | « ✓ Gardée » ; petite corbeille sur les photos qui partent, pâles à 0,6 |
@@ -34,10 +34,13 @@ Nielsen Norman Group (utilisateurs âgés).
 |---|---|
 | « Dans Immich » ou « Seulement sur ce téléphone » : choix flou dès l'ouverture | L'adresse d'abord ; « Je n'ai pas de serveur Immich » en lien dessous |
 | Sur la liste, elle glisse la grande photo pour voir les autres ; elle ne devine pas qu'il faut toucher la série | Les photos glissent dans la carte ; un bouton « Comparer les 3 photos » dit le reste |
-| « Garder » ou « Ne pas garder » : état ou action ? | Deux choix toujours visibles, celui en cours rempli |
-| Elle trie en plein écran sans voir qu'elle change de série | Cadre de couleur et « Série 2 sur 10 » |
+| « Garder » ou « Ne pas garder » : état ou action ? | Une bascule où les deux mots restent visibles. Toucher n'importe où la fait glisser |
+| Elle trie en plein écran sans voir qu'elle change de série | Un trait entre deux séries (un cadre autour de chacune a été essayé : pas beau) |
 | « Zoomer » ne sert pas | Bouton retiré |
 | « Surprise » donne plus envie | Ordre par défaut |
+
+La bascule s'écarte d'un point des guides : chez Apple et dans Material, toucher le côté déjà choisi ne change rien. Ici tout le bouton
+répond, comme un interrupteur, pour ne pas avoir à viser (demandé). Un second appui pendant le glissement ne compte pas, et rien ne part avant le OK.
 
 ## Donner envie
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :

@@ -86,7 +86,7 @@
     <string name="criterion_exposure">Light</string>
     <string name="criterion_size">Size</string>
     <string name="viewer_position">Photo %1$d of %2$d</string>
-    <string name="viewer_keep">Keep</string>
+    <string name="viewer_keep">Keep this photo</string>
     <string name="viewer_previous">Previous photo</string>
     <string name="viewer_next">Next photo</string>
     <string name="series_title">Suggested choice</string>
@@ -546,7 +546,6 @@
     </plurals>
     <string name="selection_not_found">None has this name.</string>
     <string name="viewer_trash">Trash</string>
-    <string name="viewer_drop">Don’t keep</string>
     <string name="options_sorting">Sorting</string>
     <string name="options_account">Account</string>
     <string name="options_app">App</string>
