@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-29
+
 ### Ajouté
 - Duels : quand plusieurs photos se valent, « Choisir en duel » les montre deux par deux. On touche celle que l'on préfère, ou l'on garde les
   deux. Rien ne change avant le dernier choix.
