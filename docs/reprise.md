@@ -9,18 +9,19 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (29 décembre 2026, version 0.4.0)
+## Où en est-on (29 décembre 2026, version 0.5.1)
 
 - `main` contient tout. Rien n'attend dans une autre branche.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
-- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0, 0.3.1, 0.3.2 et 0.4.0. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
+- Versions publiées : 0.2.0 et 0.2.1, puis 0.3.0, 0.3.1, 0.3.2, 0.4.0, 0.5.0 et 0.5.1. La mise à jour depuis l'application a réussi sur un vrai téléphone, de la 0.2.0
   à la 0.2.1.
 - 0.3.1 : prénom seul à l'accueil, anneau corrigé, captures dans les deux README (faites par `ReferenceTest`, voir
   [tests.md](tests.md)).
 - 0.4.0 : connexion par SSO, qui marche sur le téléphone de la personne.
-- Après la 0.4.0 : ce qu'a montré un essai avec une personne qui découvre, voir [ergonomie.md](ergonomie.md).
+- 0.5.0 : ce qu'a montré un essai avec une personne qui découvre, voir [ergonomie.md](ergonomie.md).
+- 0.5.1 : les premiers petits visiteurs arrivent plus tôt.
 - 0.3.2 : une seule photo gardée quand deux presque identiques sont dans des albums différents.
 - La 0.3.0 suit un audit complet (dépendances, chaîne de fabrication, liste des tâches, annonce) : piles et légendes protégées,
   dépendances réduites et vérifiées par empreinte, APK compilé à part, nouvelle icône, README en anglais ([fr.md](fr.md) en français).

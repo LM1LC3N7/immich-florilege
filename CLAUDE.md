@@ -131,7 +131,7 @@ commands above before pushing.
   release with it.
 - **Test versions**: raise `devBuild` in `version.properties` before handing out an APK; the options show it.
 - **Visitors** (`Visits.kt`, `VisitScreens.kt`, `VisitorDrawings.kt`): never beside photos to sort, never over the main buttons,
-  nobody when animations are off, nothing to miss. Drawn in code; enum names are stored, never rename them.
+  nobody when animations are off, nothing to miss. The first ones come early (first opening, second OK). Drawn in code; enum names are stored, never rename them.
 - CI: three jobs side by side (scripts, tests, release). `lintVitalRelease` is left out there since `lintRelease` looks for more. The
   cache is written by main only: that is why the CI also runs on main when the build changes.
 - **Dependencies**: `gradle/verification-metadata.xml` holds the SHA-256 of each file Gradle downloads; an unknown one stops the

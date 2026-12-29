@@ -46,8 +46,8 @@ internal class Visits(
     /** The app was opened: who comes, if anybody. */
     fun opened() = next(OPENINGS, first = 1, OPENINGS_REST)
 
-    /** A series was sorted: who comes, if anybody. */
-    fun sorted() = next(SERIES, first = SERIES_REST.last, SERIES_REST)
+    /** A series was sorted: who comes, if anybody. Soon at the start, for whoever does not know that they exist. */
+    fun sorted() = next(SERIES, first = SERIES_FIRST, if (met().size < FRIENDS) SERIES_EARLY else SERIES_REST)
 
     fun meet(visitor: Visitor) =
         kept.edit {
@@ -61,13 +61,16 @@ internal class Visits(
         rest: IntRange,
     ): Visitor? {
         if (!isOn) return null
-        val left = kept.getInt(count, first) - 1
+        val planned = kept.getInt(count, first)
+        val left = (if (met().isEmpty()) minOf(planned, first) else planned) - 1
         kept.edit { putInt(count, if (left > 0) left else random.nextInt(rest.first, rest.last + 1)) }
         return if (left > 0) null else choose()
     }
 
     /** Never the same twice in a row; often one that was not met yet. */
     private fun choose(): Visitor {
+        // The first of all does not make anybody wait: the slow ones need half a minute to cross.
+        if (met().isEmpty()) return Visitor.entries.filter { it.speed > SLOW }.random(random)
         val last = kept.getString(LAST, null)
         val others = Visitor.entries.filter { it.name != last }
         val new = others - met().keys
@@ -84,5 +87,13 @@ internal class Visits(
         /** Every two or three openings, without a rhythm that one could guess. */
         val OPENINGS_REST = 1..4
         val SERIES_REST = 6..12
+
+        /** The second OK, then a little more often until this many were met. */
+        const val SERIES_FIRST = 2
+        val SERIES_EARLY = 3..5
+        const val FRIENDS = 3
+
+        /** In dp per second. */
+        const val SLOW = 40f
     }
 }

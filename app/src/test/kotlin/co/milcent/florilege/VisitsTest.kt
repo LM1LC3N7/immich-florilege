@@ -40,7 +40,31 @@ class VisitsTest {
     }
 
     @Test
+    fun `one comes at the second OK, not a slow one, and more often until three were met`() {
+        val gaps = ArrayList<Int>()
+        var gap = 0
+        while (visits.met().size < 3) {
+            gap++
+            val visitor = visits.sorted() ?: continue
+            if (gaps.isEmpty()) assertTrue("$visitor", visitor.speed > 40f)
+            visits.meet(visitor)
+            gaps += gap
+            gap = 0
+        }
+        assertEquals(2, gaps.first())
+        assertTrue("$gaps", gaps.drop(1).all { it in 3..5 })
+    }
+
+    @Test
+    fun `whoever sorted before and met nobody does not wait for long either`() {
+        kept.edit().putInt("seriesToVisit", 11).commit()
+        assertNull(visits.sorted())
+        assertTrue(visits.sorted() != null)
+    }
+
+    @Test
     fun `sorting brings some too, less often`() {
+        Visitor.entries.forEach(visits::meet)
         val came = (1..90).count { visits.sorted() != null }
         assertTrue("$came", came in 7..15)
     }

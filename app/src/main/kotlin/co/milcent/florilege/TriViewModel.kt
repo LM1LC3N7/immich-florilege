@@ -751,6 +751,8 @@ class TriViewModel(
                 update = state.value.update,
                 trash = withTrash,
                 signedIn = true,
+                // On its way since the app was opened.
+                visitor = state.value.visitor,
                 userName = userName,
                 address = if (isLocal) null else link?.origin,
                 canGoBack = last.isNotEmpty(),
