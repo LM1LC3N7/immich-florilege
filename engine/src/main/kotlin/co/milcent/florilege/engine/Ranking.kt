@@ -40,10 +40,6 @@ enum class Criterion {
     LEVEL,
     BALANCE,
     SIZE,
-    ;
-
-    /** How the picture is framed, whatever is on it. */
-    val isComposition: Boolean get() = this in setOf(FRAMING, PLACEMENT, LEVEL, BALANCE)
 }
 
 /** What happens to one photo, and why. */
