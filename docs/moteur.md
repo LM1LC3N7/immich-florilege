@@ -213,6 +213,16 @@ photo d'objet peut être montrée. Beaucoup de pense-bête ne sont pas trouvés,
 Les phrases de `DEAR` ont été choisies en regardant ces mêmes photos : sur d'autres, le résultat sera sans doute moins bon. Les
 limites de 30 mots et de six mois sont choisies à la main.
 
+## Lire les pixels une seule fois
+
+L'empreinte, la netteté, la composition et la recherche de pages partent de dix versions réduites de la même image. `Measures.of` les
+remplit ensemble, ligne par ligne (`Grids`), au lieu de relire l'image dix fois. Sur un serveur, avec une image de 1920 x 1440 :
+72 ms avant, 35 ms après (médianes de 60 tours, trois essais) ; il en reste 19 pour les pixels, le reste est le calcul lui-même. Pas
+encore mesuré sur un téléphone.
+
+Le résultat est identique au bit près, et `MeasuresTest` le compare à une copie de l'ancien calcul : tous les seuils ont été
+mesurés avec lui. Donc pas de `Double`, pas d'entiers, pas de petite version tirée d'une plus grande.
+
 ## 4. Lire les visages
 
 Immich dit où sont les visages. Le module `faces` y lit les yeux et le sourire avec deux petits modèles

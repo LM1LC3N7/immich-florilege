@@ -44,10 +44,19 @@ data class Composition(
         private const val STEP = 0.5
         private const val GRID = 32
 
-        fun of(image: Raster): Composition {
-            val gray = image.gray(SIDE)
-            return Composition(tilt(gray), subject(image.colorGrid(GRID)), balance(gray))
+        fun of(image: Raster): Composition = of(image.gray(SIDE), image.colorGrid(GRID))
+
+        /** Once the pixels are read, with the other measures. */
+        internal fun ask(grids: Grids): () -> Composition {
+            val gray = grids.gray(SIDE)
+            val colors = grids.colorGrid(GRID)
+            return { of(gray(), colors()) }
         }
+
+        private fun of(
+            gray: Gray,
+            colors: FloatArray,
+        ) = Composition(tilt(gray), subject(colors), balance(gray))
 
         /**
          * Where the details are. All on one side, the picture leans; many along the edges, something is cut there
