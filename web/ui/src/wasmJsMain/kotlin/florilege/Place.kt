@@ -47,10 +47,10 @@ internal val ONLY_HTTPS =
 internal fun noTrashHere() = NO_TRASH.said()
 
 private val NO_TRASH =
-    "Opened from this site, Florilège only shows what would be kept: it cannot use the trash. The page installed beside " +
-        "Immich can." to
-        "Ouvert depuis ce site, Florilège montre seulement ce qui serait gardé : il ne se sert pas de la corbeille. La " +
-        "page installée à côté d’Immich sait le faire."
+    "Opened from this site, Florilège only shows what would be kept: it cannot use the trash. The page installed " +
+        "beside Immich can." to
+        "Ouvert depuis ce site, Florilège montre seulement ce qui serait gardé : il ne se sert pas de la corbeille. " +
+        "La page installée à côté d’Immich sait le faire."
 
 internal fun openPage(address: String): Unit = js("{ window.open(address, '_blank', 'noopener,noreferrer'); }")
 
