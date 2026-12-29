@@ -243,7 +243,7 @@ internal fun SelectionEnd(
             BigButton(R.string.finished_all) { actions.select(null) }
         }
         // After an OK, there were some already.
-        if (!isSorted) Confetti(seed = 0, isLarge = false)
+        if (!isSorted) Confetti(seed = 0, isLarge = false, state.season)
     }
 }
 

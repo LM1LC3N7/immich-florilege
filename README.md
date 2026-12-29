@@ -8,7 +8,7 @@ An Android app to sort the photos of an [Immich](https://immich.app) server with
 picks the best one of each set, and you confirm with one button. The others go to the trash.
 
 <p>
-  <img src="docs/captures/home-en.webp" width="24%" alt="Home: 640 photos sorted, 3 sets ready">
+  <img src="docs/captures/home-en.webp" width="24%" alt="Home: 640 photos sorted, 3 sets ready, and June over the years">
   <img src="docs/captures/series-en.webp" width="24%" alt="Suggested choice: one photo kept per set">
   <img src="docs/captures/viewer-en.webp" width="24%" alt="Full screen: one button to keep the photo or send it to the trash">
   <img src="docs/captures/scene-en.webp" width="24%" alt="What do you keep: the photos side by side with their marks">
@@ -61,7 +61,11 @@ The app shows 10 sets with a choice already made. “OK for these 10 sets” con
 after another. To change a set, tap it. You can keep several photos, or none.
 
 - **What to sort?** Everything, a year, a summer, two dates, or an album.
-- **Clean up**: old screenshots, receipts, photos entirely blurred or black. Tap the ones to keep.
+- **“June, over the years”**: on the home screen, three photos of this month, from different years. Tap one to enlarge it. “See in Immich”
+  opens it in the Immich app or, without it, on your server in the browser. “Don’t show this photo again” puts a painful memory aside:
+  nothing changes in Immich.
+- **Clean up**: old screenshots, receipts, photos entirely blurred or black. Tap the ones to keep. With the smart search and the text
+  recognition of Immich turned on, also the photos taken as a reminder: price tags, screens, parking spaces, whiteboards.
 - **Trash**: the last 30 photos removed, to take back one by one. Older ones are in the trash of Immich.
 - **How the app chooses**: what counts, and how much. In an open set, “Show the app’s choice” gives the marks of each photo.
 - Options > **Results**: what you corrected. “Send the results” shares choices and figures, never photos.

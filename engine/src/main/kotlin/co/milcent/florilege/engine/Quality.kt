@@ -27,10 +27,19 @@ data class Quality(
         private const val COARSE_SIDE = 512
         private const val TILES = 8
 
-        fun of(image: Raster): Quality {
-            val gray = image.gray(SIDE)
-            return Quality(sharpness(gray), exposure(gray), sharpness(image.gray(COARSE_SIDE)))
+        fun of(image: Raster): Quality = of(image.gray(SIDE), image.gray(COARSE_SIDE))
+
+        /** Once the pixels are read, with the other measures. */
+        internal fun ask(grids: Grids): () -> Quality {
+            val gray = grids.gray(SIDE)
+            val coarse = grids.gray(COARSE_SIDE)
+            return { of(gray(), coarse()) }
         }
+
+        private fun of(
+            gray: Gray,
+            coarse: Gray,
+        ) = Quality(sharpness(gray), exposure(gray), sharpness(coarse))
 
         /** A thumbnail is enough to tell that a photo is not [isBlurred]; the opposite takes a closer look. */
         fun isSharp(thumbnail: Raster): Boolean = sharpness(thumbnail.gray(COARSE_SIDE)) > SHARP_THUMBNAIL

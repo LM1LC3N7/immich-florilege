@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeNotNull
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.net.HttpURLConnection
 import java.net.URI
@@ -217,9 +218,38 @@ class RealServerTest {
                 generateSequence(runBlocking { cleaning.look(clutter, Place()) }) { finds ->
                     finds.next?.let { runBlocking { cleaning.look(clutter, it) } }
                 }.toList()
-            assertEquals(count, pages.sumOf { it.seen })
+            // Never the whole library for the reminders.
+            if (clutter != Clutter.REMINDERS) assertEquals(count, pages.sumOf { it.seen })
             assertTrue("$clutter", pages.none { page -> page.photos.any { it.isProtected } })
         }
+    }
+
+    /** The limit of [Reminders] rests on this, which the documentation of Immich does not promise. Needs machine learning. */
+    @Test
+    fun `the cursor of a search by meaning is a distance, for any words`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        val source = ImmichSource(api, connection.userId)
+        assumeTrue("smart search or text reading is off", source.knows(Clutter.REMINDERS))
+        val words = Reminders.Subject.LABEL.query
+        val page = api.smart(words, SearchFilter(), null, 5)
+        val limit = checkNotNull(page.nextCursor) { "too few photos searched" }
+        val same = SearchFilter(or = page.items.map { SearchBranch(id = Equals(it.id)) })
+        assertEquals("none is farther than the last one", emptyList<Asset>(), api.smart(words, same, limit, 50).items)
+        assertEquals(5, api.smart("a portrait", same, null, 50).items.size)
+
+        val cleaning = Cleaning(source) { null }
+        val start = System.nanoTime()
+        var place: Place? = Place()
+        while (place != null) {
+            val at = place
+            val finds = runBlocking { cleaning.look(Clutter.REMINDERS, at) }
+            val names = finds.photos.map { it.fileName }
+            println("${Reminders.Subject.entries[at.pass]}: ${finds.cleared.size} left out by their text, found $names")
+            place = finds.next
+        }
+        println("Reminders: ${(System.nanoTime() - start) / 1_000_000} ms")
     }
 
     @Test

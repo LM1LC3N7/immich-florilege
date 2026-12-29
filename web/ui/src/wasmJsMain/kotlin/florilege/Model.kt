@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.core.content.edit
 import co.milcent.florilege.engine.Advice
-import co.milcent.florilege.engine.Evaluation
 import co.milcent.florilege.immich.Connection
 import co.milcent.florilege.immich.ConnectionFailure
 import co.milcent.florilege.immich.ConnectionProblem
@@ -61,6 +60,7 @@ internal class Model(
     /** What the trial is for. */
     val times = MutableStateFlow(Times())
     private var link: ImmichApi? = null
+    private val memories = Memories(scope, mutableState, kept, ::isOut) {}
     private val doneSeries = ArrayDeque<List<Advice>>()
     private var seriesInARow = 0
     private val tiles = LinkedHashMap<String, Bitmap>()
@@ -128,6 +128,10 @@ internal class Model(
             forgetImmich = {},
             followLeftovers = { notYet() },
             askPhone = { notYet() },
+            seeMemory = { memories.see(it) },
+            leaveMemory = { memories.leave() },
+            hideMemory = { id, isHidden -> memories.hide(id, isHidden) },
+            openInImmich = { notYet() },
             picture = ::picture,
         )
 
@@ -136,6 +140,7 @@ internal class Model(
 
     init {
         Door.onClosed = ::closed
+        memories.follow()
         val key = kept.getString(KEY, null)
         val user = kept.getString(USER, null)
         if (key != null && user != null) {
@@ -171,7 +176,10 @@ internal class Model(
             try {
                 val connection = connector().connect()
                 // Found again by the same person, and by nobody else.
-                if (connection.userId != kept.getString(USER, connection.userId)) save(Session())
+                if (connection.userId != kept.getString(USER, connection.userId)) {
+                    save(Session())
+                    memories.forget()
+                }
                 kept.edit {
                     putString(KEY, connection.apiKey)
                     putString(USER, connection.userId)
@@ -204,7 +212,7 @@ internal class Model(
             quietly { source.count().let { count -> mutableState.update { it.copy(library = count) } } }
             // The scenes to sort come first.
             state.first { it.waiting.isNotEmpty() || it.finished || it.connectionLost }
-            quietly { source.memory(LocalDate.now()).let { photo -> mutableState.update { it.copy(memory = photo) } } }
+            memories.load(source, LocalDate.now())
         }
     }
 
@@ -368,7 +376,7 @@ internal class Model(
     }
 
     private fun signOut() {
-        kept.edit { listOf(KEY, USER, NAME, SESSION, CHANGES).forEach(::remove) }
+        kept.edit { listOf(KEY, USER, NAME, SESSION, CHANGES, Stored.HIDDEN_MEMORIES).forEach(::remove) }
         // The worker has the key too: the page starts again from nothing.
         reload()
     }
@@ -407,22 +415,14 @@ internal class Model(
 
     private fun refresh(change: (UiState) -> UiState) {
         val today = LocalDate.now()
-        mutableState.update {
-            change(it).copy(
-                answered = session.count,
-                sorted = session.sorted,
-                spare = session.spare,
-                spareBytes = session.spareBytes,
-                today = today,
-                week = session.week(today.toEpochDay()),
-                run = session.run(today.toEpochDay()),
-                trophies = Trophy.of(session),
-                towards = Trophy.entries.associateWith { trophy -> trophy.progress(session) },
-                agreed = session.agreed,
-                scores = Evaluation.score(session.scenes.map { answer -> answer.toAnswer() }),
-                aside = session.aside,
-            )
-        }
+        mutableState.update { change(it).with(session, earlier = 0, today) }
+    }
+
+    /** Still to be sorted, or not kept: no memory to show. */
+    private fun isOut(id: String): Boolean {
+        val now = state.value
+        return (now.waiting + now.later).any { scene -> scene.photos.any { it.id == id } } ||
+            session.scenes.any { id in it.spare }
     }
 
     private fun welcome(visitor: Visitor?) {
@@ -435,6 +435,7 @@ internal class Model(
             server = Server(origin, hasSso = false),
             address = origin,
             wantsTrash = false,
+            memories = MemoryState(hidden = kept.hiddenMemories()),
             changes = read(CHANGES, CORRECTIONS).orEmpty().also { kept.edit { remove(CHANGES) } },
             alwaysExplain = kept.getBoolean(EXPLAIN, false),
             visits = visits.isOn,

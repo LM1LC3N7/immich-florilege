@@ -118,6 +118,10 @@ class ReferenceTest {
             forgetImmich = {},
             followLeftovers = {},
             askPhone = {},
+            seeMemory = {},
+            leaveMemory = {},
+            hideMemory = { _, _ -> },
+            openInImmich = {},
             picture = { id, _ -> picture(id) },
         )
 
@@ -259,9 +263,16 @@ class ReferenceTest {
                 sorted = 640,
                 spare = 310,
                 // Always the same: only what really changed is written again.
-                today = LocalDate.of(2026, 12, 29),
+                today = LocalDate.of(2027, 6, 10),
                 run = 3,
                 week = listOf(12, 0, 24, 8, 0, 31, 12),
+                memories =
+                    MemoryState(
+                        listOf("sunset-1" to 2019, "flower-1" to 2023, "butterfly-1" to 2024).map { (id, year) ->
+                            val time = LocalDate.of(year, 6, 12).atTime(12, 0).toInstant(ZoneOffset.UTC)
+                            Photo(id, "IMG_4021.jpg", time.toEpochMilli(), 4000, 2667)
+                        },
+                    ),
             )
         val photos = actions { BitmapFactory.decodeFile("$folder/photos/$it.jpg") }
         compose.setContent { TriTheme { TriApp(state, photos) } }

@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-29
+
+### Modifié
+- Comparaison des photos : l'image n'est plus lue qu'une fois au lieu de dix. Ce calcul prend environ deux fois moins de temps, donc moins de
+  batterie, et les photos proposées sont exactement les mêmes.
+
+## [0.6.0] - 2026-12-29
+
+### Ajouté
+- Bravo : selon la saison, des pétales, des graines, des feuilles mortes ou des flocons à la place des confettis. L'application ne
+  demande pas où l'on est : le fuseau horaire suffit. Sous les tropiques, rien ne change.
+- Petits visiteurs de saison : une hirondelle, un crabe, un écureuil et un rouge-gorge, qui reviennent chaque année.
+- Accueil : « Juin, au fil des ans », trois photos du mois, d'années différentes. Une photo touchée s'agrandit, avec sa date, son lieu et
+  « Voir dans Immich ». « Ne plus montrer cette photo » écarte un souvenir pénible.
+- L'écran suit le geste de retour du téléphone, à partir d'Android 16.
+- Ménage : photos pense-bête de plus de six mois (étiquettes, écrans, places de parking, tableaux), trouvées par la recherche
+  d'Immich. Dans le doute, la photo n'est pas montrée.
+
 ## [0.5.1] - 2026-12-29
 
 ### Modifié

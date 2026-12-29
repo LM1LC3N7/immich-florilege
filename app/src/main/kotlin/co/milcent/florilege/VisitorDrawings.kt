@@ -38,12 +38,51 @@ internal fun DrawScope.draw(
     translate((size.width - visitor.size.width.value * unit) / 2, size.height - visitor.size.height.value * unit) {
         scale(unit, Offset.Zero) {
             when (visitor) {
-                Visitor.BUTTERFLY -> butterfly(pose)
-                Visitor.LADYBUG -> ladybug(pose)
-                Visitor.SNAIL -> snail(pose)
-                Visitor.CAT -> if (pose.isResting || pose.touched != null) sittingCat(pose) else walkingCat(pose)
-                Visitor.HEDGEHOG -> if (pose.touched != null) rolledHedgehog(pose) else hedgehog(pose)
-                Visitor.DUCKS -> ducks(pose)
+                Visitor.BUTTERFLY -> {
+                    butterfly(pose)
+                }
+
+                Visitor.LADYBUG -> {
+                    ladybug(pose)
+                }
+
+                Visitor.SNAIL -> {
+                    snail(pose)
+                }
+
+                Visitor.CAT -> {
+                    if (pose.isResting || pose.touched != null) sittingCat(pose) else walkingCat(pose)
+                }
+
+                Visitor.HEDGEHOG -> {
+                    if (pose.touched != null) rolledHedgehog(pose) else hedgehog(pose)
+                }
+
+                Visitor.DUCKS -> {
+                    ducks(pose)
+                }
+
+                Visitor.SWALLOW -> {
+                    swallow(pose)
+                }
+
+                Visitor.CRAB -> {
+                    crab(pose)
+                }
+
+                Visitor.SQUIRREL -> {
+                    if (pose.isResting ||
+                        pose.touched != null
+                    ) {
+                        sittingSquirrel(pose)
+                    } else {
+                        runningSquirrel(pose)
+                    }
+                }
+
+                Visitor.ROBIN -> {
+                    robin(pose)
+                }
             }
         }
     }
@@ -485,4 +524,328 @@ private fun DrawScope.duck(
             }
         }
     }
+}
+
+/** Glides, and beats its wings now and then. */
+private fun DrawScope.swallow(pose: Pose) {
+    val blue = Color(0xFF34507C)
+    val light = Color(0xFF4F6FA3)
+    val isBeating = pose.touched != null || pose.age % 1.6f < 0.8f
+    val beat = if (isBeating) wave(pose.age, 16f) else 0.6f
+    val up = 1 - (1 - beat) * 0.75f
+    val far =
+        shape {
+            moveTo(38f, 31f)
+            cubicTo(38f, 31f - 14 * up, 48f, 31f - 24 * up, 60f, 31f - 27 * up)
+            cubicTo(56f, 31f - 16 * up, 54f, 30f, 50f, 33f)
+            close()
+        }
+    drawPath(far, light)
+    // Two long feathers, as only they have.
+    drawPath(
+        shape {
+            moveTo(28f, 30f)
+            cubicTo(18f, 28f, 10f, 24f, 1f, 17f)
+            cubicTo(8f, 27f, 13f, 30f, 17f, 33f)
+            cubicTo(12f, 34f, 7f, 36f, 2f, 41f)
+            cubicTo(13f, 40f, 22f, 39f, 30f, 37f)
+            close()
+        },
+        blue,
+    )
+    drawPath(
+        shape {
+            moveTo(24f, 32f)
+            cubicTo(34f, 24f, 50f, 23f, 61f, 25f)
+            cubicTo(70f, 26f, 71f, 35f, 64f, 38f)
+            cubicTo(50f, 44f, 34f, 42f, 24f, 35f)
+            close()
+        },
+        blue,
+    )
+    drawPath(
+        shape {
+            moveTo(30f, 37f)
+            cubicTo(42f, 38f, 54f, 37f, 65f, 34f)
+            cubicTo(66f, 37f, 63f, 39f, 60f, 40f)
+            cubicTo(48f, 43f, 38f, 42f, 30f, 37f)
+        },
+        Color(0xFFFFF6E8),
+    )
+    oval(Color(0xFFC9562F), 64f, 34f, 9f, 6.4f)
+    drawPath(
+        shape {
+            moveTo(68f, 28f)
+            lineTo(76f, 31f)
+            lineTo(68f, 33f)
+            close()
+        },
+        Ink,
+    )
+    drawCircle(Color.White, 2.7f, Offset(63f, 28.6f))
+    eye(63.4f, 28.6f, 2f, pose.blinks)
+    drawPath(
+        shape {
+            moveTo(52f, 30f)
+            cubicTo(48f, 30f - 16 * up, 36f, 30f - 26 * up, 18f, 30f - 28 * up)
+            cubicTo(24f, 30f - 14 * up, 30f, 31f, 36f, 35f)
+            cubicTo(43f, 37f, 50f, 35f, 52f, 30f)
+        },
+        Color(0xFF28406A),
+    )
+}
+
+/** Always looks at whoever looks at it: it walks sideways. */
+private fun DrawScope.crab(pose: Pose) {
+    val red = Color(0xFFE2603F)
+    val dark = Color(0xFFC8492F)
+    val bob = abs(wave(pose.walk, 9f))
+    val feet = listOf(Offset(9f, 50f), Offset(17f, 56f), Offset(28f, 56.5f))
+    val hips = listOf(Offset(24f, 40f), Offset(28f, 45f), Offset(34f, 48f))
+    for (side in listOf(-1f, 1f)) {
+        for (index in feet.indices) {
+            val lift = maxOf(0f, wave(pose.walk * 9 + index * 2 + side, 1f)) * if (pose.walk > 0) 3 else 0
+            val step = 2 * wave(pose.walk * 9 + index * 2 + side + 1.5f, 1f) * if (pose.isResting) 0 else 1
+            val foot = feet[index]
+            val x = if (side < 0) foot.x else 88 - foot.x
+            val hip = if (side < 0) hips[index].x else 88 - hips[index].x
+            line(dark, Offset(hip, hips[index].y - bob), Offset(x + step, foot.y - lift), 3.4f)
+        }
+    }
+    // Touched, it claps its claws.
+    val clap = pose.touched?.let { abs(wave(it, 9f)) } ?: 0f
+    val shake = if (pose.isResting) wave(pose.age, 4f) else 0f
+    translate(0f, -bob) {
+        for (side in listOf(-1f, 1f)) {
+            scale(side, 1f, Offset(44f, 0f)) {
+                val arm =
+                    shape {
+                        moveTo(64f, 34f)
+                        quadraticTo(76f, 32f, 75f, 21f)
+                    }
+                drawPath(arm, red, style = Stroke(5f, cap = StrokeCap.Round))
+                rotate(6 * shake, Offset(75f, 22f)) {
+                    for (half in listOf(-1f, 1f)) {
+                        rotate(half * (4 - 16 * clap), Offset(75f, 22f)) {
+                            drawPath(
+                                shape {
+                                    moveTo(75f, 24f)
+                                    cubicTo(75f + 11 * half, 23f, 75f + 13 * half, 10f, 75f + 5 * half, 3f)
+                                    lineTo(75f, 13f)
+                                    close()
+                                },
+                                red,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        line(red, Offset(37f, 28f), Offset(36f, 16f), 3f)
+        line(red, Offset(51f, 28f), Offset(52f, 16f), 3f)
+        oval(red, 44f, 37f, 48f, 30f)
+        drawArc(
+            Color(0x66FFFFFF),
+            200f,
+            60f,
+            false,
+            Offset(26f, 25.5f),
+            Size(36f, 22f),
+            style = Stroke(2.2f, cap = StrokeCap.Round),
+        )
+        for (x in listOf(36f, 52f)) {
+            drawCircle(Color.White, 5.5f, Offset(x, 14f))
+            eye(x + 1, 14.5f, 2.8f, pose.blinks)
+        }
+        drawArc(Ink, 25f, 130f, false, Offset(37f, 34f), Size(14f, 9f), style = Stroke(1.6f, cap = StrokeCap.Round))
+        for (x in listOf(31f, 57f)) drawCircle(Color(0xFFFFB199), 3f, Offset(x, 38f), alpha = 0.8f)
+    }
+}
+
+private val Fur = Color(0xFFCE7436)
+private val FurDark = Color(0xFFB9622B)
+
+private fun DrawScope.squirrelHead(
+    x: Float,
+    y: Float,
+    isClosed: Boolean,
+) = translate(x, y) {
+    drawPath(
+        shape {
+            moveTo(-11f, -7f)
+            lineTo(-13f, -23f)
+            lineTo(-2f, -13f)
+            close()
+        },
+        FurDark,
+    )
+    drawPath(
+        shape {
+            moveTo(1f, -12f)
+            lineTo(6f, -24f)
+            lineTo(10f, -8f)
+            close()
+        },
+        Fur,
+    )
+    oval(Fur, 0f, 0f, 31f, 27f)
+    oval(Cream, 7f, 5.5f, 17f, 13f)
+    drawCircle(Ink, 2.3f, Offset(15f, 2f))
+    eye(3f, -3f, 2.8f, isClosed)
+    drawCircle(Pink, 2.6f, Offset(-1f, 6f), alpha = 0.8f)
+    drawArc(Ink, 30f, 110f, false, Offset(7f, 4f), Size(7f, 5f), style = Stroke(1.3f, cap = StrokeCap.Round))
+}
+
+/** Sits up with an acorn, and nibbles it when it is touched. */
+private fun DrawScope.sittingSquirrel(pose: Pose) {
+    rotate(2 * wave(pose.age, 2.5f), Offset(36f, 74f)) {
+        drawPath(
+            shape {
+                moveTo(34f, 78f)
+                cubicTo(10f, 78f, 2f, 60f, 8f, 44f)
+                cubicTo(12f, 33f, 20f, 32f, 18f, 22f)
+                cubicTo(17f, 12f, 27f, 4f, 36f, 9f)
+                cubicTo(47f, 16f, 43f, 31f, 38f, 40f)
+                cubicTo(34f, 48f, 36f, 58f, 42f, 64f)
+                close()
+            },
+            FurDark,
+        )
+        val stripe =
+            shape {
+                moveTo(28f, 66f)
+                cubicTo(17f, 58f, 17f, 48f, 23f, 39f)
+                cubicTo(28f, 31f, 30f, 26f, 29f, 20f)
+            }
+        drawPath(stripe, Color(0xFFE0934F), style = Stroke(7f, cap = StrokeCap.Round))
+    }
+    drawPath(
+        shape {
+            moveTo(34f, 80f)
+            cubicTo(30f, 60f, 40f, 42f, 54f, 40f)
+            cubicTo(66f, 42f, 68f, 62f, 64f, 80f)
+            close()
+        },
+        Fur,
+    )
+    oval(Cream, 58f, 62f, 12f, 30f)
+    oval(Fur, 46f, 70f, 24f, 19f)
+    line(FurDark, Offset(46f, 78f), Offset(60f, 78f), 4f)
+    val nibble = if (pose.touched != null) wave(pose.age, 26f) else 0f
+    squirrelHead(60f, 28f + 0.6f * nibble, pose.touched != null || pose.blinks)
+    val rise = if (pose.touched != null) minOf(1f, pose.touched * 5) else 0f
+    translate(2 * rise, -13 * rise + 0.8f * nibble) {
+        oval(Color(0xFFC8923F), 73f, 56f, 11f, 14f)
+        drawArc(Color(0xFF7A5230), 180f, 180f, true, Offset(66.5f, 46f), Size(13f, 14f))
+        line(Color(0xFF7A5230), Offset(73f, 46f), Offset(74f, 42.5f), 2f)
+        line(Fur, Offset(54f, 51f + 9 * rise), Offset(68f, 57f), 6f)
+    }
+}
+
+/** In leaps, the tail behind. */
+private fun DrawScope.runningSquirrel(pose: Pose) {
+    val leap = abs(wave(pose.walk, 6f))
+    val step = 7 * wave(pose.walk, 12f)
+    translate(0f, -7 * leap) {
+        leg(FurDark, 40f, 66f, 80f, 6f, -step)
+        leg(FurDark, 62f, 64f, 80f, 5.5f, step)
+        rotate(-6 * leap, Offset(34f, 62f)) {
+            val tail =
+                shape {
+                    moveTo(36f, 64f)
+                    cubicTo(20f, 68f, 14f, 58f, 16f, 48f)
+                    cubicTo(17f, 41f, 14f, 37f, 9f, 37f)
+                }
+            drawPath(tail, FurDark, style = Stroke(16f, cap = StrokeCap.Round))
+            drawPath(tail, Color(0xFFE0934F), style = Stroke(6f, cap = StrokeCap.Round))
+        }
+        drawPath(
+            shape {
+                moveTo(30f, 66f)
+                cubicTo(30f, 48f, 50f, 48f, 68f, 46f)
+                cubicTo(74f, 56f, 68f, 68f, 56f, 69f)
+                cubicTo(44f, 71f, 32f, 74f, 30f, 66f)
+            },
+            Fur,
+        )
+        oval(Cream, 56f, 66.5f, 20f, 5f)
+        leg(Fur, 36f, 66f, 80f, 7f, step)
+        leg(Fur, 66f, 64f, 80f, 6f, -step)
+        translate(72f, 44f) { scale(0.9f, Offset.Zero) { squirrelHead(0f, 0f, pose.blinks) } }
+    }
+}
+
+/** In small hops; touched, it sings. */
+private fun DrawScope.robin(pose: Pose) {
+    val brown = Color(0xFF8F7058)
+    val dark = Color(0xFF6F5644)
+    val legs = Color(0xFF8A5A3C)
+    val hop = if (pose.isResting || pose.touched != null) 0f else 5 * abs(wave(pose.walk, 8f))
+    // Looks for a crumb while it rests.
+    val bow = if (pose.isResting) 9 * maxOf(0f, wave(pose.age, 3f)) else 0f
+    translate(0f, -hop) {
+        for (x in listOf(33f, 41f)) {
+            line(legs, Offset(x, 46f), Offset(x, 58.5f), 2.2f)
+            line(legs, Offset(x, 58.5f), Offset(x + 5, 58.5f), 2.2f)
+        }
+        rotate(bow, Offset(37f, 48f)) {
+            drawPath(
+                shape {
+                    moveTo(18f, 33f)
+                    lineTo(2f, 27f)
+                    quadraticTo(1f, 32f, 5f, 35f)
+                    lineTo(18f, 42f)
+                    close()
+                },
+                dark,
+            )
+            oval(brown, 36f, 31f, 44f, 41f)
+            drawPath(
+                shape {
+                    moveTo(22f, 44f)
+                    quadraticTo(30f, 53f, 42f, 50.5f)
+                    quadraticTo(54f, 47f, 57.5f, 34f)
+                    lineTo(40f, 34f)
+                    close()
+                },
+                Color(0xFFFFF3E2),
+            )
+            drawPath(
+                shape {
+                    moveTo(44f, 12f)
+                    quadraticTo(59f, 15f, 58f, 31f)
+                    quadraticTo(57f, 42f, 46f, 43f)
+                    quadraticTo(35f, 41f, 36f, 28f)
+                    quadraticTo(37f, 17f, 44f, 12f)
+                },
+                Color(0xFFEE7440),
+            )
+            drawPath(
+                shape {
+                    moveTo(15f, 27f)
+                    quadraticTo(28f, 22f, 34f, 31f)
+                    quadraticTo(33f, 42f, 20f, 41f)
+                    quadraticTo(13f, 36f, 15f, 27f)
+                },
+                dark,
+            )
+            line(brown, Offset(21f, 35f), Offset(28f, 36f), 1.6f)
+            val open = pose.touched?.let { 3 * abs(wave(it, 11f)) } ?: 0f
+            val beak = Color(0xFFE0A94A)
+            for (half in listOf(-1f, 1f)) {
+                drawPath(
+                    shape {
+                        moveTo(56.5f, 24f + 3 * half)
+                        lineTo(66f, 24f + open * half)
+                        lineTo(56.5f, 24f)
+                        close()
+                    },
+                    beak,
+                )
+            }
+            eye(49f, 21f, 2.7f, pose.blinks)
+            drawCircle(Color(0xFFFFC3A0), 2.5f, Offset(46f, 28f), alpha = 0.8f)
+        }
+    }
+    pose.touched?.let { hearts(it, 60f, 14f) }
 }

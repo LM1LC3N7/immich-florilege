@@ -88,6 +88,7 @@ Safari ── page (Compose, écrans d'Android) ── nginx ── Immich
   refuse de se connecter hors d'une adresse de la maison.
 - Rien ne part ailleurs : Compose demande à Google les dessins qui lui manquent (✓, trophées). Ils sont dans `emoji.ttf` et `symbols.ttf`,
   et la règle de sécurité de la page (`Content-Security-Policy`) bloque toute autre adresse.
+- Pas de « Voir dans Immich » sur un souvenir : la page ne connaît que l'adresse du petit serveur, pas celle d'Immich.
 - Aucune photo n'est écrite sur le téléphone (`no-store`).
 - Pas de webpack ni de npm. `@js-joda/core`, demandé par Compose pour le fuseau horaire, est remplacé par `joda.mjs` (4 lignes).
 - Dépendances vérifiées par empreinte : `web/gradle/verification-metadata.xml`, comme pour Android.
@@ -101,8 +102,8 @@ temps d'un iPhone.
 |---|---|
 | Première série | 0,8 à 1,6 s |
 | Par photo : téléchargement | 53 à 119 ms |
-| Par photo : décodage | 112 à 210 ms |
-| Par photo : comparaison | 38 à 43 ms |
+| Par photo : décodage | 92 à 210 ms |
+| Par photo : comparaison | 36 à 43 ms |
 | Par visage | 83 à 86 ms |
 | Premier chargement de la page | environ 8 Mo compressés |
 

@@ -81,6 +81,7 @@ internal fun HomeScreen(
     onHow: () -> Unit,
     onTrophies: () -> Unit,
     onMeetings: () -> Unit,
+    onMemory: (id: String) -> Unit,
 ) = Framed(content = { modifier ->
     Box(modifier) {
         Column(
@@ -112,24 +113,21 @@ internal fun HomeScreen(
                 Leftovers(state, actions)
                 Progress(state)
                 Ready(state, actions.picture, onStart)
+                val memories = state.memories.photos
+                if (memories.size > 1) MonthBlock(memories, actions.picture, onMemory)
                 HomeRow(stringResource(R.string.selection_title), selectionName(state.selection), onSelect)
                 HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home), onTidy)
                 if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
                 NextTrophies(state, onTrophies)
                 // Not before the first one: it is a surprise.
                 if (state.met.isNotEmpty()) {
-                    val met =
-                        pluralStringResource(
-                            R.plurals.meetings_met,
-                            state.met.size,
-                            state.met.size,
-                            Visitor.entries.size,
-                        )
+                    val usual = Visitor.USUAL.count { it in state.met }
+                    val met = pluralStringResource(R.plurals.meetings_met, usual, usual, Visitor.USUAL.size)
                     HomeRow(stringResource(R.string.meetings_title), met, onMeetings)
                 }
                 HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)
                 Figures(state)
-                state.memory?.let { Memory(it, actions.picture) }
+                memories.singleOrNull()?.let { Memory(it, actions.picture) { onMemory(it.id) } }
             }
             SafetyNote(state)
         }
@@ -445,6 +443,7 @@ private fun Number(
 private fun Memory(
     photo: Photo,
     picture: suspend (String, Boolean) -> Bitmap?,
+    onOpen: () -> Unit,
 ) {
     val bitmap by produceState<Bitmap?>(null, photo.id) { value = picture(photo.id, false) }
     val loaded = bitmap ?: return
@@ -453,7 +452,8 @@ private fun Memory(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onOpen),
     ) {
         Image(image, null, Modifier.fillMaxWidth().aspectRatio(1.8f), contentScale = ContentScale.Crop)
         Text(moment(photo.takenAt), Modifier.padding(horizontal = 20.dp, vertical = 12.dp))

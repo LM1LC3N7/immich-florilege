@@ -150,6 +150,11 @@ class Actions(
     val forgetImmich: () -> Unit,
     val followLeftovers: (toTrash: Boolean) -> Unit,
     val askPhone: () -> Unit,
+    /** One of the old photos of the home screen is on the whole screen. */
+    val seeMemory: (id: String) -> Unit,
+    val leaveMemory: () -> Unit,
+    val hideMemory: (id: String, isHidden: Boolean) -> Unit,
+    val openInImmich: (id: String) -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -164,7 +169,7 @@ fun TriApp(
     actions: Actions,
 ) = CompositionLocalProvider(LocalTaps provides remember { Taps() }) {
     Surface(Modifier.fillMaxSize().oneTapAtATime(), color = MaterialTheme.colorScheme.background) {
-        Screens(state, actions)
+        Box(Modifier.followsBack(), propagateMinConstraints = true) { Screens(state, actions) }
         state.mishap?.let {
             Question(
                 { QuestionText(stringResource(it.text)) },
@@ -192,6 +197,10 @@ private fun Screens(
     var showTrophies by rememberSaveable { mutableStateOf(false) }
     var showHow by rememberSaveable { mutableStateOf(false) }
     var showMeetings by rememberSaveable { mutableStateOf(false) }
+    var shownMemory by rememberSaveable { mutableStateOf<String?>(null) }
+    val isMemoryShown = state.memories.photos.any { it.id == shownMemory }
+    // Found again later, it must not take the place of another screen by itself.
+    LaunchedEffect(isMemoryShown) { if (!isMemoryShown) shownMemory = null }
     // From the reward: the main button of the home screen is where the finger was.
     var hasStopped by remember { mutableStateOf(false) }
     val visit = visit(state, actions)
@@ -275,6 +284,14 @@ private fun Screens(
                 MeetingsScreen(state) { showMeetings = false }
             }
 
+            // Android may bring this screen back on other photos: then it is the home screen again.
+            isMemoryShown -> {
+                MemoryViewer(state.memories, shownMemory.orEmpty(), canOpen = !state.isLocal, actions) {
+                    shownMemory = null
+                    actions.leaveMemory()
+                }
+            }
+
             !started -> {
                 HomeScreen(
                     state,
@@ -292,12 +309,14 @@ private fun Screens(
                     onHow = { showHow = true },
                     onTrophies = { showTrophies = true },
                     onMeetings = { showMeetings = true },
+                    onMemory = { shownMemory = it },
                 )
             }
 
             state.reward != null -> {
                 RewardScreen(
                     state.reward,
+                    state.season,
                     visit,
                     actions.picture,
                     state.canGoBack,

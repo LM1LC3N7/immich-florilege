@@ -51,7 +51,7 @@ internal fun SortingShow(state: UiState) {
     val time by showTime()
     val round by remember { derivedStateOf { (time / ROUND).toInt() } }
     // Another order each time: the wait is not always the same.
-    val order = remember { Visitor.entries.shuffled() }
+    val order = remember { Visitor.entries.filter { it.comesIn(state.season) }.shuffled() }
     val visitor = order[round % order.size]
     val colors = MaterialTheme.colorScheme
     val show: @Composable (Modifier) -> Unit = {
@@ -136,7 +136,7 @@ internal fun CleaningShow(
     modifier: Modifier = Modifier,
 ) {
     val time by showTime()
-    val order = remember { Visitor.entries.shuffled() }
+    val order = remember { Visitor.USUAL.shuffled() }
     val colors = MaterialTheme.colorScheme
     Canvas(
         modifier
@@ -182,6 +182,7 @@ private fun DrawScope.cleaned(
                 when {
                     index != bad -> photo(visitor, card, null, time, looked, accent)
                     clutter == Clutter.BLURRED -> photo(visitor, card, 0, time, looked, accent)
+                    clutter == Clutter.REMINDERS -> parking(card, looked, accent)
                     else -> page(clutter, card, looked, accent)
                 }
                 if (index != bad) tick(Offset(card.width, 0f), width * 0.16f * falls, accent, onAccent)
@@ -238,6 +239,48 @@ private fun DrawScope.page(
             drawLine(PENCIL, Offset(left, y), Offset(left + card.width * 0.3f, y), stroke)
             drawLine(PENCIL, Offset(right - card.width * 0.14f, y), Offset(right, y), stroke)
         }
+    }
+    drawRoundRect(accent.copy(alpha = looked), Offset.Zero, card, corner, style = Stroke(edge * 0.7f))
+}
+
+/** The sign of a car park, and the number of the space below. */
+private fun DrawScope.parking(
+    card: Size,
+    looked: Float,
+    accent: Color,
+) {
+    val edge = card.width * 0.07f
+    val corner = CornerRadius(card.width * 0.08f)
+    drawRoundRect(Color.Black.copy(alpha = 0.14f), Offset(0f, edge * 0.6f), card, corner)
+    drawRoundRect(Color.White, Offset.Zero, card, corner)
+    val sign = Size(card.width * 0.6f, card.width * 0.6f)
+    val at = Offset(card.width * 0.2f, card.height * 0.13f)
+    drawRoundRect(SIGN, at, sign, CornerRadius(sign.width * 0.16f))
+    val stroke = Stroke(sign.width * 0.13f)
+    val stem = at.x + sign.width * 0.36f
+    drawLine(
+        Color.White,
+        Offset(stem, at.y + sign.height * 0.2f),
+        Offset(stem, at.y + sign.height * 0.82f),
+        stroke.width,
+    )
+    drawArc(
+        Color.White,
+        startAngle = -90f,
+        sweepAngle = 180f,
+        useCenter = false,
+        Offset(stem - sign.width * 0.27f, at.y + sign.height * 0.265f),
+        Size(sign.width * 0.54f, sign.height * 0.29f),
+        style = stroke,
+    )
+    for (line in 0..1) {
+        val y = card.height * (0.74f + line * 0.1f)
+        drawLine(
+            PENCIL,
+            Offset(card.width * 0.25f, y),
+            Offset(card.width * (0.75f - line * 0.15f), y),
+            card.height * 0.035f,
+        )
     }
     drawRoundRect(accent.copy(alpha = looked), Offset.Zero, card, corner, style = Stroke(edge * 0.7f))
 }
@@ -420,6 +463,9 @@ private const val ROUND = 4.6f
 
 private val INK = Color(0xFF3A3F4B)
 private val PENCIL = Color(0xFF8A8F99)
+
+/** Of the car parks, everywhere. */
+private val SIGN = Color(0xFF2F6FC4)
 private val SKY = Color(0xFFBFE0F5)
 private val GRASS = Color(0xFF8CC084)
 private val SUN = Color(0xFFFFD766)

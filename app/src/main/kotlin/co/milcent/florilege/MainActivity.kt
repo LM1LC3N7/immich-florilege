@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            TriRoot(model, ::share, ::askHelp, ::reportProblem, phone::allow)
+            TriRoot(model, ::share, ::askHelp, ::reportProblem, phone::allow, ::openInImmich)
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -101,6 +101,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun openInImmich(id: String) {
+        if (!ImmichLink.open(this, model.origin, id)) model.tell(Mishap.NO_BROWSER)
+    }
+
     private fun share() {
         lifecycleScope.launch {
             try {
@@ -129,6 +133,7 @@ internal fun TriRoot(
     onAskHelp: () -> Unit,
     onReport: () -> Unit,
     onAllow: (Ask) -> Unit,
+    onOpen: (id: String) -> Unit,
 ) {
     val state = model.state.collectAsStateWithLifecycle().value
     TriTheme {
@@ -184,6 +189,10 @@ internal fun TriRoot(
                     forgetImmich = model::forgetImmich,
                     followLeftovers = model::followLeftovers,
                     askPhone = model::answerPhone,
+                    seeMemory = model::seeMemory,
+                    leaveMemory = model::leaveMemory,
+                    hideMemory = model::hideMemory,
+                    openInImmich = onOpen,
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),
         )

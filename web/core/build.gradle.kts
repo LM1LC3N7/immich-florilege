@@ -23,6 +23,10 @@ val shared by tasks.registering(TakeShared::class) {
         regex("^        init \\{[\\s\\S]*?^        }$", "")
         replace("import java.net.HttpURLConnection\nimport java.net.URI\n", "import kotlinx.coroutines.delay\n")
     }
+    file("$immich/Reminders.kt") {
+        suspending()
+        replace("        fun beyond(", "        suspend fun beyond(")
+    }
     file("$immich/PhotoSource.kt") {
         suspending()
         // Called without waiting: these only look at what is there already.

@@ -27,6 +27,50 @@ enum class DayOfWeek {
     ) = write((ordinal + 4).toDouble(), style.pattern, locale.language)
 }
 
+enum class Month {
+    JANUARY,
+    FEBRUARY,
+    MARCH,
+    APRIL,
+    MAY,
+    JUNE,
+    JULY,
+    AUGUST,
+    SEPTEMBER,
+    OCTOBER,
+    NOVEMBER,
+    DECEMBER,
+    ;
+
+    /** That of any year. */
+    fun getDisplayName(
+        style: TextStyle,
+        locale: Locale,
+    ) = write(LocalDate.of(2000, ordinal + 1, 1).toEpochDay().toDouble(), style.pattern, locale.language)
+}
+
+data class YearMonth(
+    val year: Int,
+    val month: Month,
+) : Comparable<YearMonth> {
+    fun atDay(day: Int) = LocalDate.of(year, month.ordinal + 1, day)
+
+    fun atEndOfMonth() = (if (month == Month.DECEMBER) LocalDate.of(year + 1, 1, 1) else next()).minusDays(1)
+
+    private fun next() = LocalDate.of(year, month.ordinal + 2, 1)
+
+    override fun compareTo(other: YearMonth) = compareValuesBy(this, other, { it.year }, { it.month })
+
+    companion object {
+        fun from(day: LocalDate) = YearMonth(day.year, day.month)
+
+        fun parse(text: String): YearMonth {
+            val (year, month) = text.split('-').map { it.toInt() }
+            return YearMonth(year, Month.entries[month - 1])
+        }
+    }
+}
+
 object ZoneOffset {
     val UTC = this
 }
@@ -85,6 +129,7 @@ class LocalDate private constructor(
     private val parts: Triple<Int, Int, Int> by lazy { civil(day) }
     val year get() = parts.first
     val monthValue get() = parts.second
+    val month get() = Month.entries[monthValue - 1]
     val dayOfMonth get() = parts.third
     val dayOfWeek get() = DayOfWeek.entries[(day + 3).mod(7)]
 
@@ -111,6 +156,9 @@ class LocalDate private constructor(
             dayOfMonth.toString().padStart(2, '0')
 
     companion object {
+        /** Before any photo. */
+        val MIN = LocalDate(-719_528)
+
         /** The day of the person, not that of Greenwich. */
         fun now() =
             LocalDate((Clock.System.now().toEpochMilliseconds() - minutesBehind() * 60_000L).floorDiv(86_400_000L))

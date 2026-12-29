@@ -84,8 +84,7 @@ private fun TidyMenu(
     Header(R.string.tidy_title, R.string.home, onLeave)
     if (state.trash) {
         Text(stringResource(R.string.tidy_text))
-        // Nothing reads text on the phone alone.
-        Clutter.entries.filterNot { state.isLocal && it == Clutter.RECEIPTS }.forEach { clutter ->
+        state.clutters.forEach { clutter ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -119,11 +118,22 @@ private fun TidyMenu(
     }
 }
 
+/** Nothing reads text on the phone alone, and not every Immich looks for the reminders. */
+private val UiState.clutters get() =
+    Clutter.entries.filter {
+        when (it) {
+            Clutter.RECEIPTS -> !isLocal
+            Clutter.REMINDERS -> !isLocal && hasReminders
+            Clutter.SCREENSHOTS, Clutter.BLURRED -> true
+        }
+    }
+
 private fun Clutter.title() =
     when (this) {
         Clutter.SCREENSHOTS -> R.string.tidy_screenshots
         Clutter.RECEIPTS -> R.string.tidy_receipts
         Clutter.BLURRED -> R.string.tidy_blurred
+        Clutter.REMINDERS -> R.string.tidy_reminders
     }
 
 private fun Clutter.text() =
@@ -131,6 +141,7 @@ private fun Clutter.text() =
         Clutter.SCREENSHOTS -> R.string.tidy_screenshots_text
         Clutter.RECEIPTS -> R.string.tidy_receipts_text
         Clutter.BLURRED -> R.string.tidy_blurred_text
+        Clutter.REMINDERS -> R.string.tidy_reminders_text
     }
 
 @Composable
@@ -202,7 +213,9 @@ private fun TidyPage(
                 if (page.isEmpty()) {
                     // Nothing to touch yet.
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CleaningShow(tidy.clutter) }
-                    Text(stringResource(R.string.tidy_wait), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    val wait =
+                        if (tidy.clutter == Clutter.REMINDERS) R.string.tidy_wait_reminders else R.string.tidy_wait
+                    Text(stringResource(wait), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 } else {
                     Text(stringResource(R.string.tidy_touch))
                 }

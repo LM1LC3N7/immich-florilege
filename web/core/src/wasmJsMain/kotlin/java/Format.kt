@@ -11,6 +11,9 @@ enum class TextStyle(
     internal val pattern: String,
 ) {
     SHORT("EEE"),
+
+    /** Of a month alone. */
+    FULL_STANDALONE("LLLL"),
 }
 
 /** The browser knows how each language writes a day. */
@@ -47,6 +50,7 @@ internal fun write(
                 MEDIUM: { dateStyle: "medium" },
                 EEEEdMMMM: { weekday: "long", day: "numeric", month: "long" },
                 EEE: { weekday: "short" },
+                LLLL: { month: "long" },
             }[pattern];
             return new Intl.DateTimeFormat(language, { ...parts, timeZone: "UTC" }).format(new Date(day * 86400000));
         }""",

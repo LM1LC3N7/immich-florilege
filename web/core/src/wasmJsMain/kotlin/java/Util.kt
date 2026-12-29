@@ -9,3 +9,14 @@ object Base64 {
         kotlin.io.encoding.Base64
             .decode(requireNotNull(text))
 }
+
+class TimeZone private constructor(
+    /** "Europe/Paris". */
+    val id: String,
+) {
+    companion object {
+        fun getDefault() = TimeZone(zone())
+    }
+}
+
+private fun zone(): String = js("Intl.DateTimeFormat().resolvedOptions().timeZone || ''")

@@ -84,6 +84,18 @@ class AnswerStoreTest {
     }
 
     @Test
+    fun `the cleaning of an older version is read again, and so is one that nobody knows`() {
+        val photo = Photo("p", "p.jpg", 0, 10, 10, fileSize = 7)
+        for (name in listOf("SCREENSHOTS", "RECEIPTS", "BLURRED", "REMINDERS", "OF_ANOTHER_DAY")) {
+            val saved = SavedAnswer(photo, isKept = false, Clutter.REMINDERS, day = 5).copy(clutter = name)
+            AnswerStore(context).save(Session(listOf(saved)))
+            val session = AnswerStore(context).load()
+            assertEquals(name, 1, session.cleaned)
+            assertTrue(session.scenes.isEmpty())
+        }
+    }
+
+    @Test
     fun `an answer of the trial leaves nothing to undo`() {
         assertEquals(Session(), Session(listOf(answer)).without(listOf(answer.photos.toSet())))
         assertEquals(2, Session(listOf(answer)).aside)

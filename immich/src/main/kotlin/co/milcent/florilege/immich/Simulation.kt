@@ -2,14 +2,11 @@ package co.milcent.florilege.immich
 
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Candidates
-import co.milcent.florilege.engine.Composition
 import co.milcent.florilege.engine.Difference
 import co.milcent.florilege.engine.FaceReader
-import co.milcent.florilege.engine.Fingerprint
 import co.milcent.florilege.engine.Grouping
-import co.milcent.florilege.engine.Paper
+import co.milcent.florilege.engine.Measures
 import co.milcent.florilege.engine.Photo
-import co.milcent.florilege.engine.Quality
 import co.milcent.florilege.engine.Ranking
 import co.milcent.florilege.engine.Raster
 import co.milcent.florilege.engine.Shot
@@ -369,14 +366,15 @@ class Simulation(
         val text = optional { source.text(photo.id) }.joinToString(" ")
         val detailed = source.detailed(photo)
         return withPixels(photo) { image ->
+            val measures = Measures.of(image)
             Shot(
                 photo = detailed,
-                fingerprint = Fingerprint.of(image),
-                quality = Quality.of(image),
+                fingerprint = measures.fingerprint,
+                quality = measures.quality,
                 faces = found.map { it.box },
                 text = text,
-                composition = Composition.of(image),
-                isPaper = Paper.isPage(image),
+                composition = measures.composition,
+                isPaper = measures.isPaper,
             )
         }
     }

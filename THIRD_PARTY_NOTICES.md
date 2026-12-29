@@ -26,6 +26,7 @@ emploi ici ne veut pas dire que la NASA approuve Florilège.
 |---|---|---|
 | `flower-1.jpg` | [KSC-20230613-PH-FMX01-0222](https://images.nasa.gov/details/KSC-20230613-PH-FMX01-0222) | NASA/Frank Michaux |
 | `flower-2.jpg` | La même, recadrée et rendue floue pour l'exemple | NASA/Frank Michaux |
+| `flower-3.jpg` | La même, penchée et assombrie pour l'exemple | NASA/Frank Michaux |
 | `sunset-1.jpg` | [KSC-20200715-PH-JBS01_0019](https://images.nasa.gov/details/KSC-20200715-PH-JBS01_0019) | NASA/Ben Smegelsky |
 | `sunset-2.jpg` | [KSC-20200715-PH-JBS01_0016](https://images.nasa.gov/details/KSC-20200715-PH-JBS01_0016) | NASA/Ben Smegelsky |
 | `butterfly-1.jpg` | [KSC-20190411-PH_ILW01_0075](https://images.nasa.gov/details/KSC-20190411-PH_ILW01_0075) | NASA/Isaac Watson |

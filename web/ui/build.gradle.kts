@@ -14,15 +14,17 @@ val shared by tasks.registering(TakeShared::class) {
     into = layout.buildDirectory.dir("shared")
     // The screens, as they are on the phone.
     for (name in listOf(
+        "Confetti",
         "HomeScreen",
         "HowScreen",
         "Layouts",
+        "MemoryScreens",
         "PermissionScreen",
         "PhotoDetail",
         "Play",
         "RewardScreen",
         "SceneScreen",
-        "Screens",
+        "Season",
         "SelectionScreen",
         "SeriesScreen",
         "Shapes",
@@ -30,15 +32,26 @@ val shared by tasks.registering(TakeShared::class) {
         "Taps",
         "TidyScreens",
         "TrophyScreen",
+        "UiState",
         "VisitScreens",
         "VisitorDrawings",
         "Visits",
     )) {
         file("$app/$name.kt")
     }
+    file("$app/Screens.kt") {
+        // The page does not know the address of Immich, only that of the small server in front of it.
+        replace("canOpen = !state.isLocal", "canOpen = false")
+    }
+    file("$app/Stored.kt") {
+        regex("^.*\n.*DONE_ALBUMS.*\n", "")
+    }
+    file("$app/Memories.kt") {
+        replace("Dispatchers.IO", "Dispatchers.Default")
+    }
     file("$app/PhotoViewer.kt") {
         // The clock and the battery belong to the browser.
-        regex("^private fun LightSystemIcons\\(\\) \\{[\\s\\S]*?^}$", "private fun LightSystemIcons() = Unit")
+        regex("^internal fun LightSystemIcons\\(\\) \\{[\\s\\S]*?^}$", "internal fun LightSystemIcons() = Unit")
         regex("^import androidx\\.(core|activity)\\..*(WindowCompat|LocalActivity)\n", "")
     }
     file("$app/Theme.kt") {
@@ -48,17 +61,11 @@ val shared by tasks.registering(TakeShared::class) {
         regex("^import .*(dynamic\\w+|LocalContext)\n", "")
         replace("private val Type", "internal val Type")
     }
-    // What the screens show, without what finds it.
     file("$app/TriViewModel.kt") {
-        part("/** How a person signs in. */", "class TriViewModel(")
         part("        /** Enough answers to judge", "        /** Series that can be taken back")
         replace("        /** Enough answers", "object TriViewModel {\n        /** Enough answers")
         regex("\\z", "}\n")
-        regex("^import (android|androidx|java\\.io|java\\.util|kotlinx|co\\.milcent\\.florilege\\.faces)\\..*\n", "")
-        regex(
-            "^import co\\.milcent\\.florilege\\.immich\\.(Asset|Bin|Compared|Sso|Trash|TrashOffException|Simulation|Pace|Cleaning|Connect\\w+Failure|Connector|Immich\\w+|PhotoSource)\n",
-            "",
-        )
+        regex("^import .*\n", "")
     }
     file("$app/AnswerStore.kt") {
         part("@Serializable\ndata class SavedDetail", "class AnswerStore(")

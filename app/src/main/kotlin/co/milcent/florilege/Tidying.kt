@@ -112,7 +112,7 @@ class Tidying(
                     val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }
                     change { it.copy(total = total) }
                 }
-                val finds = cleaning.look(clutter, place, size) { it in log || isTaken(it) }
+                val finds = cleaning.look(clutter, place, size, isCleared = log::contains, known = isTaken)
                 // Seen another day: quickly on to where it stopped.
                 size = if (finds.wasKnown) LONG_PAGE else Cleaning.PAGE
                 withContext(Dispatchers.IO) {
@@ -123,8 +123,10 @@ class Tidying(
                 val next = finds.next
                 rest = FIRST_REST
                 change {
+                    // The same screen can be a label too, for the reminders.
+                    val there = it.found.mapTo(HashSet()) { photo -> photo.id }
                     it.copy(
-                        found = it.found + new,
+                        found = it.found + new.filter { photo -> photo.id !in there },
                         finished = next == null,
                         connectionLost = false,
                         seen = it.seen + finds.seen,

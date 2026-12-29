@@ -21,6 +21,17 @@ class SharedPreferences(
         otherwise: String?,
     ) = read(key) ?: otherwise
 
+    fun getStringSet(
+        key: String,
+        otherwise: Set<String>?,
+    ) = read(key)?.let { it.split(',').filterTo(HashSet()) { value -> value.isNotEmpty() } } ?: otherwise
+
+    /** Names of photos: none has a comma. */
+    fun putStringSet(
+        key: String,
+        values: Set<String>,
+    ) = write("$name.$key", values.joinToString(","))
+
     fun putBoolean(
         key: String,
         value: Boolean,

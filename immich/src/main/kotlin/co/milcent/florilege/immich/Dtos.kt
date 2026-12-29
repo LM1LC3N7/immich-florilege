@@ -82,8 +82,20 @@ internal class SearchRequest(
     val filter: SearchFilter = SearchFilter(),
 )
 
+/** Words, or rather their meaning: Immich answers with the nearest photos first, whether they are near or not. */
 @Serializable
-internal class SearchFilter(
+internal class SmartRequest(
+    val query: String,
+    val cursor: String?,
+    val size: Int,
+    val filter: SearchFilter,
+    val withExif: Boolean = true,
+    /** Of [query]. Most models only know English well; some need to be told. */
+    val language: String = "en",
+)
+
+@Serializable
+internal data class SearchFilter(
     val type: Equals = Equals("IMAGE"),
     val visibility: Equals = Equals("timeline"),
     val takenAt: Taken? = null,
@@ -104,6 +116,7 @@ internal class SearchFilter(
 internal class SearchBranch(
     val originalFileName: Pattern? = null,
     val ocr: Matches? = null,
+    val id: Equals? = null,
 )
 
 @Serializable
@@ -199,6 +212,8 @@ internal class ServerFeatures(
     val trash: Boolean = false,
     val oauth: Boolean = false,
     val passwordLogin: Boolean = true,
+    val smartSearch: Boolean = false,
+    val ocr: Boolean = false,
 )
 
 @Serializable
@@ -222,6 +237,8 @@ internal class Taken(
 @Serializable
 internal class RandomRequest(
     val size: Int,
+    /** Without it nothing tells a photo from a received image. */
+    val withExif: Boolean = true,
     val withStacked: Boolean = false,
     val filter: SearchFilter = SearchFilter(),
 )
@@ -362,6 +379,8 @@ class Exif(
     val rating: Int? = null,
     val projectionType: String? = null,
     val description: String? = null,
+    val city: String? = null,
+    val country: String? = null,
 ) {
     /** Immich also takes for a description what some cameras write in each file. */
     val hasCaption: Boolean
