@@ -9,11 +9,7 @@ import co.milcent.florilege.immich.Connection
 import co.milcent.florilege.immich.ConnectionFailure
 import co.milcent.florilege.immich.ConnectionProblem
 import co.milcent.florilege.immich.Connector
-import co.milcent.florilege.immich.Credential
 import co.milcent.florilege.immich.Door
-import co.milcent.florilege.immich.ImmichApi
-import co.milcent.florilege.immich.ImmichException
-import co.milcent.florilege.immich.ImmichSource
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
@@ -21,14 +17,14 @@ import co.milcent.florilege.immich.ServerAddress
 import co.milcent.florilege.immich.decode
 import co.milcent.florilege.immich.toBytes
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
@@ -41,8 +37,8 @@ import java.time.LocalDate
 import kotlin.random.Random
 
 /**
- * What [TriViewModel] does on the phone, as far as a trial needs it: the person signs in, sorts, comes back later. Nothing is
- * ever changed in Immich: the key can only read, and nothing here knows how to do more.
+ * What [TriViewModel] does on the phone, as far as a page can: the person signs in, sorts, comes back later. What is not kept
+ * goes to the trash of Immich by the code of the phone ([Sending]), once the person has turned it on.
  */
 internal class Model(
     private val scope: CoroutineScope,
@@ -55,24 +51,69 @@ internal class Model(
 
     /** Where Immich answers: the small server that gave the page passes on what is for it, or the person told another one. */
     private var origin = if (asksAddress) kept.getString(ADDRESS, null).orEmpty() else site
-    private var session = read(SESSION, Session.serializer()) ?: Session()
     private val mutableState = MutableStateFlow(emptyState())
     val state: StateFlow<UiState> = mutableState.asStateFlow()
 
     /** What the trial is for. */
     val times = MutableStateFlow(Times())
-    private var link: ImmichApi? = null
-    private val memories = Memories(scope, mutableState, kept, ::isOut) {}
+
+    /**
+     * This page among those open on Florilège in this browser: the last one opened is the only one that may write.
+     * Said before the answers are read below: from then on, the others leave them alone.
+     */
+    private val page = Random.nextInt().toString().also { kept.putString(PAGE, it) }
+    private val journal = Journal()
+    private val library = Library()
+    private val visible = MutableStateFlow(true)
+    private val answers =
+        Answers(kept, ::isHere) { isWritten -> mutableState.update { it.copy(notSaved = !isWritten) } }
+    private val memories = Memories(scope, mutableState, kept, ::isOut) { journal.log("No memory", it) }
+    private val home =
+        HomeFacts(
+            scope,
+            mutableState,
+            kept,
+            library,
+            answers,
+            journal,
+            memories,
+            Backup(),
+            FamilyScores(),
+            ::refresh,
+        )
+    private val sending =
+        Sending(
+            scope,
+            mutableState,
+            library,
+            answers,
+            PhoneMoves(),
+            journal,
+            awake = { visible.first { it } },
+            refresh = ::refresh,
+            onSignedOut = ::signedOut,
+            onRefused = ::refused,
+            onSent = {},
+        )
     private val doneSeries = ArrayDeque<List<Advice>>()
     private var seriesInARow = 0
+
+    /** Which search the news are of. */
+    private var number = 0
     private val tiles = LinkedHashMap<String, Bitmap>()
 
     val actions =
         Actions(
             findServer = ::findServer,
             forgetServer = ::forgetServer,
-            signIn = { _, email, password, _ -> signIn { connect(origin, email, password) } },
-            signInWithKey = { _, key, _ -> signIn { connect(origin, key) } },
+            signIn = { _, email, password, withTrash ->
+                signIn(Way.PASSWORD, withTrash) { connect(origin, email, password, it) }
+            },
+            signInWithKey = { _, key, withTrash ->
+                // Empty when the one in use was given more rights in Immich.
+                val given = key.ifBlank { library.link?.apiKey.orEmpty() }
+                signIn(Way.KEY, withTrash) { connect(origin, given, it) }
+            },
             signInWithSso = { _, _ -> notYet() },
             accept = ::accept,
             change = { scene, chosen -> mutableState.update { it.copy(changes = it.changes + (scene.key to chosen)) } },
@@ -107,16 +148,16 @@ internal class Model(
             update = {},
             setCheckUpdates = { notYet() },
             searchUpdate = { notYet() },
-            setTrash = { notYet() },
-            forgetTrash = {},
-            applyTrial = { notYet() },
+            setTrash = ::setTrash,
+            forgetTrash = { mutableState.update { it.copy(asksTrash = false, problem = null) } },
+            applyTrial = ::applyTrial,
             tidy = { notYet() },
             leaveTidy = {},
             keepTidy = {},
             acceptTidy = {},
             backTidy = {},
-            showRemoved = { notYet() },
-            recover = { notYet() },
+            showRemoved = { sending.showRemoved() },
+            recover = { id -> here { sending.recover(id) } },
             select = ::select,
             showAlbums = ::showAlbums,
             setPhone = { notYet() },
@@ -146,42 +187,63 @@ internal class Model(
 
     init {
         Door.onClosed = ::closed
-        memories.follow()
-        val key = kept.getString(KEY, null)
-        val user = kept.getString(USER, null)
-        if (key != null && user != null && origin.isNotEmpty()) {
-            open(Connection(origin, key, user, kept.getString(NAME, null).orEmpty()))
-        } else if (!asksAddress) {
-            scope.launch { lookAtServer() }
+        Door.canChange = ::isHere
+        listenElsewhere { if (!isHere()) sending.cancel() }
+        listenVisible {
+            visible.value = it
+            if (it) here { sending.send() }
         }
+        memories.follow()
+        val connection = connection()
+        // Who began when this page could only look goes on like that, until they turn the trash on.
+        if (connection != null && kept.getString(Stored.TRASH, null) == null) kept.putBoolean(Stored.TRASH, false)
+        if (connection != null) open(connection) else scope.launch { lookAtServer() }
     }
 
     /** Only on a page that is not beside Immich. */
-    private fun findServer(address: String) {
-        if (state.value.signingIn) return
-        if (address.trim().startsWith("http://", ignoreCase = true)) return tell(ONLY_HTTPS.said())
-        mutableState.update { it.copy(signingIn = true, address = address, problem = null) }
-        scope.launch {
-            try {
-                val found = connector().find(address).copy(hasSso = false)
-                origin = found.address
-                kept.edit { putString(ADDRESS, origin) }
-                mutableState.update { it.copy(address = origin, server = found) }
-            } catch (e: ConnectionFailure) {
-                mutableState.update { it.copy(problem = e.problem) }
-            } finally {
-                mutableState.update { it.copy(signingIn = false) }
+    private fun findServer(address: String) =
+        here {
+            if (state.value.signingIn) return@here
+            if (address.trim().startsWith("http://", ignoreCase = true)) return@here tell(ONLY_HTTPS.said())
+            mutableState.update { it.copy(signingIn = true, address = address, problem = null) }
+            scope.launch {
+                try {
+                    val found = connector().find(address).copy(hasSso = false)
+                    origin = found.address
+                    kept.putString(ADDRESS, origin)
+                    mutableState.update { it.copy(address = origin, server = found) }
+                } catch (e: ConnectionFailure) {
+                    mutableState.update { it.copy(problem = e.problem) }
+                } finally {
+                    mutableState.update { it.copy(signingIn = false) }
+                }
             }
         }
-    }
 
     private fun forgetServer() {
         if (!asksAddress) return tell(ONLY_THIS_ONE.said())
         mutableState.update { it.copy(server = null, problem = null) }
     }
 
+    private fun isHere() = kept.getString(PAGE, null) == page
+
+    /** Two pages would each write over the answers of the other one: this one stops, and says so when it is touched. */
+    private fun here(action: () -> Unit) {
+        if (isHere()) return action()
+        sending.cancel()
+        if (confirm(ELSEWHERE.said())) reload()
+    }
+
+    private fun connection(): Connection? {
+        val key = kept.getString(KEY, null) ?: return null
+        val user = kept.getString(USER, null) ?: return null
+        val name = kept.getString(NAME, null).orEmpty()
+        return Connection(origin, key, user, name, kept.getBoolean(CAN_TRASH, false))
+    }
+
     /** Which ways in this Immich has. */
     private suspend fun lookAtServer() {
+        if (origin.isEmpty()) return
         try {
             val found = connector().find(origin)
             mutableState.update { it.copy(server = found.copy(hasSso = false)) }
@@ -197,85 +259,159 @@ internal class Model(
         kept.getString(INSTALLATION, null)
             ?: Random.nextInt(0x1000, 0x10000).toString(16).also { kept.edit { putString(INSTALLATION, it) } }
 
-    private fun signIn(connect: suspend Connector.() -> Connection) {
-        if (state.value.signingIn) return
+    private fun signIn(
+        way: Way,
+        withTrash: Boolean,
+        connect: suspend Connector.(canTrash: Boolean) -> Connection,
+    ) = here {
+        if (state.value.signingIn) return@here
         // As in the app: a password in clear only ever goes around the home.
-        if (origin.startsWith("http://") && !ServerAddress.isHome(host(origin))) return tell(NOT_IN_CLEAR.said())
-        mutableState.update { it.copy(signingIn = true, problem = null) }
+        if (origin.startsWith("http://") && !ServerAddress.isHome(host(origin))) return@here tell(NOT_IN_CLEAR.said())
+        val canTrash = !asksAddress && (withTrash || state.value.asksTrash)
+        mutableState.update { it.copy(signingIn = true, problem = null, missingRights = emptyList()) }
         scope.launch {
+            // The key is about to be replaced: a refusal in the meantime would look like a key removed by somebody.
+            sending.job?.cancelAndJoin()
+            home.job?.cancelAndJoin()
             try {
-                val connection = connector().connect()
+                val connection = connector().connect(canTrash)
                 // Found again by the same person, and by nobody else.
-                if (connection.userId != kept.getString(USER, connection.userId)) {
-                    save(Session())
-                    kept.edit { remove(Stored.EARLIER) }
-                    memories.forget()
-                }
+                if (connection.userId != kept.getString(USER, connection.userId)) forget()
                 kept.edit {
                     putString(KEY, connection.apiKey)
                     putString(USER, connection.userId)
                     putString(NAME, connection.userName)
+                    putBoolean(CAN_TRASH, connection.canTrash)
+                    putBoolean(Stored.TRASH, canTrash)
+                    putBoolean(Stored.BY_KEY, way == Way.KEY)
                 }
+                mutableState.update { it.copy(signingIn = false) }
                 open(connection)
             } catch (e: ConnectionFailure) {
-                mutableState.update { it.copy(problem = e.problem, missingRights = e.missing) }
-            } finally {
-                mutableState.update { it.copy(signingIn = false) }
+                journal.log("Sign in failed: ${e.problem}", e.cause)
+                mutableState.update { it.copy(signingIn = false, problem = e.problem, missingRights = e.missing) }
+                // The key in use still works.
+                if (library.link != null) {
+                    search()
+                    sending.send()
+                }
             }
         }
     }
 
+    /** What was sorted belongs to one account. */
+    private fun forget() {
+        answers.save(Session(rules = answers.session.rules))
+        kept.edit {
+            remove(Stored.EARLIER)
+            remove(LAST)
+        }
+        memories.forget()
+        doneSeries.clear()
+        seriesInARow = 0
+        mutableState.update { it.copy(waiting = emptyList(), later = emptyList(), changes = emptyMap()) }
+    }
+
     private fun open(connection: Connection) {
-        val api = ImmichApi(origin, Credential.ApiKey(connection.apiKey))
-        link = api
+        library.link = connection
+        val last = lastSeries()
+        doneSeries.clear()
+        if (last.isNotEmpty()) doneSeries += last
         refresh {
             it.copy(
                 signedIn = true,
                 userName = connection.userName,
                 address = origin,
                 server = Server(origin, hasSso = false),
+                way = way(),
+                trash = kept.getBoolean(Stored.TRASH, false) && connection.canTrash,
+                asksTrash = false,
+                trashTrouble = null,
+                problem = null,
+                canGoBack = last.isNotEmpty(),
             )
         }
         welcome(visits.opened())
         search()
-        scope.launch {
-            val source = ImmichSource(api, connection.userId)
-            quietly { countEarlier(api) }
-            quietly { source.count().let { count -> mutableState.update { it.copy(library = count) } } }
-            // The scenes to sort come first.
-            state.first { it.waiting.isNotEmpty() || it.finished || it.connectionLost }
-            memories.load(source, LocalDate.now())
-        }
+        home.read(connection.api(), connection.canTrash)
+        sending.send()
     }
 
-    /** What was sorted with the application: Immich tells it by the tag. Nothing sorted here gets that tag. */
-    private suspend fun countEarlier(api: ImmichApi) {
-        val count = api.countTagged(api.sortedTags())
-        kept.edit { putInt(Stored.EARLIER, count) }
-        refresh { it }
+    private fun way() = if (kept.getBoolean(Stored.BY_KEY, false)) Way.KEY else Way.PASSWORD
+
+    /** What was accepted last, today, and still counts: a browser closes a page without asking anybody. */
+    private fun lastSeries(): List<Advice> {
+        val last = doneSeries.lastOrNull() ?: kept.read(LAST, SCENES).orEmpty().map { it.toAdvice() }
+        val today = LocalDate.now().toEpochDay()
+        val answered =
+            answers.session.answers
+                .filter { it.day == today }
+                .mapTo(HashSet()) { it.photos.toSet() }
+        return if (last.all { scene -> scene.photos.mapTo(HashSet()) { it.id } in answered }) last else emptyList()
     }
 
-    /** What the home screen can do without. */
-    private suspend fun quietly(call: suspend () -> Unit) =
-        try {
-            call()
-        } catch (_: IOException) {
-            // The search tells of a lost network.
+    private fun saveLast() {
+        kept.putString(LAST, WIRE.encodeToString(SCENES, doneSeries.lastOrNull().orEmpty().map(::WaitingScene)))
+    }
+
+    private fun setTrash(on: Boolean) =
+        here {
+            if (on && library.link?.canTrash != true) {
+                mutableState.update { it.copy(asksTrash = true, problem = null) }
+                scope.launch { lookAtServer() }
+            } else {
+                kept.putBoolean(Stored.TRASH, on)
+                mutableState.update { it.copy(trash = on) }
+                if (on) sending.send()
+            }
         }
+
+    /** The answers of the trial are done for real too. */
+    private fun applyTrial() =
+        here {
+            if (!state.value.trash) return@here
+            val session = answers.session
+            answers.save(session.copy(answers = session.answers.map { it.copy(real = true) }))
+            refresh { it }
+            sending.send()
+        }
+
+    /** The key was removed in Immich. Whose photos these are stays known: what was sorted is theirs. */
+    private fun signedOut() {
+        sending.cancel()
+        sending.cancelRemoved()
+        home.cancel()
+        memories.close()
+        library.link = null
+        kept.remove(KEY)
+        mutableState.update {
+            it.copy(signedIn = false, asksTrash = false, problem = ConnectionProblem.SIGNED_OUT)
+        }
+        scope.launch { lookAtServer() }
+    }
+
+    /** The key may no longer change anything. */
+    private fun refused() {
+        library.link = library.link?.copy(canTrash = false)
+        kept.putBoolean(CAN_TRASH, false)
+        mutableState.update { it.copy(trash = false, trashTrouble = TrashTrouble.REFUSED) }
+    }
 
     private fun search() {
         val now = state.value
         toldClosed = false
         mutableState.update { it.copy(finished = false, connectionLost = false, lookedInVain = 0) }
-        val key = kept.getString(KEY, null) ?: return
-        val user = kept.getString(USER, null) ?: return
+        val link = library.link ?: return
         val shown = (now.waiting + now.later).flatMap { scene -> scene.photos.map { it.id } }
-        worker(Request.Search(origin, key, user, now.order, now.selection, session.answered + shown))
+        val answered = answers.session.answered + shown
+        number++
+        worker(Request.Search(number, origin, link.apiKey, link.userId, now.order, now.selection, answered))
     }
 
     fun on(news: News) {
         when (news) {
             is News.Found -> {
+                if (news.number != number) return
                 times.value = news.times
                 mutableState.update {
                     val scenes = news.scenes.map { scene -> scene.toAdvice() }
@@ -289,6 +425,7 @@ internal class Model(
             }
 
             is News.Finished -> {
+                if (news.number != number) return
                 times.value = news.times
                 mutableState.update { it.copy(finished = true).broughtBack() }
             }
@@ -302,12 +439,9 @@ internal class Model(
             }
 
             is News.Lost -> {
-                if (news.isRefused) {
-                    kept.edit { remove(KEY) }
-                    mutableState.update { it.copy(signedIn = false, problem = ConnectionProblem.SIGNED_OUT) }
-                } else {
-                    mutableState.update { it.copy(connectionLost = true) }
-                }
+                // A key being replaced is refused too.
+                if (news.number != number || state.value.signingIn) return
+                if (news.isRefused) signedOut() else mutableState.update { it.copy(connectionLost = true) }
             }
         }
     }
@@ -315,16 +449,19 @@ internal class Model(
     /** Two series ahead, as on the phone. */
     private fun pace() = worker(Request.Rest(state.value.run { waiting.size < 2 * seriesSize }))
 
-    private fun accept(series: List<Advice>) {
+    private fun accept(series: List<Advice>) = here { acceptHere(series) }
+
+    private fun acceptHere(series: List<Advice>) {
         val now = state.value
         val waitingKeys = now.waiting.mapTo(HashSet()) { it.key }
         val shown = series.filter { it.key in waitingKeys }
         if (shown.isEmpty()) return
         val today = LocalDate.now().toEpochDay()
-        save(session.with(shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today) }) {})
+        answers.add(shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today, now.trash) })
         worker(Request.Answered(shown.flatMapTo(HashSet()) { scene -> scene.photos.map { it.id } }))
         doneSeries += shown
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
+        saveLast()
         val keys = shown.mapTo(HashSet()) { it.key }
         refresh {
             it.copy(
@@ -339,6 +476,7 @@ internal class Model(
         welcome(visits.sorted())
         mutableState.update { it.copy(reward = reward(now, it, shown)).broughtBack() }
         pace()
+        sending.send()
     }
 
     private fun reward(
@@ -362,11 +500,15 @@ internal class Model(
         )
     }
 
-    private fun goBack() {
+    private fun goBack() = here { goBackHere() }
+
+    private fun goBackHere() {
         val series = doneSeries.removeLastOrNull() ?: return
-        save(session.without(series.map { scene -> scene.photos.mapTo(HashSet()) { it.id } }))
+        saveLast()
+        answers.save(answers.session.without(series.map { scene -> scene.photos.mapTo(HashSet()) { it.id } }))
         refresh { it.copy(waiting = series + it.waiting, canGoBack = doneSeries.isNotEmpty(), reward = null) }
         pace()
+        sending.send()
     }
 
     private fun renew() {
@@ -391,6 +533,7 @@ internal class Model(
     private fun select(selection: Selection?) {
         if (selection == state.value.selection) return
         doneSeries.clear()
+        saveLast()
         mutableState.update {
             it.copy(
                 selection = selection,
@@ -404,7 +547,7 @@ internal class Model(
     }
 
     private fun showAlbums() {
-        val api = link ?: return
+        val api = library.link?.api() ?: return
         mutableState.update { it.copy(albumsLost = false) }
         scope.launch {
             try {
@@ -418,21 +561,27 @@ internal class Model(
         }
     }
 
-    private fun signOut() {
-        kept.edit {
-            listOf(
-                KEY,
-                USER,
-                NAME,
-                SESSION,
-                CHANGES,
-                Stored.HIDDEN_MEMORIES,
-                Stored.EARLIER,
-            ).forEach(::remove)
+    private fun signOut() =
+        here {
+            sending.cancel()
+            kept.edit {
+                listOf(
+                    KEY,
+                    USER,
+                    NAME,
+                    CAN_TRASH,
+                    LAST,
+                    CHANGES,
+                    Answers.SESSION,
+                    Stored.TRASH,
+                    Stored.BY_KEY,
+                    Stored.HIDDEN_MEMORIES,
+                    Stored.EARLIER,
+                ).forEach(::remove)
+            }
+            // The worker has the key too: the page starts again from nothing.
+            reload()
         }
-        // The worker has the key too: the page starts again from nothing.
-        reload()
-    }
 
     /** What was sorted is kept already; what the person corrected on the series in front of them must be too. */
     private fun closed() {
@@ -450,7 +599,7 @@ internal class Model(
     ): Bitmap? {
         val name = "$id-$large"
         tiles.remove(name)?.let { return it.also { tile -> tiles[name] = tile } }
-        val api = link ?: return null
+        val api = library.link?.api() ?: return null
         val points =
             try {
                 // As on Android: a tile has more points than the thumbnail, and half the preview is enough for it.
@@ -468,14 +617,17 @@ internal class Model(
 
     private fun refresh(change: (UiState) -> UiState) {
         val today = LocalDate.now()
-        mutableState.update { change(it).with(session, kept.getInt(Stored.EARLIER, 0), today) }
+        mutableState.update {
+            val session = answers.session
+            change(it).with(session, kept.getInt(Stored.EARLIER, 0), today).copy(trashed = session.trashed)
+        }
     }
 
     /** Still to be sorted, or not kept: no memory to show. */
     private fun isOut(id: String): Boolean {
         val now = state.value
         return (now.waiting + now.later).any { scene -> scene.photos.any { it.id == id } } ||
-            session.scenes.any { id in it.spare }
+            answers.session.scenes.any { id in it.spare }
     }
 
     private fun welcome(visitor: Visitor?) {
@@ -487,9 +639,12 @@ internal class Model(
             // Beside Immich there is no address to ask. Until it answers, the login is there already.
             server = Server(origin, hasSso = false).takeUnless { origin.isEmpty() },
             address = origin.ifEmpty { null },
-            wantsTrash = false,
+            wantsTrash = !asksAddress && kept.getBoolean(Stored.TRASH, true),
+            // Never proposed: a page does not see the photos of the phone.
+            phone = PhoneState(on = false),
+            way = way(),
             memories = MemoryState(hidden = kept.hiddenMemories()),
-            changes = read(CHANGES, CORRECTIONS).orEmpty().also { kept.edit { remove(CHANGES) } },
+            changes = kept.read(CHANGES, CORRECTIONS).orEmpty().also { kept.edit { remove(CHANGES) } },
             alwaysExplain = kept.getBoolean(EXPLAIN, false),
             visits = visits.isOn,
             met = visits.met(),
@@ -497,23 +652,7 @@ internal class Model(
             order = Order.entries.firstOrNull { it.name == kept.getString(ORDER, null) } ?: Order.SURPRISE,
         )
 
-    private fun save(next: Session) {
-        session = next
-        val isKept = kept.putString(SESSION, WIRE.encodeToString(Session.serializer(), next))
-        mutableState.update { it.copy(notSaved = !isKept) }
-    }
-
-    private fun <T> read(
-        name: String,
-        type: KSerializer<T>,
-    ): T? =
-        try {
-            kept.getString(name, null)?.let { WIRE.decodeFromString(type, it) }
-        } catch (_: SerializationException) {
-            null
-        }
-
-    /** A touch always shows something, and the person must know what this trial does not do. */
+    /** A touch always shows something, and the person must know what this page does not do. */
     private fun notYet() = tell(NOT_YET.said())
 
     private companion object {
@@ -522,12 +661,17 @@ internal class Model(
         const val USER = "user"
         const val NAME = "name"
         const val INSTALLATION = "installation"
-        const val SESSION = "session"
+        const val PAGE = "page"
+        const val CAN_TRASH = "canTrash"
+
+        /** The last OK: see [lastSeries]. */
+        const val LAST = "lastDone"
         const val EXPLAIN = "alwaysExplain"
         const val SERIES_SIZE = "seriesSize"
         const val ORDER = "order"
         const val CHANGES = "changes"
         val CORRECTIONS = MapSerializer(String.serializer(), SetSerializer(String.serializer()))
+        val SCENES = ListSerializer(WaitingScene.serializer())
         const val UNDO = 20
 
         val CLOSED =
@@ -540,8 +684,12 @@ internal class Model(
                 "réglages de ce site, cherchez « JIT », autorisez-le, puis rouvrez la page. Sur Android, " +
                 "l’application Florilège n’en a pas besoin."
         val NOT_YET =
-            "This web version is a trial: it does not do this yet, and changes nothing in Immich." to
-                "Cette version web est un essai : elle ne fait pas encore cela, et ne change rien dans Immich."
+            "This web version is a trial: it does not do this yet. Nothing was changed." to
+                "Cette version web est un essai : elle ne fait pas encore cela. Rien n’a été changé."
+        val ELSEWHERE =
+            "Florilège is open in another tab or window, and goes on there. Go on here instead?" to
+                "Florilège est ouvert dans un autre onglet ou une autre fenêtre, et continue là-bas. " +
+                "Continuer plutôt ici ?"
         val NOT_IN_CLEAR =
             "This address is not protected (http) and is not one of your home: signing in here is not safe." to
                 "Cette adresse n’est pas protégée (http) et n’est pas celle de chez vous : s’y connecter n’est pas sûr."
@@ -554,12 +702,21 @@ internal class Model(
     }
 }
 
-/** In place of what turns the trash on: a switch that cannot be moved would look like a choice. */
-internal fun noTrashYet() = NO_TRASH.said()
+/** In place of the list of what to clean. */
+internal fun noTidyYet() = NO_TIDY.said()
 
-private val NO_TRASH =
-    "The web version cannot use the trash yet: it only shows what would be kept." to
-        "La version web ne sait pas encore se servir de la corbeille : elle montre seulement ce qui serait gardé."
+/** In place of what the phone says: there the key is encrypted. */
+internal fun keyPrivacy() = KEY_PRIVACY.said()
+
+private val KEY_PRIVACY =
+    "The key is kept in this browser, not encrypted: avoid a shared computer. " +
+        "You can delete it in Immich at any time." to
+        "La clé est gardée dans ce navigateur, sans être chiffrée : évitez un ordinateur partagé. " +
+        "Vous pouvez la supprimer dans Immich à tout moment."
+
+private val NO_TIDY =
+    "The web version does not clean yet. The Florilège app does, on an Android phone." to
+        "La version web ne fait pas encore le ménage. L’application Florilège le fait, sur un téléphone Android."
 
 private fun host(origin: String): String = js("new URL(origin).hostname")
 
@@ -568,3 +725,9 @@ private fun tell(text: String): Unit = js("{ alert(text); }")
 private fun confirm(text: String): Boolean = js("window.confirm(text)")
 
 private fun reload(): Unit = js("{ location.reload(); }")
+
+/** Another page wrote something that this browser keeps. */
+private fun listenElsewhere(onChange: () -> Unit): Unit = js("{ addEventListener('storage', () => onChange()); }")
+
+private fun listenVisible(onChange: (Boolean) -> Unit): Unit =
+    js("{ document.addEventListener('visibilitychange', () => onChange(!document.hidden)); }")

@@ -49,8 +49,15 @@ val site by tasks.registering(Sync::class) {
     from("ui/build/compose/skiko-wasmJs-runtime") { include("skiko.mjs", "skiko.wasm") }
     doLast {
         // Found by the page only once it is open: better here.
-        for (name in listOf("faces.wasm", "skiko.wasm", "florilege-web-ui.wasm", "florilege-web-worker.wasm")) {
+        for (name in listOf("faces.wasm", "skiko.mjs", "skiko.wasm")) {
             check(destinationDir.resolve(name).exists()) { "$name is missing" }
+        }
+        // Two builds at once can leave one of these out, and the page would not open.
+        for (part in listOf("ui", "worker")) {
+            for (kind in listOf("mjs", "import-object.mjs", "js-builtins.mjs", "wasm")) {
+                val file = destinationDir.resolve("florilege-web-$part.$kind")
+                if (!file.exists()) throw GradleException("${file.name} is missing: build again, alone")
+            }
         }
         // Once here rather than at each visit.
         destinationDir

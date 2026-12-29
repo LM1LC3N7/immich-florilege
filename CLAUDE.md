@@ -36,9 +36,11 @@ commands above before pushing.
   `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
   code that touches the photos of the phone.
 
-- `web`: trial of a web version (iPhone, computer, Android), read only (docs/web.md). A Gradle build of its own that takes the files of the modules above
+- `web`: trial of a web version (iPhone, computer, Android; docs/web.md). A Gradle build of its own that takes the files of the modules above
   and changes a few lines by rules. A rule that finds nothing stops it: after a change in the shared files, run
   `./gradlew -p web pages` (needs Rust); the CI does too. A new `Action` also goes in `Model.kt`, a new screen in `web/ui/build.gradle.kts`.
+  It uses the trash with `Trash` and `Sending` as they are here, never a copy; nginx lets through only the routes that the page needs and
+  never `force`: keep it so, a new route is asked to the user first. On GitHub Pages, where no nginx stands in front, it only reads.
 
 ## Rules
 

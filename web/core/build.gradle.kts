@@ -73,12 +73,9 @@ val shared by tasks.registering(TakeShared::class) {
         regex("^import .*\n", "")
     }
     file("$immich/Trash.kt") {
-        // Only its words: what changes something in Immich is left out, so that this trial cannot.
-        part("/** What the person decided", "/** The server would delete")
-        part("        /** Seen in Immich among the tags.", "        /** What Immich answers")
-        part("        /** With the name that", "    }")
-        replace("        /** Seen in", "object Trash {\n    /** Seen in")
-        regex("\\z", "}\n")
+        suspending()
+        replace("mapNotNull(::own)", "mapNotNull { own(it) }")
+        replace("call: () -> T", "call: suspend () -> T")
     }
     file("app/src/main/kotlin/co/milcent/florilege/WaitingStore.kt") {
         part("/** Only what the screens show", "@Serializable\nprivate data class Waiting(")

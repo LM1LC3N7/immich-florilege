@@ -40,6 +40,18 @@ internal val ONLY_HTTPS =
     "This page can only talk to an Immich whose address starts with https://" to
         "Cette page ne peut parler qu’à un Immich dont l’adresse commence par https://"
 
+/**
+ * Nothing stands between such a page and Immich to refuse what deletes for good, and any other page of the same site could read
+ * its key: it gets one that can only look.
+ */
+internal fun noTrashHere() = NO_TRASH.said()
+
+private val NO_TRASH =
+    "Opened from this site, Florilège only shows what would be kept: it cannot use the trash. The page installed beside " +
+        "Immich can." to
+        "Ouvert depuis ce site, Florilège montre seulement ce qui serait gardé : il ne se sert pas de la corbeille. La " +
+        "page installée à côté d’Immich sait le faire."
+
 internal fun openPage(address: String): Unit = js("{ window.open(address, '_blank', 'noopener,noreferrer'); }")
 
 private fun asks(): Boolean = js("document.querySelector('meta[name=immich]')?.content === 'asked'")

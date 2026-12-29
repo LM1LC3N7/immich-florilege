@@ -14,8 +14,8 @@ une grande photothèque, et renvoie ses journaux.
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
 - 0.6.1 : proposée à tous. En pré-version, à essayer par la personne quand elle peut : 0.6.2 (chiffres gardés dans Immich, comparaison en
   famille) et 0.6.3 (duels, ménage plus étendu, visiteurs rares).
-- 0.6.4 : la version web ([web.md](web.md)) rejoint `main`, construite par la CI avec les fichiers d'Android. En lecture seule. Bonne sur un
-  ordinateur, très lente sur Android quand le JIT est coupé (GrapheneOS). **Jamais essayée sur un vrai iPhone.** GitHub Pages est prêt, mais
+- 0.6.4 : la version web ([web.md](web.md)) rejoint `main`, construite par la CI avec les fichiers d'Android. Elle met à la corbeille
+  avec le code d'Android ; sur GitHub Pages, elle ne fait que lire. Bonne sur un ordinateur, très lente sur Android quand le JIT est coupé (GrapheneOS). **Jamais essayée sur un vrai iPhone.** GitHub Pages est prêt, mais
   la personne doit l'activer.
 - Suite demandée : 0.7.0 (recherche : vidéos, tri au-delà des doublons).
 - Accord donné le 29 décembre pour ces versions : lancer la CI, fusionner si tout est vert, publier **en pré-version** sans attendre, puis

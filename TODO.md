@@ -37,7 +37,9 @@ Sur un vrai téléphone :
 - [x] Même dépôt et mêmes fichiers que l'application, construite par la CI
 - [x] Page pour GitHub Pages, où l'on écrit l'adresse d'Immich
 - [ ] Activer GitHub Pages (Settings > Pages), lancer « Web page », autoriser la page dans le proxy d'Immich
-- [ ] Ensuite seulement : corbeille, SSO, image de conteneur, test automatique des écrans
+- [x] Corbeille, étiquette et reprise d'une photo, avec le code d'Android ; image de conteneur
+- [ ] Une réponse perdue juste après la mise à la corbeille (Android aussi) : la photo y est, mais n'est pas comptée ni montrée dans « Corbeille »
+- [ ] Ensuite seulement : ménage, SSO d'Immich, test automatique des écrans
 
 ## Plus tard
 
