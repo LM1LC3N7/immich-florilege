@@ -103,15 +103,16 @@ private class Worker(
             var looked = 0
             simulation.run(request.order, answered = { it in answered }).collect { result ->
                 looked += result.photoIds.size
-                tell(News.Found(result.scenes.map(::WaitingScene), looked, clock.times(result.scenes.isNotEmpty())))
+                val scenes = result.scenes.map(::WaitingScene)
+                tell(News.Found(request.number, scenes, looked, clock.times(scenes.isNotEmpty())))
                 result.mistake?.let { warn("A group was left out: ${it::class.simpleName}") }
             }
-            tell(News.Finished(clock.times()))
+            tell(News.Finished(request.number, clock.times()))
         } catch (e: IOException) {
             val status = (e as? ImmichException)?.status
-            tell(News.Lost(status == 401, status?.toString() ?: "network"))
+            tell(News.Lost(request.number, status == 401, status?.toString() ?: "network"))
         } catch (e: IllegalStateException) {
-            tell(News.Lost(isRefused = false, "faces: ${e.message}"))
+            tell(News.Lost(request.number, isRefused = false, "faces: ${e.message}"))
         }
     }
 
@@ -191,10 +192,10 @@ private class Clock {
 
 /**
  * Some browsers, Vanadium on GrapheneOS first, do not compile the page unless the person allows it. Nothing tells it but
- * the time of a small calculation: under 3 ms on a computer, 24 and more when it is not compiled. The best of three: the
- * phone may be busy with the rest of the page.
+ * the time of a small calculation: under 3 ms on a computer, 24 and more when it is not compiled. One quick
+ * answer is enough to know: a computer that does ten things at once is slow too, but not each time.
  */
-private fun isSlow() = (1..3).minOf { timeOfLoop() } > SLOW
+private fun isSlow() = (1..TRIES).none { timeOfLoop() <= SLOW }
 
 private fun timeOfLoop(): Double {
     // Tables, as in the engine: these are what a browser that does not compile is the slowest at.
@@ -210,6 +211,7 @@ private fun timeOfLoop(): Double {
 
 /** In milliseconds. */
 private const val SLOW = 20.0
+private const val TRIES = 20
 
 private fun now(): Double = js("performance.now()")
 

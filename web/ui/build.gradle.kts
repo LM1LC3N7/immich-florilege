@@ -40,9 +40,13 @@ val shared by tasks.registering(TakeShared::class) {
     file("$app/Screens.kt") {
         // The page does not know the address of Immich, only that of the small server in front of it.
         replace("canOpen = !state.isLocal", "canOpen = false")
-        // This trial cannot use the trash: no switch for it, in the options nor at the login.
-        regex("^    Toggle\\(if \\(state.isLocal\\) R.string.options_trash_phone.*\n", "    Text(noTrashYet())\n")
-        regex("^        // The others find it in the options[\\s\\S]*?^        }\n", "")
+        // The phone has a safe for it, a page has none.
+        replace("stringResource(way.privacy)", "if (way == Way.KEY) keyPrivacy() else stringResource(way.privacy)")
+        // A page does not see the photos of the phone: nothing to remove there.
+        regex(
+            "^    if \\(state.trash && !state.isLocal\\) \\{\n        Toggle\\(R.string.options_phone[\\s\\S]*?^    }\n",
+            "",
+        )
     }
     file("$app/Taps.kt") {
         // Android closes a question by its back button; here it is told apart, or the screen behind would go too.
@@ -54,16 +58,17 @@ val shared by tasks.registering(TakeShared::class) {
         top = "import androidx.activity.compose.BackHandler\n"
     }
     file("$app/TidyScreens.kt") {
+        // Not here yet.
         regex(
-            "^        Text\\(stringResource\\(if \\(state.isLocal\\) R.string.tidy_needs.*\n.*tidy_turn_on.*\n",
-            "        Text(noTrashYet())\n",
+            "^    if \\(state.trash\\) \\{\n        Text\\(stringResource\\(R.string.tidy_text[\\s\\S]*?^    }\n(?=}\n)",
+            "    Text(noTidyYet())\n",
         )
     }
     file("$app/Stored.kt") {
         regex("^.*\n.*DONE_ALBUMS.*\n", "")
     }
-    file("$app/Memories.kt") {
-        replace("Dispatchers.IO", "Dispatchers.Default")
+    for (name in listOf("HomeFacts", "Memories", "Sending")) {
+        file("$app/$name.kt") { replace("Dispatchers.IO", "Dispatchers.Default") }
     }
     file("$app/PhotoViewer.kt") {
         // The clock and the battery belong to the browser.

@@ -1,5 +1,6 @@
 # Gives the page, and passes on to Immich what the page asks for: a browser lets no page talk to another server.
-# Only what the trial needs, and nothing that changes a photo.
+# Only what the page needs. Of what changes something: the tag of what was sorted, the place in an album that a kept photo takes, and
+# the trash, from which everything can come back.
 
 map "$request_method $uri" $is_allowed {
     default 0;
@@ -7,9 +8,21 @@ map "$request_method $uri" $is_allowed {
     "~^GET /api/(users/me|api-keys|api-keys/me|tags|duplicates|faces|albums|timeline/buckets|assets/statistics)$" 1;
     "~^GET /api/assets/[0-9a-f-]{36}(/thumbnail|/ocr)?$" 1;
     "~^POST /api/search/(metadata|statistics|random)$" 1;
-    # To sign in once, and leave with a key that can only read.
+    "~^PUT /api/tags$" 1;
+    "~^(PUT|DELETE) /api/tags/[0-9a-f-]{36}/assets$" 1;
+    "~^PUT /api/albums/[0-9a-f-]{36}/assets$" 1;
+    "~^DELETE /api/assets$" 1;
+    "~^POST /api/trash/restore/assets$" 1;
+    # To sign in once, and leave with a key that can do little.
     "~^POST /api/(auth/login|auth/logout|api-keys)$" 1;
     "~^DELETE /api/api-keys/[0-9a-f-]{36}$" 1;
+}
+
+# The same request puts in the trash or, with « force », deletes for good. Only the first one goes through, word for word as the page
+# writes it: anything else becomes an empty request, that Immich refuses.
+map $request_body $to_trash {
+    default "{}";
+    "~^\{\"ids\":\[\"[0-9a-f-]{36}\"(,\"[0-9a-f-]{36}\")*\],\"force\":false\}$" $request_body;
 }
 
 server {
@@ -73,5 +86,16 @@ server {
         add_header Cache-Control no-store always;
         add_header X-Content-Type-Options nosniff always;
         proxy_read_timeout 60s;
+
+        location = /api/assets {
+            if ($is_allowed = 0) {
+                return 403;
+            }
+            set $immich "${IMMICH_URL}";
+            proxy_pass $immich;
+            # In memory as a whole, else the map above sees nothing of it, and nothing goes to the trash.
+            client_body_buffer_size 1m;
+            proxy_set_body $to_trash;
+        }
     }
 }

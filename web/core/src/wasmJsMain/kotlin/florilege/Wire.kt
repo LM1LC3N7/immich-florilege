@@ -13,6 +13,8 @@ sealed interface Request {
     /** Starts, or starts again from the beginning. */
     @Serializable
     class Search(
+        /** Told again with each news: those of an earlier search may still be on their way. */
+        val number: Int,
         val origin: String,
         val key: String,
         val userId: String,
@@ -39,6 +41,7 @@ sealed interface Request {
 sealed interface News {
     @Serializable
     class Found(
+        val number: Int,
         val scenes: List<WaitingScene>,
         val looked: Int,
         val times: Times,
@@ -46,12 +49,14 @@ sealed interface News {
 
     @Serializable
     class Finished(
+        val number: Int,
         val times: Times,
     ) : News
 
     /** [isRefused]: the key is good no more. */
     @Serializable
     class Lost(
+        val number: Int,
         val isRefused: Boolean,
         val cause: String,
     ) : News

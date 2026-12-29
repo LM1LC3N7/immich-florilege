@@ -2,16 +2,18 @@
 
 Pour un iPhone, un ordinateur ou un téléphone Android, avec un Immich à la maison. La page s'ouvre dans le navigateur et montre
 **les mêmes écrans que sur Android** : ce sont les mêmes fichiers Kotlin, pris dans `app` au moment de la construction. Rien à payer à
-Apple, et ni Mac ni App Store. Sur Android, l'application reste plus rapide et sait mettre à la corbeille.
+Apple, et ni Mac ni App Store. Sur Android, l'application reste plus rapide et en fait plus.
 
-C'est un **prototype** : il lit et propose, il ne met rien à la corbeille. Il n'est pas publié et la CI ne le construit pas.
+C'est un **prototype** : il n'est pas publié et la CI ne le construit pas. Il met à la corbeille d'Immich ce qui n'est pas gardé, comme
+l'application, ou ne change rien quand la corbeille est éteinte dans les options.
 
 ## Ce qui marche, ce qui manque
 
 | Marche | Manque |
 |---|---|
-| Connexion par mot de passe ou clé, clé en lecture seule | Corbeille et reprise d'une photo : les réglages le disent, sans interrupteur |
-| Recherche des séries, visages, choix proposé | SSO |
+| Connexion par mot de passe ou clé | SSO d'Immich |
+| Recherche des séries, visages, choix proposé | Copies restées sur le téléphone : une page ne les voit pas |
+| Corbeille, étiquette, reprise d'une photo | Lien vers une photo dans Immich |
 | OK, corrections, annuler, trophées, visiteurs | Ménage (captures d'écran, photos floues) |
 | Albums, périodes, ordre, options, français et anglais | Première recherche quand la page est fermée |
 | Reprise du tri après fermeture, total des photos déjà triées avec l'application | Mode sans Immich : impossible, une page ne voit pas les photos du téléphone |
@@ -24,7 +26,8 @@ l'effacer (données de Safari) l'oublie.
 
 Certains navigateurs ne compilent pas la page et l'interprètent : Vanadium (GrapheneOS) le fait par défaut, pour la sécurité. La page
 mesure un petit calcul à l'ouverture et, dans ce cas, dit d'autoriser « JIT » dans les réglages du site. Elle ne peut pas le faire
-elle-même. L'autoriser rend un peu de surface d'attaque à cette seule page.
+elle-même. Elle mesure jusqu'à 20 fois et se contente d'une réponse rapide : un
+ordinateur très occupé paraît lent aussi. L'autoriser rend un peu de surface d'attaque à cette seule page.
 
 | Même ordinateur, 36 photos | Compilé | Interprété |
 |---|---|---|
@@ -65,6 +68,20 @@ l'adresse montre les temps de lecture en bas de l'écran : c'est ce qu'il faut r
 
 La clé créée s'appelle « Florilège - web - … » dans Immich. Se déconnecter l'oublie dans le navigateur ; la supprimer se fait dans Immich.
 
+## La corbeille
+
+Le code est celui d'Android (`Trash`, `Sending`), avec ses garde-fous : chaque photo est regardée de nouveau juste avant, une série dont
+la photo gardée a disparu reste entière, et ce qui n'est pas encore fait est gardé puis repris.
+
+- **Allumée dès la connexion**, comme dans l'application. Une page déjà connectée quand elle ne savait que lire reste ainsi : l'allumer se
+  fait dans les options, et demande de se reconnecter une fois, pour une clé qui en a le droit.
+- Ce qui a été trié pendant l'essai ne part que si la personne le demande, dans les options.
+- **Jamais de suppression définitive** : dans Immich, c'est la même demande, avec `force`. nginx ne laisse passer que celle de la page, mot
+  pour mot, et vide toutes les autres. Il refuse aussi de vider la corbeille.
+- **Un seul onglet écrit**, le dernier ouvert. Sinon l'ancien, qui ne sait pas ce qui a été annulé ailleurs, le remettrait à la corbeille.
+  Il le dit dès qu'on y touche.
+- « Annuler le dernier OK » marche encore après la fermeture de la page, le jour même.
+
 ## Derrière une connexion (SSO)
 
 La page peut être placée derrière un proxy qui demande de se connecter d'abord (oauth2-proxy, par exemple). C'est une porte **en plus** : on
@@ -98,12 +115,14 @@ Safari ── page (Compose, écrans d'Android) ── nginx ── Immich
 
 ## Sécurité et vie privée
 
-- nginx ne laisse passer que les demandes utiles à l'essai : lire, se connecter, créer et supprimer la clé. Toute autre est
-  refusée, même si la page se trompait.
-- nginx ne regarde pas quels droits sont demandés à la création d'une clé : c'est la page qui n'en demande que de lecture. Une page
+- nginx ne laisse passer que les demandes utiles : lire, se connecter, créer et supprimer la clé, étiqueter, mettre à la corbeille et en
+  reprendre, ajouter à un album la photo qui en remplace une autre. Toute autre est refusée, même si la page se trompait.
+- nginx ne regarde pas quels droits sont demandés à la création d'une clé : c'est la page qui n'en demande que le nécessaire. Une page
   modifiée pourrait en créer une plus forte. Elle ne servirait à rien ici, où seules ces routes passent, mais elle marcherait
   directement sur Immich.
-- La clé est en lecture seule, gardée dans le navigateur. Le mot de passe n'est ni gardé ni écrit dans un journal. En `http://`, la page
+- La clé est gardée dans le navigateur, **sans coffre** : une page n'a pas celui du téléphone. Corbeille allumée, elle permet de supprimer
+  des photos, et sert aussi directement sur Immich, sans la barrière de nginx. Sur un ordinateur partagé, changer de compte après usage
+  et supprimer la clé dans Immich, ou laisser la corbeille éteinte. Le mot de passe n'est ni gardé ni écrit dans un journal. En `http://`, la page
   refuse de se connecter hors d'une adresse de la maison.
 - Rien ne part ailleurs : Compose demande à Google les dessins qui lui manquent (✓, trophées). Ils sont dans `emoji.ttf` et `symbols.ttf`,
   et la règle de sécurité de la page (`Content-Security-Policy`) bloque toute autre adresse.
@@ -152,5 +171,5 @@ pyftsubset NotoColorEmoji-Regular.ttf --unicodes=1F331,1F388 --drop-tables+=SVG 
 1. Essai sur un ordinateur : bon. Sur Android sans JIT : bien trop lent, d'où le message ; à refaire avec le JIT.
 2. **Essai sur un vrai iPhone** : saisie du mot de passe, glisser les photos, retour, fluidité, mémoire avec une grande photothèque,
    temps de `?times`. Rien de cela n'est encore vérifié.
-3. Si l'essai est bon : corbeille (par le vrai `Trash`, et ses tests), SSO, image de conteneur publiée, construction dans la CI.
+3. Corbeille : faite, à essayer sur une vraie photothèque. Ensuite : ménage, SSO d'Immich, image publiée, construction dans la CI.
 4. Compose pour le web est encore en bêta : à surveiller à chaque version.

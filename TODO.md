@@ -35,7 +35,9 @@ Sur un vrai téléphone :
 - [x] Prototype en lecture seule, avec les écrans d'Android
 - [x] Essai sur un ordinateur
 - [ ] L'essayer sur Android avec le JIT, et sur un vrai iPhone (iOS 18.2 ou plus), avec `?times`
-- [ ] Ensuite seulement : corbeille, SSO, image de conteneur, construction dans la CI, test automatique des écrans
+- [x] Corbeille, étiquette et reprise d'une photo, avec le code d'Android ; image de conteneur
+- [ ] Une réponse perdue juste après la mise à la corbeille (Android aussi) : la photo y est, mais n'est pas comptée ni montrée dans « Corbeille »
+- [ ] Ensuite seulement : ménage, SSO d'Immich, construction dans la CI, test automatique des écrans
 
 ## Plus tard
 

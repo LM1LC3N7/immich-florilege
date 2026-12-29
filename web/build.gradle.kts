@@ -48,6 +48,13 @@ val site by tasks.registering(Sync::class) {
     dependsOn(":ui:unpackSkikoRuntimeForWasmJs")
     from("ui/build/compose/skiko-wasmJs-runtime") { include("skiko.mjs", "skiko.wasm") }
     doLast {
+        // Two builds at once can leave one of these out, and the page would not open.
+        for (part in listOf("ui", "worker")) {
+            for (kind in listOf("mjs", "import-object.mjs", "js-builtins.mjs", "wasm")) {
+                val file = destinationDir.resolve("florilege-web-$part.$kind")
+                if (!file.exists()) throw GradleException("${file.name} is missing: build again, alone")
+            }
+        }
         // Once here rather than at each visit.
         destinationDir
             .listFiles()

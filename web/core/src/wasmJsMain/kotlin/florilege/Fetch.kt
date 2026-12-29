@@ -9,6 +9,9 @@ import kotlin.js.Promise
 object Door {
     /** Told at each call that it stopped: only opening the page again goes through the login. */
     var onClosed: () -> Unit = {}
+
+    /** False once the page is open elsewhere too: what this one knows is old, and could undo what the other one did. */
+    var canChange: () -> Boolean = { true }
 }
 
 /** One call to Immich, through the small server that gave the page: a browser lets no page talk to another one. */
@@ -19,6 +22,9 @@ internal suspend fun fetch(
     path: String,
     body: ByteArray?,
 ): ByteArray {
+    if (method in CHANGES || path.startsWith("trash/")) {
+        if (!Door.canChange()) throw CancellationException("Open elsewhere")
+    }
     val answer =
         try {
             ask("$origin/api/$path", method, credential?.header, credential?.value, body?.toJs())
@@ -36,6 +42,8 @@ internal suspend fun fetch(
     if (answer.status !in 200..299) throw ImmichException(answer.status)
     return answer.bytes.toBytes()
 }
+
+private val CHANGES = setOf("PUT", "DELETE")
 
 /** 0: sent elsewhere, to the page of the login. */
 private val CLOSED = setOf(0, 401, 403)
