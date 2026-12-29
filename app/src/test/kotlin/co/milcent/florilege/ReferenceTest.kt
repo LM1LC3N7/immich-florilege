@@ -232,9 +232,23 @@ class ReferenceTest {
                 trash = true,
                 waiting =
                     listOf(
-                        pair("flower", LocalDate.of(2023, 6, 13), 0.42),
-                        pair("sunset", LocalDate.of(2020, 7, 15), 0.71),
-                        pair("butterfly", LocalDate.of(2019, 4, 11), 0.8),
+                        // The best one in the middle: the others show on both sides.
+                        scene(
+                            LocalDate.of(2023, 6, 13),
+                            Triple("flower-2", 0.42, 0.95),
+                            Triple("flower-1", 1.0, 0.97),
+                            Triple("flower-3", 0.9, 0.55),
+                        ),
+                        scene(
+                            LocalDate.of(2020, 7, 15),
+                            Triple("sunset-1", 1.0, 0.97),
+                            Triple("sunset-2", 0.71, 0.95),
+                        ),
+                        scene(
+                            LocalDate.of(2019, 4, 11),
+                            Triple("butterfly-1", 1.0, 0.97),
+                            Triple("butterfly-2", 0.8, 0.95),
+                        ),
                     ),
                 finished = true,
                 alwaysExplain = true,
@@ -244,7 +258,8 @@ class ReferenceTest {
                 agreed = 34,
                 sorted = 640,
                 spare = 310,
-                today = LocalDate.now(),
+                // Always the same: only what really changed is written again.
+                today = LocalDate.of(2026, 12, 29),
                 run = 3,
                 week = listOf(12, 0, 24, 8, 0, 31, 12),
             )
@@ -253,40 +268,41 @@ class ReferenceTest {
         save("home")
         compose.onNodeWithText(context.getString(R.string.home_go_on)).performClick()
         save("series")
+        val position = context.getString(R.string.scene_position, 1, 3)
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.photo_name, 2) + ", " + position)
+            .performClick()
+        save("viewer")
+        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
         compose
             .onAllNodesWithText(
-                context.resources.getQuantityString(R.plurals.series_kept, 1, 1, 2),
+                context.resources.getQuantityString(R.plurals.series_kept, 1, 1, 3),
                 useUnmergedTree = true,
             )[0]
             .performClick()
         save("scene")
     }
 
-    /** The marks are made up, near what the engine gives to such photos. */
-    private fun pair(
-        name: String,
+    /** The marks are made up, near what the engine gives to such photos: sharpness and light of each one, the best is 1. */
+    private fun scene(
         day: LocalDate,
-        sharpness: Double,
+        vararg marks: Triple<String, Double, Double>,
     ): Advice {
         val weights = mapOf(Criterion.SHARPNESS to 0.65, Criterion.EXPOSURE to 0.2, Criterion.LEVEL to 0.15)
         val time = day.atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
         val photos =
-            List(2) { Photo("$name-${it + 1}", "IMG_${4021 + it}.jpg", time, 4000, 2667, fileSize = 4_200_000) }
+            marks.mapIndexed { n, (id) -> Photo(id, "IMG_${4021 + n}.jpg", time, 4000, 2667, fileSize = 4_200_000) }
+        val best = marks.indexOfFirst { it.second == 1.0 }
         return Advice(
             photos,
-            photos[0],
-            setOf(photos[1].id),
+            photos[best],
+            photos.mapTo(HashSet()) { it.id } - photos[best].id,
             Confidence.LIKELY,
             listOf(Reason.SHARPER),
-            mapOf(
-                photos[0].id to Detail(Verdict.BEST, weights.keys.zip(listOf(1.0, 0.97, 1.0)).toMap(), weights),
-                photos[1].id to
-                    Detail(
-                        Verdict.REMOVED,
-                        weights.keys.zip(listOf(sharpness, 0.95, 1.0)).toMap(),
-                        weights,
-                    ),
-            ),
+            marks.associate { (id, sharpness, light) ->
+                val verdict = if (id == photos[best].id) Verdict.BEST else Verdict.REMOVED
+                id to Detail(verdict, weights.keys.zip(listOf(sharpness, light, 1.0)).toMap(), weights)
+            },
         )
     }
 }

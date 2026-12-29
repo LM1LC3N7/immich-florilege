@@ -8,9 +8,10 @@ An Android app to sort the photos of an [Immich](https://immich.app) server with
 picks the best one of each set, and you confirm with one button. The others go to the trash.
 
 <p>
-  <img src="docs/captures/home-en.webp" width="32%" alt="Home: 640 photos sorted, 3 sets ready">
-  <img src="docs/captures/series-en.webp" width="32%" alt="Suggested choice: one photo kept per set">
-  <img src="docs/captures/scene-en.webp" width="32%" alt="What do you keep: two photos with their marks">
+  <img src="docs/captures/home-en.webp" width="24%" alt="Home: 640 photos sorted, 3 sets ready">
+  <img src="docs/captures/series-en.webp" width="24%" alt="Suggested choice: one photo kept per set">
+  <img src="docs/captures/viewer-en.webp" width="24%" alt="Full screen: one button to keep the photo or send it to the trash">
+  <img src="docs/captures/scene-en.webp" width="24%" alt="What do you keep: the photos side by side with their marks">
 </p>
 
 - **Whose photos?** Yours only, on your own Immich server. Photos shared by a partner are neither counted nor offered.
