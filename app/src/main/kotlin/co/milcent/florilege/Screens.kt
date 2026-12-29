@@ -97,6 +97,7 @@ import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
 import co.milcent.florilege.immich.ServerAddress
+import co.milcent.florilege.immich.SharedAlbum
 
 class Actions(
     val findServer: (address: String) -> Unit,
@@ -155,6 +156,11 @@ class Actions(
     val leaveMemory: () -> Unit,
     val hideMemory: (id: String, isHidden: Boolean) -> Unit,
     val openInImmich: (id: String) -> Unit,
+    /** Signs in once more, for the rights that this version needs. */
+    val renewKey: () -> Unit,
+    val showFamily: () -> Unit,
+    val joinFamily: (SharedAlbum) -> Unit,
+    val leaveFamily: () -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -195,6 +201,7 @@ private fun Screens(
     var showRemoved by rememberSaveable { mutableStateOf(false) }
     var showSelection by rememberSaveable { mutableStateOf(false) }
     var showTrophies by rememberSaveable { mutableStateOf(false) }
+    var showFamily by rememberSaveable { mutableStateOf(false) }
     var showHow by rememberSaveable { mutableStateOf(false) }
     var showMeetings by rememberSaveable { mutableStateOf(false) }
     var shownMemory by rememberSaveable { mutableStateOf<String?>(null) }
@@ -276,8 +283,13 @@ private fun Screens(
                 ) { showSelection = false }
             }
 
+            // Above the trophies, where it opens from.
+            showFamily -> {
+                FamilyScreen(state.family, actions) { showFamily = false }
+            }
+
             showTrophies -> {
-                TrophiesScreen(state) { showTrophies = false }
+                TrophiesScreen(state, onFamily = { showFamily = true }) { showTrophies = false }
             }
 
             showMeetings -> {
@@ -547,7 +559,7 @@ private fun SignInHeader(
     onBack: (() -> Unit)?,
 ) {
     if (state.asksTrash) {
-        Header(R.string.trash_title, R.string.back, actions.forgetTrash)
+        Header(if (state.renewsKey) R.string.renew_title else R.string.trash_title, R.string.back, actions.forgetTrash)
     } else if (state.asksImmich) {
         Header(R.string.link_title, R.string.back, actions.forgetImmich)
         Text(stringResource(R.string.link_text))
@@ -694,7 +706,11 @@ private fun LoginScreen(
         SignInHeader(state, actions, actions.forgetServer)
         // Here too: an update may be what repairs the login.
         state.update?.let { UpdateBlock(it.step, actions.update) }
-        if (state.asksTrash && !sameKey) Text(stringResource(R.string.trash_sign_in))
+        if (state.renewsKey) {
+            Text(stringResource(R.string.renew_text))
+        } else if (state.asksTrash && !sameKey) {
+            Text(stringResource(R.string.trash_sign_in))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             // https goes without saying; the other one does not.
             Text(
@@ -799,7 +815,13 @@ private val Way.choice get() =
 @Composable
 private fun KeyRights(canTrash: Boolean) =
     SelectionContainer {
-        Text(Connector.needed(canTrash).joinToString("\n"), style = MaterialTheme.typography.bodyMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(Connector.needed(canTrash).joinToString("\n"), style = MaterialTheme.typography.bodyMedium)
+            if (canTrash) {
+                Text(stringResource(R.string.login_key_more))
+                Text(Connector.EXTRA.joinToString("\n"), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 
 // The usual outline is a little pale for old eyes.
@@ -1042,6 +1064,7 @@ private fun OptionsScreen(
             Text(accountName(state))
             SecondButton(if (state.isLocal) R.string.start_again else R.string.sign_out) { confirm = true }
         }
+        KeptBlock(state.kept, actions.renewKey)
         if (state.isLocal) {
             Block {
                 SectionTitle(R.string.link_question)
@@ -1079,6 +1102,7 @@ private fun OptionsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     QuestionText(stringResource(R.string.sign_out_text))
+                    if (state.kept == Kept.IN_IMMICH) QuestionText(stringResource(R.string.kept_sign_out))
                     if (unsent > 0) {
                         Text(
                             pluralStringResource(R.plurals.sign_out_unsent, unsent, unsent),
@@ -1092,6 +1116,24 @@ private fun OptionsScreen(
                 }
             },
         )
+    }
+}
+
+/** Where the figures are, for the day the app is installed again. */
+@Composable
+private fun KeptBlock(
+    kept: Kept,
+    onRenew: () -> Unit,
+) {
+    if (kept == Kept.UNKNOWN) return
+    Block {
+        SectionTitle(R.string.kept_title)
+        if (kept == Kept.IN_IMMICH) {
+            Text(stringResource(R.string.kept_text))
+        } else {
+            Text(stringResource(R.string.kept_renew_text))
+            SecondButton(R.string.kept_renew, onRenew)
+        }
     }
 }
 

@@ -41,9 +41,13 @@ commands above before pushing.
 - **Never lose a photo.** Favorites, rated, edited or captioned photos, stacks and exposure series are always kept. Removing always means a trash
   that can be undone: the Immich trash online, the Android trash (`MediaStore.createTrashRequest`) on the phone. Never a direct delete.
 - **Only the user's own photos** (`ownerId`): Immich lists a partner's shared photos too.
-- **`Trash` is the only code that changes anything in Immich.** It looks at each photo again just before (owner, favorite, kept
+- **`Trash` is the only code that changes photos in Immich.** It looks at each photo again just before (owner, favorite, kept
   photo still there, trash turned on), tags what is kept first, and never sends `force`. In doubt the scene stays whole. Each
   step can be done twice. `TrashTest` cuts it at every step: keep it that way.
+- **Two other writers, for figures only.** `FigureNotes` (behind `Backup`) keeps the sums of `Session.done` in the *metadata* of the three oldest
+  tagged photos: one counter for each installation, only its own is ever changed, and nothing is written before a successful read. The others
+  become `Session.elsewhere`. `Family` (behind `FamilyScores`) leaves one comment for each person in an album they chose, never without
+  their yes. The key names and the format of the comment are forever. Never a photo name, nor an answer, in either.
 - **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
   has them. What is undone goes first. The answers of the trial are never applied without being asked.
 - **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves
@@ -68,7 +72,8 @@ commands above before pushing.
   is recognized by its SHA-1 (Immich `checksum`), never by its name or date.
 - **Never make the person wait**: propose from the first page while the rest is listed, download ahead, no file
   write or network on the main thread. Never a large total to do on screen.
-- **Read-only key** (`Connector.READ`) until the person turns the trash on; then `Connector.CHANGE` too, after a new login.
+- **Read-only key** (`Connector.READ`) until the person turns the trash on; then `Connector.CHANGE` and `EXTRA` (figures, family) too, after a new login.
+  Without `EXTRA` everything else works, and the app offers to sign in once more (`Kept.KEY_TOO_OLD`).
   A key given by the person (`Connector.needed`) is checked, never changed nor deleted.
 - **SSO** (`Connector.startSso`/`finishSso`, `SsoTab`): in an Auth Tab only, never a WebView nor an ordinary tab. The return address is
   that of the Immich app, the one that services already accept; an intent filter for it would take answers meant for that app.

@@ -126,6 +126,14 @@ internal fun HomeScreen(
                     HomeRow(stringResource(R.string.meetings_title), met, onMeetings)
                 }
                 HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)
+                // A key made by hand is the choice of somebody who knows: it is only said in the options.
+                if (state.kept == Kept.KEY_TOO_OLD && state.way != Way.KEY && state.sorted > 0) {
+                    HomeRow(
+                        stringResource(R.string.kept_title),
+                        stringResource(R.string.kept_renew_text),
+                        actions.renewKey,
+                    )
+                }
                 Figures(state)
                 memories.singleOrNull()?.let { Memory(it, actions.picture) { onMemory(it.id) } }
             }

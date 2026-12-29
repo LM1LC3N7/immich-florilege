@@ -88,6 +88,11 @@ data class UiState(
     val trashDays: Int? = null,
     /** The person wants the trash, and must sign in once more for that. */
     val asksTrash: Boolean = false,
+    /** Signing in once more, but only for the rights that [kept] and [family] need. */
+    val renewsKey: Boolean = false,
+    /** Where the figures are kept, beside this phone. */
+    val kept: Kept = Kept.UNKNOWN,
+    val family: FamilyState = FamilyState(),
     val trashTrouble: TrashTrouble? = null,
     /** Answers that Immich does not know yet, photos in its trash, and photos put aside during the trial. */
     val pending: Int = 0,

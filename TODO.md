@@ -17,6 +17,7 @@ Sur un vrai téléphone :
 - [ ] Essayer avec TalkBack et le texte au plus grand
 - [ ] Lecture unique des pixels : confirmer le gain sur le Pixel (moitié moins de temps sur un serveur)
 - [ ] Refaire l'essai avec une personne qui découvre, avec les cartes à glisser et l'adresse d'abord
+- [ ] Chiffres gardés dans Immich : réinstaller l'application et les retrouver. En famille : essayer à deux comptes
 - [ ] Photos du téléphone : essayer la corbeille, et vérifier que l'app Immich ne renvoie pas une photo retirée
 
 ## Avant de l'annoncer à la communauté
@@ -25,10 +26,8 @@ Sur un vrai téléphone :
 - [ ] Essayer la première recherche écran éteint, sur un vrai téléphone (Android 17)
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
 - [ ] Parcours complet de la version minifiée sur un émulateur, puis avant chaque release ([docs/tests.md](docs/tests.md))
-- [ ] Photos animées dont le clip serait perdu : le montrer et marquer la série « À vérifier »
 - [ ] Nom du dépôt (`immich-...`) : prévenir l'équipe d'Immich
 - [ ] Liste des licences dans l'application
-- [ ] Une phrase sur l'usage de l'IA
 
 ## Plus tard
 
@@ -47,4 +46,3 @@ Sur un vrai téléphone :
 - [ ] Mois terminés, photo du mois
 - [ ] Une fois le tri fini, un souvenir partagé : l'album des plus belles photos de l'année
 - [ ] Visiteurs rares (renard, montgolfière, chouette la nuit), si les premiers plaisent
-- [ ] Se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)

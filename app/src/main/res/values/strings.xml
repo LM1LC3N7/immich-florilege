@@ -622,4 +622,41 @@
     <string name="notice_work_text">It stops by itself.</string>
     <string name="notice_ready">Your first photos are ready</string>
     <string name="notice_ready_text">Touch to start sorting.</string>
+    <string name="kept_title">Your figures</string>
+    <string name="kept_text">Your figures and trophies are kept in Immich too. If the app is installed again, they come back by themselves.</string>
+    <string name="kept_renew_text">To find them again if the app is reinstalled, please sign in once more.</string>
+    <string name="kept_renew">Sign in again</string>
+    <string name="kept_sign_out">Your figures stay in Immich: they will come back if you sign in again with this account.</string>
+    <string name="renew_title">New permissions</string>
+    <string name="renew_text">To keep your figures in Immich and compare them with your family, the app needs new permissions. Please sign in once more.</string>
+    <string name="login_key_more">Optional, to find your figures again after a new installation and compare them with your family:</string>
+    <string name="family_title">With the family</string>
+    <string name="family_row">Compare your figures, to cheer each other on</string>
+    <string name="family_intro">Everyone shows their figures to the others, if they wish. Choose an album already shared with your family: your figures will be written there as a comment, and nothing else.</string>
+    <string name="family_albums">Where to show them?</string>
+    <plurals name="family_people">
+        <item quantity="one">Shared with %1$d person</item>
+        <item quantity="other">Shared with %1$d people</item>
+    </plurals>
+    <string name="family_no_album">No shared album where you can write. In Immich, create an album, share it with your family and leave comments turned on. It will appear here.</string>
+    <string name="family_question">Show your figures?</string>
+    <string name="family_question_text">The people who see the album “%1$s” will see how many photos you sorted, in all and this week, and the space you saved. You can take it all back here.</string>
+    <string name="family_join">Show my figures</string>
+    <string name="family_you">%1$s (you)</string>
+    <plurals name="family_week">
+        <item quantity="one">%1$,d photo sorted this week</item>
+        <item quantity="other">%1$,d photos sorted this week</item>
+    </plurals>
+    <plurals name="family_total">
+        <item quantity="one">%1$,d photo in all, %2$s saved</item>
+        <item quantity="other">%1$,d photos in all, %2$s saved</item>
+    </plurals>
+    <string name="family_together">Together</string>
+    <string name="family_alone">The others will appear here as soon as they take part, from their own app. They must choose the same album.</string>
+    <string name="family_nothing">Sort a first series: your figures will appear here.</string>
+    <string name="family_leave_text">Your figures are in the comments of the chosen album. They are updated when you open the app and when you leave it.</string>
+    <string name="family_leave">Take my figures back</string>
+    <string name="family_rights">For this, the app needs new permissions.</string>
+    <string name="family_lost">Immich does not answer. Check the connection.</string>
+    <string name="family_gone">The chosen album is no longer shared with you, or its comments are turned off. Choose another one.</string>
 </resources>

@@ -122,6 +122,10 @@ class ReferenceTest {
             leaveMemory = {},
             hideMemory = { _, _ -> },
             openInImmich = {},
+            renewKey = {},
+            showFamily = {},
+            joinFamily = {},
+            leaveFamily = {},
             picture = { id, _ -> picture(id) },
         )
 

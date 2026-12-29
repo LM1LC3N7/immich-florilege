@@ -193,6 +193,10 @@ internal fun TriRoot(
                     leaveMemory = model::leaveMemory,
                     hideMemory = model::hideMemory,
                     openInImmich = onOpen,
+                    renewKey = model::renewKey,
+                    showFamily = model::showFamily,
+                    joinFamily = model::joinFamily,
+                    leaveFamily = model::leaveFamily,
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),
         )

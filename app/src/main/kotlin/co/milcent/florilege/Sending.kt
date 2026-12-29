@@ -30,6 +30,8 @@ internal class Sending(
     private val onSignedOut: () -> Unit,
     /** The key lost its rights. */
     private val onRefused: () -> Unit,
+    /** All of it is done. */
+    private val onSent: () -> Unit,
 ) {
     var job: Job? = null
         private set
@@ -65,6 +67,7 @@ internal class Sending(
                     awake()
                     rest = minOf(rest * 2, LONGEST_REST)
                 }
+                onSent()
                 phone.sort()
             }
     }
