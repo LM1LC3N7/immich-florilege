@@ -9,7 +9,8 @@
 #   publish  once both are done, checks and signs that APK, checks that the
 #            phones will take its key, commits the version, pushes the `vX.Y.Z`
 #            tag and publishes the GitHub Release: the app updates itself from
-#            there (Releases.kt, ApkInstaller.kt).
+#            there (Releases.kt, ApkInstaller.kt). It asks GitHub for the latest
+#            release, which is never one marked as a pre-release.
 #
 # Secrets of the `release` environment, given by scripts/release/*-signing.sh
 # (see docs/release.md):
@@ -30,6 +31,10 @@ on:
           - patch
           - minor
           - major
+      pre-release:
+        description: 'To try first: published on GitHub, but no phone is told about it'
+        type: boolean
+        default: false
       key-lost:
         description: 'The key was lost: everyone must uninstall, then install again'
         type: boolean
@@ -149,6 +154,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.bump.outputs.version }}
+          PRE_RELEASE: ${{ inputs.pre-release }}
         run: |
           set -euo pipefail
           git config user.name  "github-actions[bot]"
@@ -167,4 +173,5 @@ jobs:
             on { print }
           ' CHANGELOG.md > "$notes"
           gh release create "v${VERSION}" --verify-tag --title "v${VERSION}" --notes-file "$notes" \
+            --prerelease="$PRE_RELEASE" \
             "florilege-${VERSION}.apk" "florilege-${VERSION}.apk.sha256"

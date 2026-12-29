@@ -7,6 +7,18 @@ version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `
 Depuis le 29 décembre 2026, une version publiée est **immuable** (Settings > General > Releases) : ni son APK ni son étiquette ne peuvent
 plus changer. Un défaut se corrige par une nouvelle version.
 
+## Essayer une version avant tout le monde
+
+1. Lancer le workflow Release en cochant « To try first ». La version est publiée sur GitHub, marquée « Pre-release » et signée
+   avec la vraie clé, mais aucun téléphone ne la propose : l'application demande la dernière release, et GitHub n'y compte jamais une
+   pré-version. Obtainium les ignore aussi, sauf si on lui demande le contraire.
+2. Sur son téléphone, télécharger `florilege-X.Y.Z.apk` depuis la page de cette version et l'ouvrir. Elle remplace la version
+   installée, sans rien perdre. Android ne permet pas de revenir à la précédente sans désinstaller.
+3. Selon le résultat :
+   - **tout va bien** : sur la page de la version, « Edit », décocher « Set as a pre-release », cocher « Set as the latest release ».
+     Le même APK, déjà essayé, est alors proposé à tout le monde. L'immuabilité le permet : elle ne bloque que l'APK et l'étiquette ;
+   - **un défaut** : ne rien toucher, corriger, puis publier la version suivante. Personne d'autre n'aura vu celle-ci.
+
 ## À faire une seule fois
 
 1. **Garder le dépôt public.** L'application n'a pas d'accès GitHub, et ne doit pas en contenir : dans un dépôt privé, elle ne

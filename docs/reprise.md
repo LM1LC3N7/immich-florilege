@@ -9,9 +9,11 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (29 décembre 2026, version 0.6.0)
+## Où en est-on (29 décembre 2026, version 0.6.0, et 0.6.1 à l'essai)
 
 - `main` contient tout. Rien n'attend dans une autre branche.
+- 0.6.1 : pixels lus une seule fois (mêmes résultats, moitié moins de temps). Publiée comme **pré-version** : personne ne la reçoit tant que
+  la personne ne l'a pas essayée, puis proposée à tous ([release.md](release.md)). La 0.6.0 reste la dernière version pour tout le monde.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
