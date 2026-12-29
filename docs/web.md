@@ -1,0 +1,156 @@
+# La version web (essai)
+
+Pour un iPhone, un ordinateur ou un téléphone Android, avec un Immich à la maison. La page s'ouvre dans le navigateur et montre
+**les mêmes écrans que sur Android** : ce sont les mêmes fichiers Kotlin, pris dans `app` au moment de la construction. Rien à payer à
+Apple, et ni Mac ni App Store. Sur Android, l'application reste plus rapide et sait mettre à la corbeille.
+
+C'est un **prototype** : il lit et propose, il ne met rien à la corbeille. Il n'est pas publié et la CI ne le construit pas.
+
+## Ce qui marche, ce qui manque
+
+| Marche | Manque |
+|---|---|
+| Connexion par mot de passe ou clé, clé en lecture seule | Corbeille et reprise d'une photo : les réglages le disent, sans interrupteur |
+| Recherche des séries, visages, choix proposé | SSO |
+| OK, corrections, annuler, trophées, visiteurs | Ménage (captures d'écran, photos floues) |
+| Albums, périodes, ordre, options, français et anglais | Première recherche quand la page est fermée |
+| Reprise du tri après fermeture, total des photos déjà triées avec l'application | Mode sans Immich : impossible, une page ne voit pas les photos du téléphone |
+
+En `http://`, le navigateur interdit à la page de lire le presse-papiers : coller une clé peut échouer, le mot de passe se tape.
+Sur un ordinateur, Échap fait comme le bouton retour. Un bouton qui ne fait rien ici le dit. Le tri est gardé par le navigateur :
+l'effacer (données de Safari) l'oublie.
+
+### Très lent : le JIT est coupé
+
+Certains navigateurs ne compilent pas la page et l'interprètent : Vanadium (GrapheneOS) le fait par défaut, pour la sécurité. La page
+mesure un petit calcul à l'ouverture et, dans ce cas, dit d'autoriser « JIT » dans les réglages du site. Elle ne peut pas le faire
+elle-même. L'autoriser rend un peu de surface d'attaque à cette seule page.
+
+| Même ordinateur, 36 photos | Compilé | Interprété |
+|---|---|---|
+| Première série | 1,3 s | 36 s |
+| Comparer une photo | 39 ms | 4 300 ms |
+| Décoder une photo | 113 ms | 4 800 ms |
+| Lire un visage | 82 ms | 1 450 ms |
+| Lire 250 photos de la liste | 46 ms | 1 060 ms |
+| Petit calcul de la mesure (message au-delà de 20 ms) | 0,4 à 3 ms | 24 à 41 ms |
+
+Mesuré avec Edge, le seul navigateur d'ordinateur qui a cet interpréteur (`--js-flags=--jitless,--wasm-jitless`) ; la liste compilée,
+avec Chromium. Avec un demi-cœur pour tout le navigateur, mais compilé : première série en 6,2 s, et pas de message.
+
+## L'essayer
+
+Il faut Java 21, Rust avec la cible `wasm32-unknown-unknown`, et Docker. Sur l'ordinateur qui héberge Immich, ou un autre de la maison :
+
+```bash
+cd web && ../gradlew -p . site
+```
+
+```bash
+cd web/server && IMMICH_URL=http://192.168.1.20:2283 SITE=../build/site docker compose up -d
+```
+
+Ou tout dans une image, sans Java ni Rust sur la machine (environ 3 min et 5 Go de mémoire sur 4 cœurs ;
+si Maven Central refuse avec « 429 », relancer : ce qui est déjà téléchargé est gardé) :
+
+```bash
+docker build -f web/server/Dockerfile -t florilege-web .
+```
+
+`IMMICH_URL` est l'adresse d'Immich vue depuis ce conteneur : `localhost` y désignerait le conteneur lui-même. La page est ensuite
+à `http://<cet ordinateur>:2284`.
+
+Sur l'iPhone (**iOS 18.2 ou plus**) : ouvrir l'adresse dans Safari, puis Partager > Sur l'écran d'accueil. Ajouter `?times` à
+l'adresse montre les temps de lecture en bas de l'écran : c'est ce qu'il faut relever sur un iPhone prêté.
+
+La clé créée s'appelle « Florilège - web - … » dans Immich. Se déconnecter l'oublie dans le navigateur ; la supprimer se fait dans Immich.
+
+## Derrière une connexion (SSO)
+
+La page peut être placée derrière un proxy qui demande de se connecter d'abord (oauth2-proxy, par exemple). C'est une porte **en plus** : on
+se connecte ensuite à Immich comme d'habitude.
+
+- Protéger **tout** le site, `/api` compris, et ne publier aucun port qui contourne le proxy.
+- Le proxy doit laisser passer `Authorization` et `x-api-key` tels quels, et répondre 401 (ou une redirection) à `/api` sans session.
+- La page envoie le cookie du proxy avec chaque appel ; nginx le retire avant Immich.
+- Session expirée : nginx marque ses réponses (`X-Florilege`). Un refus sans cette marque vient du proxy : la page garde la clé et le tri, et
+  propose de se rouvrir. Les corrections de la série affichée sont gardées aussi.
+- `/health` répond sans interroger Immich.
+- Pas encore vérifié : l'icône et la connexion d'une page ajoutée à l'écran d'accueil d'un iPhone, qui peut avoir ses propres cookies.
+
+## Comment c'est fait
+
+```
+Safari ── page (Compose, écrans d'Android) ── nginx ── Immich
+             └─ worker (moteur, API, visages en Rust)
+```
+
+- `web/` est une construction Gradle **à part** : l'application Android, ses dépendances et sa CI ne la voient pas.
+- `TakeShared` (`web/buildSrc`) copie les fichiers d'Android et y change quelques lignes, par des règles écrites dans les
+  `build.gradle.kts`. **Une règle qui ne trouve plus rien arrête la construction** : après un changement d'Android, elle dit où regarder.
+- `web/core` : moteur et API. Les appels d'Android qui attendent y deviennent `suspend`. Les noms de Java et d'Android qui manquent sont
+  dans les dossiers `java` et `android`, réduits à ce qui sert.
+- `web/worker` : le vrai `Simulation`, dans un Web Worker, pour que l'écran ne se fige pas.
+- `web/faces` : les deux modèles de visage en Rust, sans aucune dépendance. Il refait `Network.kt`, trop lent en Kotlin/Wasm.
+- `web/ui` : les écrans d'Android et `Model`, qui remplace `TriViewModel` pour ce que fait l'essai.
+- `web/site` : la page. `web/server` : nginx, qui donne la page et passe les demandes à Immich (un navigateur refuse qu'une page parle
+  directement à un autre serveur).
+
+## Sécurité et vie privée
+
+- nginx ne laisse passer que les demandes utiles à l'essai : lire, se connecter, créer et supprimer la clé. Toute autre est
+  refusée, même si la page se trompait.
+- nginx ne regarde pas quels droits sont demandés à la création d'une clé : c'est la page qui n'en demande que de lecture. Une page
+  modifiée pourrait en créer une plus forte. Elle ne servirait à rien ici, où seules ces routes passent, mais elle marcherait
+  directement sur Immich.
+- La clé est en lecture seule, gardée dans le navigateur. Le mot de passe n'est ni gardé ni écrit dans un journal. En `http://`, la page
+  refuse de se connecter hors d'une adresse de la maison.
+- Rien ne part ailleurs : Compose demande à Google les dessins qui lui manquent (✓, trophées). Ils sont dans `emoji.ttf` et `symbols.ttf`,
+  et la règle de sécurité de la page (`Content-Security-Policy`) bloque toute autre adresse.
+- Pas de « Voir dans Immich » sur un souvenir : la page ne connaît que l'adresse du petit serveur, pas celle d'Immich.
+- Aucune photo n'est écrite sur le téléphone (`no-store`).
+- Pas de webpack ni de npm. `@js-joda/core`, demandé par Compose pour le fuseau horaire, est remplacé par `joda.mjs` (4 lignes).
+- Dépendances vérifiées par empreinte : `web/gradle/verification-metadata.xml`, comme pour Android.
+
+## Mesures
+
+Sur le serveur de développement, dans Chromium **sans carte graphique**, 36 photos d'essai d'un vrai Immich 4.0.1. Ce ne sont pas les
+temps d'un iPhone.
+
+| Mesure | Temps |
+|---|---|
+| Première série | 0,8 à 1,6 s |
+| Par photo : téléchargement | 53 à 119 ms |
+| Par photo : décodage | 92 à 210 ms |
+| Par photo : comparaison | 36 à 43 ms |
+| Par visage | 83 à 86 ms |
+| Premier chargement de la page | environ 8 Mo compressés |
+
+Calcul principal d'un visage, seul : 100 à 115 ms en Kotlin/Wasm, 15 à 17 ms en Rust avec SIMD. C'est la seule partie en Rust.
+
+## Vérifier
+
+```bash
+cd web/faces && cargo test && cargo clippy --all-targets -- -D warnings
+```
+
+En essayant la page avec un robot, taper avec 30 ms par touche : sans délai, Compose inverse parfois des lettres. À vitesse humaine, jamais
+vu.
+
+`cargo test` compare les visages aux valeurs données par le Kotlin d'Android. `./gradlew spotlessCheck` à la racine relit aussi les
+fichiers Kotlin de `web`. Il n'y a pas encore de test automatique des écrans web : ils ont été parcourus à la main dans Chromium, en
+taille iPhone 15.
+
+Un trophée ou un signe nouveau demande de refaire `emoji.ttf` avec fontTools, depuis Noto Color Emoji (licence OFL, `fonts-OFL.txt`) :
+
+```bash
+pyftsubset NotoColorEmoji-Regular.ttf --unicodes=1F331,1F388 --drop-tables+=SVG --output-file=web/site/emoji.ttf
+```
+
+## Ce qui décidera de la suite
+
+1. Essai sur un ordinateur : bon. Sur Android sans JIT : bien trop lent, d'où le message ; à refaire avec le JIT.
+2. **Essai sur un vrai iPhone** : saisie du mot de passe, glisser les photos, retour, fluidité, mémoire avec une grande photothèque,
+   temps de `?times`. Rien de cela n'est encore vérifié.
+3. Si l'essai est bon : corbeille (par le vrai `Trash`, et ses tests), SSO, image de conteneur publiée, construction dans la CI.
+4. Compose pour le web est encore en bêta : à surveiller à chaque version.

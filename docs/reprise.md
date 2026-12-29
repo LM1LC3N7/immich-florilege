@@ -60,6 +60,8 @@ une grande photothèque, et renvoie ses journaux.
 | « Voir dans Immich » ouvre la photo, pas la chronologie | L'appli Immich 4.0.1 n'a pas de lien vers une date ; sans elle, la page web s'ouvre bien dans la chronologie |
 | Les feuilles d'automne ont leurs couleurs, pas celles du téléphone | Des feuilles bleues ne disent rien de l'automne |
 | Un écran avant chaque autorisation | Demandé, par transparence |
+| iPhone : une page web, pas une application | Ni iPhone, ni Mac, ni abonnement Apple ; les écrans d'Android servent tels quels |
+| Rust pour les visages du web seulement | 6 à 7 fois plus rapide que Kotlin/Wasm. Sur Android le gain serait faible, contre une bibliothèque native |
 
 ## Ensuite
 

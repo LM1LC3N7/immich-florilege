@@ -29,6 +29,13 @@ Sur un vrai téléphone :
 - [ ] Nom du dépôt (`immich-...`) : prévenir l'équipe d'Immich
 - [ ] Liste des licences dans l'application
 
+## Version web : iPhone, ordinateur, Android ([docs/web.md](docs/web.md))
+
+- [x] Prototype en lecture seule, avec les écrans d'Android
+- [x] Essai sur un ordinateur
+- [ ] L'essayer sur Android avec le JIT, et sur un vrai iPhone (iOS 18.2 ou plus), avec `?times`
+- [ ] Ensuite seulement : corbeille, SSO, image de conteneur, construction dans la CI, test automatique des écrans
+
 ## Plus tard
 
 - [ ] Proposer aussi la copie ancienne d'une photo vue au démarrage

@@ -175,7 +175,7 @@ Java 21 and the Android SDK. The other documents are in French.
 
 Start with [CLAUDE.md](CLAUDE.md) (rules of the project) and [docs/reprise.md](docs/reprise.md) (where things stand), then
 [the engine](docs/moteur.md), [tests](docs/tests.md), [releases](docs/release.md), [ergonomics](docs/ergonomie.md),
-[mockups](docs/maquettes/README.md) and [what is left to do](TODO.md).
+[mockups](docs/maquettes/README.md), [the trial of a web version](docs/web.md) and [what is left to do](TODO.md).
 
 ## License
 

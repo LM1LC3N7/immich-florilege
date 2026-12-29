@@ -11,3 +11,6 @@ captures/
 *.keystore
 keystore.properties
 *.apk
+
+# The Rust part of the web version (web/faces)
+target/
