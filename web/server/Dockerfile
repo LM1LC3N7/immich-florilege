@@ -19,5 +19,5 @@ EXPOSE 8080
 HEALTHCHECK CMD wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 NGINX_ENVSUBST_FILTER="IMMICH_URL|NGINX_LOCAL_RESOLVERS"
 COPY --from=site /src/web/build/site /site
-# A checkout may keep its files to its owner: the server runs as somebody else.
-COPY --chmod=644 web/server/nginx.conf.template /etc/nginx/templates/default.conf.template
+# A checkout may keep its files to its owner: the server runs as somebody else. 755 since the folder made here gets it too.
+COPY --chmod=755 web/server/nginx.conf.template /etc/nginx/templates/default.conf.template
