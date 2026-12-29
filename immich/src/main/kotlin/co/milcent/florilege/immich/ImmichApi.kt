@@ -4,6 +4,7 @@ import co.milcent.florilege.engine.Photo
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -60,6 +61,12 @@ class ImmichApi(
     }
 
     fun apiKeys(): List<ApiKey> = get("api-keys", ListSerializer(ApiKey.serializer()))
+
+    /** Which of [needed] the key in use lacks. */
+    fun lacking(needed: List<String>): List<String> {
+        val rights = currentApiKey().permissions.toSet()
+        return if (Connector.ALL in rights) emptyList() else needed.filter { it !in rights }
+    }
 
     fun currentApiKey(): ApiKey = get("api-keys/me", ApiKey.serializer())
 
@@ -308,6 +315,55 @@ class ImmichApi(
         tag: String,
         ids: List<String>,
     ) = change("DELETE", "tags/$tag/assets", Ids.serializer(), Ids(ids))
+
+    /** The oldest photos that carry the tag of the app, whatever put it there. */
+    internal fun oldestSorted(size: Int): List<String> {
+        val tags = sortedTags().ifEmpty { return emptyList() }
+        val filter = SearchFilter(tagIds = Among(any = tags), trashedAt = IsNull(true))
+        val request = SearchRequest(cursor = null, size, filter = filter, orderBy = SearchOrder("asc"))
+        return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer())
+            .assets.items
+            .map { it.id }
+    }
+
+    internal fun metadata(id: String): List<Metadata> =
+        get("assets/$id/metadata", ListSerializer(Metadata.serializer()))
+
+    internal fun setMetadata(
+        id: String,
+        values: Map<String, JsonObject>,
+    ) = change(
+        "PUT",
+        "assets/$id/metadata",
+        MetadataItems.serializer(),
+        MetadataItems(values.map { (key, value) -> MetadataItem(key, value) }),
+    )
+
+    internal fun removeMetadata(
+        id: String,
+        key: String,
+    ) {
+        request("DELETE", "assets/$id/metadata/$key")
+    }
+
+    /** Where a comment can be left for others to see. */
+    fun sharedAlbums(): List<SharedAlbum> =
+        get("albums", ListSerializer(AlbumPeople.serializer()))
+            // Shared by a link alone, there is nobody else in it.
+            .filter { it.shared && it.isActivityEnabled && it.albumUsers.size > 1 }
+            .map { SharedAlbum(it.id, it.albumName, it.albumUsers.size) }
+
+    internal fun comments(album: String): List<Comment> =
+        get("activities?albumId=$album&type=comment&level=album", ListSerializer(Comment.serializer()))
+
+    internal fun comment(
+        album: String,
+        text: String,
+    ) = change("POST", "activities", NewComment.serializer(), NewComment(album, text))
+
+    internal fun removeComment(id: String) {
+        request("DELETE", "activities/$id")
+    }
 
     fun addToAlbum(
         album: String,

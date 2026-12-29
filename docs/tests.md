@@ -16,6 +16,8 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Téléphone | Rien ne part sans le même fichier dans la corbeille d'Immich ; refus, puis retour des deux côtés | `PhoneCopiesTest`, `JourneyTest`, émulateur (à la main) |
 | Corbeille | Chaque façon de perdre une photo ; envoi coupé à chaque étape puis repris | `TrashTest`, `JourneyTest` |
 | Sans Immich | Photo gardée disparue, favorite, refus d'Android, puis passage à Immich sans refaire le tri | `PhoneSourceTest`, `JourneyTest` |
+| Chiffres dans Immich | Deux téléphones, réinstallation, photos plus anciennes, droit manquant | `FigureNotesTest`, `JourneyTest`, `RealServerTest` |
+| En famille | Format, un seul commentaire par personne, album perdu, retrait | `FamilyTest`, `JourneyTest`, `RealServerTest` |
 | Autorisations | Chacune expliquée avant d'être demandée ; refus, retrait dans les réglages | `ScreensTest`, `JourneyTest` |
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | Signature | APK d'une autre application, d'une autre version ou débogable, changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |

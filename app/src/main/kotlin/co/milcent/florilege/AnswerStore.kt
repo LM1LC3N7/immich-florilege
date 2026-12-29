@@ -158,6 +158,20 @@ data class Past(
             years = years + answers.flatMap { it.years },
         )
     }
+
+    operator fun plus(other: Past) =
+        Past(
+            photos = photos + other.photos,
+            spare = spare + other.spare,
+            spareBytes = spareBytes + other.spareBytes,
+            trashed = trashed + other.trashed,
+            tagged = tagged + other.tagged,
+            scenes = scenes + other.scenes,
+            agreed = agreed + other.agreed,
+            cleaned = cleaned + other.cleaned,
+            days = (days.keys + other.days.keys).associateWith { (days[it] ?: 0) + (other.days[it] ?: 0) },
+            years = years + other.years,
+        )
 }
 
 @Serializable
@@ -172,6 +186,8 @@ data class Session(
     val past: Past = Past(),
     /** Photos whose copy on the phone is to be put in its trash (true) or taken out of it. */
     val phone: Map<String, Boolean> = emptyMap(),
+    /** What the same person sorted on other phones, or on this one before the app was installed again: see [Backup]. */
+    val elsewhere: Past = Past(),
 ) {
     /** Those that judge the engine. */
     val scenes: List<SavedAnswer> get() = answers.filter { it.clutter == null }
@@ -179,14 +195,18 @@ data class Session(
     /** Those of [past] are not among them. */
     val answered: Set<String> by lazy { answers.flatMapTo(HashSet()) { it.photos } }
 
-    private val sum: Past by lazy { past + answers }
+    private val here: Past by lazy { past + answers }
+    private val sum: Past by lazy { here + elsewhere }
+
+    /** What this phone did for good. What was only tried out, or not done yet, comes back after a new installation. */
+    val done: Past get() = past + answers.filter { it.applied }
 
     /** Photos sorted since the beginning, and those among them that were not kept. */
     val sorted: Int get() = sum.photos
     val spare: Int get() = sum.spare
 
-    /** Scenes answered since the beginning. */
-    val count: Int get() = sum.scenes
+    /** Scenes answered on this phone since the beginning. */
+    val count: Int get() = here.scenes
 
     /** Photos put aside by the cleaning. */
     val cleaned: Int get() = sum.cleaned
@@ -213,7 +233,7 @@ data class Session(
      * The sum alone, for photos that get other names. What was only tried out, or not done yet, leaves the count: those photos
      * come back.
      */
-    fun settled() = Session(rules = rules, past = (past + answers.filter { it.applied }).copy(tagged = 0))
+    fun settled() = Session(rules = rules, past = done.copy(tagged = 0), elsewhere = elsewhere)
 
     /** Photos sorted on each of the last seven days, [today] at the end. */
     fun week(today: Long): List<Int> = List(7) { n -> byDay[today - 6 + n] ?: 0 }
@@ -303,8 +323,9 @@ data class Session(
         step: Int,
     ) = generateSequence(day) { it + step }.takeWhile { it in days }.count()
 
-    /** Scenes where the person kept exactly what was proposed. */
-    val agreed: Int get() = sum.agreed
+    /** Those of [count] where the person kept exactly what was proposed, and those of all the phones. */
+    val agreed: Int get() = here.agreed
+    val agreedAnywhere: Int get() = sum.agreed
 
     /** With the sizes missing from older answers, now that the library is known. */
     fun sized(library: List<Photo>): Session {

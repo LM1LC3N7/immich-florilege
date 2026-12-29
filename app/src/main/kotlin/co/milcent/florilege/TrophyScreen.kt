@@ -57,12 +57,21 @@ internal fun NextTrophies(
 @Composable
 internal fun TrophiesScreen(
     state: UiState,
+    onFamily: () -> Unit,
     onLeave: () -> Unit,
 ) {
     BackHandler(onBack = onLeave)
     Page {
         Header(R.string.trophies_title, R.string.home, onLeave)
         Text(stringResource(R.string.trophies, state.trophies.size, Trophy.entries.size))
+        // Without Immich, there is nobody else.
+        if (!state.isLocal) {
+            HomeRow(
+                stringResource(R.string.family_title),
+                stringResource(R.string.family_row),
+                onFamily,
+            )
+        }
         val (won, left) = Trophy.entries.partition { it in state.trophies }
         // The latest one first.
         listOf(won.asReversed(), left.sortedByDescending { state.towards[it] ?: 0f })

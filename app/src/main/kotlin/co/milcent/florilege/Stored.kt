@@ -27,6 +27,12 @@ internal object Stored {
 
     /** Photos sorted that the answers of this phone do not tell. */
     const val EARLIER = "earlier"
+
+    /** Which of the counters kept in Immich is the one of this phone: see [Backup]. */
+    const val COUNTER = "counter"
+
+    /** The album where the family compares its scores; none until the person chose one. */
+    const val FAMILY = "familyAlbum"
     const val LATER_TOLD = "laterTold"
     const val CHECK_UPDATES = "checkUpdates"
     const val ALWAYS_EXPLAIN = "alwaysExplain"

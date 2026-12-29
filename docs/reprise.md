@@ -9,11 +9,13 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (29 décembre 2026, version 0.6.0, et 0.6.1 à l'essai)
+## Où en est-on (29 décembre 2026, version 0.6.1)
 
 - `main` contient tout. Rien n'attend dans une autre branche.
-- 0.6.1 : pixels lus une seule fois (mêmes résultats, moitié moins de temps). Publiée comme **pré-version** : personne ne la reçoit tant que
-  la personne ne l'a pas essayée, puis proposée à tous ([release.md](release.md)). La 0.6.0 reste la dernière version pour tout le monde.
+- 0.6.1 : pixels lus une seule fois (mêmes résultats, moitié moins de temps). Essayée par la personne en pré-version, puis proposée à tous.
+- En préparation, 0.6.2 : chiffres gardés dans Immich, comparaison en famille, texte sur l'IA. Vérifié sur un Immich 4.0.1 d'essai, pas
+  encore sur un vrai téléphone. Suite demandée : 0.6.3 (ménage plus étendu, duels, visiteurs rares), 0.6.4 (version web dans le même code,
+  pages statiques), 0.7.0 (recherche : vidéos, tri au-delà des doublons).
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
@@ -40,7 +42,9 @@ une grande photothèque, et renvoie ses journaux.
 | Étiquette « Florilège » sur les photos gardées | Seule mémoire du tri qui survit à une réinstallation ; ne jamais la renommer |
 | Icône : deux photos et un bouquet, sur fond jaune ([logo](logo/)) | Proposée par la personne ; la fleur d'Immich, une marque, n'y est plus |
 | Réglage personnel des poids : non | Mesuré sur 207 séries : 84,5 % → 85,0 % de bons choix, pas la peine |
-| Comparaison en famille : pas encore | À reprendre seulement si on le demande |
+| Comparaison en famille par des commentaires d'album | Demandé, sans autre serveur. Immich les montre tels quels à qui n'a pas l'application ; l'album est choisi par la personne, jamais créé |
+| Chiffres dans les métadonnées de trois photos | Immich n'a aucun espace par utilisateur. Un album ou une étiquette de plus se verrait ; les métadonnées, non |
+| Pas d'avertissement pour une photo animée non gardée | Décision de la personne : si elle la retire, c'est voulu |
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |
 | Les doublons d'Immich servent au départ, pas au choix | Il en manque beaucoup et se trompe parfois : voir [moteur.md](moteur.md) |
 | Bravo qui attend, « Résultats » dans les options, accueil inchangé, bouton « Corbeille » | Décisions de l'[audit d'ergonomie](audit-ux.md) |

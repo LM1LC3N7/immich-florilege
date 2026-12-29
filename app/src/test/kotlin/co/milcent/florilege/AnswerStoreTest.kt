@@ -114,6 +114,22 @@ class AnswerStoreTest {
     }
 
     @Test
+    fun `what was sorted elsewhere counts, but was not answered here`() {
+        val elsewhere = Past().plus(listOf(answer.copy(day = 99, spareBytes = 40_000_000)))
+        val session = Session(listOf(answer.copy(day = 100, spareBytes = 10_000_000)), elsewhere = elsewhere)
+        assertEquals(2 * answer.photos.size, session.sorted)
+        assertEquals(50_000_000, session.spareBytes)
+        assertEquals(1, session.count)
+        assertEquals(listOf(0, 0, 0, 0, 0, elsewhere.days[99], elsewhere.days[99]), session.week(100))
+        assertEquals("days in a row over two phones", 2, session.run(100))
+        // This phone only tells what it did itself, and only once it is done.
+        assertEquals(Past(), session.done)
+        assertEquals(1, session.copy(answers = session.answers.map { it.copy(applied = true) }).done.scenes)
+        AnswerStore(context).save(session)
+        assertEquals(elsewhere, AnswerStore(context).load().elsewhere)
+    }
+
+    @Test
     fun `days in a row, and the trophies they bring`() {
         fun session(vararg days: Long) = Session(days.map { answer.copy(day = it, spareBytes = 40_000_000) })
         assertEquals("today is not over", 3, session(97, 98, 99).run(100))

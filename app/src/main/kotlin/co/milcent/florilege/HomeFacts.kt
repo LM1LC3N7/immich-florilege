@@ -24,6 +24,8 @@ internal class HomeFacts(
     private val answers: Answers,
     private val journal: Journal,
     private val memories: Memories,
+    private val backup: Backup,
+    private val family: FamilyScores,
     /** The figures changed. */
     private val refresh: ((UiState) -> UiState) -> Unit,
 ) {
@@ -40,7 +42,10 @@ internal class HomeFacts(
             scope.launch {
                 count()
                 if (api != null) {
+                    // First: what other phones sorted is not to be counted twice.
+                    backup.read(api, canTrash)
                     countEarlier(api)
+                    family.tell()
                     if (canTrash) {
                         readTrashDays(api)
                         readReminders()

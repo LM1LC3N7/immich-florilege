@@ -662,4 +662,44 @@
     <string name="notice_work_text">Cela s’arrête tout seul.</string>
     <string name="notice_ready">Vos premières photos sont prêtes</string>
     <string name="notice_ready_text">Touchez pour commencer le tri.</string>
+    <string name="kept_title">Vos chiffres</string>
+    <string name="kept_text">Vos chiffres et vos trophées sont aussi gardés dans Immich. Si l’application est réinstallée, ils reviennent tout seuls.</string>
+    <string name="kept_renew_text">Pour les retrouver si l’application est réinstallée, reconnectez-vous une fois.</string>
+    <string name="kept_renew">Se reconnecter</string>
+    <string name="kept_sign_out">Vos chiffres restent dans Immich : ils reviendront si vous vous reconnectez avec ce compte.</string>
+    <string name="renew_title">De nouveaux droits</string>
+    <string name="renew_text">Pour garder vos chiffres dans Immich et les comparer en famille, l’application a besoin de nouveaux droits. Reconnectez-vous une fois.</string>
+    <string name="login_key_more">Au choix, pour retrouver vos chiffres après une réinstallation et les comparer en famille :</string>
+    <string name="family_title">En famille</string>
+    <string name="family_row">Comparer ses chiffres, pour s’encourager</string>
+    <string name="family_intro">Chacun montre ses chiffres aux autres, s’il le souhaite. Choisissez un album déjà partagé avec votre famille : vos chiffres y seront écrits en commentaire, et rien d’autre.</string>
+    <string name="family_albums">Où les montrer ?</string>
+    <plurals name="family_people">
+        <item quantity="one">Partagé avec %1$d personne</item>
+        <item quantity="many">Partagé avec %1$d personnes</item>
+        <item quantity="other">Partagé avec %1$d personnes</item>
+    </plurals>
+    <string name="family_no_album">Aucun album partagé où l’on peut écrire. Dans Immich, créez un album, partagez-le avec votre famille et laissez les commentaires activés. Il apparaîtra ici.</string>
+    <string name="family_question">Montrer vos chiffres ?</string>
+    <string name="family_question_text">Les personnes qui voient l’album « %1$s » verront combien de photos vous avez triées, en tout et cette semaine, et la place gagnée. Vous pourrez tout retirer ici.</string>
+    <string name="family_join">Montrer mes chiffres</string>
+    <string name="family_you">%1$s (vous)</string>
+    <plurals name="family_week">
+        <item quantity="one">%1$,d photo triée cette semaine</item>
+        <item quantity="many">%1$,d photos triées cette semaine</item>
+        <item quantity="other">%1$,d photos triées cette semaine</item>
+    </plurals>
+    <plurals name="family_total">
+        <item quantity="one">%1$,d photo en tout, %2$s gagnés</item>
+        <item quantity="many">%1$,d photos en tout, %2$s gagnés</item>
+        <item quantity="other">%1$,d photos en tout, %2$s gagnés</item>
+    </plurals>
+    <string name="family_together">Ensemble</string>
+    <string name="family_alone">Les autres apparaîtront ici dès qu’ils participeront, depuis leur application. Ils doivent choisir le même album.</string>
+    <string name="family_nothing">Triez une première série : vos chiffres apparaîtront ici.</string>
+    <string name="family_leave_text">Vos chiffres sont dans les commentaires de l’album choisi. Ils se mettent à jour quand vous ouvrez l’application et quand vous la quittez.</string>
+    <string name="family_leave">Retirer mes chiffres</string>
+    <string name="family_rights">Pour cela, l’application a besoin de nouveaux droits.</string>
+    <string name="family_lost">Immich ne répond pas. Vérifiez la connexion.</string>
+    <string name="family_gone">L’album choisi n’est plus partagé avec vous, ou ses commentaires sont désactivés. Choisissez-en un autre.</string>
 </resources>

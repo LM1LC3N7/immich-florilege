@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Vos chiffres (photos triées, place gagnée, trophées, jours de suite) sont aussi gardés dans Immich : ils reviennent si l'application est
+  réinstallée, et s'ajoutent quand on trie sur deux téléphones. Il faut se reconnecter une fois, depuis l'accueil.
+- « En famille », dans les trophées : chacun peut montrer ses chiffres aux autres, en commentaire d'un album Immich déjà partagé. Rien n'est
+  écrit sans accord, et l'on peut tout retirer.
+- README : comment le projet est fait avec une IA, et ce qui limite les erreurs.
+
 ## [0.6.1] - 2026-12-29
 
 ### Modifié

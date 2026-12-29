@@ -66,6 +66,10 @@ after another. To change a set, tap it. You can keep several photos, or none.
   nothing changes in Immich.
 - **Clean up**: old screenshots, receipts, photos entirely blurred or black. Tap the ones to keep. With the smart search and the text
   recognition of Immich turned on, also the photos taken as a reminder: price tags, screens, parking spaces, whiteboards.
+- **Your figures** (photos sorted, space saved, trophies) come back by themselves if you install the app again, or sort on a second
+  phone with the same account.
+- **With the family** (Trophies > “With the family”): everyone can show their figures to the others, in an Immich album you already share.
+  Off as long as you did not choose an album, and you can take your figures back.
 - **Trash**: the last 30 photos removed, to take back one by one. Older ones are in the trash of Immich.
 - **How the app chooses**: what counts, and how much. In an open set, “Show the app’s choice” gives the marks of each photo.
 - Options > **Results**: what you corrected. “Send the results” shares choices and figures, never photos.
@@ -77,14 +81,20 @@ With the trash on, after each OK:
 - the photos not kept go to the Immich trash. Nothing leaves if that trash is turned off in Immich, or if the photo to keep is gone;
 - the photos kept get the tag **“Florilège”**, so that they are not offered again, even after a new installation. Deleting this tag
   starts everything again. The photo file does not change;
-- the photo kept takes the place of the removed one in its albums. If an album does not take it, both stay.
+- the photo kept takes the place of the removed one in its albums. If an album does not take it, both stay;
+- **your figures**, and only sums, are written in the *metadata* of the three oldest photos sorted: Immich has no place for the data of an
+  app, and does not show these anywhere. Someone who sees one of these photos in a shared album could read them with a tool.
+
+**With the family**, one comment for each person in the album they chose, which all those who see the album can read:
+`🌸 Florilège · 📷 312 · 💾 1.2 GB · 🔥 40` (photos sorted, space saved, photos of the last 7 days). Nothing else is written there.
 
 **External libraries.** When its trash is emptied, Immich also deletes the original file of an external library, unless the folder is
 [mounted read-only](https://docs.immich.app/features/libraries) (`:ro`).
 
 **Access.** Your password is used once and never stored. The app creates its own API key, visible in Immich under the name
 “Florilège - …”; deleting it there cuts the access. Immich has no permission limited to the trash: this key could also delete for good.
-The app never asks for that (`Trash.kt`, checked by the tests). For a key without that permission, choose “Use an API key” when signing
+The app never asks for that (`Trash.kt`, checked by the tests). It also has a permission to change photo details, the narrowest one that
+Immich has to keep your figures, used for nothing else (`FigureNotes.kt`). For a key without that permission, choose “Use an API key” when signing
 in and turn the trash off there.
 
 **Copies on the phone.** The app can also put them in the trash of Android, only when Immich has the very same file, byte for byte, in
@@ -120,6 +130,35 @@ apksigner verify --print-certs florilege-X.Y.Z.apk
 
 Report a security issue in private: see [SECURITY.md](SECURITY.md). For anything else, open an
 [issue](https://github.com/LM1LC3N7/immich-florilege/issues), in English or French.
+
+## Made with an AI, and with safeguards
+
+**An AI writes the code of Florilège** (Claude Code, by Anthropic), from the first line. I would rather say it plainly: here is how the
+project is run, so that you can judge for yourself.
+
+**What I do, as the person in charge.** I decide what the app does and what it must never do. I try the versions on my own phone and my own
+photos, and send back what goes wrong. Nothing is merged nor published without my explicit yes, each time. A risky version first
+goes out as a pre-release, which no phone is offered.
+
+**What the AI does.** It writes the code, the tests and the documents, and says what it could not check. It never has the key that
+signs the app, nor access to my Immich: it only sees what I choose to send it.
+
+**What limits mistakes**
+
+| Risk | Safeguard |
+|---|---|
+| Losing a photo | Only ever to the trash, never a direct delete. Each photo is looked at again just before, and the tests cut the work at every step |
+| A bug | More than 400 automatic tests, a rule that a fixed bug gets a test which fails without the fix, warnings treated as errors, and trials on a real Immich server set up for that |
+| A dependency that is too many, or tampered with | Only the usual building blocks of Android (AndroidX, by Google) and Kotlin (JetBrains); each file downloaded is checked against a known fingerprint, and a new version waits 7 days |
+| A leak | No tracking, no Google service, checked in each APK. The code and its history are searched for forgotten secrets |
+| A fake update | The app only installs an APK signed with the same key, and published versions cannot be modified |
+| Something forgotten | [Written rules](CLAUDE.md), [decisions and their reasons](docs/reprise.md), and [what is not done or not tested yet](TODO.md), all public |
+
+**What this does not guarantee.** An AI is wrong sometimes, and so are tests. No outside expert has reviewed this code. That is why the
+trash can be undone, and why a backup comes first.
+
+**In the app, there is no generative AI**: measures and two small face models that run on the phone. Your photos are never sent to an AI
+service.
 
 ## Development
 

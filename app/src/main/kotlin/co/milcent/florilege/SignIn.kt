@@ -173,6 +173,7 @@ internal class SignIn(
         // Its key is about to be replaced: a refusal in the meantime would look like a key removed by somebody.
         val before = underWay()
         val lastUser = connections.userId
+        val renews = state.value.renewsKey
         before.forEach { it.cancel() }
         scope.launch {
             before.forEach { it.join() }
@@ -184,7 +185,8 @@ internal class SignIn(
                 options.edit {
                     putBoolean(Stored.BY_KEY, way == Way.KEY)
                     putBoolean(Stored.BY_SSO, way == Way.SSO)
-                    putBoolean(Stored.TRASH, canTrash)
+                    // For the figures only: the person did not ask to turn the trash on.
+                    if (!renews) putBoolean(Stored.TRASH, canTrash)
                 }
                 onDone(connection, lastUser != null && lastUser != connection.userId)
             } catch (e: ConnectionFailure) {

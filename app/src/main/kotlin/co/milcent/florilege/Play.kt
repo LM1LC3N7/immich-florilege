@@ -21,7 +21,7 @@ enum class Trophy(
     WEEK("🔥", R.string.trophy_week, 7, { it.longestRun.toLong() }),
     THOUSAND("📚", R.string.trophy_thousand, 1_000, { it.sorted.toLong() }),
     GIGABYTE("💎", R.string.trophy_gigabyte, 1_000 * MB, { it.spareBytes }),
-    TEAM("🤝", R.string.trophy_team, 200, { it.agreed.toLong() }),
+    TEAM("🤝", R.string.trophy_team, 200, { it.agreedAnywhere.toLong() }),
     BACK("🐣", R.string.trophy_back, 1, { if (it.cameBack) 1 else 0 }),
     TIDY_LARGE("🧽", R.string.trophy_tidy_large, 200, { it.cleaned.toLong() }),
     DAY_LARGE("🚀", R.string.trophy_day_large, 300, { it.bestDay.toLong() }),

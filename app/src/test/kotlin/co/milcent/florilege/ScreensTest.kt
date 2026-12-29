@@ -73,10 +73,12 @@ import co.milcent.florilege.engine.Verdict
 import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.ConnectionProblem
+import co.milcent.florilege.immich.FamilyScore
 import co.milcent.florilege.immich.LibraryCount
 import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
+import co.milcent.florilege.immich.SharedAlbum
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -176,6 +178,10 @@ class ScreensTest {
                 shown = shown.copy(memories = shown.memories.copy(hidden = hidden))
             },
             openInImmich = { done += "open $it" },
+            renewKey = { done += "renewKey" },
+            showFamily = { done += "showFamily" },
+            joinFamily = { done += "joinFamily" },
+            leaveFamily = { done += "leaveFamily" },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -1779,6 +1785,46 @@ class ScreensTest {
         compose.onNodeWithContentDescription("100 Mo gagnés, gagné").assertIsDisplayed()
         save("26-trophees")
         compose.onNodeWithContentDescription("20 Go gagnés, 10", substring = true).assertExists()
+    }
+
+    private val scores =
+        listOf(
+            FamilyScore("papi", "Papi", 1_250, 4_300_000_000, 120),
+            FamilyScore("me", "Mamie", 312, 1_200_000_000, 40),
+            FamilyScore("lea", "Léa", 80, 300_000_000, 0),
+        )
+
+    @Test
+    fun `the family, the best week first, and nobody last`() {
+        show(withTrash.copy(family = FamilyState(isOn = true, me = "me", scores = scores)))
+        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("En famille").performClick()
+        compose.onNodeWithText("160 photos triées cette semaine").assertIsDisplayed()
+        compose.onNodeWithText("🌟 Papi", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("0 photo triée cette semaine", substring = true).assertDoesNotExist()
+        save("27-famille")
+        compose.onNodeWithText("Retirer mes chiffres").performScrollTo().performClick()
+        assertTrue("leaveFamily" in done)
+    }
+
+    @Test
+    fun `an album for the family, only once the person said yes`() {
+        val albums = listOf(SharedAlbum("a", "Famille", 4), SharedAlbum("b", "Noël", 2))
+        show(withTrash.copy(family = FamilyState(albums = albums)))
+        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("En famille").performClick()
+        compose.onNodeWithText("Partagé avec 3 personnes").assertIsDisplayed()
+        save("28-famille-album")
+        compose.onNodeWithText("Famille").performClick()
+        assertTrue("joinFamily" !in done)
+        saveDialog("29-famille-question")
+        compose.onNodeWithText("Montrer mes chiffres").performClick()
+        assertTrue("joinFamily" in done)
+        shown = shown.copy(family = FamilyState(albums = emptyList()))
+        compose.onNodeWithText("Dans Immich, créez un album", substring = true).assertIsDisplayed()
+        shown = shown.copy(family = FamilyState(lacksRights = true))
+        compose.onNodeWithText("Se reconnecter").performClick()
+        assertTrue("renewKey" in done)
     }
 
     /** Until this many seconds after it came in. */

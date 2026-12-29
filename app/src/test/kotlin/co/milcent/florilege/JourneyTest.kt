@@ -99,6 +99,14 @@ class JourneyTest {
     private val trashed = ConcurrentHashMap.newKeySet<String>()
     private val tagged = ConcurrentHashMap.newKeySet<String>()
 
+    /** What the app wrote about the photos, and under the album: see [Backup] and [FamilyScores]. */
+    private val notes = ConcurrentHashMap<String, String>()
+    private val comments = ConcurrentHashMap<String, Pair<String, String>>()
+
+    /** False for a key made by an earlier version. */
+    @Volatile
+    private var keyIsRecent = true
+
     @Volatile
     private var hasSmartSearch = false
 
@@ -282,6 +290,7 @@ class JourneyTest {
         if (key != null && keyRefused) return Answer(code = 401)
         if (broken && path == "search/metadata") return Answer("<html>Bad gateway</html>")
         if (path == "assets" || path.startsWith("trash/") || path.startsWith("tags/")) return change(path, request)
+        if (path.matches(Regex("assets/.*/metadata")) || path.startsWith("activities")) return remembered(path, request)
         val body =
             when (path) {
                 "server/features" -> {
@@ -336,7 +345,8 @@ class JourneyTest {
                 }
 
                 "api-keys/me" -> {
-                    val rights = Connector.needed(canTrash = true).joinToString(",") { "\"$it\"" }
+                    val all = Connector.needed(canTrash = true) + if (keyIsRecent) Connector.EXTRA else emptyList()
+                    val rights = all.joinToString(",") { "\"$it\"" }
                     """{"id":"k","name":"n","permissions":[$rights]}"""
                 }
 
@@ -366,7 +376,10 @@ class JourneyTest {
 
                 "albums" -> {
                     if (request.query == null) {
-                        """[{"id":"holidays","albumName":"Bretagne","assetCount":2,"endDate":"2025-08-01T10:00:00Z","updatedAt":"$albumChanged"}]"""
+                        """[{"id":"holidays","albumName":"Bretagne","assetCount":2,""" +
+                            """"endDate":"2025-08-01T10:00:00Z","updatedAt":"$albumChanged",""" +
+                            """"shared":true,"isActivityEnabled":true,""" +
+                            """"albumUsers":[{},{}]}]"""
                     } else {
                         "[]"
                     }
@@ -379,6 +392,11 @@ class JourneyTest {
 
                 "search/metadata" -> {
                     if ("hasPeople" in request.body) return Answer(clutter())
+                    if ("orderBy" in request.body) {
+                        return Answer(
+                            "{\"assets\":{\"items\":[${tagged.sorted().joinToString(",", transform = ::item)}]}}",
+                        )
+                    }
                     val inAlbum = "holidays" in request.body
                     if (inAlbum && albumGone) return Answer(code = 400)
                     val photos = if (inAlbum) PHOTOS.filter { it[0] == 'a' } else PHOTOS
@@ -395,6 +413,35 @@ class JourneyTest {
                 }
             }
         return Answer(body)
+    }
+
+    private fun remembered(
+        path: String,
+        request: Request,
+    ): Answer {
+        if (!keyIsRecent && request.method != "GET") return Answer(code = 403)
+        if (path.endsWith("/metadata")) {
+            val photo = path.split("/")[1]
+            if (request.method == "PUT") notes[photo] = request.body.removePrefix("{\"items\":").removeSuffix("}")
+            return Answer(notes[photo] ?: "[]")
+        }
+        if (albumGone) return Answer(code = 400)
+        when (request.method) {
+            "POST" -> {
+                val text = request.body.substringAfter("\"comment\":\"").substringBefore('"')
+                comments["c${calls.size}"] = "me" to text
+            }
+
+            "DELETE" -> {
+                comments -= path.substringAfter('/')
+            }
+        }
+        return Answer(
+            comments.entries.joinToString(",", "[", "]") { (id, said) ->
+                """{"id":"$id","createdAt":"${Instant.now()}","comment":"${said.second}",""" +
+                    """"user":{"id":"${said.first}","name":"${if (said.first == "me") "Mamie" else "Papi"}"}}"""
+            },
+        )
     }
 
     /** Screenshots, without those already done. */
@@ -870,6 +917,109 @@ class JourneyTest {
         assertEquals("not counted twice", 9, model.state.value.sorted)
         compose.runOnIdle { model.signOut() }
         assertEquals(0, model.state.value.sorted)
+    }
+
+    private fun sortAll() {
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.kept != Kept.UNKNOWN }
+        compose.runOnIdle { model.accept(model.state.value.series) }
+        until { trashed.size == 3 && model.state.value.pending == 0 }
+    }
+
+    @Test
+    fun `the figures come back once the app is installed again`() {
+        sortAll()
+        val before = model.state.value
+        // The person closes the app at once: this does not wait.
+        compose.runOnIdle { model.onStop() }
+        until { notes.isNotEmpty() }
+        assertTrue("figures, and no photo", notes.values.none { note -> PHOTOS.any { "\"$it\"" in note } })
+
+        listOf(context.filesDir, context.noBackupFilesDir).forEach { dir ->
+            dir.listFiles()?.forEach {
+                it.deleteRecursively()
+            }
+        }
+        context
+            .getSharedPreferences("options", 0)
+            .edit()
+            .clear()
+            .commit()
+        Memory.kept = null
+        restart()
+        assertEquals(0, model.state.value.sorted)
+        signIn(withTrash = true)
+        until { model.state.value.kept == Kept.IN_IMMICH && model.state.value.sorted > 0 }
+        until { calls.last { it.endsWith("search/statistics") }.isNotEmpty() && model.state.value.finished }
+        val after = model.state.value
+        assertEquals("not counted twice", before.sorted, after.sorted)
+        assertEquals(before.spare to before.spareBytes, after.spare to after.spareBytes)
+        assertEquals(before.trashed, after.trashed)
+        assertEquals(before.trophies, after.trophies)
+        assertEquals(before.week, after.week)
+        assertEquals("nothing was answered on this phone", 0, after.answered)
+        // Nor the next time, without asking.
+        restart()
+        assertEquals(before.sorted, model.state.value.sorted)
+    }
+
+    @Test
+    fun `a key of an earlier version is replaced, if the person agrees`() {
+        keyIsRecent = false
+        sortAll()
+        assertEquals(Kept.KEY_TOO_OLD, model.state.value.kept)
+        assertTrue(notes.isEmpty())
+        val sorted = model.state.value.sorted
+        waitFor("Vos chiffres")
+        compose.onNodeWithText("Vos chiffres").performScrollTo().tap()
+        waitFor("nouveaux droits")
+        keyIsRecent = true
+        signInAgain()
+        until { model.state.value.kept == Kept.IN_IMMICH }
+        assertTrue(model.state.value.trash)
+        assertEquals(sorted, model.state.value.sorted)
+        compose.runOnIdle { model.onStop() }
+        until { notes.isNotEmpty() }
+    }
+
+    @Test
+    fun `the family compares its figures in a shared album, each one if they wish`() {
+        comments["p"] = "papi" to "🌸 Florilège · 📷 500 · 💾 2.0 GB · 🔥 3"
+        comments["q"] = "me" to "Quelle belle plage"
+        sortAll()
+        assertTrue("nothing without asking", calls.none { "activities" in it })
+        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().tap()
+        compose.onNodeWithText("En famille").tap()
+        waitFor("Bretagne")
+        compose.onNodeWithText("Bretagne").tap()
+        assertTrue("not before the answer", calls.none { "activities" in it })
+        compose.onNodeWithText("Montrer mes chiffres").tap()
+        waitFor("Papi")
+        waitFor("Mamie (vous)")
+        assertEquals(3, comments.size)
+        assertTrue(comments.values.any { it.first == "me" && "📷 6 " in it.second })
+
+        // The next opening says it again only if it changed.
+        restart()
+        until {
+            model.state.value.family.scores
+                ?.size == 2
+        }
+        assertEquals(3, comments.size)
+        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().tap()
+        compose.onNodeWithText("En famille").tap()
+        waitFor("Retirer mes chiffres")
+        compose.onNodeWithText("Retirer mes chiffres").performScrollTo().tap()
+        waitFor("Où les montrer")
+        assertEquals(setOf("p", "q"), comments.keys)
+
+        compose.onNodeWithText("Bretagne").tap()
+        compose.onNodeWithText("Montrer mes chiffres").tap()
+        waitFor("Mamie (vous)")
+        albumGone = true
+        compose.runOnIdle { model.showFamily() }
+        waitFor("plus partagé avec vous")
+        assertEquals(false, model.state.value.family.isOn)
     }
 
     @Test

@@ -6,6 +6,8 @@ import co.milcent.florilege.engine.Raster
 import co.milcent.florilege.faces.ModelFaceReader
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -55,7 +57,7 @@ class RealServerTest {
         val connection = connector.finishSso(sso, page.getHeaderField("Location"), canTrash = true)
         assertEquals("Mamie", connection.userName)
         val key = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey)).currentApiKey()
-        assertEquals((Connector.READ + Connector.CHANGE).toSet(), key.permissions.toSet())
+        assertEquals((Connector.READ + Connector.CHANGE + Connector.EXTRA).toSet(), key.permissions.toSet())
         val again =
             assertThrows(ConnectionFailure::class.java) { connector.finishSso(sso, page.getHeaderField("Location")) }
         assertTrue(again.problem in setOf(ConnectionProblem.SSO_REFUSED, ConnectionProblem.REFUSED))
@@ -130,7 +132,10 @@ class RealServerTest {
         assumeNotNull(url)
         val connection = connector.connect(url!!, email, password, canTrash = true)
         val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
-        assertEquals((Connector.READ + Connector.CHANGE).toSet(), api.currentApiKey().permissions.toSet())
+        assertEquals(
+            (Connector.READ + Connector.CHANGE + Connector.EXTRA).toSet(),
+            api.currentApiKey().permissions.toSet(),
+        )
         val pages = generateSequence(api.photos(null)) { page -> page.nextCursor?.let { api.photos(it) } }
         val assets = pages.flatMap { it.items }.toList()
 
@@ -176,6 +181,60 @@ class RealServerTest {
         val tag = api.sortedTags()
         val untagged = generateSequence(api.photos(null, tag)) { page -> page.nextCursor?.let { api.photos(it, tag) } }
         assertEquals(assets.size, untagged.sumOf { it.items.size })
+    }
+
+    /** Ends as it began. */
+    @Test
+    fun `the figures are found again by another installation, and moved with the oldest photos`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password, canTrash = true)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        assumeTrue("nothing may be sorted there", api.sortedTags().sumOf { api.countTagged(listOf(it)) } == 0)
+        val photos = generateSequence(api.photos(null)) { page -> page.nextCursor?.let { api.photos(it) } }
+        val own =
+            photos
+                .flatMap { it.items }
+                .filter { it.ownerId == connection.userId && !it.isTrashed }
+                .map { it.id }
+                .toList()
+        val tag = api.createTag(Trash.TAG)
+
+        fun figures(count: Int) = JsonObject(mapOf("photos" to JsonPrimitive(count)))
+        try {
+            val first = FigureNotes(api)
+            assertEquals(false, first.write("a", figures(1), emptyMap()))
+            api.tag(tag, own.take(4))
+            assertTrue(first.write("a", figures(4), emptyMap()))
+            val second = FigureNotes(api)
+            assertEquals(mapOf("a" to figures(4)), second.read())
+            // The last ones of the list are the oldest.
+            api.tag(tag, own.takeLast(4))
+            assertTrue(second.write("b", figures(8), second.read()))
+            assertEquals(mapOf("a" to figures(4), "b" to figures(8)), FigureNotes(api).read())
+            assertTrue("nothing is left behind", own.take(4).all { api.metadata(it).isEmpty() })
+        } finally {
+            (own.take(4) + own.takeLast(4)).forEach { id ->
+                api.metadata(id).forEach { api.removeMetadata(id, it.key) }
+            }
+            api.untag(tag, own.take(4) + own.takeLast(4))
+        }
+    }
+
+    @Test
+    fun `a score is one comment in a shared album`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password, canTrash = true)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        val album = api.sharedAlbums().firstOrNull()
+        assumeNotNull("needs a shared album", album)
+        val family = Family(api, connection.userId, album!!.id)
+        val before = family.scores().filter { it.userId != connection.userId }
+        family.share(312, 1_234_000_000, 40)
+        family.share(320, 1_300_000_000, 48)
+        val mine = family.scores().single { it.userId == connection.userId }
+        assertEquals(FamilyScore(connection.userId, connection.userName, 320, 1_300_000_000, 48), mine)
+        family.leave()
+        assertEquals(before, family.scores())
     }
 
     @Test

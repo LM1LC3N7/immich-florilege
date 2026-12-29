@@ -73,6 +73,10 @@ derniers, un par un. Pour changer une série, la toucher. On peut garder plusieu
 - **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires. On touche celles à garder. Si la recherche
   intelligente et la lecture du texte d'Immich sont allumées, aussi les photos pense-bête : étiquettes, écrans, places de parking,
   tableaux.
+- **Vos chiffres** (photos triées, place gagnée, trophées) reviennent tout seuls si l'application est réinstallée, ou si vous triez sur
+  un deuxième téléphone avec le même compte.
+- **En famille** (Trophées > « En famille ») : chacun peut montrer ses chiffres aux autres, dans un album Immich que vous partagez déjà.
+  Rien tant que vous n'avez pas choisi d'album, et vous pouvez retirer vos chiffres.
 - **Corbeille** : les 30 dernières photos retirées, à reprendre une par une. Les plus anciennes sont dans la corbeille d'Immich.
 - **Comment l'application choisit** : ce qui compte, et combien. Dans une série ouverte, « Voir le choix de l'application » donne les
   points de chaque photo.
@@ -86,14 +90,21 @@ Avec la corbeille active, après chaque OK :
   a disparu ;
 - les photos gardées reçoivent l'étiquette **« Florilège »** : elles ne sont plus proposées, même après une nouvelle installation.
   Supprimer cette étiquette fait tout recommencer. Le fichier de la photo ne change pas ;
-- la photo gardée prend la place de la photo retirée dans ses albums. Si un album ne l'accepte pas, les deux restent.
+- la photo gardée prend la place de la photo retirée dans ses albums. Si un album ne l'accepte pas, les deux restent ;
+- **vos chiffres**, seulement des totaux, sont écrits dans les *métadonnées* des trois plus anciennes photos triées : Immich n'a pas
+  d'endroit pour les données d'une application, et ne montre celles-ci nulle part. Une personne qui voit une de ces photos dans un album
+  partagé pourrait les lire avec un outil.
+
+**En famille**, un commentaire par personne dans l'album choisi, que tous ceux qui voient l'album peuvent lire :
+`🌸 Florilège · 📷 312 · 💾 1.2 GB · 🔥 40` (photos triées, place gagnée, photos des 7 derniers jours). Rien d'autre n'y est écrit.
 
 **Bibliothèques externes.** Quand sa corbeille se vide, Immich supprime aussi le fichier d'origine d'une bibliothèque externe, sauf si le
 dossier est [monté en lecture seule](https://docs.immich.app/features/libraries) (`:ro`).
 
 **Accès.** Le mot de passe sert une fois et n'est jamais conservé. L'application crée sa propre clé d'API, visible dans Immich sous le nom
 « Florilège - … » ; l'y supprimer coupe l'accès. Immich n'a pas de droit limité à la corbeille : cette clé permettrait aussi de supprimer
-pour de bon. L'application ne le demande jamais (`Trash.kt`, vérifié par les tests). Pour une clé sans ce droit, choisir « Utiliser une clé
+pour de bon. L'application ne le demande jamais (`Trash.kt`, vérifié par les tests). Elle a aussi le droit de modifier les détails d'une
+photo, le plus étroit qu'Immich propose pour garder vos chiffres, et ne s'en sert pour rien d'autre (`FigureNotes.kt`). Pour une clé sans ce droit, choisir « Utiliser une clé
 d'API » à la connexion et y couper la corbeille.
 
 **Copies sur le téléphone.** L'application peut aussi les mettre à la corbeille d'Android, seulement si Immich a le même fichier, à l'octet
@@ -129,6 +140,35 @@ apksigner verify --print-certs florilege-X.Y.Z.apk
 
 Signaler une faille en privé : voir [SECURITY.md](../SECURITY.md). Pour le reste, ouvrir un
 [ticket](https://github.com/LM1LC3N7/immich-florilege/issues), en français ou en anglais.
+
+## Fait avec une IA, et des garde-fous
+
+**Le code de Florilège est écrit par une IA** (Claude Code, d'Anthropic), depuis la première ligne. Je préfère le dire clairement : voici
+comment le projet est mené, pour que chacun puisse en juger.
+
+**Ce que je fais, comme responsable.** Je décide de ce que fait l'application et de ce qu'elle ne doit jamais faire. J'essaie les versions
+sur mon téléphone et mes photos, et je renvoie ce qui ne va pas. Rien n'est fusionné ni publié sans mon accord explicite, à chaque fois. Une
+version risquée sort d'abord comme pré-version, qu'aucun téléphone ne reçoit.
+
+**Ce que fait l'IA.** Elle écrit le code, les tests et les documents, et dit ce qu'elle n'a pas pu vérifier. Elle n'a jamais la clé qui
+signe l'application, ni accès à mon Immich : elle ne voit que ce que je choisis de lui envoyer.
+
+**Ce qui limite les erreurs**
+
+| Risque | Garde-fou |
+|---|---|
+| Perdre une photo | Toujours la corbeille, jamais de suppression directe. Chaque photo est revérifiée juste avant, et les tests coupent le travail à chaque étape |
+| Un bug | Plus de 400 tests automatiques, un test qui échoue sans la correction pour chaque bug corrigé, les avertissements traités comme des erreurs, et des essais sur un vrai serveur Immich prévu pour cela |
+| Une dépendance de trop, ou piégée | Seulement les briques habituelles d'Android (AndroidX, de Google) et de Kotlin (JetBrains) ; chaque fichier téléchargé est comparé à une empreinte connue, et une nouvelle version attend 7 jours |
+| Une fuite | Ni suivi, ni service Google, vérifié dans chaque APK. Le code et son historique sont fouillés à la recherche de secrets oubliés |
+| Une fausse mise à jour | L'application n'installe qu'un APK signé avec la même clé, et les versions publiées ne sont plus modifiables |
+| Un oubli | [Règles écrites](../CLAUDE.md), [décisions et leurs raisons](reprise.md), et [ce qui n'est pas fait ou pas encore essayé](../TODO.md), tous publics |
+
+**Ce que cela ne garantit pas.** Une IA se trompe parfois, et des tests aussi. Aucun expert extérieur n'a relu ce code. C'est pour cela que
+la corbeille permet de revenir en arrière, et qu'une sauvegarde passe avant tout.
+
+**Dans l'application, il n'y a pas d'IA générative** : des mesures et deux petits modèles de visage, qui tournent sur le téléphone. Vos
+photos ne sont jamais envoyées à un service d'IA.
 
 ## Développer
 

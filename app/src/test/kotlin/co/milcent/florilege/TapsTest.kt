@@ -33,8 +33,10 @@ import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.engine.Verdict
 import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Clutter
+import co.milcent.florilege.immich.FamilyScore
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
+import co.milcent.florilege.immich.SharedAlbum
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -139,6 +141,10 @@ class TapsTest {
                 shown = shown.copy(memories = shown.memories.copy(hidden = if (isHidden) setOf(id) else emptySet()))
             },
             openInImmich = { done += "open $it" },
+            renewKey = { done += "renewKey" },
+            showFamily = { done += "showFamily" },
+            joinFamily = { done += "joinFamily" },
+            leaveFamily = { done += "leaveFamily" },
             picture = { _, _ -> null },
         )
 
@@ -184,6 +190,17 @@ class TapsTest {
                 photo("m$it").copy(takenAt = LocalDate.of(it, 8, 5).toEpochDay() * 86_400_000L)
             },
         )
+
+    private val score = FamilyScore("1", "Mamie", 87, 9_000_000, 9)
+
+    private fun family(
+        family: FamilyState,
+        more: () -> Unit = {},
+    ) = home.copy(family = family) to {
+        tap("Trophées : 0 sur 21")
+        tap("En famille")
+        more()
+    }
 
     /** How to get to each screen from the first one. */
     private val screens: Map<String, Pair<UiState, () -> Unit>> =
@@ -252,6 +269,11 @@ class TapsTest {
                 (
                     home.copy(tidy = TidyState(Clutter.BLURRED, finished = true, last = 12)) to { tap("Ménage") }
                 ),
+            "trophies" to (home to { tap("Trophées : 0 sur 21") }),
+            "family" to (family(FamilyState(albums = listOf(SharedAlbum("1", "Famille", 3))))),
+            "family scores" to (family(FamilyState(isOn = true, me = "1", scores = listOf(score)))),
+            "family question" to
+                family(FamilyState(albums = listOf(SharedAlbum("1", "Famille", 3))), more = { tap("Famille") }),
             "removed" to (home to { tap("Corbeille") }),
             "first wait" to
                 (home.copy(waiting = emptyList(), finished = false, goesOn = true) to { tap("Continuer le tri") }),
@@ -396,6 +418,9 @@ class TapsTest {
 
     @Test
     fun `the rest, twice`() = twice(listOf("options", "sign out", "tidy menu", "tidy", "tidy end", "removed"))
+
+    @Test
+    fun `the family, twice`() = twice(listOf("trophies", "family", "family question", "family scores"))
 
     @Test
     @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")

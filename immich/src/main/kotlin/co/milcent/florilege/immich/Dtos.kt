@@ -80,6 +80,58 @@ internal class SearchRequest(
     /** A stack was made by hand and stays whole. Asked here, as a search never says what is in one. */
     val withStacked: Boolean = false,
     val filter: SearchFilter = SearchFilter(),
+    /** The latest first when it is not said. */
+    val orderBy: SearchOrder? = null,
+)
+
+@Serializable
+internal class SearchOrder(
+    val direction: String,
+    val field: String = "fileCreatedAt",
+)
+
+/** What an app wrote about a photo. Its keys are its own. */
+@Serializable
+internal class Metadata(
+    val key: String,
+    val value: JsonObject,
+    val updatedAt: String = "",
+)
+
+@Serializable
+internal class MetadataItem(
+    val key: String,
+    val value: JsonObject,
+)
+
+@Serializable
+internal class MetadataItems(
+    val items: List<MetadataItem>,
+)
+
+/** Under an album that several people see. */
+@Serializable
+internal class Comment(
+    val id: String,
+    val createdAt: String,
+    val user: User,
+    val comment: String? = null,
+)
+
+@Serializable
+internal class NewComment(
+    val albumId: String,
+    val comment: String,
+    val type: String = "comment",
+)
+
+@Serializable
+internal class AlbumPeople(
+    val id: String,
+    val albumName: String,
+    val shared: Boolean = false,
+    val isActivityEnabled: Boolean = false,
+    val albumUsers: List<JsonObject> = emptyList(),
 )
 
 /** Words, or rather their meaning: Immich answers with the nearest photos first, whether they are near or not. */

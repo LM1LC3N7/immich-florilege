@@ -21,6 +21,7 @@ import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Pace
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
+import co.milcent.florilege.immich.SharedAlbum
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,6 +97,8 @@ class TriViewModel(
             awake = { visible.first { it } },
             refresh = ::refresh,
         )
+    private val backup: Backup = Backup(viewModelScope, mutableState, options, answers, journal, ::refresh)
+    private val family = FamilyScores(viewModelScope, mutableState, options, library, journal)
     private val sending =
         Sending(
             viewModelScope,
@@ -108,6 +111,7 @@ class TriViewModel(
             refresh = ::refresh,
             onSignedOut = ::signedOut,
             onRefused = ::refused,
+            onSent = { backup.save() },
         )
     private val signIn =
         SignIn(
@@ -160,7 +164,18 @@ class TriViewModel(
             isWaiting(it) || isSpare(it)
         }) { journal.log("No memory", it) }
     private val home =
-        HomeFacts(viewModelScope, mutableState, options, library, answers, journal, memories, ::refresh)
+        HomeFacts(
+            viewModelScope,
+            mutableState,
+            options,
+            library,
+            answers,
+            journal,
+            memories,
+            backup,
+            family,
+            ::refresh,
+        )
     private val analysis =
         Analysis(
             application,
@@ -424,7 +439,17 @@ class TriViewModel(
         if (on) sending.send()
     }
 
-    fun forgetTrash() = mutableState.update { it.copy(asksTrash = false, problem = null) }
+    fun forgetTrash() = mutableState.update { it.copy(asksTrash = false, renewsKey = false, problem = null) }
+
+    /** The same account, with a key that may do what this version needs. */
+    fun renewKey() =
+        mutableState.update { it.copy(asksTrash = true, renewsKey = true, problem = null).at(library.link?.origin) }
+
+    fun showFamily() = family.show()
+
+    fun joinFamily(album: SharedAlbum) = family.join(album)
+
+    fun leaveFamily() = family.leave()
 
     /** The answers of the trial are done for real too. */
     fun applyTrial() {
@@ -446,6 +471,8 @@ class TriViewModel(
     /** The key was removed in Immich. */
     private fun signedOut() {
         phone.cancel()
+        backup.cancel()
+        family.cancel()
         analysis.cancel()
         sending.cancelRemoved()
         home.cancel()
@@ -558,6 +585,8 @@ class TriViewModel(
         visible.value = false
         leftAt = SystemClock.elapsedRealtime()
         pictures?.forgetScreen()
+        backup.hurry()
+        family.tell()
     }
 
     private fun emptyState() =
@@ -583,6 +612,7 @@ class TriViewModel(
                     else -> Way.PASSWORD
                 },
             phone = library.phoneState(),
+            family = library.familyState(options),
             goesOn = away.isOn.value,
             canTell = access.canTell,
             selection = options.selection(),
@@ -795,6 +825,10 @@ class TriViewModel(
 
     /** What was sorted belongs to one account. */
     private fun forget() {
+        // First: it still needs the answers.
+        backup.forget()
+        family.cancel()
+        family.forget()
         phone.forget()
         answers.forget()
         memories.forget()

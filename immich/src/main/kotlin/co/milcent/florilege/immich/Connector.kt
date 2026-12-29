@@ -179,7 +179,7 @@ class Connector(
         try {
             // Signing in again on this phone replaces its key instead of piling them up.
             val previous = session.apiKeys().filter { it.name == keyName }
-            val key = session.createApiKey(keyName, if (canTrash) READ + CHANGE else READ)
+            val key = session.createApiKey(keyName, if (canTrash) READ + CHANGE + EXTRA else READ)
             previous.forEach { session.deleteApiKey(it.id) }
             return Connection(origin, key.secret, login.userId, login.name.orEmpty(), canTrash)
         } catch (e: IOException) {
@@ -202,15 +202,12 @@ class Connector(
         if (canTrash && !hasTrash(origin)) throw ConnectionFailure(ConnectionProblem.TRASH_OFF)
         val api = ImmichApi(origin, Credential.ApiKey(apiKey.trim()))
         try {
-            val rights = api.currentApiKey().permissions.toSet()
-
-            fun lacks(needed: List<String>) = if (ALL in rights) emptyList() else needed.filter { it !in rights }
-            val missing = lacks(needed(canTrash))
+            val missing = api.lacking(needed(canTrash))
             if (missing.isNotEmpty()) {
                 throw ConnectionFailure(ConnectionProblem.MISSING_RIGHTS, missing = missing)
             }
             val user = api.me()
-            return Connection(origin, apiKey.trim(), user.id, user.name, canTrash = lacks(CHANGE).isEmpty())
+            return Connection(origin, apiKey.trim(), user.id, user.name, canTrash = api.lacking(CHANGE).isEmpty())
         } catch (e: ImmichException) {
             throw ConnectionFailure(
                 if (e.status == 401) ConnectionProblem.WRONG_KEY else ConnectionProblem.REFUSED,
@@ -289,12 +286,15 @@ class Connector(
                 "tag.read",
             )
 
-        private const val ALL = "all"
+        internal const val ALL = "all"
 
         /** What a key made by hand must allow: also to tell who it belongs to, as there is no login for that. */
         fun needed(canTrash: Boolean) = READ + "user.read" + if (canTrash) CHANGE else emptyList()
 
         /** Only once the person has turned the trash on. Immich has no right for the trash alone. */
         val CHANGE = listOf("asset.delete", "tag.create", "tag.asset", "albumAsset.create")
+
+        /** To keep the figures in Immich, and to compare them in family. A key made by hand may do without. */
+        val EXTRA = FigureNotes.RIGHTS + Family.RIGHTS
     }
 }
