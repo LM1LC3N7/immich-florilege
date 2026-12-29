@@ -16,11 +16,11 @@ subprojects {
 
 spotless {
     kotlin {
-        target("*/src/**/*.kt")
+        target("*/src/**/*.kt", "web/*/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
-        target("*.gradle.kts", "*/*.gradle.kts")
+        target("*.gradle.kts", "*/*.gradle.kts", "web/*/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
 }

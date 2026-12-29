@@ -1,0 +1,24 @@
+# The page, for the browsers of the home. To be put beside Immich: see docs/web.md.
+name: florilege-web
+
+services:
+  florilege-web:
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    environment:
+      # As this container sees it, without anything after the port.
+      IMMICH_URL: ${IMMICH_URL:?the address of Immich, such as http://192.168.1.20:2283}
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"
+      NGINX_ENVSUBST_FILTER: "IMMICH_URL|NGINX_LOCAL_RESOLVERS"
+    volumes:
+      - ${SITE:-./site}:/site:ro
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "${PORT:-2284}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

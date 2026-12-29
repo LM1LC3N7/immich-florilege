@@ -1,0 +1,3 @@
+[target.wasm32-unknown-unknown]
+# Four numbers at once: three times faster. Safari knows it since its version 16.4.
+rustflags = ["-C", "target-feature=+simd128"]

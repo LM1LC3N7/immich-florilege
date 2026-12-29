@@ -11,7 +11,8 @@ une grande photothèque, et renvoie ses journaux.
 
 ## Où en est-on (29 décembre 2026, version 0.5.1)
 
-- `main` contient tout. Rien n'attend dans une autre branche.
+- `main` contient l'application Android. Un prototype web pour iPhone (dossier `web`, voir [web.md](web.md)) attend dans une demande
+  de fusion, en lecture seule. **Jamais essayé sur un vrai iPhone** : c'est l'étape suivante.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
@@ -55,6 +56,8 @@ une grande photothèque, et renvoie ses journaux.
 | `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |
 | « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |
 | Un écran avant chaque autorisation | Demandé, par transparence |
+| iPhone : une page web, pas une application | Ni iPhone, ni Mac, ni abonnement Apple ; les écrans d'Android servent tels quels |
+| Rust pour les visages du web seulement | 6 à 7 fois plus rapide que Kotlin/Wasm. Sur Android le gain serait faible, contre une bibliothèque native |
 
 ## Ensuite
 

@@ -29,7 +29,15 @@ Sur un vrai téléphone :
 - [x] Captures d'écran dans le README
 - [ ] Une phrase sur l'usage de l'IA
 
+## Version web pour iPhone ([docs/web.md](docs/web.md))
+
+- [x] Prototype en lecture seule, avec les écrans d'Android
+- [ ] L'essayer sur un vrai iPhone (iOS 18.2 ou plus), avec `?times`
+- [ ] Ensuite seulement : corbeille, SSO, image de conteneur, construction dans la CI, test automatique des écrans
+
 ## Plus tard
+
+- [ ] Lire les points d'une photo en un seul passage au lieu de dix (`Raster`), avec les mêmes résultats
 
 - [ ] Proposer aussi la copie ancienne d'une photo vue au démarrage
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe

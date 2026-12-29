@@ -33,6 +33,10 @@ commands above before pushing.
   `SeriesScreen`, `SceneScreen`, `TidyScreens`, `PermissionScreen`...); `Layouts.kt` for wide screens; `Gallery` is the only
   code that touches the photos of the phone.
 
+- `web`: trial of a web version for iPhone, read only (docs/web.md). A Gradle build of its own that takes the files of the modules above
+  and changes a few lines by rules. A rule that finds nothing stops it: after a change in the shared files, run
+  `cd web && ../gradlew -p . site`. The CI does not build it.
+
 ## Rules
 
 - **Never lose a photo.** Favorites, rated, edited or captioned photos, stacks and exposure series are always kept. Removing always means a trash
