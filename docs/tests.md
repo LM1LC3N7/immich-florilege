@@ -20,7 +20,8 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | Signature | APK d'une autre application, d'une autre version ou débogable, changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
 | Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |
-| Petits visiteurs | Fréquence, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
+| Petits visiteurs | Fréquence, saison, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
+| Saisons | Nord, sud, tropiques, fuseau inconnu, limites des mois | `SeasonTest` |
 | Première recherche | Hors de l'application, une seule fois, une heure au plus ; arrêt avant le départ | `FirstSearchTest`, `JourneyTest` |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |
 

@@ -231,6 +231,12 @@ internal class Road(
                     ground * 0.75f * far + 14 * minOf(1f, far * 4) * sin(time * 3)
                 }
 
+                visitor == Visitor.SWALLOW -> {
+                    // One long dive, down to the ground and up again.
+                    val far = abs(moving(time) - half) / half
+                    ground * 0.7f * far * far * (3 - 2 * far)
+                }
+
                 else -> {
                     0f
                 }
@@ -250,8 +256,11 @@ internal fun MeetingsScreen(
     Page {
         Header(R.string.meetings_title, R.string.home, onLeave)
         Text(stringResource(R.string.meetings_text))
-        // The ones met first: the others are what is still to be discovered.
-        Visitor.entries.sortedBy { it !in state.met }.forEach { visitor ->
+        // The one of these days on top, then the ones met: the others are what is still to be discovered. Nothing is said of
+        // those of a season before they came: they cannot be waited for.
+        val shown = Visitor.entries.filter { it.season == null || it in state.met }
+        val isNow = { visitor: Visitor -> visitor.season != null && visitor.season == state.season }
+        shown.sortedWith(compareBy({ !isNow(it) }, { it !in state.met })).forEach { visitor ->
             val times = state.met[visitor] ?: 0
             Meeting(visitor, times)
         }
@@ -282,12 +291,23 @@ private fun Meeting(
             if (times > 0) {
                 Text(stringResource(visitor.title), color = text, style = MaterialTheme.typography.titleLarge)
                 Text(pluralStringResource(R.plurals.meetings_times, times, times), color = text)
+                visitor.season?.let {
+                    Text(stringResource(it.liked()), color = text, style = MaterialTheme.typography.bodyMedium)
+                }
             } else {
                 Text(stringResource(R.string.meetings_unknown), color = text)
             }
         }
     }
 }
+
+private fun Season.liked() =
+    when (this) {
+        Season.SPRING -> R.string.meetings_spring
+        Season.SUMMER -> R.string.meetings_summer
+        Season.AUTUMN -> R.string.meetings_autumn
+        Season.WINTER -> R.string.meetings_winter
+    }
 
 /** Seconds before one comes in: at once, it would not be a surprise. */
 private const val AT_ONCE = 0.3f

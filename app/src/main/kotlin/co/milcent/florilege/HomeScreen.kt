@@ -118,13 +118,8 @@ internal fun HomeScreen(
                 NextTrophies(state, onTrophies)
                 // Not before the first one: it is a surprise.
                 if (state.met.isNotEmpty()) {
-                    val met =
-                        pluralStringResource(
-                            R.plurals.meetings_met,
-                            state.met.size,
-                            state.met.size,
-                            Visitor.entries.size,
-                        )
+                    val usual = Visitor.USUAL.count { it in state.met }
+                    val met = pluralStringResource(R.plurals.meetings_met, usual, usual, Visitor.USUAL.size)
                     HomeRow(stringResource(R.string.meetings_title), met, onMeetings)
                 }
                 HomeRow(stringResource(R.string.how_title), stringResource(R.string.how_row), onHow)

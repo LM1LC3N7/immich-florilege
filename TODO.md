@@ -43,7 +43,7 @@ Sur un vrai téléphone :
 - [ ] Duels pour les séries incertaines
 - [ ] Mois terminés, photo du mois
 - [ ] Une fois le tri fini, un souvenir partagé : l'album des plus belles photos de l'année
-- [ ] Visiteurs rares (renard, montgolfière) et de saison (flocons, chouette la nuit), si les six premiers plaisent
+- [ ] Visiteurs rares (renard, montgolfière, chouette la nuit), si les premiers plaisent
 - [ ] Se comparer en famille : scores volontaires dans un album partagé d'Immich (aucun autre serveur)
 
 ## Fait
@@ -91,6 +91,7 @@ Sur un vrai téléphone :
 - [x] Souvenir du jour sur l'accueil
 - [x] Récompense après chaque OK, niveaux, trophées, jours de suite
 - [x] Trophées avec progression
-- [x] Six petits visiteurs et leur carnet des visiteurs
+- [x] Six petits visiteurs et leur carnet des visiteurs, puis quatre de saison
+- [x] Confettis de saison
 - [x] Personnes rares
 - [x] Ménage : captures d'écran, tickets, photos floues

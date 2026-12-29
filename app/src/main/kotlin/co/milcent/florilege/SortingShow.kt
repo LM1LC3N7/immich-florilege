@@ -51,7 +51,7 @@ internal fun SortingShow(state: UiState) {
     val time by showTime()
     val round by remember { derivedStateOf { (time / ROUND).toInt() } }
     // Another order each time: the wait is not always the same.
-    val order = remember { Visitor.entries.shuffled() }
+    val order = remember { Visitor.entries.filter { it.comesIn(state.season) }.shuffled() }
     val visitor = order[round % order.size]
     val colors = MaterialTheme.colorScheme
     val show: @Composable (Modifier) -> Unit = {
@@ -136,7 +136,7 @@ internal fun CleaningShow(
     modifier: Modifier = Modifier,
 ) {
     val time by showTime()
-    val order = remember { Visitor.entries.shuffled() }
+    val order = remember { Visitor.USUAL.shuffled() }
     val colors = MaterialTheme.colorScheme
     Canvas(
         modifier

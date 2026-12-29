@@ -1527,8 +1527,27 @@ class ScreensTest {
         compose.onNodeWithText("3 visites").assertIsDisplayed()
         compose.onNodeWithText("Un hérisson").assertDoesNotExist()
         save("32-carnet")
+        for (season in Season.entries) compose.onNodeWithText(season.liked).assertDoesNotExist()
         shown = withTrash.copy(met = Visitor.entries.associateWith { 2 })
         save("32-carnet-plein")
+        shown = shown.copy(season = Season.WINTER)
+        save("32-carnet-hiver")
+        val robin = compose.onNodeWithText("Un rouge-gorge").getBoundsInRoot()
+        assertTrue("on top", robin.top < compose.onNodeWithText("Un papillon").getBoundsInRoot().top)
+    }
+
+    private val Season.liked get() =
+        when (this) {
+            Season.SPRING -> "Elle aime le printemps"
+            Season.SUMMER -> "Il aime l’été"
+            Season.AUTUMN -> "Il aime l’automne"
+            Season.WINTER -> "Il aime l’hiver"
+        }
+
+    @Test
+    fun `those of a season are not counted among the six`() {
+        show(withTrash.copy(met = mapOf(Visitor.CAT to 1, Visitor.ROBIN to 2, Visitor.CRAB to 1)))
+        compose.onNodeWithText("1 visiteur rencontré sur 6", useUnmergedTree = true).assertExists()
     }
 
     private fun seasons(name: String) {

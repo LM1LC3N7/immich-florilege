@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import java.time.LocalDate
 import kotlin.random.Random
 
 /** The small animals that cross the screen now and then. Names are kept on the phone: never to be renamed. */
@@ -18,6 +19,8 @@ enum class Visitor(
     val rest: Float = 0f,
     /** Leaves when touched; the others stay a moment. */
     val flies: Boolean = false,
+    /** Only comes then; null for those of the whole year. */
+    val season: Season? = null,
 ) {
     BUTTERFLY(R.string.visitor_butterfly, R.string.visitor_butterfly_answer, DpSize(60.dp, 60.dp), 60f, 2.5f, true),
     LADYBUG(R.string.visitor_ladybug, R.string.visitor_ladybug_answer, DpSize(56.dp, 48.dp), 34f, 0f, true),
@@ -25,6 +28,33 @@ enum class Visitor(
     CAT(R.string.visitor_cat, R.string.visitor_cat_answer, DpSize(96.dp, 80.dp), 55f, 3.5f),
     HEDGEHOG(R.string.visitor_hedgehog, R.string.visitor_hedgehog_answer, DpSize(76.dp, 54.dp), 42f, 1.5f),
     DUCKS(R.string.visitor_ducks, R.string.visitor_ducks_answer, DpSize(176.dp, 68.dp), 42f),
+    SWALLOW(
+        R.string.visitor_swallow,
+        R.string.visitor_swallow_answer,
+        DpSize(80.dp, 60.dp),
+        80f,
+        flies = true,
+        season = Season.SPRING,
+    ),
+    CRAB(R.string.visitor_crab, R.string.visitor_crab_answer, DpSize(88.dp, 58.dp), 44f, 2f, season = Season.SUMMER),
+    SQUIRREL(
+        R.string.visitor_squirrel,
+        R.string.visitor_squirrel_answer,
+        DpSize(92.dp, 80.dp),
+        62f,
+        3.5f,
+        season = Season.AUTUMN,
+    ),
+    ROBIN(R.string.visitor_robin, R.string.visitor_robin_answer, DpSize(70.dp, 60.dp), 44f, 3f, season = Season.WINTER),
+    ;
+
+    /** Around at that time of the year. */
+    fun comesIn(now: Season?) = season == null || season == now
+
+    companion object {
+        /** Those that can be met any day: the only ones that are counted, so that nothing is missing out of season. */
+        val USUAL = entries.filter { it.season == null }
+    }
 }
 
 /**
@@ -34,6 +64,7 @@ enum class Visitor(
 internal class Visits(
     private val kept: SharedPreferences,
     private val random: Random = Random.Default,
+    private val season: () -> Season? = { Season.of(LocalDate.now()) },
 ) {
     var isOn: Boolean
         get() = kept.getBoolean(ON, true)
@@ -69,10 +100,11 @@ internal class Visits(
 
     /** Never the same twice in a row; often one that was not met yet. */
     private fun choose(): Visitor {
-        // The first of all does not make anybody wait: the slow ones need half a minute to cross.
-        if (met().isEmpty()) return Visitor.entries.filter { it.speed > SLOW }.random(random)
+        // The first of all does not make anybody wait: the slow ones need half a minute to cross. One of the whole year, so
+        // that the notebook never says "0 of 6".
+        if (met().isEmpty()) return Visitor.USUAL.filter { it.speed > SLOW }.random(random)
         val last = kept.getString(LAST, null)
-        val others = Visitor.entries.filter { it.name != last }
+        val others = Visitor.entries.filter { it.name != last && it.comesIn(season()) }
         val new = others - met().keys
         return (if (new.isNotEmpty() && random.nextBoolean()) new else others).random(random)
     }
