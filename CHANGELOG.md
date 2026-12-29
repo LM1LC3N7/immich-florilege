@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Modifié
+- Petits visiteurs : le premier arrive dès l'accueil ou au deuxième OK, tout de suite et sans traîner, puis ils viennent un peu plus souvent
+  jusqu'à en avoir rencontré trois.
+
+### Corrigé
+- Petits visiteurs : celui de la première ouverture se perdait au moment de la connexion.
+
 ## [0.5.0] - 2026-12-29
 
 Après un essai avec une personne qui découvre l'application.

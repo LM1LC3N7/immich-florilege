@@ -565,6 +565,16 @@ class JourneyTest {
     }
 
     @Test
+    fun `the visitor of the first opening is still there once signed in`() {
+        compose.runOnIdle { model.onStart() }
+        val visitor = model.state.value.visitor
+        assertTrue(visitor != null)
+        signIn(withTrash = true)
+        waitFor("Commencer")
+        assertTrue(model.state.value.let { visitor == it.visitor || visitor in it.met })
+    }
+
+    @Test
     fun `the trash is on from the first sign in`() {
         signIn(withTrash = true)
         waitFor("Commencer")

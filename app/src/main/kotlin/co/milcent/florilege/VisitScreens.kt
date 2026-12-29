@@ -52,6 +52,8 @@ import kotlin.random.Random
 internal class Visit(
     val visitor: Visitor,
     val isNew: Boolean,
+    /** Nobody was met yet: this one comes at once, before the person goes on. */
+    val isFirst: Boolean,
     val onMet: () -> Unit,
     val onGone: () -> Unit,
 )
@@ -62,7 +64,7 @@ internal fun visit(
     actions: Actions,
 ): Visit? =
     state.visitor?.takeIf { ValueAnimator.areAnimatorsEnabled() }?.let { visitor ->
-        Visit(visitor, visitor !in state.met, { actions.meet(visitor) }, actions.visitorGone)
+        Visit(visitor, visitor !in state.met, state.met.isEmpty(), { actions.meet(visitor) }, actions.visitorGone)
     }
 
 /**
@@ -93,7 +95,16 @@ private fun Crossing(
     val isNew = remember(visitor) { visit.isNew }
     val toLeft = remember(visitor) { Random.nextBoolean() }
     val road = Road(visitor, width, height)
-    var age by remember(visitor) { mutableFloatStateOf(-Random.nextFloat() * LATEST - EARLIEST) }
+    var age by remember(visitor) {
+        mutableFloatStateOf(
+            if (visit.isFirst) {
+                -AT_ONCE
+            } else {
+                -Random.nextFloat() * LATEST -
+                    EARLIEST
+            },
+        )
+    }
     var walked by remember(visitor) { mutableFloatStateOf(0f) }
     var touchedAt by remember(visitor) { mutableStateOf<Float?>(null) }
     var isMet by remember(visitor) { mutableStateOf(false) }
@@ -279,6 +290,7 @@ private fun Meeting(
 }
 
 /** Seconds before one comes in: at once, it would not be a surprise. */
+private const val AT_ONCE = 0.3f
 private const val EARLIEST = 1.5f
 private const val LATEST = 4f
 
