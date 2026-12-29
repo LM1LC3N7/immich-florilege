@@ -54,6 +54,8 @@ commands above before pushing.
   them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine. `Reminders` asks the search
   of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
   Measure any change of words on two search models (docs/moteur.md).
+- **Duels** (`Duel` in the engine, `DuelScreen`): only for a scene where the choice was narrow (`Advice.close`). Everything comes from the
+  list of answers, and the scene changes at the last one only. What the person marked stays, even when it loses.
 - **Two sources, one engine**: `PhotoSource` lists the photos (`ImmichSource`, `PhoneSource`) and `Bin` removes them (`Trash`,
   `PhoneBin`). `Simulation` and `Cleaning` know nothing else. Without Immich the phone holds the only copy: say so wherever the
   trash is spoken of, and `PhoneBin` looks again that a kept photo is still there just before.
@@ -151,7 +153,7 @@ commands above before pushing.
 - **Visitors** (`Visits.kt`, `VisitScreens.kt`, `VisitorDrawings.kt`): never beside photos to sort, never over the main buttons,
   nobody when animations are off, nothing to miss. The first ones come early (first opening, second OK). Drawn in code; enum names are stored, never rename them.
   One comes only in its season (`Visitor.season`): not counted in the notebook (`USUAL`) nor shown there before it was met, so that nothing
-  is missing the rest of the year. The very first visitor is never one of these.
+  is missing the rest of the year. The rare ones (`Visitor.hours`) neither. The very first visitor is never one of these.
 - CI: three jobs side by side (scripts, tests, release). `lintVitalRelease` is left out there since `lintRelease` looks for more. The
   cache is written by main only: that is why the CI also runs on main when the build changes.
 - **Dependencies**: `gradle/verification-metadata.xml` holds the SHA-256 of each file Gradle downloads; an unknown one stops the

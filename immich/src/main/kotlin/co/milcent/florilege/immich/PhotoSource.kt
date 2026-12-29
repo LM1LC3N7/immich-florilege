@@ -139,6 +139,8 @@ class ClutterPage(
     val seen: Int,
     /** Where to go on from when [Cleaning] finds nothing on this page. */
     val otherwise: Place? = next,
+    /** See [Reminders.Subject]. */
+    val isPlain: Boolean = false,
 )
 
 /** The photos of one user of an Immich server. */
@@ -282,7 +284,7 @@ class ImmichSource(
                 if (e.status == 401 || e.isPassing) throw e
                 return ClutterPage(emptyList(), null, 0)
             }
-        return ClutterPage(own(page.items), page.next, page.seen, page.otherwise)
+        return ClutterPage(own(page.items), page.next, page.seen, page.otherwise, page.isPlain)
     }
 
     private fun filters(clutter: Clutter): List<SearchFilter> =
@@ -293,6 +295,10 @@ class ImmichSource(
 
             Clutter.RECEIPTS -> {
                 listOf(filter(RECEIPT_AGE, or = RECEIPT_WORDS.map { SearchBranch(ocr = Matches(it)) }))
+            }
+
+            Clutter.RECEIVED -> {
+                listOf(filter(REMINDER_AGE, hasCamera = false, or = MESSAGE_NAMES))
             }
 
             // They have a search of their own.
@@ -346,6 +352,11 @@ class ImmichSource(
                 .map { SearchBranch(Pattern(like = it)) } +
                 // The iPhone.
                 SearchBranch(Pattern(startsWith = "IMG_", endsWith = ".PNG"))
+
+        /** WhatsApp, Signal, Messenger. The others name the pictures as cameras do. */
+        val MESSAGE_NAMES =
+            listOf(SearchBranch(Pattern(like = "-WA"))) +
+                listOf("signal-", "received_").map { SearchBranch(Pattern(startsWith = it)) }
 
         /** For the search, which is a loose one: [Cleaning] then reads the whole text. */
         val RECEIPT_WORDS = listOf("TTC", "TVA", "SIRET", "ticket", "facture", "receipt", "subtotal")

@@ -870,8 +870,8 @@ class ScreensTest {
         compose.onNodeWithText("Choisie : meilleure note").assertIsDisplayed()
     }
 
-    @Test
-    fun `the explanation is seen at a glance`() {
+    /** Three photos that are as good. */
+    private val close: Advice by lazy {
         val weights =
             mapOf(
                 Criterion.EYES to 0.31,
@@ -889,17 +889,20 @@ class ScreensTest {
             verdict: Verdict,
             vararg values: Double,
         ) = Detail(verdict, weights.keys.zip(values.toList()).toMap(), weights)
-        val close =
-            advice.copy(
-                remove = emptySet(),
-                reasons = emptyList(),
-                details =
-                    mapOf(
-                        "a" to scored(Verdict.KEPT_CLOSE, 0.97, 1.0, 0.7, 0.9, 0.95, 1.0, 0.4, 0.5, 0.9),
-                        "b" to scored(Verdict.BEST, 1.0, 0.98, 0.76, 0.88, 0.96, 1.0, 1.0, 1.0, 1.0),
-                        "c" to scored(Verdict.KEPT_CLOSE, 0.8, 0.9, 0.3, 0.9, 0.96, 1.0, 1.0, 1.0, 0.7),
-                    ),
-            )
+        advice.copy(
+            remove = emptySet(),
+            reasons = emptyList(),
+            details =
+                mapOf(
+                    "a" to scored(Verdict.KEPT_CLOSE, 0.97, 1.0, 0.7, 0.9, 0.95, 1.0, 0.4, 0.5, 0.9),
+                    "b" to scored(Verdict.BEST, 1.0, 0.98, 0.76, 0.88, 0.96, 1.0, 1.0, 1.0, 1.0),
+                    "c" to scored(Verdict.KEPT_CLOSE, 0.8, 0.9, 0.3, 0.9, 0.96, 1.0, 1.0, 1.0, 0.7),
+                ),
+        )
+    }
+
+    @Test
+    fun `the explanation is seen at a glance`() {
         showSeries(UiState(signedIn = true, waiting = listOf(close), finished = true, alwaysExplain = true))
         compose.onNodeWithText("À vérifier : deux photos se valent", substring = true).assertExists()
         compose.onNodeWithText("Ce qui a compté : composition", substring = true).assertExists()
@@ -910,6 +913,58 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Regard", substring = true).assertDoesNotExist()
         save("18-detail")
     }
+
+    /** Two that are as good as the best one: two duels. */
+    private fun duel(name: String) {
+        showSeries(withTrash.copy(waiting = listOf(close, series.last()), finished = true))
+        compose.onNodeWithText("Choisir en duel").performScrollTo()
+        save("34-duel-serie-$name")
+        // By its action: in very large text the card is taller than what is left for it.
+        compose.onNodeWithText("Choisir en duel").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Duel 1 sur 2").assertExists()
+        save("34-duel-$name")
+        val right = compose.onNodeWithContentDescription("Celle-ci, Photo 2")
+        right.performClick()
+        compose.onNodeWithText("Duel 1 sur 2").assertExists()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        right.performClick()
+        compose.onNodeWithText("Duel 2 sur 2").assertExists()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        save("34-duel-suite-$name")
+    }
+
+    @Test
+    fun `a duel shows two photos at a time, and changes the scene at its end only`() {
+        duel("jour")
+        compose.onNodeWithText("Annuler le dernier choix").performClick()
+        compose.onNodeWithText("Duel 1 sur 2").assertExists()
+        compose.onNodeWithText("Annuler le dernier choix").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithContentDescription("Agrandir, Photo 1").performClick()
+        compose.onNodeWithText("Celle-ci").performClick()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        assertEquals(null, changed)
+        compose.onNodeWithText("Garder les deux").performClick()
+        assertEquals("a" to setOf("b", "c"), changed)
+        compose.onNodeWithText("✓ Choisie en duel").assertExists()
+        compose.onNodeWithText("À vérifier", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a duel that is left changes nothing`() {
+        duel("retour")
+        compose.onNodeWithContentDescription("Retour").performClick()
+        assertEquals(null, changed)
+        compose.onNodeWithText("À vérifier", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")
+    fun `a duel on its side`() = duel("couche")
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
+    fun `a duel in very large text`() = duel("texte-geant")
 
     @Test
     fun `the option opens the explanation from the start`() {
@@ -1847,6 +1902,8 @@ class ScreensTest {
     @Test
     fun `a visitor crosses the home screen, is met once, answers to a touch and leaves`() {
         for (visitor in Visitor.entries) {
+            // In front of the words for a moment, high up: the contrast found there is that of its own colors.
+            val save = if (visitor == Visitor.BALLOON) { name -> picture(name, compose.onRoot()) } else ::save
             done.clear()
             if (visitor == Visitor.entries.first()) show(withTrash) else shown = withTrash
             follow(visitor, 2)

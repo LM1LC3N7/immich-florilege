@@ -308,6 +308,19 @@ class RemindersTest {
     }
 
     @Test
+    fun `where the car was left needs no number, unless the car is what matters`() {
+        family(100)
+        val garage = Reminders.Subject.GARAGE
+        val near = arrayOf(garage.query to 0.80, garage.other to 0.80)
+        add("garage", *near)
+        add("diploma", *near)
+        garage.but.forEachIndexed { n, words -> add("car$n", *near, words to 0.80) }
+        texts["garage"] = emptyList()
+        texts["diploma"] = listOf("Certificat de garantie")
+        assertEquals(listOf("garage"), found(Place(garage.ordinal)))
+    }
+
+    @Test
     fun `something to read, but no page, no receipt, and nothing that lasts`() {
         fun isReminder(vararg lines: String) = Cleaning.isReminder(lines.toList())
         assertTrue(isReminder("Mini Gurken", "2.99"))
@@ -315,6 +328,8 @@ class RemindersTest {
         assertTrue(isReminder("Les prix ne changent pas"))
         assertFalse(isReminder())
         assertFalse("one word", isReminder("Bienvenue"))
+        assertTrue("shown well enough", Cleaning.isReminder(emptyList(), isPlain = true))
+        assertFalse("still a key", Cleaning.isReminder(listOf("Code 1234"), isPlain = true))
         assertFalse("a page", isReminder((1..30).joinToString(" ") { "mot$it" }))
         assertFalse(isReminder("SUPER MARCHE", "Pain 1,20", "Lait 0,99", "TOTAL TTC 2,19", "Carte bancaire"))
         for (lasting in listOf(

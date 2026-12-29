@@ -17,7 +17,19 @@ class VisitsTest {
     private val kept =
         ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("visits", Context.MODE_PRIVATE)
     private var season: Season? = null
-    private val visits = Visits(kept, Random(7)) { season }
+    private var hour = 12
+
+    /** The rare ones have tests of their own: the others count on who comes. */
+    private var isLucky = false
+    private val random =
+        object : Random() {
+            val real = Random(7)
+
+            override fun nextBits(bitCount: Int) = real.nextBits(bitCount)
+
+            override fun nextInt(until: Int) = if (until == Visits.SELDOM && !isLucky) 1 else real.nextInt(until)
+        }
+    private val visits = Visits(kept, random, { season }) { hour }
 
     @Test
     fun `somebody comes the first time, then now and then, never the same twice in a row`() {
@@ -93,7 +105,29 @@ class VisitsTest {
         }
         season = null
         assertTrue(List(400) { visits.opened()?.also(visits::meet) }.all { it?.season == null })
-        assertEquals("who was met stays in the notebook", Visitor.entries.toSet(), visits.met().keys)
+        assertEquals(
+            "who was met stays in the notebook",
+            Visitor.entries.filterNot { it.isRare }.toSet(),
+            visits.met().keys,
+        )
+    }
+
+    @Test
+    fun `the rare ones come seldom, each at its time, and never to whoever hardly knows the others`() {
+        isLucky = true
+        val first = generateSequence { visits.opened()?.also(visits::meet) ?: Visitor.CAT }.take(400).toList()
+        val rare = first.count { it.isRare }
+        assertTrue("$rare", rare in 3..30)
+        for ((time, others) in mapOf(3 to Visitor.BALLOON, 12 to Visitor.OWL, 20 to null, 22 to Visitor.BALLOON)) {
+            hour = time
+            kept.edit().clear().commit()
+            val came = List(3_000) { visits.opened()?.also(visits::meet) }.filterNotNull()
+            assertTrue(came.take(3).none { it.isRare })
+            assertTrue("$time h", Visitor.FOX in came && others !in came)
+            assertEquals("only at night", time < 6 || time > 20, Visitor.OWL in came)
+            assertEquals("in the light", time in 8..18, Visitor.BALLOON in came)
+        }
+        assertTrue("nothing seems to be missing without them", Visitor.USUAL.none { it.isRare })
     }
 
     @Test
@@ -134,7 +168,12 @@ class VisitsTest {
             for (time in 0..100) {
                 assertTrue(road.top(road.length * time / 100, null) in 0f..500f - visitor.size.height.value)
             }
-            assertEquals("lands in the middle", 500f - visitor.size.height.value, road.top(road.length / 2, null), 0.1f)
+            val ground = 500f - visitor.size.height.value
+            if (visitor == Visitor.BALLOON) {
+                assertTrue("never lands", (0..100).all { road.top(road.length * it / 100, null) < ground - 60 })
+            } else {
+                assertEquals("lands in the middle", ground, road.top(road.length / 2, null), 0.1f)
+            }
         }
     }
 }

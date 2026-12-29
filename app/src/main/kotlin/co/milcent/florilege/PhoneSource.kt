@@ -74,7 +74,7 @@ class PhoneSource(
                 photos.filter { it.isScreenshot && it.takenAt < now() - Cleaning.SCREENSHOT_AGE * DAY }
             }
 
-            Clutter.RECEIPTS, Clutter.REMINDERS -> {
+            Clutter.RECEIPTS, Clutter.REMINDERS, Clutter.RECEIVED -> {
                 emptyList()
             }
 
