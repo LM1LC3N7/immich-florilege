@@ -4,7 +4,17 @@ Pour un iPhone, un ordinateur ou un téléphone Android, avec un Immich à la ma
 **les mêmes écrans que sur Android** : ce sont les mêmes fichiers Kotlin, pris dans `app` au moment de la construction. Rien à payer à
 Apple, et ni Mac ni App Store. Sur Android, l'application reste plus rapide et sait mettre à la corbeille.
 
-C'est un **prototype** : il lit et propose, il ne met rien à la corbeille. Il n'est pas publié et la CI ne le construit pas.
+C'est un **essai** : il lit et propose, il ne met rien à la corbeille. La CI le construit, sans l'ouvrir dans un navigateur.
+
+Deux façons de l'installer, avec le même code :
+
+| | [À côté d'Immich](#lessayer) | [Sur GitHub Pages](#sur-github-pages) |
+|---|---|---|
+| Ce qui donne la page | un petit nginx à la maison | n'importe quel site de fichiers |
+| Adresse d'Immich | connue du petit nginx | écrite par la personne |
+| Immich en `http://` à la maison | oui | non : le navigateur exige `https://` |
+| À changer sur Immich | rien | son proxy doit autoriser cette page |
+| Page ouverte sans Internet | oui | non |
 
 ## Ce qui marche, ce qui manque
 
@@ -14,6 +24,7 @@ C'est un **prototype** : il lit et propose, il ne met rien à la corbeille. Il n
 | Recherche des séries, visages, choix proposé | SSO |
 | OK, corrections, annuler, trophées, visiteurs | Ménage (captures d'écran, photos floues) |
 | Albums, périodes, ordre, options, français et anglais | Première recherche quand la page est fermée |
+| Duels, « Voir dans Immich » sur GitHub Pages | Scores de la famille, chiffres gardés dans Immich : la clé ne sait que lire |
 | Reprise du tri après fermeture, total des photos déjà triées avec l'application | Mode sans Immich : impossible, une page ne voit pas les photos du téléphone |
 
 En `http://`, le navigateur interdit à la page de lire le presse-papiers : coller une clé peut échouer, le mot de passe se tape.
@@ -65,6 +76,85 @@ l'adresse montre les temps de lecture en bas de l'écran : c'est ce qu'il faut r
 
 La clé créée s'appelle « Florilège - web - … » dans Immich. Se déconnecter l'oublie dans le navigateur ; la supprimer se fait dans Immich.
 
+## Sur GitHub Pages
+
+Une page servie par GitHub, et la personne écrit l'adresse de son Immich. GitHub ne reçoit ni photo, ni adresse, ni mot de passe : la page
+parle directement à Immich.
+
+1. Une fois : Settings > Pages > Source : **GitHub Actions**.
+2. Actions > **Web page** > Run workflow. La page est à `https://lm1lc3n7.github.io/immich-florilege/`. Une copie du dépôt a la sienne.
+3. **Immich doit accepter cette page.** Un navigateur interdit à un site d'en lire un autre sans son accord, et Immich n'a pas de réglage pour
+   cela (vérifié sur la 4.0.1) : l'accord se donne dans le proxy placé devant lui, seulement pour ce site.
+
+nginx, dans le `location` qui mène à Immich (`map` va dans `http`) :
+
+```nginx
+map $http_origin $florilege {
+    default "";
+    "https://lm1lc3n7.github.io" $http_origin;
+}
+
+location /api/ {
+    # ... les lignes proxy_... déjà là pour Immich ...
+    add_header Access-Control-Allow-Origin $florilege always;
+    add_header Access-Control-Allow-Methods "GET, POST, DELETE" always;
+    add_header Access-Control-Allow-Headers "authorization, x-api-key, content-type" always;
+    add_header Access-Control-Max-Age 600 always;
+    add_header Vary Origin always;
+    if ($request_method = OPTIONS) {
+        return 204;
+    }
+}
+```
+
+Caddy :
+
+```caddy
+photos.exemple.fr {
+	@florilege {
+		header Origin https://lm1lc3n7.github.io
+		path /api/*
+	}
+	header @florilege {
+		Access-Control-Allow-Origin https://lm1lc3n7.github.io
+		Access-Control-Allow-Methods "GET, POST, DELETE"
+		Access-Control-Allow-Headers "authorization, x-api-key, content-type"
+		Access-Control-Max-Age 600
+		Vary Origin
+	}
+	@ask {
+		method OPTIONS
+		header Origin https://lm1lc3n7.github.io
+		path /api/*
+	}
+	respond @ask 204
+	reverse_proxy immich-server:2283
+}
+```
+
+Traefik (pas essayé), à ajouter aux `middlewares` de la route d'Immich :
+
+```yaml
+- traefik.http.middlewares.florilege.headers.accesscontrolalloworiginlist=https://lm1lc3n7.github.io
+- traefik.http.middlewares.florilege.headers.accesscontrolallowmethods=GET,POST,DELETE
+- traefik.http.middlewares.florilege.headers.accesscontrolallowheaders=authorization,x-api-key,content-type
+- traefik.http.middlewares.florilege.headers.accesscontrolmaxage=600
+- traefik.http.middlewares.florilege.headers.addvaryheader=true
+```
+
+Ne jamais mettre `*`, ni ajouter `Access-Control-Allow-Credentials`. Sans clé, la page autorisée ne peut rien lire.
+
+À savoir avant de choisir cette façon :
+
+- Qui contrôle le compte GitHub contrôle la page, donc ce qu'elle fait du mot de passe que l'on y tape. Pour sa famille, préférer la page
+  à côté d'Immich, ou sa propre copie du dépôt.
+- Tous les sites `lm1lc3n7.github.io/...` d'un même compte partagent la mémoire du navigateur, où est la clé en lecture seule.
+- Les règles de sécurité de la page sont dans son HTML, faute de serveur pour les donner. Elles y sont moins fortes : le worker n'y est pas
+  soumis, et n'importe quelle adresse en `https://` est permise, puisque celle d'Immich n'est pas connue d'avance.
+- Un Immich derrière un SSO de proxy (oauth2-proxy) ne marche pas ainsi : son cookie ne va pas à une autre page.
+
+Pour essayer les fichiers ailleurs : `cd web && ../gradlew -p . pages`, puis `web/build/pages`.
+
 ## Derrière une connexion (SSO)
 
 La page peut être placée derrière un proxy qui demande de se connecter d'abord (oauth2-proxy, par exemple). C'est une porte **en plus** : on
@@ -93,6 +183,7 @@ Safari ── page (Compose, écrans d'Android) ── nginx ── Immich
 - `web/worker` : le vrai `Simulation`, dans un Web Worker, pour que l'écran ne se fige pas.
 - `web/faces` : les deux modèles de visage en Rust, sans aucune dépendance. Il refait `Network.kt`, trop lent en Kotlin/Wasm.
 - `web/ui` : les écrans d'Android et `Model`, qui remplace `TriViewModel` pour ce que fait l'essai.
+- `Place.kt` (`web/ui`) dit si l'adresse d'Immich est à demander, d'après une ligne de `index.html` que la tâche `pages` change.
 - `web/site` : la page. `web/server` : nginx, qui donne la page et passe les demandes à Immich (un navigateur refuse qu'une page parle
   directement à un autre serveur).
 
@@ -107,7 +198,7 @@ Safari ── page (Compose, écrans d'Android) ── nginx ── Immich
   refuse de se connecter hors d'une adresse de la maison.
 - Rien ne part ailleurs : Compose demande à Google les dessins qui lui manquent (✓, trophées). Ils sont dans `emoji.ttf` et `symbols.ttf`,
   et la règle de sécurité de la page (`Content-Security-Policy`) bloque toute autre adresse.
-- Pas de « Voir dans Immich » sur un souvenir : la page ne connaît que l'adresse du petit serveur, pas celle d'Immich.
+- À côté d'Immich, pas de « Voir dans Immich » sur un souvenir : la page ne connaît que l'adresse du petit serveur.
 - Aucune photo n'est écrite sur le téléphone (`no-store`).
 - Pas de webpack ni de npm. `@js-joda/core`, demandé par Compose pour le fuseau horaire, est remplacé par `joda.mjs` (4 lignes).
 - Dépendances vérifiées par empreinte : `web/gradle/verification-metadata.xml`, comme pour Android.
@@ -152,5 +243,5 @@ pyftsubset NotoColorEmoji-Regular.ttf --unicodes=1F331,1F388 --drop-tables+=SVG 
 1. Essai sur un ordinateur : bon. Sur Android sans JIT : bien trop lent, d'où le message ; à refaire avec le JIT.
 2. **Essai sur un vrai iPhone** : saisie du mot de passe, glisser les photos, retour, fluidité, mémoire avec une grande photothèque,
    temps de `?times`. Rien de cela n'est encore vérifié.
-3. Si l'essai est bon : corbeille (par le vrai `Trash`, et ses tests), SSO, image de conteneur publiée, construction dans la CI.
+3. Si l'essai est bon : corbeille (par le vrai `Trash`, et ses tests), SSO, image de conteneur publiée, test automatique des écrans.
 4. Compose pour le web est encore en bêta : à surveiller à chaque version.

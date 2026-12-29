@@ -200,3 +200,14 @@ class LocalDate private constructor(
 }
 
 private fun minutesBehind(): Int = js("new Date().getTimezoneOffset()")
+
+/** Only the hour, for what comes by night. */
+class LocalTime private constructor(
+    val hour: Int,
+) {
+    companion object {
+        fun now() = LocalTime(hourNow())
+    }
+}
+
+private fun hourNow(): Int = js("new Date().getHours()")

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Version web, à l'essai, pour iPhone, ordinateur et Android : les mêmes écrans dans le navigateur, faits avec les mêmes fichiers que
+  l'application. Elle montre les choix et ne retire aucune photo. Elle s'installe à côté d'Immich, ou sur GitHub Pages en écrivant l'adresse
+  de son Immich (voir `docs/web.md`). Pas encore essayée sur un vrai iPhone. L'application Android ne change pas.
+
 ## [0.6.3] - 2026-12-29
 
 ### Ajouté

@@ -14,6 +14,7 @@ import co.milcent.florilege.immich.PictureReader
 import co.milcent.florilege.immich.Simulation
 import co.milcent.florilege.immich.decode
 import co.milcent.florilege.immich.toPixels
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,9 +46,10 @@ private class Worker(
         scope.launch {
             try {
                 networks.complete(ModelFaceReader(Networks.load()))
-            } catch (e: IllegalStateException) {
-                networks.completeExceptionally(e)
-            } catch (e: JsException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Of any kind: what the browser refuses is not always told as one of its own errors.
                 networks.completeExceptionally(IllegalStateException("No face module", e))
             }
         }

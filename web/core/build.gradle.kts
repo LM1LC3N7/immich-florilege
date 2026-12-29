@@ -64,6 +64,13 @@ val shared by tasks.registering(TakeShared::class) {
         suspending()
         regex("^    /\\*\\*\n     \\* First half of a sign in[\\s\\S]*?(?=^    /\\*\\* Leaves the session)", "")
         regex("suspend fun isCertificate", "fun isCertificate")
+        // The key of this trial can only read.
+        replace("FigureNotes.RIGHTS + Family.RIGHTS", "emptyList<String>()")
+    }
+    file("$immich/Family.kt") {
+        // Only what the screens name: nothing is told to the others from here.
+        part("/** What one person sorted", "/**\n * The scores of a family")
+        regex("^import .*\n", "")
     }
     file("$immich/Trash.kt") {
         // Only its words: what changes something in Immich is left out, so that this trial cannot.

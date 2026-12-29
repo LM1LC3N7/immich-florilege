@@ -171,6 +171,12 @@ la corbeille permet de revenir en arrière, et qu'une sauvegarde passe avant tou
 **Dans l'application, il n'y a pas d'IA générative** : des mesures et deux petits modèles de visage, qui tournent sur le téléphone. Vos
 photos ne sont jamais envoyées à un service d'IA.
 
+## Sur un iPhone ou un ordinateur (essai)
+
+Une page web montre les mêmes écrans, faits avec les mêmes fichiers. Elle **ne fait que lire pour l'instant** : elle propose et ne retire
+jamais une photo, et n'a pas été essayée sur un vrai iPhone. Elle s'installe à côté de votre Immich, ou sur GitHub Pages, où l'on écrit
+l'adresse de son Immich. Comment l'installer, et ce qu'il faut savoir avant : [docs/web.md](web.md).
+
 ## Développer
 
 Commandes, documents et licence : voir le [README](../README.md#development).

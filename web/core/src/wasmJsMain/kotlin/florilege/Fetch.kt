@@ -11,7 +11,10 @@ object Door {
     var onClosed: () -> Unit = {}
 }
 
-/** One call to Immich, through the small server that gave the page: a browser lets no page talk to another one. */
+/**
+ * One call to Immich, through the small server that gave the page: a browser lets no page talk to another one. Or straight to
+ * it, when whoever installed it allowed the site of the page (docs/web.md).
+ */
 internal suspend fun fetch(
     origin: String,
     credential: Credential?,
@@ -30,7 +33,7 @@ internal suspend fun fetch(
         }
     // Something in between answered: its refusals say nothing of the key, which stays.
     if (!answer.isImmich) {
-        if (answer.status in CLOSED) Door.onClosed()
+        if (answer.isBeside && answer.status in CLOSED) Door.onClosed()
         throw IOException("Not an answer of Immich")
     }
     if (answer.status !in 200..299) throw ImmichException(answer.status)
@@ -42,6 +45,7 @@ private val CLOSED = setOf(0, 401, 403)
 
 private external interface Answer : JsAny {
     val status: Int
+    val isBeside: Boolean
     val isImmich: Boolean
     val bytes: JsAny
 }
@@ -64,8 +68,9 @@ private fun ask(
             const quiet = { cache: "no-store", credentials: "same-origin", referrerPolicy: "no-referrer" };
             const options = { method, headers, body, signal, redirect: "manual", ...quiet };
             return fetch(url, options).then(async (it) => {
-                const isImmich = it.headers.has("X-Florilege");
-                return { status: it.status, isImmich, bytes: await it.arrayBuffer() };
+                const isBeside = url.startsWith(self.location.origin + "/");
+                const isImmich = isBeside ? it.headers.has("X-Florilege") : it.status > 0;
+                return { status: it.status, isBeside, isImmich, bytes: await it.arrayBuffer() };
             });
         }""",
     )

@@ -38,7 +38,6 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import java.io.IOException
 import java.time.LocalDate
-import java.time.format.pageLanguage
 import kotlin.random.Random
 
 /**
@@ -47,12 +46,15 @@ import kotlin.random.Random
  */
 internal class Model(
     private val scope: CoroutineScope,
-    /** Where the page comes from: the small server there passes on what is for Immich. */
-    private val origin: String,
+    /** Where the page comes from. */
+    private val site: String,
     private val worker: (Request) -> Unit,
 ) {
     private val kept = SharedPreferences("florilege")
     private val visits = Visits(kept)
+
+    /** Where Immich answers: the small server that gave the page passes on what is for it, or the person told another one. */
+    private var origin = if (asksAddress) kept.getString(ADDRESS, null).orEmpty() else site
     private var session = read(SESSION, Session.serializer()) ?: Session()
     private val mutableState = MutableStateFlow(emptyState())
     val state: StateFlow<UiState> = mutableState.asStateFlow()
@@ -67,8 +69,8 @@ internal class Model(
 
     val actions =
         Actions(
-            findServer = { notYet() },
-            forgetServer = { tell(ONLY_THIS_ONE.said()) },
+            findServer = ::findServer,
+            forgetServer = ::forgetServer,
             signIn = { _, email, password, _ -> signIn { connect(origin, email, password) } },
             signInWithKey = { _, key, _ -> signIn { connect(origin, key) } },
             signInWithSso = { _, _ -> notYet() },
@@ -131,7 +133,11 @@ internal class Model(
             seeMemory = { memories.see(it) },
             leaveMemory = { memories.leave() },
             hideMemory = { id, isHidden -> memories.hide(id, isHidden) },
-            openInImmich = { notYet() },
+            openInImmich = { openPage("$origin/photos/$it") },
+            renewKey = { notYet() },
+            showFamily = { notYet() },
+            joinFamily = { notYet() },
+            leaveFamily = { notYet() },
             picture = ::picture,
         )
 
@@ -143,11 +149,35 @@ internal class Model(
         memories.follow()
         val key = kept.getString(KEY, null)
         val user = kept.getString(USER, null)
-        if (key != null && user != null) {
+        if (key != null && user != null && origin.isNotEmpty()) {
             open(Connection(origin, key, user, kept.getString(NAME, null).orEmpty()))
-        } else {
+        } else if (!asksAddress) {
             scope.launch { lookAtServer() }
         }
+    }
+
+    /** Only on a page that is not beside Immich. */
+    private fun findServer(address: String) {
+        if (state.value.signingIn) return
+        if (address.trim().startsWith("http://", ignoreCase = true)) return tell(ONLY_HTTPS.said())
+        mutableState.update { it.copy(signingIn = true, address = address, problem = null) }
+        scope.launch {
+            try {
+                val found = connector().find(address).copy(hasSso = false)
+                origin = found.address
+                kept.edit { putString(ADDRESS, origin) }
+                mutableState.update { it.copy(address = origin, server = found) }
+            } catch (e: ConnectionFailure) {
+                mutableState.update { it.copy(problem = e.problem) }
+            } finally {
+                mutableState.update { it.copy(signingIn = false) }
+            }
+        }
+    }
+
+    private fun forgetServer() {
+        if (!asksAddress) return tell(ONLY_THIS_ONE.said())
+        mutableState.update { it.copy(server = null, problem = null) }
     }
 
     /** Which ways in this Immich has. */
@@ -454,9 +484,9 @@ internal class Model(
 
     private fun emptyState() =
         UiState(
-            // No address to ask: Immich is behind the page. Until it answers, the login is there already.
-            server = Server(origin, hasSso = false),
-            address = origin,
+            // Beside Immich there is no address to ask. Until it answers, the login is there already.
+            server = Server(origin, hasSso = false).takeUnless { origin.isEmpty() },
+            address = origin.ifEmpty { null },
             wantsTrash = false,
             memories = MemoryState(hidden = kept.hiddenMemories()),
             changes = read(CHANGES, CORRECTIONS).orEmpty().also { kept.edit { remove(CHANGES) } },
@@ -487,6 +517,7 @@ internal class Model(
     private fun notYet() = tell(NOT_YET.said())
 
     private companion object {
+        const val ADDRESS = "address"
         const val KEY = "key"
         const val USER = "user"
         const val NAME = "name"
@@ -522,9 +553,6 @@ internal class Model(
         const val TILES = 24
     }
 }
-
-/** In English, then in French: only the trial says these, so they are not among the words of the application. */
-private fun Pair<String, String>.said() = if (pageLanguage() == "fr") second else first
 
 /** In place of what turns the trash on: a switch that cannot be moved would look like a choice. */
 internal fun noTrashYet() = NO_TRASH.said()

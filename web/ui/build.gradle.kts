@@ -15,6 +15,8 @@ val shared by tasks.registering(TakeShared::class) {
     // The screens, as they are on the phone.
     for (name in listOf(
         "Confetti",
+        "DuelScreen",
+        "FamilyScreen",
         "HomeScreen",
         "HowScreen",
         "Layouts",
@@ -29,7 +31,6 @@ val shared by tasks.registering(TakeShared::class) {
         "SeriesScreen",
         "Shapes",
         "SortingShow",
-        "TrophyScreen",
         "UiState",
         "VisitScreens",
         "VisitorDrawings",
@@ -38,11 +39,37 @@ val shared by tasks.registering(TakeShared::class) {
         file("$app/$name.kt")
     }
     file("$app/Screens.kt") {
-        // The page does not know the address of Immich, only that of the small server in front of it.
-        replace("canOpen = !state.isLocal", "canOpen = false")
+        // Beside Immich, the page only knows the small server in front of it.
+        replace("canOpen = !state.isLocal", "canOpen = asksAddress")
+        replace(
+            "if (problem == ConnectionProblem.NOT_FOUND && ServerAddress.mayNeedHttp(state.address.orEmpty())) {\n" +
+                "        return told(R.string.problem_not_found_home)",
+            "if (problem == ConnectionProblem.NOT_FOUND && asksAddress) {\n        return notReached()",
+        )
+        regex("^import .*ServerAddress\n", "")
+        // A page sees none of the photos of the phone.
+        regex(
+            "^        if \\(!state.signedIn\\) \\{\n(            TextButton\\(\\{ warn = true)",
+            "        if (false) {\n$1",
+        )
         // This trial cannot use the trash: no switch for it, in the options nor at the login.
         regex("^    Toggle\\(if \\(state.isLocal\\) R.string.options_trash_phone.*\n", "    Text(noTrashYet())\n")
         regex("^        // The others find it in the options[\\s\\S]*?^        }\n", "")
+    }
+    file("$app/TrophyScreen.kt") {
+        // Its key can only read: it can tell the family nothing.
+        regex(
+            "^        if \\(!state.isLocal\\) \\{\n(            HomeRow\\(\n.*family_title)",
+            "        if (false) {\n$1",
+        )
+    }
+    file("$app/FamilyScores.kt") {
+        part("/** The scores of the family, for", "/** As long as nothing was asked")
+        regex("^import (?!co.*(FamilyScore|SharedAlbum)$).*\n", "")
+    }
+    file("$app/Backup.kt") {
+        part("/** Where the figures are kept", "/**\n * The figures")
+        regex("^import .*\n", "")
     }
     file("$app/Taps.kt") {
         // Android closes a question by its back button; here it is told apart, or the screen behind would go too.

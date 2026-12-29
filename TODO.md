@@ -34,7 +34,10 @@ Sur un vrai téléphone :
 - [x] Prototype en lecture seule, avec les écrans d'Android
 - [x] Essai sur un ordinateur
 - [ ] L'essayer sur Android avec le JIT, et sur un vrai iPhone (iOS 18.2 ou plus), avec `?times`
-- [ ] Ensuite seulement : corbeille, SSO, image de conteneur, construction dans la CI, test automatique des écrans
+- [x] Même dépôt et mêmes fichiers que l'application, construite par la CI
+- [x] Page pour GitHub Pages, où l'on écrit l'adresse d'Immich
+- [ ] Activer GitHub Pages (Settings > Pages), lancer « Web page », autoriser la page dans le proxy d'Immich
+- [ ] Ensuite seulement : corbeille, SSO, image de conteneur, test automatique des écrans
 
 ## Plus tard
 

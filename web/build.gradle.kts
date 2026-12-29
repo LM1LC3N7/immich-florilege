@@ -24,7 +24,7 @@ val faces by tasks.registering(Exec::class) {
 }
 
 /** Made elsewhere when the image is built: that machine has Java, and not Rust. */
-val madeFaces = providers.gradleProperty("faces").map<Any> { file(it) }.orElse(faces)
+val madeFaces = providers.gradleProperty("faces").orNull
 
 /** All that the small server gives: build/site. */
 val site by tasks.registering(Sync::class) {
@@ -33,7 +33,7 @@ val site by tasks.registering(Sync::class) {
     from("$phone/docs/logo/florilege.svg") { rename { "icon.svg" } }
     from("$phone/faces/src/main/resources/co/milcent/florilege/faces") { include("*.onnx") }
     from("$phone/LICENSE")
-    from(madeFaces) { rename { "faces.wasm" } }
+    from(madeFaces?.let(::file) ?: faces) { rename { "faces.wasm" } }
     for (part in listOf("ui", "worker")) {
         val made = "$part/build/compileSync/wasmJs/main/productionExecutable"
         dependsOn(":$part:compileProductionExecutableKotlinWasmJsOptimize")
@@ -48,6 +48,10 @@ val site by tasks.registering(Sync::class) {
     dependsOn(":ui:unpackSkikoRuntimeForWasmJs")
     from("ui/build/compose/skiko-wasmJs-runtime") { include("skiko.mjs", "skiko.wasm") }
     doLast {
+        // Found by the page only once it is open: better here.
+        for (name in listOf("faces.wasm", "skiko.wasm", "florilege-web-ui.wasm", "florilege-web-worker.wasm")) {
+            check(destinationDir.resolve(name).exists()) { "$name is missing" }
+        }
         // Once here rather than at each visit.
         destinationDir
             .listFiles()
@@ -63,5 +67,35 @@ val site by tasks.registering(Sync::class) {
                     file.inputStream().use { it.copyTo(out) }
                 }
             }
+    }
+}
+
+/**
+ * The same, for a site that only gives files, such as GitHub Pages: build/pages. The person tells where Immich is, and the page
+ * holds the rules that no server gives for it.
+ */
+val pages by tasks.registering(Sync::class) {
+    into(layout.buildDirectory.dir("pages"))
+    // Compressed by whoever gives them.
+    from(site) { exclude("*.gz") }
+    val rules =
+        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https:; " +
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+    val changes =
+        mapOf(
+            "<meta name=\"immich\" content=\"beside\">" to "<meta name=\"immich\" content=\"asked\">",
+            "<meta charset=\"utf-8\">" to
+                "<meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"$rules\">\n" +
+                "<meta name=\"referrer\" content=\"no-referrer\">",
+        )
+    inputs.property("changes", changes)
+    doLast {
+        val page = destinationDir.resolve("index.html")
+        var text = page.readText()
+        for ((from, to) in changes) {
+            check(from in text) { "index.html has changed: nothing there is like $from" }
+            text = text.replace(from, to)
+        }
+        page.writeText(text)
     }
 }

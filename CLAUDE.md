@@ -38,7 +38,7 @@ commands above before pushing.
 
 - `web`: trial of a web version (iPhone, computer, Android), read only (docs/web.md). A Gradle build of its own that takes the files of the modules above
   and changes a few lines by rules. A rule that finds nothing stops it: after a change in the shared files, run
-  `cd web && ../gradlew -p . site`. The CI does not build it.
+  `./gradlew -p web pages` (needs Rust); the CI does too. A new `Action` also goes in `Model.kt`, a new screen in `web/ui/build.gradle.kts`.
 
 ## Rules
 

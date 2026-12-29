@@ -4,6 +4,8 @@ const wait = document.getElementById("wait");
 document.documentElement.lang = isFrench ? "fr" : "en";
 wait.textContent = isFrench ? "J’ouvre Florilège…" : "Opening Florilège…";
 try {
+    // Inside another page, what is typed or touched here could be led astray. The small server forbids it by itself.
+    if (self !== top) throw new Error("Inside another page");
     await import("./florilege-web-ui.mjs");
     wait.textContent = "";
 } catch (error) {

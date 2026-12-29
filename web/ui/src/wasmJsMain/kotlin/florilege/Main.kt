@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
 import co.milcent.florilege.immich.toBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
@@ -61,7 +62,9 @@ private suspend fun loadSymbols(): List<FontFamily> =
     listOf("symbols", "emoji").mapNotNull {
         try {
             FontFamily(Font(it, get("$it.ttf").await<JsAny>().toBytes()))
-        } catch (_: JsException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             null
         }
     }
