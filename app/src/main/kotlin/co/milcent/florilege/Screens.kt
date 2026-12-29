@@ -198,6 +198,9 @@ private fun Screens(
     var showHow by rememberSaveable { mutableStateOf(false) }
     var showMeetings by rememberSaveable { mutableStateOf(false) }
     var shownMemory by rememberSaveable { mutableStateOf<String?>(null) }
+    val isMemoryShown = state.memories.photos.any { it.id == shownMemory }
+    // Found again later, it must not take the place of another screen by itself.
+    LaunchedEffect(isMemoryShown) { if (!isMemoryShown) shownMemory = null }
     // From the reward: the main button of the home screen is where the finger was.
     var hasStopped by remember { mutableStateOf(false) }
     val visit = visit(state, actions)
@@ -282,7 +285,7 @@ private fun Screens(
             }
 
             // Android may bring this screen back on other photos: then it is the home screen again.
-            state.memories.photos.any { it.id == shownMemory } -> {
+            isMemoryShown -> {
                 MemoryViewer(state.memories, shownMemory.orEmpty(), canOpen = !state.isLocal, actions) {
                     shownMemory = null
                     actions.leaveMemory()

@@ -15,6 +15,7 @@ import co.milcent.florilege.immich.day
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -119,6 +120,17 @@ class MemoriesTest {
                 .map { it.day.year },
         )
         assertEquals("nothing about a photo before it is opened", listOf("month"), asked)
+    }
+
+    @Test
+    fun `what the cleaning sends to the trash leaves the home screen`() {
+        loaded().follow()
+        val gone = shown.first()
+        out += gone
+        // No scene is concerned: only the count of the photos sorted tells it.
+        state.update { it.copy(sorted = it.sorted + 1) }
+        waitFor { gone !in shown }
+        assertEquals(3, shown.size)
     }
 
     @Test

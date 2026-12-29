@@ -227,6 +227,16 @@ class RemindersTest {
     }
 
     @Test
+    fun `what was ruled out another day still ends a subject`() {
+        family(100)
+        label("mute")
+        texts["mute"] = emptyList()
+        val again = runBlocking { cleaning.look(Clutter.REMINDERS, Place(), isCleared = { it in look().cleared }) }
+        assertTrue(again.photos.isEmpty() && again.wasKnown)
+        assertEquals(Place(1), again.next)
+    }
+
+    @Test
     fun `the last page is left alone, as nothing says how far it is`() {
         repeat(Reminders.SIZE) { label("label$it") }
         assertEquals(emptyList<String>(), all())

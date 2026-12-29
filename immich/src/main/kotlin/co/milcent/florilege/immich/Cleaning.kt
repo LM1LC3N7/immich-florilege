@@ -56,22 +56,26 @@ class Cleaning(
     /** Whole pictures take a lot of memory, unlike thumbnails. */
     private val pixels = Semaphore(2)
 
-    /** One page of [size] candidates, looked at more closely unless they are [known]: often fewer photos, or none. */
+    /**
+     * One page of [size] candidates, looked at more closely unless they are [known] (answered, or about to be), or [isCleared]
+     * another day: often fewer photos, or none.
+     */
     @Throws(IOException::class)
     suspend fun look(
         clutter: Clutter,
         place: Place,
         size: Int = PAGE,
+        isCleared: (String) -> Boolean = { false },
         known: (String) -> Boolean = { false },
     ): Finds =
         withContext(Dispatchers.IO) {
             val page = source.clutter(clutter, place, size)
             val photos = page.photos.filter { !it.isProtected && !it.isStacked }
-            val new = photos.filterNot { known(it.id) }
+            val new = photos.filterNot { known(it.id) || isCleared(it.id) }
             val answers = new.map { async { looks.withPermit { isClutter(it, clutter) } } }.awaitAll()
             val found = new.filterIndexed { i, _ -> answers[i] == true }
-            // What was answered another day was found too.
-            val isDry = found.isEmpty() && new.size == photos.size
+            // What was answered another day was found too, unlike what was ruled out then.
+            val isDry = found.isEmpty() && photos.all { isCleared(it.id) || !known(it.id) }
             Finds(
                 photos = found,
                 next = if (isDry) page.otherwise else page.next,

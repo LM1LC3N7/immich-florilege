@@ -1096,6 +1096,19 @@ class ScreensTest {
         compose.onNodeWithText("Bonjour Mamie").assertExists()
     }
 
+    /** Android stopped the app behind Immich: the photos are found again later, maybe under a finger. */
+    @Test
+    fun `an old photo never opens by itself when it is found again`() {
+        showMonth()
+        openMemory(2019)
+        compose.onNodeWithText("Voir dans Immich").assertIsDisplayed()
+        shown = shown.copy(memories = MemoryState())
+        compose.onNodeWithText("Bonjour Mamie").assertExists()
+        shown = shown.copy(memories = month)
+        compose.onNodeWithText("Juin, au fil des ans").assertExists()
+        compose.onNodeWithText("Voir dans Immich").assertDoesNotExist()
+    }
+
     @Test
     fun `nothing can be kept nor trashed from a memory, and a painful one can be hidden`() {
         showMonth()

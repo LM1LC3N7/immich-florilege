@@ -101,6 +101,8 @@ class JourneyTest {
 
     @Volatile
     private var hasSmartSearch = false
+
+    @Volatile
     private var hasTrash = true
 
     /** This month in three past years: there is a photo in each. */

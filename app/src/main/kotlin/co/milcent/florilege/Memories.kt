@@ -50,7 +50,10 @@ internal class Memories(
     /** What was found or sorted meanwhile is no memory. */
     fun follow() {
         scope.launch {
-            state.distinctUntilChanged { a, b -> a.waiting == b.waiting && a.later == b.later }.collect { refresh() }
+            // The cleaning touches no scene: only the count of the photos sorted tells of it.
+            state
+                .distinctUntilChanged { a, b -> a.waiting == b.waiting && a.later == b.later && a.sorted == b.sorted }
+                .collect { refresh() }
         }
     }
 

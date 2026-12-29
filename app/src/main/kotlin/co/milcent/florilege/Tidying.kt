@@ -112,7 +112,7 @@ class Tidying(
                     val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }
                     change { it.copy(total = total) }
                 }
-                val finds = cleaning.look(clutter, place, size) { it in log || isTaken(it) }
+                val finds = cleaning.look(clutter, place, size, isCleared = log::contains, known = isTaken)
                 // Seen another day: quickly on to where it stopped.
                 size = if (finds.wasKnown) LONG_PAGE else Cleaning.PAGE
                 withContext(Dispatchers.IO) {
