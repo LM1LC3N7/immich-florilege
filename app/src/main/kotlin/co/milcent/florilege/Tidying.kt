@@ -123,8 +123,10 @@ class Tidying(
                 val next = finds.next
                 rest = FIRST_REST
                 change {
+                    // The same screen can be a label too, for the reminders.
+                    val there = it.found.mapTo(HashSet()) { photo -> photo.id }
                     it.copy(
-                        found = it.found + new,
+                        found = it.found + new.filter { photo -> photo.id !in there },
                         finished = next == null,
                         connectionLost = false,
                         seen = it.seen + finds.seen,

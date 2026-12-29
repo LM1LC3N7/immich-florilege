@@ -4,6 +4,9 @@ Les versions sortent uniquement par le workflow **Release** (Actions > Release >
 major). Il incrémente `version.properties`, range la partie `## [Unreleased]` de `CHANGELOG.md` sous la nouvelle
 version, teste, compile et signe l'APK, pousse l'étiquette `vX.Y.Z` et publie `florilege-X.Y.Z.apk`.
 
+Depuis le 29 décembre 2026, une version publiée est **immuable** (Settings > General > Releases) : ni son APK ni son étiquette ne peuvent
+plus changer. Un défaut se corrige par une nouvelle version.
+
 ## À faire une seule fois
 
 1. **Garder le dépôt public.** L'application n'a pas d'accès GitHub, et ne doit pas en contenir : dans un dépôt privé, elle ne

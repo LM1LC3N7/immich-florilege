@@ -94,6 +94,8 @@ data class UiState(
     val trashed: Int = 0,
     val aside: Int = 0,
     val tidy: TidyState? = null,
+    /** This Immich can look for the photos taken as a reminder. */
+    val hasReminders: Boolean = false,
     val phone: PhoneState = PhoneState(),
     /** The part of the library being sorted; null for all of it. */
     val selection: Selection? = null,

@@ -50,6 +50,9 @@ class PhoneSource(
 
     override fun detailed(photo: Photo) = gallery.detailed(photo)
 
+    /** Nothing reads text here, nor knows what a photo shows. */
+    override fun knows(clutter: Clutter) = clutter == Clutter.SCREENSHOTS || clutter == Clutter.BLURRED
+
     override fun clutter(
         clutter: Clutter,
         place: Place,
@@ -71,8 +74,7 @@ class PhoneSource(
                 photos.filter { it.isScreenshot && it.takenAt < now() - Cleaning.SCREENSHOT_AGE * DAY }
             }
 
-            // Nothing reads text here.
-            Clutter.RECEIPTS -> {
+            Clutter.RECEIPTS, Clutter.REMINDERS -> {
                 emptyList()
             }
 

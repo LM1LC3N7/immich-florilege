@@ -46,7 +46,9 @@ commands above before pushing.
 - **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
   has them. What is undone goes first. The answers of the trial are never applied without being asked.
 - **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves
-  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine.
+  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine. `Reminders` asks the search
+  of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
+  Measure any change of words on two search models (docs/moteur.md).
 - **Two sources, one engine**: `PhotoSource` lists the photos (`ImmichSource`, `PhoneSource`) and `Bin` removes them (`Trash`,
   `PhoneBin`). `Simulation` and `Cleaning` know nothing else. Without Immich the phone holds the only copy: say so wherever the
   trash is spoken of, and `PhoneBin` looks again that a kept photo is still there just before.

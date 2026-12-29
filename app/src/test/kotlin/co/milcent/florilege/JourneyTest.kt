@@ -31,6 +31,7 @@ import androidx.test.core.app.ApplicationProvider
 import co.milcent.florilege.engine.FaceReader
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Album
+import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.Connection
 import co.milcent.florilege.immich.ConnectionProblem
 import co.milcent.florilege.immich.Connector
@@ -99,6 +100,7 @@ class JourneyTest {
     private val tagged = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
+    private var hasSmartSearch = false
     private var hasTrash = true
 
     /** This month in three past years: there is a photo in each. */
@@ -281,7 +283,8 @@ class JourneyTest {
         val body =
             when (path) {
                 "server/features" -> {
-                    """{"trash":$hasTrash,"oauth":true,"passwordLogin":$takesPassword}"""
+                    """{"trash":$hasTrash,"oauth":true,"passwordLogin":$takesPassword,""" +
+                        """"smartSearch":$hasSmartSearch,"ocr":true}"""
                 }
 
                 "server/config" -> {
@@ -365,6 +368,11 @@ class JourneyTest {
                     } else {
                         "[]"
                     }
+                }
+
+                // Turned off since the app asked, or a key without this right.
+                "search/smart" -> {
+                    return Answer(code = 403)
                 }
 
                 "search/metadata" -> {
@@ -740,6 +748,22 @@ class JourneyTest {
         until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
         waitFor("Mettre 12 photos à la corbeille")
         assertEquals(0, model.state.value.sorted)
+    }
+
+    @Test
+    fun `an Immich that refuses the search of the reminders has none, and says no more`() {
+        hasSmartSearch = true
+        signIn()
+        waitFor("Commencer")
+        turnTrashOn()
+        until { model.state.value.hasReminders }
+        compose.runOnIdle { model.tidy(Clutter.REMINDERS) }
+        until {
+            model.state.value.tidy
+                ?.finished == true
+        }
+        val tidy = model.state.value.tidy!!
+        assertTrue(tidy.found.isEmpty() && !tidy.connectionLost)
     }
 
     @Test

@@ -67,10 +67,12 @@ L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 sé
 derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune.
 
 - **Que trier ?** Tout, une année, un été, deux dates, ou un album.
-- **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires. On touche celles à garder.
 - **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans
   Immich » l'ouvre dans l'application Immich ou, sans elle, sur votre serveur dans le navigateur. « Ne plus montrer cette photo » écarte un
   souvenir pénible : rien ne change dans Immich.
+- **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires. On touche celles à garder. Si la recherche
+  intelligente et la lecture du texte d'Immich sont allumées, aussi les photos pense-bête : étiquettes, écrans, places de parking,
+  tableaux.
 - **Corbeille** : les 30 dernières photos retirées, à reprendre une par une. Les plus anciennes sont dans la corbeille d'Immich.
 - **Comment l'application choisit** : ce qui compte, et combien. Dans une série ouverte, « Voir le choix de l'application » donne les
   points de chaque photo.

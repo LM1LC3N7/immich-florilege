@@ -15,6 +15,9 @@ une grande photothèque, et renvoie ses journaux.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
   GitHub (environnement `release`). **Ne pas en créer une autre** : le script refuse, et `--lost` obligerait tout le monde à
   désinstaller. Le dépôt est public, et s'appelle `immich-florilege` (avant : `immich-tri`, nom à ne jamais réutiliser).
+- En attente de publication, voir `[Unreleased]` : saisons, souvenirs du mois et lien vers Immich, photos pense-bête, geste de retour. Rien de
+  tout cela n'a été essayé sur un vrai téléphone. La recherche des pense-bête l'a été sur un vrai Immich 4.0.1, avec des photos publiques.
+- Les branches fusionnées sont supprimées par GitHub.
 - Ce que chaque version a changé est dans [CHANGELOG.md](../CHANGELOG.md).
 - La CI prend environ 5 min 30. La lancer sur une demande requiert un accord
   explicite (`gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=BRANCHE`). Elle ne part pas sur un brouillon.
