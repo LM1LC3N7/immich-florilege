@@ -15,6 +15,7 @@ Sur de vraies photos de famille :
 Sur un vrai téléphone :
 
 - [ ] Essayer avec TalkBack et le texte au plus grand
+- [ ] Lecture unique des pixels : confirmer le gain sur le Pixel (moitié moins de temps sur un serveur)
 - [ ] Refaire l'essai avec une personne qui découvre, avec les cartes à glisser et l'adresse d'abord
 - [ ] Photos du téléphone : essayer la corbeille, et vérifier que l'app Immich ne renvoie pas une photo retirée
 

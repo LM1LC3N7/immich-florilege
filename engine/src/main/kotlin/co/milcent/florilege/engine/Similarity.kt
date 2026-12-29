@@ -5,10 +5,10 @@ import kotlin.math.sqrt
 
 /** Compact description of a picture, kept in memory for the comparisons. */
 class Fingerprint private constructor(
-    private val gray: Gray,
-    private val color: FloatArray,
-    private val fine: Gray,
-    private val screen: ByteArray,
+    internal val gray: Gray,
+    internal val color: FloatArray,
+    internal val fine: Gray,
+    internal val screen: ByteArray,
 ) {
     /**
      * Resemblance in -1..1: the best correlation of the luminance over small shifts (a hand held
@@ -159,6 +159,7 @@ class Fingerprint private constructor(
 
     companion object {
         private const val SIZE = 32
+        private const val COLORS = 4
         private const val SHIFT = 3
         private const val MIN_VARIANCE = 4.0
 
@@ -178,13 +179,27 @@ class Fingerprint private constructor(
         private const val SCREEN_CHANGE = 0.005
 
         fun of(image: Raster) =
-            Fingerprint(
+            of(
                 image.grayExact(SIZE, SIZE),
-                image.colorGrid(4),
+                image.colorGrid(COLORS),
                 image.grayExact(FINE, FINE),
-                image.grayExact(SCREEN, SCREEN).values.let { cells ->
-                    ByteArray(cells.size) { cells[it].toInt().toByte() }
-                },
+                image.grayExact(SCREEN, SCREEN),
             )
+
+        /** Once the pixels are read, with the other measures. */
+        internal fun ask(grids: Grids): () -> Fingerprint {
+            val gray = grids.grayExact(SIZE, SIZE)
+            val color = grids.colorGrid(COLORS)
+            val fine = grids.grayExact(FINE, FINE)
+            val screen = grids.grayExact(SCREEN, SCREEN)
+            return { of(gray(), color(), fine(), screen()) }
+        }
+
+        private fun of(
+            gray: Gray,
+            color: FloatArray,
+            fine: Gray,
+            screen: Gray,
+        ) = Fingerprint(gray, color, fine, ByteArray(screen.values.size) { screen.values[it].toInt().toByte() })
     }
 }

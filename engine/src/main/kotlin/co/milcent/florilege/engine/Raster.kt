@@ -17,10 +17,7 @@ class Raster(
     fun luma(
         x: Int,
         y: Int,
-    ): Float {
-        val p = rgb[y * width + x]
-        return 0.299f * (p shr 16 and 0xFF) + 0.587f * (p shr 8 and 0xFF) + 0.114f * (p and 0xFF)
-    }
+    ): Float = luma(rgb[y * width + x])
 
     /** Luminance of a region, averaged down (never up) so that its long side is at most [maxSide]. */
     fun gray(
@@ -30,10 +27,18 @@ class Raster(
         right: Int = width,
         bottom: Int = height,
     ): Gray {
-        val scale = min(1.0, maxSide.toDouble() / max(right - left, bottom - top))
-        val w = max(1, ((right - left) * scale).roundToInt())
-        val h = max(1, ((bottom - top) * scale).roundToInt())
+        val (w, h) = fit(maxSide, right - left, bottom - top)
         return grayExact(w, h, left, top, right, bottom)
+    }
+
+    /** The size of [gray]. */
+    internal fun fit(
+        maxSide: Int,
+        width: Int = this.width,
+        height: Int = this.height,
+    ): Pair<Int, Int> {
+        val scale = min(1.0, maxSide.toDouble() / max(width, height))
+        return max(1, (width * scale).roundToInt()) to max(1, (height * scale).roundToInt())
     }
 
     /** Luminance averaged into exactly [w] x [h] cells. */
@@ -97,6 +102,8 @@ class Raster(
         }
     }
 }
+
+internal fun luma(p: Int): Float = 0.299f * (p shr 16 and 0xFF) + 0.587f * (p shr 8 and 0xFF) + 0.114f * (p and 0xFF)
 
 class Gray(
     val width: Int,

@@ -10,9 +10,19 @@ object Paper {
     fun isPage(image: Raster): Boolean = written(image) >= PAGE
 
     /** The share of the picture, 0..1, that looks written. */
-    fun written(image: Raster): Double {
-        val gray = image.grayExact(SIZE, SIZE)
-        val colors = image.colorGrid(CELLS)
+    fun written(image: Raster): Double = written(image.grayExact(SIZE, SIZE), image.colorGrid(CELLS))
+
+    /** Whether it is a page, once the pixels are read, with the other measures. */
+    internal fun ask(grids: Grids): () -> Boolean {
+        val gray = grids.grayExact(SIZE, SIZE)
+        val colors = grids.colorGrid(CELLS)
+        return { written(gray(), colors()) >= PAGE }
+    }
+
+    private fun written(
+        gray: Gray,
+        colors: FloatArray,
+    ): Double {
         val cells = (0 until CELLS * CELLS).count { isPale(colors, it) && isWritten(gray, it % CELLS, it / CELLS) }
         return cells.toDouble() / (CELLS * CELLS)
     }
