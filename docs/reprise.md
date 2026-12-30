@@ -9,10 +9,10 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (30 décembre 2026, version 0.7.5 publiée)
+## Où en est-on (30 décembre 2026, version 0.7.6 publiée)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
-- 0.7.6, en préparation : vidéos à comparer validées une par une, bouton après 30 secondes, recherche qui ne s'arrête plus ; défi du jour relevé
+- 0.7.6 : installée et approuvée par la personne. Vidéos à comparer validées une par une, bouton après 30 secondes, recherche qui ne s'arrête plus ; défi du jour relevé
   qui dit ce qui a été réussi (demandés après l'essai de la 0.7.5).
 - 0.7.5 : installée et approuvée par la personne. Un écran pour chaque trophée gagné, et un « Bravo » après chaque OK des vidéos, du ménage et des mois (demandés après l'essai de la 0.7.4).
 - 0.7.4 : approuvée par la personne et proposée à tous. Trophées des vidéos, et première page des vidéos en double plus rapide (demandés après l'essai de la 0.7.3).

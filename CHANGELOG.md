@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Corrigé
+- Corbeille : si la connexion coupait juste après l'envoi, la photo y était bien, mais n'était ni comptée ni montrée dans « Corbeille ».
+
 ## [0.7.6] - 2026-12-30
 
 ### Ajouté

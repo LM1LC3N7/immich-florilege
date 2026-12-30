@@ -10,7 +10,7 @@ data class Decision(
 
 /** What was done of it. */
 data class Applied(
-    /** Now in the trash of Immich. */
+    /** Now in the trash of Immich, even when they were there already. */
     val trashed: Set<String> = emptySet(),
     /** Not kept, but left where they are: see [Trash.apply]. */
     val spared: Int = 0,
@@ -55,25 +55,22 @@ class Trash(
     @Throws(IOException::class)
     override fun apply(decision: Decision): Applied {
         if (api.trashDays() == null) throw TrashOffException()
-        val kept = decision.kept.mapNotNull(::own)
-        val spare = (decision.spare - decision.kept).mapNotNull(::own)
+        val kept = decision.kept.mapNotNull(::own).filter { !it.isTrashed }
+        val (there, spare) = (decision.spare - decision.kept).mapNotNull(::own).partition { it.isTrashed }
+        val isWhole = kept.size == decision.kept.size
+        // The answer of the server may have been lost last time: they went there, and nothing told it.
+        val gone = if (isWhole) there.mapTo(HashSet()) { it.id } else emptySet()
         val allowed =
-            if (kept.size <
-                decision.kept.size
-            ) {
-                emptyList()
-            } else {
-                spare.filter { it.hasDate && it.toPhoto().run { !isProtected && !isStacked } }
-            }
+            spare.filter { isWhole && it.hasDate && it.toPhoto().run { !isProtected && !isStacked } }
         val to = kept.map { it.id }
         val removable = allowed.filter { to.isEmpty() || inherit(it.id, to) }
         // What stays first: cut in the middle, this must never leave a removal without the rest.
         val stay = kept + (spare - removable.toSet())
         if (stay.isNotEmpty()) api.tag(tagId(), stay.map { it.id })
-        if (removable.isEmpty()) return Applied(spared = spare.size)
+        if (removable.isEmpty()) return Applied(gone, spare.size)
         val ids = removable.map { it.id }
         api.trash(ids)
-        return Applied(ids.toSet(), spare.size - ids.size)
+        return Applied(gone + ids, spare.size - ids.size)
     }
 
     /** One photo comes back, for good: it counts as sorted, and is not proposed again. */
@@ -98,7 +95,7 @@ class Trash(
 
     private fun tagId(): String = tag ?: api.createTag(TAG).also { tag = it }
 
-    private fun own(id: String): Asset? = unlessGone { api.asset(id) }?.takeIf { it.ownerId == userId && !it.isTrashed }
+    private fun own(id: String): Asset? = unlessGone { api.asset(id) }?.takeIf { it.ownerId == userId }
 
     /**
      * An album must not lose its moment: a photo that is kept takes the place of the one that goes. False when an album
