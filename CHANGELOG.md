@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Vidéos : les copies faites par une messagerie, les vidéos très courtes, les vieux enregistrements d'écran, celles reçues par message et les
+  plus lourdes. On lance une vidéo avant de décider, et la meilleure version d'une copie reste toujours.
+- Mois par mois : revoir les photos d'un mois. Tout reste, sauf ce que l'on touche. Un mois fini est coché, et fêté.
+- Le défi du jour, sur l'accueil : une petite chose à faire, différente chaque jour. Le sauter n'enlève rien. Quatre nouveaux trophées.
+- `docs/recherche.md` : ce que propose Immich, ce que demandent les gens, et ce que l'application en fait.
+
 ## [0.6.4] - 2026-12-30
 
 ### Ajouté
