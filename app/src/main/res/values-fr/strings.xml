@@ -695,6 +695,7 @@
     <string name="options_prepared_never">Dernière préparation : pas encore.</string>
     <plurals name="options_prepared">
         <item quantity="one">Dernière préparation : %1$s. %2$d série prête.</item>
+        <item quantity="many">Dernière préparation : %1$s. %2$d séries prêtes.</item>
         <item quantity="other">Dernière préparation : %1$s. %2$d séries prêtes.</item>
     </plurals>
     <string name="videos_charge">Inutile d’attendre : la recherche continuera aussi pendant la charge du téléphone, en Wi-Fi.</string>
