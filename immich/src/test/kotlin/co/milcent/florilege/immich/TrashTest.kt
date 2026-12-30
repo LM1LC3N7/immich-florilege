@@ -30,6 +30,9 @@ class TrashTest {
 
     /** Calls to answer with an error, once each. */
     private val failures = HashMap<String, Int>()
+
+    /** Calls that are done, but whose answer is lost, once each. */
+    private val losses = HashSet<String>()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private val trash =
         Trash(ImmichApi("http://127.0.0.1:${server.address.port}", Credential.ApiKey("key")), "me")
@@ -45,7 +48,8 @@ class TrashTest {
                 Regex(
                     "\"ids\":\\[(.*?)]",
                 ).find(body)?.groupValues?.get(1).orEmpty().split(",").map { it.trim('"') }
-            val (status, answer) = failures.remove(call)?.let { it to "" } ?: answer(call, ids)
+            val given = failures.remove(call)?.let { it to "" } ?: answer(call, ids)
+            val (status, answer) = if (losses.remove(call)) 504 to "" else given
             val bytes = answer.encodeToByteArray()
             exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
@@ -200,6 +204,18 @@ class TrashTest {
         assertEquals(Applied(setOf("c"), spared = 1), trash.apply(Decision(setOf("a"), setOf("b", "c"))))
     }
 
+    /** The photo that was to stay went too: nothing tells that this answer sent the other one there. */
+    @Test
+    fun `what is in the trash already counts, unless nothing would be left`() {
+        photos.getValue("b").trashed = true
+        assertEquals(Applied(setOf("b", "c")), trash.apply(Decision(setOf("a"), setOf("b", "c"))))
+        assertEquals(Applied(setOf("b")), trash.apply(Decision(setOf("a"), setOf("b"))))
+        photos.getValue("a").trashed = true
+        assertEquals(Applied(), trash.apply(Decision(setOf("a"), setOf("b"))))
+        photos.getValue("b").owner = "partner"
+        assertEquals(Applied(), trash.apply(Decision(emptySet(), setOf("b"))))
+    }
+
     @Test
     fun `a photo gone in the meantime does not hold back the others`() {
         photos.remove("b")
@@ -252,19 +268,21 @@ class TrashTest {
         photos.getValue("b").albums += "holidays"
         trash.apply(decision)
         val steps = calls.distinct()
-        for (step in steps) {
+        for ((step, isDone) in steps.flatMap { listOf(it to false, it to true) }) {
             photos.values.forEach {
                 it.trashed = false
                 it.tags.clear()
                 it.albums.clear()
             }
             photos.getValue("b").albums += "holidays"
-            failures[step] = 503
-            try {
-                trash.apply(decision)
-            } catch (_: IOException) {
-                trash.apply(decision)
-            }
+            if (isDone) losses += step else failures[step] = 503
+            val done =
+                try {
+                    trash.apply(decision)
+                } catch (_: IOException) {
+                    trash.apply(decision)
+                }
+            assertEquals("$step: all of them are counted", Applied(setOf("b", "c")), done)
             assertEquals(step, setOf("b", "c"), gone())
             assertEquals(step, setOf("a"), tagged())
             assertEquals(step, setOf("holidays"), photos.getValue("a").albums)
