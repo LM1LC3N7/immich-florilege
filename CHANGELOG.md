@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-30
+
 ### Ajouté
 - Le défi du jour réussi a son écran : « Défi du jour relevé ! », avec ce qui a été fait (par exemple « 82 Mo de place gagnés aujourd'hui »).
 
