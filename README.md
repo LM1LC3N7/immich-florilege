@@ -144,8 +144,8 @@ Report a security issue in private: see [SECURITY.md](SECURITY.md). For anything
 project is run, so that you can judge for yourself.
 
 **What I do, as the person in charge.** I decide what the app does and what it must never do. I try the versions on my own phone and my own
-photos, and send back what goes wrong. Nothing is merged nor published without my explicit yes, each time. A risky version first
-goes out as a pre-release, which no phone is offered.
+photos, and send back what goes wrong. The AI merges and publishes with my general agreement, once every check has passed. A risky new
+feature first goes out as a pre-release, which no phone is offered.
 
 **What the AI does.** It writes the code, the tests and the documents, and says what it could not check. It never has the key that
 signs the app, nor access to my Immich: it only sees what I choose to send it.
