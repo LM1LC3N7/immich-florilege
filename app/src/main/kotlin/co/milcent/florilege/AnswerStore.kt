@@ -74,15 +74,15 @@ data class SavedAnswer(
         years = advice.photos.mapTo(HashSet(), ::year),
     )
 
-    /** One photo of the cleaning, always done for real. [better]: what stays in its place, if anything does. */
-    constructor(photo: Photo, isKept: Boolean, clutter: Clutter, day: Long, better: Photo? = null) : this(
+    /** One photo of the cleaning, always done for real. */
+    constructor(photo: Photo, isKept: Boolean, clutter: Clutter, day: Long) : this(
         confidence = Confidence.UNSURE.name,
-        photos = listOfNotNull(better?.id, photo.id),
+        photos = listOf(photo.id),
         advisedRemoval = listOf(photo.id),
-        best = (better ?: photo).id,
+        best = photo.id,
         reasons = emptyList(),
-        proposed = listOfNotNull(better?.id),
-        kept = listOfNotNull(better?.id, photo.id.takeIf { isKept }),
+        proposed = emptyList(),
+        kept = listOfNotNull(photo.id.takeIf { isKept }),
         opened = true,
         day = day,
         spareBytes = if (isKept) 0 else photo.fileSize,

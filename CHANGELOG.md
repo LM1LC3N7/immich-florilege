@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Plein écran, photos et vidéos : un bouton « i » montre les détails du fichier (date et heure, dimensions, poids, appareil, albums, nom). Il
+  reste ouvert d'une photo à l'autre, pour comparer.
+
+### Modifié
+- Vidéos en double : chaque vidéo est montrée avec toutes ses versions, comme une série de photos. On voit celle qui reste, les copies, et
+  pour chacune la durée, les dimensions et le poids. « Comparer » les met côte à côte, avec leurs albums. Avant, seule la copie était montrée.
+- Les autres vidéos sont montrées plus grandes, avec leurs dimensions et leur date.
+
+### Corrigé
+- Vidéos très courtes : la partie animée d'une photo (iPhone, Pixel), quand Immich ne l'a pas reliée à sa photo, n'est plus proposée.
+
+### Sécurité
+- Version web à côté d'Immich : nginx 1.30.9, image officielle, toujours sans droits d'administrateur. L'ancienne image n'était plus mise à
+  jour depuis octobre. À relancer avec `docker compose up -d`, ou en refaisant l'image.
+
 ## [0.7.1] - 2026-12-30
 
 ### Ajouté

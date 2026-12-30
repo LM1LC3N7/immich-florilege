@@ -10,6 +10,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 import kotlin.random.Random
 
 /** On the wall where it was taken. */
@@ -322,7 +323,28 @@ class ImmichSource(
                 place.pass < passes.lastIndex -> Place(place.pass + 1)
                 else -> null
             }
-        return ClutterPage(own(page.items), next, page.items.size)
+        val photos = own(page.items)
+        return ClutterPage(if (clutter == Clutter.VIDEO_SHORT) alone(photos) else photos, next, page.items.size)
+    }
+
+    /**
+     * Without those that are the moving part of a photo, filmed with it and called like it. Immich hides them once it has put
+     * both together, which it does not do for all the ways to send them.
+     */
+    private fun alone(films: List<Photo>): List<Photo> {
+        val photos =
+            films
+                .filter { it.duration in 1 until Cleaning.SHORT_VIDEO }
+                .map { it.fileName.substringBeforeLast('.') + "." }
+                .distinct()
+                .chunked(NAMES)
+                .flatMap { names ->
+                    val called = names.map { SearchBranch(Pattern(startsWith = it)) }
+                    own(api.search(SearchFilter(trashedAt = IsNull(true), or = called), null, FILMS).items)
+                }.groupBy { it.stem }
+        return films.filter { film ->
+            photos[film.stem].orEmpty().none { abs(it.takenAt - film.takenAt) <= WITH_PHOTO }
+        }
     }
 
     /** The library holds far fewer videos than photos: they are compared all together. */
@@ -432,6 +454,12 @@ class ImmichSource(
     private companion object {
         val FILM = Equals("VIDEO")
         const val FILMS = 1_000
+
+        /** Asked for together. */
+        const val NAMES = 50
+
+        /** A day: many videos give their time in UTC, unlike the photos. The names of a camera come again much later. */
+        const val WITH_PHOTO = 86_400_000L
 
         /** Three seconds, by the best of the phones. */
         const val SHORT_FILE = 60_000_000L

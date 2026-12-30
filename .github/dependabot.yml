@@ -31,6 +31,14 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      # The odd ones (1.31) are for trying: we stay on the stable 1.30, whose fixes come at the same time. The next one (1.32) is taken
+      # by hand, here, in the Dockerfile and in compose.yml.
+      - dependency-name: nginx
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Java 21 everywhere: the CI, the Dockerfile and the documentation change together.
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
     groups:
       web-server:
         patterns: ["*"]

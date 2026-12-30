@@ -693,7 +693,15 @@
     <string name="videos_wait">Looking at the length, the weight and the name of your videos.</string>
     <string name="videos_touch">Touch the videos to keep. The others go to the trash. The triangle plays them.</string>
     <string name="videos_keep_all">Keep all these videos</string>
-    <string name="videos_better">Stays: %1$s</string>
+    <string name="videos_touch_copies">The best version ✓ is kept. Touch a video to play it, or compare the versions side by side.</string>
+    <plurals name="videos_compare">
+        <item quantity="one">See %1$d version</item>
+        <item quantity="other">Compare the %1$d versions</item>
+    </plurals>
+    <string name="vote_text_films">Touch the videos to keep.</string>
+    <string name="facts">Details of the file</string>
+    <string name="facts_no_album">In no album</string>
+    <string name="facts_albums">Albums: %1$s</string>
     <string name="tidy_touch_going">Everything stays. Touch only what can go to the trash.</string>
     <string name="tidy_keep_page">Keep everything and go on</string>
     <string name="tidy_undo_page">Take back the last page</string>

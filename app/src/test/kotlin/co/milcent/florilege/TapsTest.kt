@@ -149,6 +149,7 @@ class TapsTest {
             joinFamily = { done += "joinFamily" },
             leaveFamily = { done += "leaveFamily" },
             stayInFamily = { done += "stayInFamily" },
+            albumsOf = { null },
             picture = { _, _ -> null },
         )
 

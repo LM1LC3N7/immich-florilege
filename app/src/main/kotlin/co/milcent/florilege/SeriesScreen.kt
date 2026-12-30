@@ -97,7 +97,7 @@ internal fun SeriesScreen(
             val now = state.kept(scene)
             actions.change(scene, if (id in now) now - id else now + id)
         }
-        PhotoViewer(series, shown, state::kept, state.trash, actions.picture, toggle) {
+        PhotoViewer(series, shown, state::kept, state.trash, actions.picture, toggle, albums = actions.albumsOf) {
             if (it != shown.first) list.requestScrollToItem(it + 1)
             enlarged = null
         }
@@ -113,6 +113,7 @@ internal fun SeriesScreen(
             state.trash,
             actions.picture,
             actions.change,
+            actions.albumsOf,
             onLeave = {
                 // Back to the scene last seen, below the title.
                 if (it != scene) list.requestScrollToItem(it + 1)
@@ -223,7 +224,7 @@ internal fun Trouble(text: Int) =
     )
 
 @Composable
-private fun SceneCard(
+internal fun SceneCard(
     advice: Advice,
     position: String,
     kept: Set<String>,
@@ -233,6 +234,7 @@ private fun SceneCard(
     onOpen: () -> Unit,
 ) {
     val photos = advice.photos
+    val isFilm = photos.first().isVideo
     val change = stringResource(R.string.series_change)
     val colors = MaterialTheme.colorScheme
     Card(
@@ -272,9 +274,16 @@ private fun SceneCard(
                         if (advice.isRare) stringResource(R.string.series_rare) else "",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                // The same picture each time: only this tells them apart.
+                if (isFilm) photos.forEach { Version(it, it.id in kept, toTrash) }
             }
             // The whole card opens it too, but nothing says so.
-            val compare = pluralStringResource(R.plurals.series_compare, photos.size, photos.size)
+            val compare =
+                pluralStringResource(
+                    if (isFilm) R.plurals.videos_compare else R.plurals.series_compare,
+                    photos.size,
+                    photos.size,
+                )
             val said = "$compare, $position"
             SmallButton(
                 R.drawable.ic_compare,
@@ -285,6 +294,23 @@ private fun SceneCard(
             )
         }
     }
+}
+
+/** One version of a video, and what becomes of it. */
+@Composable
+private fun Version(
+    film: Photo,
+    isKept: Boolean,
+    toTrash: Boolean,
+) = Row(
+    Modifier.semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    val state = stringResource(if (isKept) R.string.photo_kept else R.string.photo_not_kept)
+    val mark = Modifier.semantics { contentDescription = state }
+    if (isKept) Tick(24.dp, mark) else Leaving(24.dp, toTrash, mark)
+    Text(fileSize(film), fontWeight = if (isKept) FontWeight.SemiBold else null)
 }
 
 /**
@@ -305,10 +331,10 @@ private fun Slides(
     val pager = rememberPagerState(first) { photos.size }
     // Upright photos get an upright place: cut to a square, they often lose a head.
     val isTall = photos[first].isTall
-    val enlarge = stringResource(R.string.photo_zoom)
+    val enlarge = stringResource(if (photos[first].isVideo) R.string.film_play else R.string.photo_zoom)
     val tile: @Composable (Int, Modifier, Dp, Boolean?) -> Unit = { index, modifier, corner, isPlaceTall ->
         val photo = photos[index]
-        val name = stringResource(R.string.photo_name, index + 1) + ", " + position
+        val name = stringResource(photo.called, index + 1) + ", " + position
         val state = stringResource(if (photo.id in kept) R.string.photo_kept else R.string.photo_not_kept)
         val touched =
             modifier
@@ -363,6 +389,7 @@ private fun Tile(
         val mark = Modifier.align(Alignment.BottomEnd).padding(if (isPlaceTall == null) 5.dp else 8.dp)
         val size = if (isPlaceTall == null) 22.dp else 32.dp
         if (kept) Tick(size, mark) else Leaving(size, toTrash, mark)
+        if (photo.isVideo && isPlaceTall != null) FilmMark(photo, Modifier.align(Alignment.BottomStart).padding(8.dp))
     }
 }
 
@@ -390,4 +417,4 @@ private val SMALL = 58.dp
 internal const val LOOK = 1_000L
 
 /** Two scenes side by side on a phone on its side, one when it is upright. */
-private val CARD = 240.dp
+internal val CARD = 240.dp

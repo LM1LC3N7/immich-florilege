@@ -17,6 +17,7 @@ val shared by tasks.registering(TakeShared::class) {
         "Challenge",
         "Confetti",
         "FamilyScreen",
+        "FileFacts",
         "HowScreen",
         "Layouts",
         "MemoryScreens",

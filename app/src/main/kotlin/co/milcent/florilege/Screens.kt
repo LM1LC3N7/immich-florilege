@@ -166,6 +166,7 @@ class Actions(
     val joinFamily: (SharedAlbum) -> Unit,
     val leaveFamily: () -> Unit,
     val stayInFamily: () -> Unit,
+    val albumsOf: suspend (id: String) -> List<String>?,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */

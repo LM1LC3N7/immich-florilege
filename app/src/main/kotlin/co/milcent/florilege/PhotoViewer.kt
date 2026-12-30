@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -151,10 +152,12 @@ internal fun PhotoViewer(
     words: ((id: String) -> Int)? = null,
     trouble: Int? = null,
     films: Films? = null,
+    /** See [FileFacts]; null where nothing is known of the files. */
+    albums: (suspend (id: String) -> List<String>?)? = null,
     onClose: (scene: Int) -> Unit,
 ) = DarkTheme {
     LightSystemIcons()
-    Viewer(series, first, kept, toTrash, picture, onToggle, words, trouble, films, onClose)
+    Viewer(series, first, kept, toTrash, picture, onToggle, words, trouble, films, albums, onClose)
 }
 
 @Composable
@@ -168,8 +171,11 @@ private fun Viewer(
     words: ((id: String) -> Int)?,
     trouble: Int?,
     films: Films?,
+    albums: (suspend (id: String) -> List<String>?)?,
     onClose: (scene: Int) -> Unit,
 ) {
+    // Still there for the next photo: that is how two of them are compared.
+    var tells by rememberSaveable { mutableStateOf(false) }
     val pages = remember(series) { series.flatMapIndexed { s, scene -> scene.photos.indices.map { s to it } } }
     val pager = rememberPagerState(pages.indexOf(first).coerceAtLeast(0)) { pages.size }
     // Android may bring this screen back on other scenes.
@@ -215,6 +221,11 @@ private fun Viewer(
     val controls: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             trouble?.let { Trouble(it) }
+            if (tells && albums != null) {
+                Box(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
+                    FileFacts(advice.photos[photo], albums)
+                }
+            }
             val isKept = id in kept(advice)
             if (words == null) {
                 KeepOrNot(id, isKept, toTrash) {
@@ -233,7 +244,14 @@ private fun Viewer(
             Arrows(pager, stringResource(place, photo + 1, advice.photos.size))
         }
     }
-    FullScreen({ onClose(scene) }, photos, position, controls)
+    val corner = @Composable {
+        if (albums != null) {
+            FilledTonalIconToggleButton(tells, { tells = it }, Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_info), stringResource(R.string.facts))
+            }
+        }
+    }
+    FullScreen({ onClose(scene) }, photos, position, corner, controls)
 }
 
 /** One photo after the other; zoomed in, a finger moves inside the photo. */
@@ -278,6 +296,8 @@ internal fun FullScreen(
     onBack: () -> Unit,
     photos: @Composable (Modifier) -> Unit,
     position: @Composable (Modifier) -> Unit,
+    /** On the other side of the way back. */
+    corner: @Composable () -> Unit = {},
     controls: @Composable (Modifier) -> Unit,
 ) {
     // Where all the ways back are, and far from the buttons of the scene below.
@@ -288,6 +308,7 @@ internal fun FullScreen(
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     photos(Modifier.fillMaxSize())
                     Box(Modifier.padding(12.dp)) { back() }
+                    Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { corner() }
                 }
                 Column(
                     Modifier.width(SIDE).verticalScroll(rememberScrollState()),
@@ -306,7 +327,7 @@ internal fun FullScreen(
                     back()
                     position(Modifier.weight(1f))
                     // As wide as the way back: the words stay in the middle.
-                    Spacer(Modifier.width(48.dp))
+                    Box(Modifier.width(48.dp)) { corner() }
                 }
                 photos(Modifier.weight(1f).fillMaxWidth())
                 controls(Modifier.widthIn(max = WIDEST))

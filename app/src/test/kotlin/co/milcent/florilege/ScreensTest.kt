@@ -187,6 +187,7 @@ class ScreensTest {
             joinFamily = { done += "joinFamily" },
             leaveFamily = { done += "leaveFamily" },
             stayInFamily = { done += "stayInFamily" },
+            albumsOf = { if (it == "c0") listOf("Vacances", "Mamie") else emptyList() },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -1724,18 +1725,40 @@ class ScreensTest {
         save("40-videos")
         compose.onNodeWithText("Vidéos en double").performClick()
         assertEquals(listOf<Any>(Clutter.VIDEO_COPIES), done)
-        val copies = listOf(film("b0", 65, 4_000_000), film("b1", 8, 900_000))
-        val better = mapOf("b0" to film("c0", 65, 85_000_000), "b1" to film("c1", 8, 12_000_000))
+        val stays = listOf(film("c0", 65, 85_000_000), film("c1", 8, 12_000_000))
+        val sent = listOf(film("b0", 65, 4_000_000), film("b1", 8, 900_000)).map { it.copy(width = 640, height = 360) }
+        val copies = listOf(stays[0], sent[0], stays[1], sent[1])
+        val better = mapOf("b0" to stays[0], "b1" to stays[1])
         shown =
             shown.copy(tidy = TidyState(Clutter.VIDEO_COPIES, copies, setOf("b1"), finished = true, better = better))
         compose.onNodeWithText("Mettre 1 vidéo à la corbeille").assertIsDisplayed()
-        compose.onNodeWithText("1:05 · 4", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Reste : 85", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("1:05 · 1920 × 1080 · 85", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("1:05 · 640 × 360 · 4", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("1 gardée sur 2").assertIsDisplayed()
         save("41-videos-doubles")
-        compose.onNodeWithContentDescription("Voir la vidéo 1").performClick()
+        compose.onNodeWithContentDescription("Comparer les 2 versions, Vidéo 1 sur 2").performClick()
+        compose.onNodeWithContentDescription("Vidéo 1").assertIsOn()
+        compose.onNodeWithContentDescription("Vidéo 2").assertIsOff()
+        compose.onNodeWithText("Albums : Vacances, Mamie").assertIsDisplayed()
+        compose.onNodeWithText("Voir le choix de l’application").assertDoesNotExist()
+        save("41-videos-versions")
+        compose.onNodeWithText("Les garder toutes").performClick()
+        assertEquals("only what changes", "b0", done.last())
+        compose.onNodeWithContentDescription("Retour").performClick()
+        compose.onNodeWithContentDescription("Comparer les 2 versions, Vidéo 1 sur 2").performClick()
+        compose.onNodeWithContentDescription("Lire, Vidéo 2").performClick()
         // Nothing to play it with here.
         compose.onNodeWithText("Cette vidéo ne peut pas être lue ici", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Détails du fichier").performClick()
+        compose.onNodeWithText("Dans aucun album").assertIsDisplayed()
+        compose.onNodeWithText("b0.mp4").assertExists()
+        save("41-videos-details")
+        compose.onNodeWithContentDescription("Photo précédente").performClick()
+        compose.onNodeWithText("Albums : Vacances, Mamie").assertIsDisplayed()
+        compose.onNodeWithText("Dans aucun album").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Photo suivante").performClick()
         keepOrNot().performClick()
+        compose.onNodeWithContentDescription("Retour").performClick()
         compose.onNodeWithContentDescription("Retour").performClick()
         assertEquals("b0", done.last())
         val heavy = listOf(film("b0", 600, 3_400_000_000), film("b1", 300, 1_200_000_000), film("b2", 60, 400_000_000))

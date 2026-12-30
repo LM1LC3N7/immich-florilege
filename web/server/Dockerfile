@@ -14,7 +14,10 @@ COPY --from=faces /src/web/faces/target/wasm32-unknown-unknown/release/florilege
 RUN --mount=type=cache,target=/root/.gradle cd web && ../gradlew -p . --no-daemon -Pfaces=/faces.wasm site \
     && chmod -R u=rwX,go=rX build/site
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# The official one: the image made to run without root waits for months before a security fix.
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+RUN chown -R nginx:nginx /etc/nginx/conf.d /run /var/cache/nginx
+USER 101:101
 EXPOSE 8080
 HEALTHCHECK CMD wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 NGINX_ENVSUBST_FILTER="IMMICH_URL|NGINX_LOCAL_RESOLVERS"

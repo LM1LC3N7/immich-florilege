@@ -793,33 +793,57 @@ class TriViewModel(
     /** Null for the photos of the phone alone. */
     fun film(id: String): Film? = library.link?.takeIf { !library.isLocal }?.let { Film(it.api(), id) }
 
+    /** The names of the albums where this photo is; null when they are not known, as for those of the phone. */
+    suspend fun albumsOf(id: String): List<String>? {
+        val link = library.link?.takeIf { !library.isLocal } ?: return null
+        return try {
+            withContext(Dispatchers.IO) { link.api().albumNames(id) }
+        } catch (e: IOException) {
+            journal.log("Albums of a photo", e)
+            null
+        }
+    }
+
     fun leaveTidy() = tidying.close()
 
     fun keepTidy(id: String) = tidying.toggle(id)
 
-    /** OK for the page of the cleaning: each photo is an answer of its own, one that fails does not hold the others. */
+    /**
+     * OK for the page of the cleaning: each photo, or each video in all its versions, is an answer of its own. One that fails does
+     * not hold the others.
+     */
     fun acceptTidy(page: List<Photo>) {
         val tidy = state.value.tidy ?: return
         val clutter = tidy.clutter
         val (photos, kept) = tidying.accept(page) ?: return
         journal.note("Cleaning $clutter: ${photos.size} seen, ${kept.size} kept")
         val today = LocalDate.now().toEpochDay()
-        // Where all is kept, what stays is no answer: the photos can still be compared, see [Tidying.accept].
-        val given = if (clutter.isKept) photos.filter { it.id !in kept } else photos
-        if (given.isNotEmpty()) {
-            answers.add(given.map { SavedAnswer(it, it.id in kept, clutter, today, tidy.better[it.id]) })
-        }
+        val given =
+            if (clutter == Clutter.VIDEO_COPIES) {
+                tidy.scenes.map { scene ->
+                    val stays = scene.photos.mapNotNullTo(HashSet()) { film -> film.id.takeIf { it in kept } }
+                    SavedAnswer(scene, stays, opened = true, today, real = true).copy(clutter = clutter.name)
+                }
+            } else {
+                // Where all is kept, what stays is no answer: the photos can still be compared, see [Tidying.accept].
+                val answered = if (clutter.isKept) photos.filter { it.id !in kept } else photos
+                answered.map { SavedAnswer(it, it.id in kept, clutter, today) }
+            }
+        if (given.isNotEmpty()) answers.add(given)
         refresh { it }
         sending.send()
     }
 
     fun backTidy() {
-        val better =
-            state.value.tidy
-                ?.better
-                .orEmpty()
+        val tidy = state.value.tidy ?: return
         val page = tidying.goBack() ?: return
-        answers.save(answers.session.without(page.map { setOfNotNull(better[it.id]?.id, it.id) }))
+        val sets =
+            if (tidy.clutter == Clutter.VIDEO_COPIES) {
+                tidy.copy(found = page).scenes.map { scene -> scene.photos.mapTo(HashSet()) { it.id } }
+            } else {
+                page.map { setOf(it.id) }
+            }
+        answers.save(answers.session.without(sets))
         refresh { it }
         sending.send()
     }

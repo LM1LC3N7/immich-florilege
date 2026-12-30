@@ -48,7 +48,15 @@ class CleaningTest {
             val body = exchange.requestBody.readBytes().decodeToString()
             if (path != "tags") bodies += body
             val text = texts[path.removePrefix("assets/").removeSuffix("/ocr")].orEmpty()
-            val found = if (""""withStacked":false""" in body) items - stacked.toSet() else items
+            val there = if (""""withStacked":false""" in body) items - stacked.toSet() else items
+            // The photos that a short video may belong to are asked for by their name.
+            val names = Regex(""""startsWith":"([^"]*\.)"""").findAll(body).map { it.groupValues[1] }.toList()
+            val found =
+                if (names.isEmpty()) {
+                    there
+                } else {
+                    there.filter { "video/mp4" !in it && names.any { name -> """"originalFileName":"$name""" in it } }
+                }
             val answer =
                 when {
                     path == "tags" -> """[{"id":"t","value":"${Trash.TAG}"},{"id":"old","value":"Tri photos"}]"""
@@ -232,12 +240,30 @@ class CleaningTest {
         film("long", 60_000)
         film("unknown", 0)
         assertEquals(listOf("short"), found(Clutter.VIDEO_SHORT))
-        assertTrue(""""type":{"eq":"VIDEO"}""" in bodies.last())
-        assertTrue(""""hasAlbums":{"eq":false}""" in bodies.last())
+        assertTrue(""""type":{"eq":"VIDEO"}""" in bodies.first())
+        assertTrue(""""hasAlbums":{"eq":false}""" in bodies.first())
         assertEquals(listOf("short", "long", "unknown"), found(Clutter.VIDEO_LARGE))
         assertTrue(""""orderBy":{"direction":"desc","field":"fileSizeInBytes"}""" in bodies.last())
         assertFalse("kept once, it is still heavy", "tagIds" in bodies.last())
         assertTrue("nothing downloaded", read.isEmpty())
+    }
+
+    /** The iPhone films with each photo, and Immich does not always put the two together. */
+    @Test
+    fun `the moving part of a photo is no short video`() {
+        cursor = "null"
+        film("live", 2_900, "IMG_7002.MOV")
+        film("alone", 1_400, "IMG_7003.MOV")
+        add("photo", "IMG_7002.HEIC")
+        add("other", "IMG_70031.HEIC")
+        assertEquals(listOf("alone"), found(Clutter.VIDEO_SHORT))
+        assertTrue(""""or":[{"originalFileName":{"startsWith":"IMG_7002."}}""" in bodies.last())
+        // A video often gives its time in UTC.
+        items[0] = items[0].replace("T10:00:00", "T08:00:01")
+        assertEquals(listOf("alone"), found(Clutter.VIDEO_SHORT))
+        // Years later the names of a camera start again.
+        items[0] = items[0].replace("2020-01-01", "2023-01-01")
+        assertEquals(listOf("live", "alone"), found(Clutter.VIDEO_SHORT))
     }
 
     @Test

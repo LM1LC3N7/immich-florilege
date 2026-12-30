@@ -36,18 +36,6 @@ class ChallengeTest {
         assertTrue(Challenge.of(month, Session().withMonth("2020-06", month), hasTrash = true).isWon)
     }
 
-    /** The better version is kept by the same answer: with it gone, nothing would be removed. */
-    @Test
-    fun `a copy goes for the sake of the better one`() {
-        val answer = SavedAnswer(photo, isKept = false, Clutter.VIDEO_COPIES, space, better = photo.copy(id = "best"))
-        assertEquals(setOf("best"), answer.decision.kept)
-        assertEquals(setOf("copy"), answer.decision.spare)
-        assertEquals(60_000_000L, answer.spareBytes)
-        assertEquals(1, Session(listOf(answer)).cleaned)
-        val both = SavedAnswer(photo, isKept = true, Clutter.VIDEO_COPIES, space, better = photo.copy(id = "best"))
-        assertEquals(emptySet<String>(), both.spare)
-    }
-
     @Test
     fun `months and challenges won add up with those of another phone`() {
         val here = Session().withMonth("2020-06", 5).withMonth("2020-06", 9).withWin(5)

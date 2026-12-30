@@ -18,8 +18,9 @@ Sur un vrai téléphone :
 - [ ] Lecture unique des pixels : confirmer le gain sur le Pixel (moitié moins de temps sur un serveur)
 - [ ] Lire une vidéo depuis « Vidéos », en Wi-Fi et en 4G ; finir un mois ; relever un défi
 - [ ] Refaire l'essai avec une personne qui découvre, avec les cartes à glisser et l'adresse d'abord
-- [ ] Chiffres gardés dans Immich : réinstaller l'application et les retrouver. En famille : essayer à deux comptes, dont un que l'application
-  ajoute seule à l'album
+- [x] Chiffres gardés dans Immich : réinstaller l'application et les retrouver
+- [x] En famille : essayer à deux comptes, dont un que l'application ajoute seule à l'album (0.7.1)
+- [ ] En famille : se retirer, et vérifier que l'application n'y revient pas à l'ouverture suivante
 - [ ] Photos du téléphone : essayer la corbeille, et vérifier que l'app Immich ne renvoie pas une photo retirée
 
 ## Avant de l'annoncer à la communauté

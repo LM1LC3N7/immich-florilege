@@ -201,6 +201,7 @@ internal fun TriRoot(
                     joinFamily = model::joinFamily,
                     leaveFamily = model::leaveFamily,
                     stayInFamily = model::stayInFamily,
+                    albumsOf = model::albumsOf,
                     picture = { id, large -> model.pictures?.load(id, large) },
                 ),
         )

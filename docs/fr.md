@@ -75,6 +75,7 @@ derniers, un par un. Pour changer une série, la toucher. On peut garder plusieu
   pense-bête : étiquettes, écrans, parkings, tableaux.
 - **Vidéos** : les copies faites par une messagerie (la meilleure reste), les très courtes, les vieux enregistrements d'écran, celles
   reçues par message, et les plus lourdes, là où se trouve le plus de place. Le triangle lance la vidéo avant de décider.
+  Les copies sont montrées avec celle qui reste : durée, dimensions, poids et albums de chacune.
 - **Mois par mois** : toutes les photos d'un mois, page par page. Tout reste, sauf ce que l'on touche.
 - **Le défi du jour** : une petite chose à faire, différente chaque jour. Rien n'est perdu si on la saute.
 - **Vos chiffres** (photos triées, place gagnée, trophées) reviennent tout seuls si l'application est réinstallée, ou si vous triez sur

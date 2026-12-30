@@ -62,7 +62,9 @@ des premières séries, une seule fois). « Ça suffit pour l'instant » est tou
   vient en premier.
 - Vidéos et « Mois par mois » sont deux parties à part. Là où l'on revoit tout (un mois, les vidéos les plus lourdes), rien n'est pâle au
   départ : seul ce que l'on touche part, et porte la petite corbeille. Sans rien toucher, le bouton dit « Tout garder et continuer ».
-- Une vidéo se lance avant de décider ; sa durée et son poids sont écrits dessous, avec le poids de celle qui reste.
+- Une vidéo se lance avant de décider ; sa durée, ses dimensions et son poids sont écrits dessous. Une vidéo en double est toujours montrée
+  avec celle qui reste, dans les écrans des séries : la copie seule ne se comprenait pas (remarque de la personne, 30 décembre 2026).
+- Les détails d'un fichier sont derrière le « i » du plein écran, fermés au départ : utiles à qui compare, inutiles aux autres.
 - Duel (deux photos à la fois, 0.6.3) : retiré en 0.7.0. Sur un téléphone, deux photos côte à côte sont trop petites, et le plein écran,
   où l'on glisse d'une photo à l'autre, compare mieux (remarque de la personne, 30 décembre 2026).
 - Un envoi en attente se fait seul ; la personne n'a rien à relancer.

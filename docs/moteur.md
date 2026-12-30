@@ -172,7 +172,7 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 | Images reçues par message | Nom donné par WhatsApp, Signal ou Messenger, aucun appareil photo ; de 3 à 29 mots lus, aucun pour la famille ; plus de 6 mois |
 | Photos pense-bête | Recherche d'Immich par le sens, puis texte lu ; prises par un appareil photo, plus de 6 mois (`Reminders`) |
 | Vidéos en double | Même forme. Filmées au même moment (2 s) : durée à 1 s près et vignettes proches. À une autre date : durée à 0,2 s près, vignettes très proches, et taille différente ou même nom. La plus grande reste |
-| Vidéos très courtes | Moins de 3 secondes |
+| Vidéos très courtes | Moins de 3 secondes, sauf la partie animée d'une photo : même nom qu'une photo prise à moins d'un jour (l'heure d'une vidéo est souvent en temps universel). Immich cache lui-même celles qu'il a reliées |
 | Enregistrements d'écran | Nom du fichier ; plus de 30 jours |
 | Vidéos reçues par message | Nom donné par la messagerie ; plus de 6 mois |
 | Vidéos les plus lourdes, mois par mois | Aucun choix : tout reste, sauf ce que la personne touche |

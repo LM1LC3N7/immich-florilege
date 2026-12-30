@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Confidence
@@ -256,19 +257,49 @@ private fun TidyPage(
     actions: Actions,
 ) {
     val page = tidy.page
+    val isCopies = tidy.clutter == Clutter.VIDEO_COPIES
+    val scenes =
+        remember(page) {
+            when {
+                isCopies -> tidy.scenes
+                page.isEmpty() -> emptyList()
+                else -> listOf(asScene(page))
+            }
+        }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    // The video whose versions are side by side.
+    var compare by rememberSaveable { mutableStateOf<String?>(null) }
     val open = page.indexOfFirst { it.id == opened }
     if (open >= 0) {
-        val all = remember(page) { listOf(asScene(page)) }
+        val scene = scenes.indexOfFirst { page[open] in it.photos }
         PhotoViewer(
-            all,
-            0 to open,
+            scenes,
+            scene to scenes[scene].photos.indexOf(page[open]),
             { tidy.kept },
             state.trash,
             actions.picture,
             onToggle = { _, id -> actions.keepTidy(id) },
             onClose = { opened = null },
             films = actions.films,
+            albums = actions.albumsOf,
+        )
+        return
+    }
+    val compared = scenes.indexOfFirst { it.key == compare }
+    if (isCopies && compared >= 0) {
+        SceneScreen(
+            scenes,
+            compared,
+            tidy::keptOf,
+            alwaysExplain = false,
+            state.trash,
+            actions.picture,
+            onChange = { scene, choice ->
+                scene.photos.filter { (it.id in choice) != tidy.isKept(it.id) }.forEach { actions.keepTidy(it.id) }
+            },
+            actions.albumsOf,
+            actions.films,
+            onLeave = { compare = null },
         )
         return
     }
@@ -304,6 +335,7 @@ private fun TidyPage(
                 } else {
                     val touch =
                         when {
+                            isCopies -> R.string.videos_touch_copies
                             tidy.clutter.isKept -> R.string.tidy_touch_going
                             tidy.clutter.isVideo -> R.string.videos_touch
                             else -> R.string.tidy_touch
@@ -315,7 +347,25 @@ private fun TidyPage(
                 if (tidy.connectionLost) Trouble(R.string.tidy_lost)
                 TidyUndo(tidy, actions)
             },
+            // A video is told by its picture and by what is written below: both need more room.
+            least =
+                if (isCopies) {
+                    CARD
+                } else if (tidy.clutter.isVideo) {
+                    FILM
+                } else {
+                    SMALL
+                },
         ) {
+            if (isCopies) {
+                itemsIndexed(scenes, key = { _, it -> it.key }) { index, scene ->
+                    val position = stringResource(R.string.film_position, index + 1, scenes.size)
+                    SceneCard(scene, position, tidy.keptOf(scene), state.trash, actions.picture, {
+                        opened = scene.photos[it].id
+                    }) { compare = scene.key }
+                }
+                return@PhotoGrid
+            }
             itemsIndexed(page, key = { _, it -> it.id }) { index, photo ->
                 TidyTile(photo, index + 1, tidy, actions.picture, onOpen = { opened = photo.id }) {
                     haptics.performHapticFeedback(toggleFeedback(!tidy.isKept(photo.id)))
@@ -390,31 +440,15 @@ private fun TidyTile(
             Icon(painterResource(if (photo.isVideo) R.drawable.ic_play else R.drawable.ic_enlarge), name)
         }
     }
-    if (photo.isVideo) FilmFacts(photo, tidy.better[photo.id])
-}
-
-/** Its length and its weight; for a copy, the weight of the one that stays too. */
-@Composable
-private fun FilmFacts(
-    film: Photo,
-    better: Photo?,
-) {
-    val context = LocalContext.current
-    val size = Formatter.formatShortFileSize(context, film.fileSize)
-    val text = MaterialTheme.typography.labelLarge
-    Column(Modifier.fillMaxWidth().padding(4.dp)) {
-        Text(filmLength(film.duration) + " · " + size, style = text)
-        if (better != null) {
-            val left = stringResource(R.string.videos_better, Formatter.formatShortFileSize(context, better.fileSize))
-            Text(left, color = MaterialTheme.colorScheme.onSurfaceVariant, style = text)
-        }
+    if (photo.isVideo) {
+        Text(fileSize(photo), Modifier.padding(4.dp), style = MaterialTheme.typography.labelLarge)
+        Text(
+            moment(photo.takenAt),
+            Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
-}
-
-/** "1:05". */
-internal fun filmLength(milliseconds: Long): String {
-    val seconds = (milliseconds + 500) / 1_000
-    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }
 
 /** For the full screen, which goes through the photos of a scene. */
@@ -426,10 +460,11 @@ private fun PhotoGrid(
     grid: LazyGridState,
     modifier: Modifier,
     header: @Composable () -> Unit,
+    least: Dp = SMALL,
     photos: LazyGridScope.() -> Unit,
 ) = LazyVerticalGrid(
     // Three across on a phone, four in three rows elsewhere: the whole page is seen before the OK.
-    Across(110.dp, 4),
+    Across(least, 4),
     modifier,
     grid,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -573,3 +608,8 @@ internal fun RemovedScreen(
         }
     }
 }
+
+private val SMALL = 110.dp
+
+/** Two across on a phone. */
+private val FILM = 150.dp

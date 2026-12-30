@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.engine.Advice
+import co.milcent.florilege.engine.Photo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -77,6 +78,8 @@ internal fun SceneScreen(
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     onChange: (Advice, Set<String>) -> Unit,
+    albums: suspend (id: String) -> List<String>?,
+    films: Films? = null,
     onLeave: (Int) -> Unit,
 ) {
     val pager = rememberPagerState(first) { series.size }
@@ -92,7 +95,7 @@ internal fun SceneScreen(
     }
     val shown = enlarged
     if (shown != null) {
-        PhotoViewer(series, shown, kept, toTrash, picture, toggle) { scene ->
+        PhotoViewer(series, shown, kept, toTrash, picture, toggle, films = films, albums = albums) { scene ->
             enlarged = null
             pager.requestScrollToPage(scene)
         }
@@ -156,6 +159,7 @@ internal fun SceneScreen(
                 explain,
                 series.size > 1,
                 picture,
+                albums,
                 onToggle = { toggle(series[page], it) },
                 onEnlarge = { enlarged = page to it },
                 onExplain = { explain = !explain },
@@ -194,12 +198,14 @@ private fun SceneGrid(
     explain: Boolean,
     canSlide: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
+    albums: suspend (id: String) -> List<String>?,
     onToggle: (String) -> Unit,
     onEnlarge: (Int) -> Unit,
     onExplain: () -> Unit,
     header: @Composable () -> Unit,
     footer: @Composable () -> Unit,
 ) {
+    val isFilm = advice.photos.first().isVideo
     LazyVerticalGrid(
         Across(150.dp, maxOf(2, minOf(advice.photos.size, 4))),
         Modifier.fillMaxSize(),
@@ -211,7 +217,7 @@ private fun SceneGrid(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 header()
                 Text(moment(advice.photos.first().takenAt), style = MaterialTheme.typography.titleLarge)
-                val text = stringResource(R.string.vote_text)
+                val text = stringResource(if (isFilm) R.string.vote_text_films else R.string.vote_text)
                 Text(if (canSlide) text + " " + stringResource(R.string.vote_slide) else text)
             }
         }
@@ -219,7 +225,7 @@ private fun SceneGrid(
             Column {
                 PhotoTile(
                     number = index + 1,
-                    id = photo.id,
+                    photo = photo,
                     ratio =
                         if (photo.width > 0 &&
                             photo.height > 0
@@ -233,17 +239,24 @@ private fun SceneGrid(
                     onToggle = { onToggle(photo.id) },
                     onEnlarge = { onEnlarge(index) },
                 )
-                if (explain) PhotoDetail(photo, advice)
+                // Nothing was looked at in a video: its file is all there is to compare.
+                if (isFilm) {
+                    FileFacts(photo, albums, Modifier.padding(8.dp))
+                } else if (explain) {
+                    PhotoDetail(photo, advice)
+                }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SmallButton(
-                    R.drawable.ic_info,
-                    if (explain) R.string.explain_hide else R.string.explain_show,
-                    Modifier.fillMaxWidth(),
-                    onExplain,
-                )
+                if (!isFilm) {
+                    SmallButton(
+                        R.drawable.ic_info,
+                        if (explain) R.string.explain_hide else R.string.explain_show,
+                        Modifier.fillMaxWidth(),
+                        onExplain,
+                    )
+                }
                 footer()
             }
         }
@@ -269,10 +282,12 @@ internal fun firstOfMonth(date: String): String =
         date
     }
 
+internal val Photo.called: Int get() = if (isVideo) R.string.film_name else R.string.photo_name
+
 @Composable
 private fun PhotoTile(
     number: Int,
-    id: String,
+    photo: Photo,
     ratio: Float,
     kept: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
@@ -280,7 +295,7 @@ private fun PhotoTile(
     onEnlarge: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val name = stringResource(R.string.photo_name, number)
+    val name = stringResource(photo.called, number)
     val state = stringResource(if (kept) R.string.photo_kept else R.string.photo_not_kept)
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -303,7 +318,10 @@ private fun PhotoTile(
                     .fillMaxWidth()
                     .aspectRatio(ratio.coerceIn(0.5f, 2f))
                     .clip(RoundedCornerShape(16.dp)),
-            ) { Photo(id, false, picture, ContentScale.Crop) }
+            ) {
+                Photo(photo.id, false, picture, ContentScale.Crop)
+                if (photo.isVideo) FilmMark(photo, Modifier.align(Alignment.BottomStart).padding(8.dp))
+            }
             // A word as well as a color.
             Text(
                 if (kept) "✓ $state" else state,
@@ -312,10 +330,11 @@ private fun PhotoTile(
             )
         }
         // Read out with the number: the same word under each photo says nothing without the picture.
-        val enlarge = stringResource(R.string.photo_zoom) + ", " + name
+        val open = if (photo.isVideo) R.string.film_play else R.string.photo_zoom
+        val enlarge = stringResource(open) + ", " + name
         SmallButton(
-            R.drawable.ic_enlarge,
-            R.string.photo_zoom,
+            if (photo.isVideo) R.drawable.ic_play else R.drawable.ic_enlarge,
+            open,
             Modifier.fillMaxWidth().semantics { contentDescription = enlarge },
             onEnlarge,
         )

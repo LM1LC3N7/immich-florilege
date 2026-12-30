@@ -286,6 +286,10 @@ class ImmichApi(
     fun albums(assetId: String): Set<String> =
         get("albums?assetId=$assetId", ListSerializer(AssetId.serializer())).mapTo(HashSet()) { it.id }
 
+    /** The same, as the person calls them. */
+    fun albumNames(assetId: String): List<String> =
+        get("albums?assetId=$assetId", ListSerializer(Album.serializer())).map { it.name }
+
     /** Days during which a photo can be taken out of the trash; null when there is no trash. */
     fun trashDays(): Int? {
         if (!get("server/features", ServerFeatures.serializer()).trash) return null

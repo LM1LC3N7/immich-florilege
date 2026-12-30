@@ -209,6 +209,8 @@ Safari ── page (Compose, écrans d'Android) ── nginx ── Immich
 
 ## Sécurité et vie privée
 
+- L'image est celle de nginx, version stable, lancée sans root (`user` dans `compose.yml`, `USER` dans le `Dockerfile`). Celle faite pour cela,
+  `nginx-unprivileged`, a attendu plus de deux mois des corrections de sécurité. **La version est écrite à deux endroits**, à changer ensemble.
 - nginx ne laisse passer que les demandes utiles : lire, se connecter, créer et supprimer la clé, étiqueter, mettre à la corbeille et en
   reprendre, ajouter à un album la photo qui en remplace une autre. Toute autre est refusée, même si la page se trompait.
 - nginx ne regarde pas quels droits sont demandés à la création d'une clé : c'est la page qui n'en demande que le nécessaire. Une page

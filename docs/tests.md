@@ -22,7 +22,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | Signature | APK d'une autre application, d'une autre version ou débogable, changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
 | Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |
-| Vidéos | Copies, caméra de porte, favorites ; lecture par morceaux, coupure, redirection refusée | `FilmCopiesTest`, `FilmTest`, `CleaningTest`, `RealServerTest` |
+| Vidéos | Copies montrées avec celle qui reste, partie animée d'une photo, caméra de porte, favorites ; lecture par morceaux, coupure, redirection refusée | `FilmCopiesTest`, `FilmTest`, `CleaningTest`, `TidyingTest`, `ScreensTest`, `RealServerTest` |
 | Mois par mois, défi | Tout reste sans toucher, page d'avant, mois fini, défi sans corbeille | `TidyingTest`, `ChallengeTest`, `ScreensTest` |
 | Petits visiteurs | Fréquence, saison, heure des rares, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
 | Saisons | Nord, sud, tropiques, fuseau inconnu, limites des mois | `SeasonTest` |
