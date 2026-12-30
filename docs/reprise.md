@@ -12,15 +12,16 @@ une grande photothèque, et renvoie ses journaux.
 ## Où en est-on (30 décembre 2026, version 0.7.1)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
-- 0.6.1 : proposée à tous. En pré-version, à essayer par la personne quand elle peut : 0.6.2 (chiffres gardés dans Immich, comparaison en
-  famille) et 0.6.3 (duels, ménage plus étendu, visiteurs rares).
-- 0.6.4, en pré-version : la version web ([web.md](web.md)) a rejoint `main`, construite par la CI avec les fichiers d'Android. Elle met à la corbeille
+- 0.7.1 : proposée à tous par la personne, comme la 0.7.0. Elle contient tout ce qui précède ; 0.6.2, 0.6.3 et 0.6.4 sont restées des
+  pré-versions, sans conséquence.
+- 0.6.4 : la version web ([web.md](web.md)) a rejoint `main`, construite par la CI avec les fichiers d'Android. Elle met à la corbeille
   avec le code d'Android ; sur GitHub Pages, elle ne fait que lire. Bonne sur un ordinateur, très lente sur Android quand le JIT est coupé (GrapheneOS). **Jamais essayée sur un vrai iPhone.** GitHub Pages est prêt, mais
   la personne doit l'activer.
 - 0.7.0 : vidéos, mois par mois, défi du jour. Ce qui a été cherché, repris ou laissé de côté est dans [recherche.md](recherche.md). Essayé
   sur un Immich 4.0.1 de test avec quatre vidéos fabriquées, et sur émulateur (Android 15) : lecture, pause, copie mise à la corbeille puis
   reprise. **La lecture d'une vidéo reste à essayer sur un vrai téléphone.** Les duels de la 0.6.3 sont retirés (peu pratiques sur un téléphone).
 - 0.7.1 : la famille sur l'accueil, et l'album rejoint tout seul (demandé après l'essai de la 0.7.0 : on ne voyait pas assez les autres).
+  Essayé sur de vrais téléphones, à deux comptes : la carte, les scores et l'album rejoint. Se retirer n'a pas encore été essayé.
 - Accord donné le 29 décembre pour ces versions : lancer la CI, fusionner si tout est vert, publier **en pré-version** sans attendre, puis
   un message par version avec les essais à faire. Proposer une pré-version à tous reste un geste de la personne.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
