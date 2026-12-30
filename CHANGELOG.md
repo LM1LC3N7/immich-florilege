@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Sécurité
+- Version web à côté d'Immich : nginx 1.30.9, image officielle, toujours sans droits d'administrateur. L'ancienne image n'était plus mise à
+  jour depuis octobre. À relancer avec `docker compose up -d`, ou en refaisant l'image.
+
 ## [0.7.1] - 2026-12-30
 
 ### Ajouté
