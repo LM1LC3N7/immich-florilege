@@ -249,7 +249,7 @@ class TriViewModel(
                     val isDone = now.signedIn && now.selection == null && (now.finished || now.waiting.isNotEmpty())
                     if (isDone) options.edit { putBoolean(Stored.SEARCHED, true) }
                     // On disk before Android puts the app to sleep.
-                    withContext(writer.coroutineContext) {}
+                    written()
                     away.stop(tell = isDone && now.waiting.isNotEmpty() && !isVisible)
                 }
             }
@@ -593,6 +593,9 @@ class TriViewModel(
         updates.checkAgain()
         family.comeBack()
     }
+
+    /** Once all that was answered is on disk. */
+    internal suspend fun written() = withContext(writer.coroutineContext) {}
 
     fun onStop() {
         visible.value = false
