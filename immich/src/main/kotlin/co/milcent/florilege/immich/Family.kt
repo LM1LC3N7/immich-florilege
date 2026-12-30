@@ -25,7 +25,7 @@ data class SharedAlbum(
 
 /**
  * The scores of a family, in an album that it already shares: each one leaves a comment there and nothing else, which Immich
- * shows as it is to those who do not have the app. No other server, and nobody is there without having asked for it.
+ * shows as it is to those who do not have the app. No other server.
  */
 class Family(
     private val api: ImmichApi,
@@ -85,6 +85,38 @@ class Family(
         }
 
     companion object {
+        private const val NAME = "florilege"
+        private const val MOST_LOOKED = 20
+
+        /**
+         * The album that is there for the scores: where somebody shows theirs already, else the one that has the name of the app.
+         * Null for any other: figures do not belong in an album shared with who knows whom.
+         */
+        @Throws(IOException::class)
+        fun find(api: ImmichApi): SharedAlbum? {
+            val (named, others) =
+                api.sharedAlbums().partition { NAME in it.name.lowercase().replace('è', 'e') }
+            val likely = (named + others).take(MOST_LOOKED)
+            val scores = likely.associateWith { count(api, it) }
+            return likely.maxByOrNull { scores.getValue(it) }?.takeIf { scores.getValue(it) > 0 }
+                ?: named.firstOrNull()
+        }
+
+        private fun count(
+            api: ImmichApi,
+            album: SharedAlbum,
+        ) = try {
+            api
+                .comments(album.id)
+                .mapNotNull(::read)
+                .distinctBy { it.userId }
+                .size
+        } catch (e: ImmichException) {
+            // No longer shared since the list was read.
+            if (e.status != 400 && e.status != 404) throw e
+            0
+        }
+
         /** What a key must allow, beside looking. */
         val RIGHTS = listOf("activity.create", "activity.read", "activity.delete")
 

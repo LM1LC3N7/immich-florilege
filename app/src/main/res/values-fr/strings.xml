@@ -340,7 +340,7 @@
     <string name="login_key_privacy">La clé est chiffrée sur ce téléphone. Vous pouvez la supprimer dans Immich à tout moment.</string>
     <string name="problem_key">Immich ne reconnaît pas cette clé.</string>
     <string name="problem_rights">Il manque des droits à cette clé :</string>
-    <string name="trophies_title">Trophées</string>
+    <string name="trophies_title">Scores et trophées</string>
     <string name="trophy_tidy">12 photos de moins grâce au ménage</string>
     <string name="trophy_years">Photos de 5 années différentes</string>
     <string name="trophy_weekend">Un samedi et son dimanche</string>
@@ -683,7 +683,7 @@
     <string name="login_key_more">Au choix, pour retrouver vos chiffres après une réinstallation et les comparer en famille :</string>
     <string name="family_title">En famille</string>
     <string name="family_row">Comparer ses chiffres, pour s’encourager</string>
-    <string name="family_intro">Chacun montre ses chiffres aux autres, s’il le souhaite. Choisissez un album déjà partagé avec votre famille : vos chiffres y seront écrits en commentaire, et rien d’autre.</string>
+    <string name="family_intro">Chacun voit les chiffres des autres. Choisissez un album déjà partagé avec votre famille : vos chiffres y seront écrits en commentaire, et rien d’autre.</string>
     <string name="family_albums">Où les montrer ?</string>
     <plurals name="family_people">
         <item quantity="one">Partagé avec %1$d personne</item>
@@ -705,8 +705,14 @@
         <item quantity="many">%1$,d photos en tout, %2$s gagnés</item>
         <item quantity="other">%1$,d photos en tout, %2$s gagnés</item>
     </plurals>
+    <string name="family_new">Vos chiffres sont maintenant dans l’album partagé « %1$s ». Les personnes qui le voient savent combien de photos vous avez triées, et la place gagnée.</string>
+    <string name="family_stay">D’accord</string>
+    <string name="family_album">Album « %1$s »</string>
+    <string name="family_manage">Retirer ses chiffres, ou choisir un autre album</string>
+    <string name="family_short_week">%1$s cette semaine</string>
+    <string name="family_short_total">%1$s en tout</string>
     <string name="family_together">Ensemble</string>
-    <string name="family_alone">Les autres apparaîtront ici dès qu’ils participeront, depuis leur application. Ils doivent choisir le même album.</string>
+    <string name="family_alone">Les autres apparaîtront ici quand ils auront trié une série. S’ils n’apparaissent pas, ils peuvent choisir le même album dans leur application.</string>
     <string name="family_nothing">Triez une première série : vos chiffres apparaîtront ici.</string>
     <string name="family_leave_text">Vos chiffres sont dans les commentaires de l’album choisi. Ils se mettent à jour quand vous ouvrez l’application et quand vous la quittez.</string>
     <string name="family_leave">Retirer mes chiffres</string>

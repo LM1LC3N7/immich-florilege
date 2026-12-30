@@ -461,6 +461,8 @@ class TriViewModel(
 
     fun leaveFamily() = family.leave()
 
+    fun stayInFamily() = family.stay()
+
     /** The answers of the trial are done for real too. */
     fun applyTrial() {
         if (!state.value.trash) return
@@ -589,6 +591,7 @@ class TriViewModel(
         asked(isAnswer = false)
         phone.look()
         updates.checkAgain()
+        family.comeBack()
     }
 
     fun onStop() {

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Ajouté
+- « En famille », sur l'accueil : qui a trié cette semaine, sous le grand chiffre. Toucher l'un ou l'autre ouvre les scores de chacun et les
+  trophées, sur le même écran.
+
+### Modifié
+- « En famille » : l'application rejoint seule l'album partagé où quelqu'un montre déjà ses chiffres, ou dont le nom contient « Florilège ».
+  Elle le dit sur l'accueil, avec un bouton pour se retirer. Qui s'est retiré n'est jamais remis. Les autres albums restent au choix.
+
 ## [0.7.0] - 2026-12-30
 
 ### Ajouté

@@ -76,7 +76,7 @@ internal class Backup {
 
 /** Nothing is told to the family from here, for the same reason. */
 internal class FamilyScores {
-    fun tell() = Unit
+    fun open() = Unit
 }
 
 /** Types and status codes only: never an address, a name or a file name. */

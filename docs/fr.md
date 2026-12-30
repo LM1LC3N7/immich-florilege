@@ -79,8 +79,9 @@ derniers, un par un. Pour changer une série, la toucher. On peut garder plusieu
 - **Le défi du jour** : une petite chose à faire, différente chaque jour. Rien n'est perdu si on la saute.
 - **Vos chiffres** (photos triées, place gagnée, trophées) reviennent tout seuls si l'application est réinstallée, ou si vous triez sur
   un deuxième téléphone avec le même compte.
-- **En famille** (Trophées > « En famille ») : chacun peut montrer ses chiffres aux autres, dans un album Immich que vous partagez déjà.
-  Rien tant que vous n'avez pas choisi d'album, et vous pouvez retirer vos chiffres.
+- **En famille** : les chiffres des autres sont sur l'accueil ; touchez le grand chiffre pour voir tous les scores et vos trophées.
+  L'application rejoint seule un album Immich partagé où quelqu'un montre déjà un score, ou dont le nom contient « Florilège ». Elle le
+  dit, et « Retirer mes chiffres » les enlève : elle n'y revient pas. Pour tout autre album partagé, c'est vous qui le choisissez.
 - **Corbeille** : les 30 dernières photos retirées, à reprendre une par une. Les plus anciennes sont dans la corbeille d'Immich.
 - **Comment l'application choisit** : ce qui compte, et combien. Dans une série ouverte, « Voir le choix de l'application » donne les
   points de chaque photo.
@@ -99,7 +100,7 @@ Avec la corbeille active, après chaque OK :
   d'endroit pour les données d'une application, et ne montre celles-ci nulle part. Une personne qui voit une de ces photos dans un album
   partagé pourrait les lire avec un outil.
 
-**En famille**, un commentaire par personne dans l'album choisi, que tous ceux qui voient l'album peuvent lire :
+**En famille**, un commentaire par personne dans l'album partagé, que tous ceux qui voient l'album peuvent lire :
 `🌸 Florilège · 📷 312 · 💾 1.2 GB · 🔥 40` (photos triées, place gagnée, photos des 7 derniers jours). Rien d'autre n'y est écrit.
 
 **Bibliothèques externes.** Quand sa corbeille se vide, Immich supprime aussi le fichier d'origine d'une bibliothèque externe, sauf si le

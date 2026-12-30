@@ -182,6 +182,7 @@ internal class Model(
             showFamily = { notYet() },
             joinFamily = { notYet() },
             leaveFamily = { notYet() },
+            stayInFamily = { notYet() },
             picture = ::picture,
         )
 

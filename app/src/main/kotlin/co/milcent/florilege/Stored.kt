@@ -31,8 +31,18 @@ internal object Stored {
     /** Which of the counters kept in Immich is the one of this phone: see [Backup]. */
     const val COUNTER = "counter"
 
-    /** The album where the family compares its scores; none until the person chose one. */
+    /** The album where the family compares its scores, and its name. */
     const val FAMILY = "familyAlbum"
+    const val FAMILY_NAME = "familyAlbumName"
+
+    /** The app found that album by itself, and the person has not answered yet. */
+    const val FAMILY_NEW = "familyNew"
+
+    /** The person took their figures back: the app never puts them there again by itself. */
+    const val FAMILY_LEFT = "familyLeft"
+
+    /** The last day when such an album was looked for. */
+    const val FAMILY_LOOKED = "familyLooked"
     const val LATER_TOLD = "laterTold"
     const val CHECK_UPDATES = "checkUpdates"
     const val ALWAYS_EXPLAIN = "alwaysExplain"

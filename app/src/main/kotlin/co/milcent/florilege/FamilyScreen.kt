@@ -2,12 +2,15 @@ package co.milcent.florilege
 
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -36,7 +40,97 @@ import androidx.compose.ui.unit.dp
 import co.milcent.florilege.immich.FamilyScore
 import co.milcent.florilege.immich.SharedAlbum
 
-/** Nobody is there without having asked for it, and nobody is told that they are the last. */
+/** On the home screen: who sorted this week, and once, that the app joined by itself. */
+@Composable
+internal fun FamilyNews(
+    family: FamilyState,
+    actions: Actions,
+    onOpen: () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Nothing was written yet for who has sorted nothing.
+    if (family.isNew && family.scores?.none { it.userId == family.me } != true) {
+        Block {
+            Text(stringResource(R.string.family_new, family.album.orEmpty()))
+            Pair(
+                { SmallButton(null, R.string.family_leave, it, actions.leaveFamily) },
+                { SmallButton(null, R.string.family_stay, it, actions.stayInFamily) },
+            )
+        }
+    }
+    val scores = family.scores.orEmpty()
+    if (scores.isNotEmpty()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable(role = Role.Button, onClick = onOpen)
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.family_title), fontWeight = FontWeight.SemiBold)
+                val best = scores.maxOf { it.week }
+                atAGlance(scores, family.me).forEach { ShortScore(it, it.userId == family.me, best) }
+            }
+            Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The first ones, and always the person. */
+internal fun atAGlance(
+    scores: List<FamilyScore>,
+    me: String?,
+): List<FamilyScore> {
+    val first = scores.take(ON_HOME)
+    val mine = scores.find { it.userId == me }
+    return if (mine == null || mine in first) first else first.dropLast(1) + mine
+}
+
+@Composable
+private fun ShortScore(
+    score: FamilyScore,
+    isMe: Boolean,
+    best: Int,
+) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Text(shownName(score, isMe, best), Modifier.weight(1f))
+    val isOver = score.week == 0
+    Text(
+        stringResource(
+            if (isOver) R.string.family_short_total else R.string.family_short_week,
+            number(if (isOver) score.photos else score.week),
+        ),
+        Modifier.padding(end = 8.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Above the trophies: everyone's figures, or the way to have them. */
+@Composable
+internal fun FamilySummary(
+    family: FamilyState,
+    actions: Actions,
+    onOpen: () -> Unit,
+) {
+    if (!family.isOn) {
+        return HomeRow(stringResource(R.string.family_title), stringResource(R.string.family_row), onOpen)
+    }
+    LaunchedEffect(Unit) { actions.showFamily() }
+    val scores = family.scores
+    when {
+        scores != null -> Scores(scores, family.me)
+        family.isLost -> Said(R.string.family_lost)
+        !family.lacksRights -> LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    HomeRow(
+        family.album?.let { stringResource(R.string.family_album, it) } ?: stringResource(R.string.family_title),
+        stringResource(R.string.family_manage),
+        onOpen,
+    )
+}
+
+/** Nobody is told that they are the last. */
 @Composable
 internal fun FamilyScreen(
     family: FamilyState,
@@ -121,9 +215,7 @@ private fun Score(
     Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
     verticalArrangement = Arrangement.spacedBy(6.dp),
 ) {
-    val name = if (isMe) stringResource(R.string.family_you, score.name) else score.name
-    val hasBest = score.week > 0 && score.week == best
-    Text(if (hasBest) "🌟 $name" else name, fontWeight = FontWeight.SemiBold)
+    Text(shownName(score, isMe, best), fontWeight = FontWeight.SemiBold)
     if (score.week > 0) {
         Text(pluralStringResource(R.plurals.family_week, score.week, score.week))
         // The sentence says it.
@@ -138,6 +230,16 @@ private fun Score(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
+}
+
+@Composable
+private fun shownName(
+    score: FamilyScore,
+    isMe: Boolean,
+    best: Int,
+): String {
+    val name = if (isMe) stringResource(R.string.family_you, score.name) else score.name
+    return if (score.week > 0 && score.week == best) "🌟 $name" else name
 }
 
 @Composable
@@ -206,6 +308,9 @@ private fun Places(
         )
     }
 }
+
+/** People on the home screen. */
+private const val ON_HOME = 3
 
 /** Fewer albums than that are found without writing. */
 private const val AT_A_GLANCE = 5

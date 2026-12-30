@@ -52,6 +52,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.InetSocketAddress
@@ -984,42 +985,70 @@ class JourneyTest {
 
     @Test
     fun `the family compares its figures in a shared album, each one if they wish`() {
-        comments["p"] = "papi" to "🌸 Florilège · 📷 500 · 💾 2.0 GB · 🔥 3"
         comments["q"] = "me" to "Quelle belle plage"
         sortAll()
-        assertTrue("nothing without asking", calls.none { "activities" in it })
-        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().tap()
-        compose.onNodeWithText("En famille").tap()
-        waitFor("Bretagne")
+        assertTrue("nothing in any album", calls.none { it == "POST activities" })
+        openFamily()
         compose.onNodeWithText("Bretagne").tap()
-        assertTrue("not before the answer", calls.none { "activities" in it })
+        assertTrue("not before the answer", calls.none { it == "POST activities" })
         compose.onNodeWithText("Montrer mes chiffres").tap()
-        waitFor("Papi")
         waitFor("Mamie (vous)")
-        assertEquals(3, comments.size)
+        assertEquals(2, comments.size)
         assertTrue(comments.values.any { it.first == "me" && "📷 6 " in it.second })
 
         // The next opening says it again only if it changed.
         restart()
         until {
             model.state.value.family.scores
+                ?.size == 1
+        }
+        assertEquals(2, comments.size)
+        assertEquals("Bretagne", model.state.value.family.album)
+
+        // Back after a while, the others are up to date.
+        comments["p"] = "papi" to "🌸 Florilège · 📷 500 · 💾 2.0 GB · 🔥 3"
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(11))
+        compose.runOnIdle { model.onStart() }
+        until {
+            model.state.value.family.scores
                 ?.size == 2
         }
-        assertEquals(3, comments.size)
-        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().tap()
-        compose.onNodeWithText("En famille").tap()
-        waitFor("Retirer mes chiffres")
-        compose.onNodeWithText("Retirer mes chiffres").performScrollTo().tap()
-        waitFor("Où les montrer")
-        assertEquals(setOf("p", "q"), comments.keys)
-
-        compose.onNodeWithText("Bretagne").tap()
-        compose.onNodeWithText("Montrer mes chiffres").tap()
-        waitFor("Mamie (vous)")
         albumGone = true
         compose.runOnIdle { model.showFamily() }
-        waitFor("plus partagé avec vous")
+        until { model.state.value.family.isGone }
         assertEquals(false, model.state.value.family.isOn)
+    }
+
+    @Test
+    fun `the app joins the family by itself where its scores are, and never comes back once left`() {
+        comments["p"] = "papi" to "🌸 Florilège · 📷 500 · 💾 2.0 GB · 🔥 3"
+        sortAll()
+        until { model.state.value.family.isOn }
+        restart()
+        until {
+            model.state.value.family.scores
+                ?.size == 2
+        }
+        assertEquals(2, comments.size)
+        waitFor("dans l’album partagé « Bretagne »")
+        assertTrue("said until the answer", model.state.value.family.isNew)
+        compose.runOnIdle { model.stayInFamily() }
+        assertEquals(false, model.state.value.family.isNew)
+        compose.runOnIdle { model.leaveFamily() }
+        until { model.state.value.family.hasLeft }
+        until { comments.keys == setOf("p") }
+        restart()
+        waitFor("Trophées :")
+        until { !model.state.value.family.isOn && model.state.value.library != null }
+        compose.runOnIdle { model.onStop() }
+        compose.waitForIdle()
+        assertEquals(setOf("p"), comments.keys)
+        assertTrue(model.state.value.family.hasLeft)
+    }
+
+    private fun openFamily() {
+        compose.onNodeWithText("En famille").performScrollTo().tap()
+        waitFor("Bretagne")
     }
 
     @Test

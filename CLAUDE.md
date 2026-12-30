@@ -52,8 +52,9 @@ commands above before pushing.
   step can be done twice. `TrashTest` cuts it at every step: keep it that way.
 - **Two other writers, for figures only.** `FigureNotes` (behind `Backup`) keeps the sums of `Session.done` in the *metadata* of the three oldest
   tagged photos: one counter for each installation, only its own is ever changed, and nothing is written before a successful read. The others
-  become `Session.elsewhere`. `Family` (behind `FamilyScores`) leaves one comment for each person in an album they chose, never without
-  their yes. The key names and the format of the comment are forever. Never a photo name, nor an answer, in either.
+  become `Session.elsewhere`. `Family` (behind `FamilyScores`) leaves one comment for each person in a shared album: the one they chose, or the
+  one that `Family.find` knows to be for that (a score is there, or the name of the app). It is said on the home screen until they answer, and who
+  left (`Stored.FAMILY_LEFT`) is never put back. Never any other album by itself. The key names and the format of the comment are forever. Never a photo name, nor an answer, in either.
 - **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
   has them. What is undone goes first. The answers of the trial are never applied without being asked.
 - **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves

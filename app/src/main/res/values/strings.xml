@@ -318,7 +318,7 @@
     <string name="login_key_privacy">The key is encrypted on this phone. You can delete it in Immich at any time.</string>
     <string name="problem_key">Immich does not know this key.</string>
     <string name="problem_rights">This key lacks some rights:</string>
-    <string name="trophies_title">Trophies</string>
+    <string name="trophies_title">Scores and trophies</string>
     <string name="trophy_tidy">12 photos less, thanks to the cleaning</string>
     <string name="trophy_years">Photos from 5 different years</string>
     <string name="trophy_weekend">A Saturday and its Sunday</string>
@@ -643,7 +643,7 @@
     <string name="login_key_more">Optional, to find your figures again after a new installation and compare them with your family:</string>
     <string name="family_title">With the family</string>
     <string name="family_row">Compare your figures, to cheer each other on</string>
-    <string name="family_intro">Everyone shows their figures to the others, if they wish. Choose an album already shared with your family: your figures will be written there as a comment, and nothing else.</string>
+    <string name="family_intro">Everyone sees the figures of the others. Choose an album already shared with your family: your figures will be written there as a comment, and nothing else.</string>
     <string name="family_albums">Where to show them?</string>
     <plurals name="family_people">
         <item quantity="one">Shared with %1$d person</item>
@@ -662,8 +662,14 @@
         <item quantity="one">%1$,d photo in all, %2$s saved</item>
         <item quantity="other">%1$,d photos in all, %2$s saved</item>
     </plurals>
+    <string name="family_new">Your figures are now in the shared album “%1$s”. The people who see it know how many photos you sorted, and the space you saved.</string>
+    <string name="family_stay">All right</string>
+    <string name="family_album">Album “%1$s”</string>
+    <string name="family_manage">Take your figures back, or choose another album</string>
+    <string name="family_short_week">%1$s this week</string>
+    <string name="family_short_total">%1$s in all</string>
     <string name="family_together">Together</string>
-    <string name="family_alone">The others will appear here as soon as they take part, from their own app. They must choose the same album.</string>
+    <string name="family_alone">The others will appear here once they have sorted a series. If they do not, they can choose the same album in their own app.</string>
     <string name="family_nothing">Sort a first series: your figures will appear here.</string>
     <string name="family_leave_text">Your figures are in the comments of the chosen album. They are updated when you open the app and when you leave it.</string>
     <string name="family_leave">Take my figures back</string>
