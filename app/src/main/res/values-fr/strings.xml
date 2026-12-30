@@ -200,7 +200,12 @@
     <string name="series_lost">La connexion est perdue. Je réessaie tout seul : vous pouvez continuer avec ces séries.</string>
     <string name="not_saved">Le téléphone est plein : vos dernières réponses risquent d’être perdues. Faites un peu de place, puis continuez.</string>
     <string name="reward_next">Continuer</string>
-    <string name="reward_stop">Ça suffit pour l’instant</string>
+    <string name="prize_won">Bravo, nouveau trophée gagné !</string>
+    <plurals name="tidy_pages">
+        <item quantity="one">Encore %1$d page avant la fin</item>
+        <item quantity="many">Encore %1$d pages avant la fin</item>
+        <item quantity="other">Encore %1$d pages avant la fin</item>
+    </plurals>
     <plurals name="reward_photos">
         <item quantity="one">+%1$d photo triée</item>
         <item quantity="many">+%1$d photos triées</item>

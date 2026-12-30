@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
+import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.FaceReader
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Album
@@ -574,6 +575,8 @@ class JourneyTest {
         compose.mainClock.advanceTimeBy(LOOK + 100)
         compose.onNodeWithText("OK pour ces 3 séries").tap()
         waitForFile(File(context.filesDir, "answers.json"), "\"kept\":[]")
+        waitFor("Bravo, nouveau trophée gagné !")
+        compose.onNodeWithText("Continuer").tap()
         waitFor("photos triées")
         val session = AnswerStore(context).load()
         assertEquals(3, session.answers.size)
@@ -604,6 +607,12 @@ class JourneyTest {
         performClick()
     }
 
+    /** An OK, and what it won was seen. */
+    private fun accept(series: List<Advice>) {
+        model.accept(series)
+        repeat(model.state.value.prizes.size) { model.prizeSeen() }
+    }
+
     private fun turnTrashOn() {
         compose.onNodeWithText("Options").tap()
         compose.onNodeWithText("Mettre à la corbeille d’Immich", substring = true).performScrollTo().tap()
@@ -628,12 +637,12 @@ class JourneyTest {
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
         trashDown = true
         compose.runOnIdle {
-            model.accept(
+            accept(
                 model.state.value.series
                     .take(2),
             )
         }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         until { calls.any { it.startsWith("PUT tags/") } }
         assertEquals(3, model.state.value.pending)
         waitForFile(File(context.filesDir, "answers.json"), "\"real\":true")
@@ -706,7 +715,7 @@ class JourneyTest {
         until { model.state.value.trash && model.state.value.waiting.size == 3 }
         repeat(3) {
             compose.runOnIdle {
-                model.accept(
+                accept(
                     model.state.value.series
                         .take(1),
                 )
@@ -723,7 +732,7 @@ class JourneyTest {
     fun `the last OK can be taken back after the app was closed`() {
         signIn(withTrash = true)
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         until { trashed.size == 3 && model.state.value.pending == 0 }
         waitForFile(File(context.noBackupFilesDir, "last-done.json"), "a1")
         restart()
@@ -793,8 +802,8 @@ class JourneyTest {
         until { trashed.size == 11 && tagged.size == 1 && model.state.value.pending == 0 }
         assertEquals(setOf("s0"), tagged.toSet())
         // The first trophy does not wait for the end.
-        waitFor("Premier OK")
-        compose.mainClock.advanceTimeBy(LOOK + 100)
+        waitFor("Bravo, nouveau trophée gagné !")
+        compose.onNodeWithText("Premier OK").assertExists()
         compose.onNodeWithText("Continuer").tap()
         waitFor("Mettre 3 photos à la corbeille")
         assertEquals(12, model.state.value.sorted)
@@ -813,8 +822,12 @@ class JourneyTest {
                 )
             }
             assertEquals(15, model.state.value.sorted)
-            model.rewardSeen()
         }
+        // Two at once: one after the other, then the end.
+        waitFor("Premier OK")
+        compose.onNodeWithText("Continuer").tap()
+        waitFor("12 photos de moins grâce au ménage")
+        compose.onNodeWithText("Continuer").tap()
         waitFor("+15 photos triées")
         compose.onNodeWithText("Premier OK").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Rien d’autre à nettoyer ici !").assertExists()
@@ -845,7 +858,7 @@ class JourneyTest {
         waitFor("Commencer")
         turnTrashOn()
         until { model.state.value.trash && model.state.value.waiting.size == 3 }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         until { trashed.size == 3 && model.state.value.pending == 0 }
         compose.onNodeWithContentDescription("Retour").tap()
         compose.onNodeWithText("Corbeille").tap()
@@ -933,7 +946,7 @@ class JourneyTest {
         // The rights are there already: no other sign in.
         compose.runOnIdle { model.setTrash(true) }
         until { model.state.value.trash && model.state.value.waiting.size == 3 }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         until { trashed.size == 3 && model.state.value.pending == 0 }
         assertEquals(9, model.state.value.sorted)
         restart()
@@ -946,7 +959,7 @@ class JourneyTest {
     private fun sortAll() {
         signIn(withTrash = true)
         until { model.state.value.waiting.size == 3 && model.state.value.kept != Kept.UNKNOWN }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         until { trashed.size == 3 && model.state.value.pending == 0 }
     }
 
@@ -1092,7 +1105,7 @@ class JourneyTest {
         restart()
         until { model.state.value.waiting.size == 1 }
         compose.runOnIdle {
-            model.accept(model.state.value.series)
+            accept(model.state.value.series)
             model.rewardSeen()
         }
         waitFor("Continuer le tri")
@@ -1137,7 +1150,7 @@ class JourneyTest {
         turnTrashOn()
         until { model.state.value.trash && model.state.value.waiting.size == 3 }
         compose.runOnIdle {
-            model.accept(
+            accept(
                 model.state.value.series
                     .take(1),
             )
@@ -1152,7 +1165,7 @@ class JourneyTest {
 
         // Without the right to do it alone, Android asks: only when the person is ready for it.
         phone.allowed = false
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         until { model.state.value.phone.waiting == 2 }
         assertEquals(1, phone.trash.size)
         waitFor("2 photos à mettre à la corbeille du téléphone")
@@ -1192,13 +1205,13 @@ class JourneyTest {
     fun `without Immich the phone has its own trash, and all of it is known the day Immich comes`() {
         usePhone()
         waitFor("Ensuite, elles sont perdues")
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         answerPhone()
         until { model.state.value.trashed == 3 }
         compose.runOnIdle { model.goBack() }
         answerPhone()
         until { model.state.value.waiting.size == 3 && phone.trash.isEmpty() }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         answerPhone()
         until { model.state.value.trashed == 3 }
         val aside = phone.trash.map { it.substringAfterLast('/') }.toSet()
@@ -1224,14 +1237,14 @@ class JourneyTest {
         usePhone()
         assertEquals("too early to make sense", null, model.state.value.asking)
         compose.runOnIdle {
-            model.accept(
+            accept(
                 model.state.value.series
                     .take(1),
             )
         }
         until { model.state.value.phone.waiting == 1 }
         assertEquals("still there", 0, model.state.value.trashed)
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         until { model.state.value.phone.waiting == 3 }
         // Meanwhile somebody removed the photo that was kept: the other one of the scene stays.
         until { ":true}" in session().substringAfter("\"phone\":") }
@@ -1310,7 +1323,7 @@ class JourneyTest {
         assertEquals("the key that works is kept", key, Memory.kept)
         compose.runOnIdle { model.forgetTrash() }
         until { model.state.value.waiting.size == 3 }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         assertEquals(0, model.state.value.pending)
         assertEquals(3, model.state.value.aside)
     }
@@ -1332,7 +1345,7 @@ class JourneyTest {
         signIn()
         waitFor("Commencer")
         until { model.state.value.waiting.size == 3 }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         turnTrashOn()
         until { model.state.value.trash }
         waitFor("3 photos non gardées pendant l’essai")
@@ -1357,7 +1370,7 @@ class JourneyTest {
         signIn()
         until { model.state.value.waiting.size == 3 }
         compose.runOnIdle {
-            model.accept(
+            accept(
                 model.state.value.series
                     .take(1),
             )
@@ -1388,7 +1401,7 @@ class JourneyTest {
     fun `another account after a refused key does not get the sorting of the first`() {
         signIn()
         until { model.state.value.waiting.size == 3 }
-        compose.runOnIdle { model.accept(model.state.value.series) }
+        compose.runOnIdle { accept(model.state.value.series) }
         Memory.kept = Memory.kept?.copy(userId = "somebody else")
         Memory.expire()
         restart()

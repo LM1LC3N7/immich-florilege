@@ -45,12 +45,12 @@ répond, comme un interrupteur, pour ne pas avoir à viser (demandé). Un second
 ## Donner envie
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :
 - après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place gagnée, le chemin vers le palier ;
-- niveaux (`levels`) à chaque palier et 29 trophées (`Trophy`), dont l'image reste une surprise ;
+- niveaux (`levels`) à chaque palier et 29 trophées (`Trophy`), dont l'image reste une surprise ; un trophée gagné a tout l'écran (`PrizeScreen`), avant le bravo ;
 - jours de suite et OK d'affilée, affichés seulement à partir de deux ;
 - un défi du jour, court et différent chaque jour ; un mois fini est fêté et coché dans le calendrier.
 
 Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, bouton d'arrêt caché, notification (sauf celle
-des premières séries, une seule fois). « Ça suffit pour l'instant » est toujours là.
+des premières séries, une seule fois). « Revenir à l'accueil » est toujours là.
 
 ## Corbeille
 - Pas d'alerte à chaque OK, puisque cela s'annule ; mais le nombre de photos qui partent est écrit juste au-dessus du bouton.
@@ -65,7 +65,8 @@ des premières séries, une seule fois). « Ça suffit pour l'instant » est tou
 - Une vidéo se lance avant de décider ; sa durée, ses dimensions et son poids sont écrits dessous. Une vidéo en double est toujours montrée
   avec celle qui reste, dans les écrans des séries : la copie seule ne se comprenait pas (remarque de la personne, 30 décembre 2026).
 - La fin d'une partie du ménage est un « Bravo », comme après une série : sans lui, la personne a cru que rien ne comptait pour les trophées
-  (30 décembre 2026). Entre deux pages, seuls un trophée ou un objectif interrompent : le reste irait contre le rythme.
+  (30 décembre 2026). Vidéos : un « Bravo » après chaque OK, avec ce qui reste et l'accueil, car une page y demande du temps. Sans lui, la
+  personne avait l'impression de ne jamais finir. Ménage et mois : entre deux pages, seuls un trophée ou un objectif interrompent.
 - Les détails d'un fichier sont derrière le « i » du plein écran, fermés au départ : utiles à qui compare, inutiles aux autres.
 - Duel (deux photos à la fois, 0.6.3) : retiré en 0.7.0. Sur un téléphone, deux photos côte à côte sont trop petites, et le plein écran,
   où l'on glisse d'une photo à l'autre, compare mieux (remarque de la personne, 30 décembre 2026).

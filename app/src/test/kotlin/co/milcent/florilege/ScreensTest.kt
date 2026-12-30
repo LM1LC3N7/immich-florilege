@@ -134,6 +134,7 @@ class ScreensTest {
             },
             renew = { renewed = true },
             rewardSeen = { shown = shown.copy(reward = null) },
+            prizeSeen = { shown = shown.copy(prizes = shown.prizes.drop(1)) },
             retry = {},
             signOut = { done += "sign out" },
             share = {},
@@ -716,12 +717,37 @@ class ScreensTest {
         // Leaving by itself, it put the next OK under a finger on its way to « Ça suffit ».
         compose.mainClock.advanceTimeBy(60_000)
         compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
-        val stop = compose.onNodeWithText("Ça suffit pour l’instant").getBoundsInRoot()
+        val stop = compose.onNodeWithText("Revenir à l’accueil").getBoundsInRoot()
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText("Continuer").performClick()
         val ok = compose.onNodeWithText("OK pour ces 10 séries").assertIsDisplayed().getBoundsInRoot()
         assertTrue("$stop, $ok", stop.bottom <= ok.top)
         assertEquals(null, accepted)
+    }
+
+    @Test
+    fun `a trophy has the whole screen, then the next one, then the reward`() {
+        val won = setOf(Trophy.FIRST, Trophy.FILMS)
+        showSeries(UiState(signedIn = true, waiting = series, answered = 30, trophies = won))
+        shown = shown.copy(reward = Reward(1, 24, 0, advice.best, 87), prizes = won.toList())
+        compose.onNodeWithText("Bravo, nouveau trophée gagné !").assertIsDisplayed()
+        compose.onNodeWithText("Premier OK").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        // By itself the clock runs to the end of the confetti.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Continuer").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("10 vidéos triées").assertIsDisplayed()
+        compose.onNodeWithText("Trophées : 2 sur ${Trophy.entries.size}").assertIsDisplayed()
+        // The finger is still there: nothing is skipped.
+        compose.onNodeWithText("Continuer").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("10 vidéos triées").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(LOOK + 1_000)
+        save("17-trophee")
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Continuer").performClick()
+        compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
     }
 
     @Test
@@ -1484,7 +1510,7 @@ class ScreensTest {
         compose.onNodeWithText("Le choix proposé").assertIsDisplayed()
         shown = shown.copy(canGoBack = false, reward = reward)
         compose.onNodeWithText("Annuler le dernier OK").assertDoesNotExist()
-        compose.onNodeWithText("Ça suffit pour l’instant").performClick()
+        compose.onNodeWithText("Revenir à l’accueil").performClick()
         compose.onNodeWithText("Annuler le dernier OK").assertDoesNotExist()
         compose.onNodeWithText("Bonjour Mamie").assertIsDisplayed()
     }
@@ -1575,7 +1601,7 @@ class ScreensTest {
         save("47-grand-texte-accueil")
         compose.onNodeWithText("Continuer le tri").performClick()
         shown = shown.copy(reward = reward)
-        whole("Annuler le dernier OK", "Ça suffit pour l’instant", "Continuer")
+        whole("Annuler le dernier OK", "Revenir à l’accueil", "Continuer")
         save("47-grand-texte-bravo")
         shown = shown.copy(reward = null)
         compare()
@@ -1765,6 +1791,9 @@ class ScreensTest {
         val won = Reward(2, 4, 97_000_000, stays[0], 104, 100, setOf(Trophy.LIGHT), isFilm = true)
         shown = shown.copy(reward = won)
         compose.onNodeWithText("Nouveau trophée :").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Revenir à l’accueil").assertIsDisplayed()
+        compose.onNodeWithText("Encore 1 page avant la fin").performScrollTo().assertIsDisplayed()
+        save("41-videos-bravo")
         compose.mainClock.advanceTimeBy(LOOK + 100)
         compose.onNodeWithText("Continuer").performClick()
         assertEquals(null, shown.reward)
@@ -2203,8 +2232,8 @@ class ScreensTest {
         val reward = Reward(1, 24, 0, advice.best, 87)
         showSeries(withTrash)
         shown = shown.copy(reward = reward)
-        val stop = compose.onNodeWithText("Ça suffit pour l’instant").getBoundsInRoot()
-        compose.onNodeWithText("Ça suffit pour l’instant").performClick()
+        val stop = compose.onNodeWithText("Revenir à l’accueil").getBoundsInRoot()
+        compose.onNodeWithText("Revenir à l’accueil").performClick()
         val go = compose.onNodeWithText("Continuer le tri").getBoundsInRoot()
         assertTrue("the same place: $stop, $go", go.top < stop.bottom && stop.top < go.bottom)
         compose.onNodeWithText("Continuer le tri").performClick()

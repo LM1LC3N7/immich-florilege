@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -111,6 +112,7 @@ class Actions(
     val goBack: () -> Unit,
     val renew: () -> Unit,
     val rewardSeen: () -> Unit,
+    val prizeSeen: () -> Unit,
     val retry: () -> Unit,
     val signOut: () -> Unit,
     val share: () -> Unit,
@@ -247,6 +249,12 @@ private fun Screens(
                 SignInScreens(state, actions)
             }
 
+            // Wherever it was won.
+            state.prizes.isNotEmpty() -> {
+                val trophy = state.prizes.first()
+                key(trophy) { PrizeScreen(trophy, state.trophies.size, state.season, actions.prizeSeen) }
+            }
+
             // Above the options, where these two open from.
             showHow -> {
                 HowScreen(state) { showHow = false }
@@ -342,11 +350,12 @@ private fun Screens(
                     state.trash,
                     onGoOn = actions.rewardSeen,
                     onUndo = actions.goBack,
-                ) {
-                    actions.rewardSeen()
-                    hasStopped = true
-                    started = false
-                }
+                    onHome = {
+                        actions.rewardSeen()
+                        hasStopped = true
+                        started = false
+                    },
+                )
             }
 
             state.waiting.isNotEmpty() -> {
@@ -465,15 +474,18 @@ internal fun BackButton(
 internal fun News(text: Int) = News(stringResource(text))
 
 @Composable
-internal fun News(text: String) =
-    Text(
-        text,
-        Modifier.semantics {
-            heading()
-            liveRegion = LiveRegionMode.Polite
-        },
-        style = MaterialTheme.typography.headlineMedium,
-    )
+internal fun News(
+    text: String,
+    align: TextAlign? = null,
+) = Text(
+    text,
+    Modifier.semantics {
+        heading()
+        liveRegion = LiveRegionMode.Polite
+    },
+    textAlign = align,
+    style = MaterialTheme.typography.headlineMedium,
+)
 
 @Composable
 internal fun Title(text: String) =

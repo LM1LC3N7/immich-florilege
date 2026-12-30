@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Un trophée gagné a son écran : « Bravo, nouveau trophée gagné ! », en grand, avec ses confettis. Partout, et un par un s'il y en a plusieurs.
+- Vidéos : un « Bravo » après chaque OK, comme pour les photos, avec le nombre de pages qui restent et le retour à l'accueil.
+
+### Modifié
+- Après un OK, « Ça suffit pour l'instant » s'appelle « Revenir à l'accueil », comme à la fin.
+
 ## [0.7.4] - 2026-12-30
 
 ### Ajouté

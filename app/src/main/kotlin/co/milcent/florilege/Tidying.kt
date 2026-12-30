@@ -72,6 +72,9 @@ data class TidyState(
     val isReady: Boolean
         get() = ahead >= size || (finished && found.isNotEmpty())
 
+    /** Those left once all was gone through. */
+    val pages: Int get() = (ahead + size - 1) / size
+
     fun isKept(id: String): Boolean = (id in touched) != (clutter.isKept || better.values.any { it.id == id })
 
     val kept: Set<String> get() = page.map { it.id }.filterTo(HashSet(), ::isKept)

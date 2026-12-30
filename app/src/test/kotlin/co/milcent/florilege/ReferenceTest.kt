@@ -80,6 +80,7 @@ class ReferenceTest {
             goBack = {},
             renew = {},
             rewardSeen = {},
+            prizeSeen = {},
             retry = {},
             signOut = {},
             share = {},

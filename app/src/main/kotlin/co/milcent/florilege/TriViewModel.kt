@@ -719,7 +719,8 @@ class TriViewModel(
             )
         }
         welcome(visits.sorted())
-        mutableState.update { it.copy(reward = reward(now, it, shown)) }
+        mutableState.update { it.copy(reward = reward(now, it, shown).copy(trophies = emptySet())) }
+        celebrate(now)
         bringBack()
         waiting.save()
         sending.send()
@@ -753,6 +754,12 @@ class TriViewModel(
         goal = reached(before.sorted, after.sorted),
         trophies = after.trophies - before.trophies,
     )
+
+    /** What was won since [before] has a screen of its own. Not for what comes from another phone: it was told there. */
+    private fun celebrate(before: UiState) =
+        mutableState.update { it.copy(prizes = (it.prizes + (it.trophies - before.trophies)).distinct()) }
+
+    fun prizeSeen() = mutableState.update { it.copy(prizes = it.prizes.drop(1)) }
 
     fun rewardSeen() = mutableState.update { it.copy(reward = null) }
 
@@ -806,8 +813,10 @@ class TriViewModel(
 
     private fun monthOver(month: YearMonth) {
         if (month.key in answers.session.months) return
+        val before = state.value
         answers.save(answers.session.withMonth(month.key, LocalDate.now().toEpochDay()))
         refresh { it }
+        celebrate(before)
         // Nothing may have gone to the trash: the sending would not tell it.
         backup.save()
     }
@@ -858,8 +867,13 @@ class TriViewModel(
         val gained = gained(before, state.value, run = 1, best).copy(isFilm = clutter.isVideo)
         val reward = if (clutter.isKept) gained.copy(photos = photos.size, isLookedOver = true) else gained
         tidying.won(reward)
-        // At the end, all of it is told together.
-        if (reward.isLarge && tidying.state.value?.isOver != true) mutableState.update { it.copy(reward = reward) }
+        val after = tidying.state.value
+        // As after a series of photos: each page of videos takes time. At the end, all of it is told together.
+        if ((clutter.isVideo || reward.goal != null) && after?.isOver == false) {
+            val pages = after.won?.run ?: 1
+            mutableState.update { it.copy(reward = reward.copy(run = pages, trophies = emptySet())) }
+        }
+        celebrate(before)
         sending.send()
     }
 
