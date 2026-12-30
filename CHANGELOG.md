@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-30
+
 ### Ajouté
 - « Vidéos très proches » : plusieurs prises de la même scène, côte à côte. Tout reste, sauf ce que l'on touche.
 - Vidéos, ménage, mois par mois : un « Bravo » à la fin, avec ce qui a été trié, la place gagnée et les trophées. Un trophée ou un objectif
