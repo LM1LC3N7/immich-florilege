@@ -184,6 +184,41 @@ class TidyingTest {
             tidying.close()
         }
 
+    /** A set takes a while to be found: the first page is not to be waited for, and the others are fuller. */
+    @Test
+    fun `the first page of videos is short, the next ones hold what was found meanwhile`() =
+        runBlocking {
+            val log = PhotoLog(File(folder.root, "log"))
+            val films =
+                List(8) { n ->
+                    listOf("a$n", "b$n").map {
+                        Photo(it, "$it.mp4", 0, 10, 10, "video/mp4", 100, serverGroup = "$n", duration = 9_000)
+                    }
+                }.flatten()
+            val takes =
+                object : PhotoSource by source {
+                    override fun clutter(
+                        clutter: Clutter,
+                        place: Place,
+                        size: Int,
+                    ) = ClutterPage(films, null, films.size)
+                }
+            val tidying = Tidying(this, awake = {}, isTaken = { _, _ -> false }, cleared = { log }, onFailure = {})
+            tidying.open(Clutter.VIDEO_ALIKE, Cleaning(takes, { null }))
+            val first = withTimeout(10_000) { tidying.state.first { it?.finished == true } }!!
+            assertEquals(3, first.scenes.size)
+            assertTrue(first.isReady)
+            tidying.accept(first.page)
+            assertEquals(
+                5,
+                tidying.state.value!!
+                    .scenes.size,
+            )
+            tidying.goBack()
+            assertEquals(first.scenes, tidying.state.value!!.scenes)
+            tidying.close()
+        }
+
     @Test
     fun `takes of one scene all stay but what is touched, and are not shown again`() =
         runBlocking {

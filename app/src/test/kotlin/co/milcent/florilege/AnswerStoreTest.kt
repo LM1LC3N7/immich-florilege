@@ -159,6 +159,28 @@ class AnswerStoreTest {
     }
 
     @Test
+    fun `videos have trophies of their own, over all the phones`() {
+        val copy =
+            answer.copy(
+                photos = listOf("best", "copy"),
+                kept = listOf("best"),
+                clutter = Clutter.VIDEO_COPIES.name,
+                spareBytes = 100_000_000,
+            )
+        val short = copy.copy(photos = listOf("short"), kept = emptyList(), clutter = Clutter.VIDEO_SHORT.name)
+        val photo = copy.copy(clutter = Clutter.BLURRED.name)
+        val session = Session(listOf(copy, copy, short, photo, answer))
+        assertEquals(5, session.films)
+        assertEquals(2, session.filmCopies)
+        assertEquals(300_000_000L, session.filmBytes)
+        assertEquals(session.films, Session(past = Past() + session.answers).films)
+        assertEquals(0.5f, Trophy.FILMS.progress(session))
+        assertTrue(Trophy.FILMS in Trophy.of(session.copy(elsewhere = Past(films = 5))))
+        assertEquals(0.2f, Trophy.FILM_COPIES.progress(session))
+        assertEquals(0.3f, Trophy.FILM_GIGABYTE.progress(session))
+    }
+
+    @Test
     fun `after years, the file stays small and the figures stay true`() {
         val archived = ArrayList<String>()
         var session = Session(rules = AnswerStore.RULES)

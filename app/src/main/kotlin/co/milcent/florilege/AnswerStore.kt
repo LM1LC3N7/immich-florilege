@@ -91,6 +91,9 @@ data class SavedAnswer(
         years = setOf(year(photo)),
     )
 
+    /** By its name: another version may know other ones. */
+    val isFilm: Boolean get() = clutter?.startsWith("VIDEO") == true
+
     val spare: Set<String> get() = photos.toSet() - kept.toSet()
 
     val spareCount: Int get() = photos.count { it !in kept }
@@ -136,6 +139,10 @@ data class Past(
     val scenes: Int = 0,
     val agreed: Int = 0,
     val cleaned: Int = 0,
+    /** Videos sorted among the videos, copies put aside, and the room that all of them left. */
+    val films: Int = 0,
+    val filmCopies: Int = 0,
+    val filmBytes: Long = 0,
     /** Photos sorted on each day. */
     val days: Map<Long, Int> = emptyMap(),
     val years: Set<Int> = emptySet(),
@@ -155,6 +162,14 @@ data class Past(
             scenes = this.scenes + scenes.size,
             agreed = agreed + scenes.count { it.isAgreed },
             cleaned = cleaned + answers.count { it.clutter != null && it.spareCount > 0 },
+            films = films + films(answers).sumOf { it.photos.size },
+            filmCopies =
+                filmCopies +
+                    answers
+                        .filter {
+                            it.clutter == Clutter.VIDEO_COPIES.name
+                        }.sumOf { it.spareCount },
+            filmBytes = filmBytes + films(answers).sumOf { it.spareBytes ?: 0 },
             days =
                 (days.keys + answers.mapNotNull { it.day }).associateWith { day ->
                     (days[day] ?: 0) + answers.filter { it.day == day }.sumOf { it.photos.size }
@@ -162,6 +177,8 @@ data class Past(
             years = years + answers.flatMap { it.years },
         )
     }
+
+    private fun films(answers: List<SavedAnswer>) = answers.filter { it.isFilm }
 
     operator fun plus(other: Past) =
         Past(
@@ -173,6 +190,9 @@ data class Past(
             scenes = scenes + other.scenes,
             agreed = agreed + other.agreed,
             cleaned = cleaned + other.cleaned,
+            films = films + other.films,
+            filmCopies = filmCopies + other.filmCopies,
+            filmBytes = filmBytes + other.filmBytes,
             days = (days.keys + other.days.keys).associateWith { (days[it] ?: 0) + (other.days[it] ?: 0) },
             years = years + other.years,
             months = other.months + months,
@@ -216,6 +236,10 @@ data class Session(
 
     /** Photos put aside by the cleaning. */
     val cleaned: Int get() = sum.cleaned
+
+    val films: Int get() = sum.films
+    val filmCopies: Int get() = sum.filmCopies
+    val filmBytes: Long get() = sum.filmBytes
 
     val months: Map<String, Long> get() = sum.months
     val wins: Set<Long> get() = sum.wins

@@ -196,6 +196,8 @@ la caméra bouge ou non : deux prises d'un présentateur immobile restent des so
 jamais une copie. À confirmer sur une vraie photothèque.
 
 Seuls les morceaux qui contiennent ces images sont lus (`Film`, par morceaux de 1 Mo), dans la version qu'Immich a préparée quand elle existe.
+Les deux vidéos sont lues en même temps. Pas plus : un téléphone a peu de décodeurs, et une image refusée faute de décodeur ferait manquer
+une copie. Pour la même raison, une image qui manque est redemandée une fois, seule.
 
 Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
 La vignette (3 Ko) suffit à reconnaître une photo nette : au-dessus de 14, l'aperçu n'est pas téléchargé. Sur ces 15 images,

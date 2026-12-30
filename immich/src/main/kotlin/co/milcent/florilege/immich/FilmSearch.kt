@@ -4,6 +4,8 @@ import co.milcent.florilege.engine.FilmCopies
 import co.milcent.florilege.engine.Fingerprint
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.engine.Raster
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.IOException
@@ -35,8 +37,8 @@ internal class FilmSearch(
     private var runs: List<List<Photo>> = emptyList()
     private val copied = HashSet<String>()
 
-    /** Of the set at hand only: those of a whole library would not fit in the memory. */
-    private val seen = HashMap<Pair<String, Long>, Fingerprint?>()
+    /** Of the run at hand only: those of a whole library would not fit in the memory. */
+    private val thumbnails = HashMap<String, Fingerprint?>()
 
     /** One set at most, or none after a few tries: something shows up as soon as it is found. */
     suspend fun look(
@@ -65,7 +67,7 @@ internal class FilmSearch(
                     takes(runs[at], isCleared, known)
                 }
             at++
-            seen.clear()
+            thumbnails.clear()
         }
         return Finds(
             photos = found.flatMap { it.drop(1) },
@@ -132,8 +134,14 @@ internal class FilmSearch(
             for ((inA, inB) in places) {
                 // Leaving the screen stops it: each picture takes a while.
                 currentCoroutineContext().ensureActive()
-                val one = a.at(inA) ?: return null
-                val two = b.at(inB) ?: return null
+                val (first, second) =
+                    coroutineScope {
+                        val other = async { b.at(inB) }
+                        a.at(inA) to other.await()
+                    }
+                // Two at once may be too much for the phone: once more, alone.
+                val one = first ?: a.at(inA) ?: return null
+                val two = second ?: b.at(inB) ?: return null
                 isSame = FilmCopies.isSamePicture(one, two)
                 if (!isSame) break
             }
@@ -148,9 +156,10 @@ internal class FilmSearch(
     ) : AutoCloseable {
         private var pictures: FilmPictures? = null
         private var isTried = false
+        private val seen = HashMap<Long, Fingerprint?>()
 
         fun at(time: Long): Fingerprint? =
-            seen.getOrPut(film.id to time) {
+            seen.getOrPut(time) {
                 if (!isTried) pictures = read { reader?.open(film.id) }
                 isTried = true
                 read { pictures?.at(time) }?.let(Fingerprint::of)
@@ -195,14 +204,11 @@ internal class FilmSearch(
     /** The one that stands for the video, made by Immich: nothing of the video itself is downloaded. */
     @Suppress("RedundantSuspendModifier") // Not on the web.
     private suspend fun picture(film: Photo): Fingerprint? =
-        seen.getOrPut(film.id to THUMBNAIL) { read { pictures.glance(film.id) }?.let(Fingerprint::of) }
+        thumbnails.getOrPut(film.id) { read { pictures.glance(film.id) }?.let(Fingerprint::of) }
 
     private companion object {
         /** Candidates gone through before the progress moves. */
         const val TRIES = 5
         const val TOGETHER = 6
-
-        /** In the place of a time. */
-        const val THUMBNAIL = -1L
     }
 }

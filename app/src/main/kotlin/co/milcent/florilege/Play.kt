@@ -37,6 +37,10 @@ enum class Trophy(
     CHALLENGES("🎯", R.string.trophy_challenges, 7, { it.wins.size.toLong() }),
     TWELVE_MONTHS("📖", R.string.trophy_twelve_months, 12, { it.months.size.toLong() }),
     CHALLENGES_LARGE("🏹", R.string.trophy_challenges_large, 30, { it.wins.size.toLong() }),
+    FILMS("🎬", R.string.trophy_films, 10, { it.films.toLong() }),
+    FILM_COPIES("👯", R.string.trophy_film_copies, 10, { it.filmCopies.toLong() }),
+    FILM_GIGABYTE("🎥", R.string.trophy_film_gigabyte, 1_000 * MB, { it.filmBytes }),
+    FILMS_LARGE("🍿", R.string.trophy_films_large, 100, { it.films.toLong() }),
     ;
 
     /** 0..1, how far it is. */

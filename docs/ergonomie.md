@@ -45,7 +45,7 @@ répond, comme un interrupteur, pour ne pas avoir à viser (demandé). Un second
 ## Donner envie
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :
 - après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place gagnée, le chemin vers le palier ;
-- niveaux (`levels`) à chaque palier et 25 trophées (`Trophy`), dont l'image reste une surprise ;
+- niveaux (`levels`) à chaque palier et 29 trophées (`Trophy`), dont l'image reste une surprise ;
 - jours de suite et OK d'affilée, affichés seulement à partir de deux ;
 - un défi du jour, court et différent chaque jour ; un mois fini est fêté et coché dans le calendrier.
 

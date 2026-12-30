@@ -14,7 +14,12 @@ import org.junit.Test
 import java.net.InetSocketAddress
 import java.time.Instant
 import java.time.YearMonth
+import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /** What may go without anything better in its place: here a mistake costs a photo, so the doubt always keeps. */
 class CleaningTest {
@@ -270,7 +275,10 @@ class CleaningTest {
     private fun scene(square: Int) =
         Raster(64, 64, IntArray(64 * 64) { if ((it % 64 / square + it / 64 / square) % 2 == 0) -1 else 0 })
 
-    private val opened = ArrayList<String>()
+    private val opened = Collections.synchronizedList(ArrayList<String>())
+
+    /** Done before each picture of a video is given. */
+    private var onPicture: () -> Unit = {}
     private var unread = emptySet<String>()
 
     /** What each video shows, by the first letter of its name. */
@@ -281,7 +289,14 @@ class CleaningTest {
                 null
             } else {
                 object : FilmPictures {
-                    override fun at(time: Long) = scene(if (id.startsWith("a")) 8 else 5)
+                    override fun at(time: Long): Raster? {
+                        try {
+                            onPicture()
+                        } catch (_: IllegalStateException) {
+                            return null
+                        }
+                        return scene(if (id.startsWith("a")) 8 else 5)
+                    }
 
                     override fun close() {
                         opened -= id
@@ -349,6 +364,36 @@ class CleaningTest {
         items.replaceAll { it.replace(""""duration"""", """"duplicateId":"g","duration"""") }
         opened.clear()
         assertEquals(mapOf("a-best" to listOf("a-sent")), sets(Clutter.VIDEO_COPIES))
+    }
+
+    @Test
+    fun `both videos are read at the same time`() {
+        cursor = "null"
+        film("a-best", 9_000, size = 50_000_000)
+        film("a-sent", 9_100, size = 2_000_000)
+        val both = CyclicBarrier(2)
+        onPicture = { both.await(5, TimeUnit.SECONDS) }
+        assertEquals(mapOf("a-best" to listOf("a-sent")), sets(Clutter.VIDEO_COPIES))
+    }
+
+    /** Its decoders are few: a copy must not be missed for that. */
+    @Test
+    fun `a phone that cannot read two videos at once reads them one after the other`() {
+        cursor = "null"
+        film("a-best", 9_000, size = 50_000_000)
+        film("a-sent", 9_100, size = 2_000_000)
+        val isBusy = AtomicBoolean()
+        val refused = AtomicInteger()
+        onPicture = {
+            if (!isBusy.compareAndSet(false, true)) {
+                refused.incrementAndGet()
+                error("No decoder left")
+            }
+            Thread.sleep(100)
+            isBusy.set(false)
+        }
+        assertEquals(mapOf("a-best" to listOf("a-sent")), sets(Clutter.VIDEO_COPIES))
+        assertTrue(refused.get() > 0)
     }
 
     @Test

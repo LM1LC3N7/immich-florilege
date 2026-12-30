@@ -202,7 +202,7 @@ class TapsTest {
         family: FamilyState,
         more: () -> Unit = {},
     ) = home.copy(family = family) to {
-        tap("Trophées : 0 sur 25")
+        tap("Trophées : 0 sur ${Trophy.entries.size}")
         tap("En famille")
         more()
     }
@@ -274,13 +274,13 @@ class TapsTest {
                 (
                     home.copy(tidy = TidyState(Clutter.BLURRED, finished = true, last = 12)) to { tap("Ménage") }
                 ),
-            "trophies" to (home to { tap("Trophées : 0 sur 25") }),
+            "trophies" to (home to { tap("Trophées : 0 sur ${Trophy.entries.size}") }),
             "family" to (family(FamilyState(albums = listOf(SharedAlbum("1", "Famille", 3))))),
             "family scores" to
                 (
                     home.copy(family = FamilyState(isOn = true, album = "Famille", me = "1", scores = listOf(score))) to
                         {
-                            tap("Trophées : 0 sur 25")
+                            tap("Trophées : 0 sur ${Trophy.entries.size}")
                             tap("Album « Famille »")
                         }
                 ),

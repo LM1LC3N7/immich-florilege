@@ -123,6 +123,7 @@
     </plurals>
     <string name="problem_again">L’application a été améliorée : reconnectez-vous une fois. Vos réponses sont gardées.</string>
     <string name="home">Accueil</string>
+    <string name="go_home">Revenir à l’accueil</string>
     <string name="home_hello">Bonjour</string>
     <string name="home_name">Bonjour %1$s</string>
     <string name="home_start">Commencer</string>
@@ -784,6 +785,10 @@
     <string name="trophy_twelve_months">12 mois revus</string>
     <string name="trophy_challenges">7 défis relevés</string>
     <string name="trophy_challenges_large">30 défis relevés</string>
+    <string name="trophy_films">10 vidéos triées</string>
+    <string name="trophy_film_copies">10 doubles de vidéos en moins</string>
+    <string name="trophy_film_gigabyte">1 Go gagné grâce aux vidéos</string>
+    <string name="trophy_films_large">100 vidéos triées</string>
     <plurals name="videos_ok">
         <item quantity="one">Mettre %1$d vidéo à la corbeille</item>
         <item quantity="many">Mettre %1$d vidéos à la corbeille</item>

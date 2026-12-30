@@ -1931,7 +1931,7 @@ class ScreensTest {
         show(withTrash.copy(trophies = setOf(Trophy.FIRST, Trophy.LIGHT), towards = towards))
         compose.onNodeWithContentDescription("1 Go gagnés, 75", substring = true).performScrollTo().assertIsDisplayed()
         save("25-accueil-trophees")
-        compose.onNodeWithText("Trophées : 2 sur 25").performClick()
+        compose.onNodeWithText("Trophées : 2 sur ${Trophy.entries.size}").performClick()
         compose.onNodeWithContentDescription("100 Mo gagnés, gagné").assertIsDisplayed()
         save("26-trophees")
         compose.onNodeWithContentDescription("20 Go gagnés, 10", substring = true).assertExists()
