@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-30
+
 ### Ajouté
 - « En famille », sur l'accueil : qui a trié cette semaine, sous le grand chiffre. Toucher l'un ou l'autre ouvre les scores de chacun et les
   trophées, sur le même écran.
