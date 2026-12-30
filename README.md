@@ -60,6 +60,9 @@ version”. Android asks for a permission the first time. The automatic search c
 The app shows 10 sets with a choice already made. “OK for these 10 sets” confirms them all; “Undo the last OK” takes them back, one OK
 after another. To change a set, tap it. You can keep several photos, or none.
 
+A photo found twice comes among these sets as “The same photo, in several versions”, even when one of them was sorted long ago: the best
+quality stays, and takes the place of the other one in its albums.
+
 - **What to sort?** Everything, a year, a summer, two dates, or an album.
 - **“June, over the years”**: on the home screen, three photos of this month, from different years. Tap one to enlarge it. “See in Immich”
   opens it in the Immich app or, without it, on your server in the browser. “Don’t show this photo again” puts a painful memory aside:
@@ -126,7 +129,7 @@ closed eyes and receipts are not recognized there. You can move to Immich later 
 | Manage photos without confirming | Same cases; optional |
 | Local network (Android 17) | When Immich is at home |
 | Install apps | For its own updates |
-| Notifications | To tell when the first sets are ready; optional |
+| Notifications | To show the work done while the phone charges, and when the first sets are ready; optional |
 
 **Check an APK.** `apksigner`, from the Android build tools, must show this SHA-256 for the certificate:
 

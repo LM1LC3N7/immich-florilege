@@ -37,15 +37,32 @@ object Candidates {
         val photos = eligible(library).sortedWith(compareBy({ it.takenAt }, { it.fileName }))
         val links = UnionFind(photos.size)
         linkNeighbours(photos, links)
-        linkCopies(photos, links)
+        linkCopies(photos, links, ::mayBeOne)
         linkSame(photos, links) { it.serverGroup }
-        return photos.indices
-            .groupBy(links::find)
-            .values
-            .filter { it.size > 1 }
-            .flatMap { group -> cut(group.map(photos::get)) }
-            .filter { it.size > 1 }
+        return groups(photos, links)
     }
+
+    /** What may be one picture saved twice, whatever the dates, and nothing else: the latest first. */
+    fun copies(library: List<Photo>): List<List<Photo>> {
+        val photos = eligible(library).sortedWith(compareBy({ it.takenAt }, { it.fileName }))
+        val links = UnionFind(photos.size)
+        linkCopies(photos, links, Grouping::isSavedAgain)
+        // The server puts look-alikes together too: only those where something was lost on the way.
+        photos.indices.filter { photos[it].serverGroup != null }.groupBy { photos[it].serverGroup }.values.forEach {
+            for (i in it) for (j in it) if (i < j && Grouping.isSavedAgain(photos[i], photos[j])) links.union(i, j)
+        }
+        return groups(photos, links).sortedByDescending { group -> group.maxOf { it.takenAt } }
+    }
+
+    private fun groups(
+        photos: List<Photo>,
+        links: UnionFind,
+    ) = photos.indices
+        .groupBy(links::find)
+        .values
+        .filter { it.size > 1 }
+        .flatMap { group -> cut(group.map(photos::get)) }
+        .filter { it.size > 1 }
 
     /**
      * Two of these photos look like one scene, as far as can be told without a download. The other groups may hold one too,
@@ -112,6 +129,7 @@ object Candidates {
     private fun linkCopies(
         photos: List<Photo>,
         links: UnionFind,
+        mayBeOne: (Photo, Photo) -> Boolean,
     ) {
         linkSame(photos, links) { it.checksum }
         // In boxes of brightness and tint: two copies are in the same one or side by side. Comparing all the photos

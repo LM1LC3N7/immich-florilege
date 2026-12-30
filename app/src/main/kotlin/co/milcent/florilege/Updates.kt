@@ -37,7 +37,7 @@ internal class Updates(
 
     /** The app is on screen again: not at each return. */
     fun checkAgain() {
-        if (SystemClock.elapsedRealtime() - checkedAt > REST) check()
+        if (checkedAt == 0L || SystemClock.elapsedRealtime() - checkedAt > REST) check()
     }
 
     /** [asked]: the person wants an answer now. */

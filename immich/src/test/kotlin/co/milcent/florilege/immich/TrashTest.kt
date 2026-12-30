@@ -300,6 +300,20 @@ class TrashTest {
     }
 
     @Test
+    fun `putting a copy aside says nothing of the photo that stays`() {
+        photos.getValue("b").albums += "holidays"
+        val decision = Decision(setOf("a"), setOf("b"), sorts = false)
+        assertEquals(Applied(setOf("b")), trash.apply(decision))
+        assertEquals(setOf("b"), gone())
+        assertEquals("not sorted by this", emptySet<String>(), tagged())
+        assertEquals("in its place", setOf("holidays"), photos.getValue("a").albums)
+        photos.getValue("a").tags += "t"
+        trash.undo(decision)
+        assertEquals(emptySet<String>(), gone())
+        assertEquals("sorted by another answer", setOf("a"), tagged())
+    }
+
+    @Test
     fun `what was sorted under the older name of the app still counts, and can be undone`() {
         val api = ImmichApi("http://127.0.0.1:${server.address.port}", Credential.ApiKey("key"))
         assertEquals(listOf("t", "old"), api.sortedTags())

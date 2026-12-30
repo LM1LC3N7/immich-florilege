@@ -66,6 +66,9 @@ dans les options.
 L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 séries » valide tout ; « Annuler le dernier OK » reprend les
 derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune.
 
+Une photo trouvée en double arrive parmi ces séries : « La même photo, en plusieurs versions », même si l'une d'elles est triée depuis
+longtemps. La meilleure qualité reste, et prend la place de l'autre dans ses albums.
+
 - **Que trier ?** Tout, une année, un été, deux dates, ou un album.
 - **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans
   Immich » l'ouvre dans l'application Immich ou, sans elle, sur votre serveur dans le navigateur. « Ne plus montrer cette photo » écarte un
@@ -135,7 +138,7 @@ dossier. Les visages, les yeux fermés et les tickets n'y sont pas reconnus. On 
 | Gérer les photos sans confirmer | Mêmes cas ; facultative |
 | Réseau local (Android 17) | Quand Immich est à la maison |
 | Installer des applications | Pour ses propres mises à jour |
-| Notifications | Pour prévenir quand les premières séries sont prêtes ; facultative |
+| Notifications | Pour montrer le travail fait pendant la charge, et dire quand les premières séries sont prêtes ; facultative |
 
 **Vérifier un APK.** `apksigner`, des outils de compilation d'Android, doit afficher ce SHA-256 pour le certificat :
 

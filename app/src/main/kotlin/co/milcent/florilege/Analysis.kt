@@ -4,19 +4,26 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
 import androidx.core.content.edit
+import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.FaceReader
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Compared
+import co.milcent.florilege.immich.CopySearch
 import co.milcent.florilege.immich.ImmichException
 import co.milcent.florilege.immich.Pace
 import co.milcent.florilege.immich.PhotoSource
 import co.milcent.florilege.immich.Simulation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,6 +60,12 @@ internal class Analysis(
     /** Photos compared without finding a scene. */
     private val compared = PhotoLog(File(context.filesDir, "compared-${AnswerStore.RULES}.log"))
     private val comparedInSelection = PhotoLog(File(context.filesDir, "compared-selection.log"))
+
+    /** Pairs of photos that need no other look, see [CopySearch]. */
+    private val pairs = PhotoLog(File(context.filesDir, "copies.log"))
+
+    /** With an update, what waited is looked for again. */
+    private val installedAt = installedAt(context).toLong()
 
     init {
         compared.add(answers.takeNothing())
@@ -92,6 +105,13 @@ internal class Analysis(
     fun clear() {
         compared.clear()
         comparedInSelection.clear()
+        pairs.clear()
+    }
+
+    /** Several versions of one photo stay: they are not shown again. */
+    fun keptCopies(kept: Set<String>) {
+        pairs.add(kept.flatMap { a -> kept.filter { it != a }.map { CopySearch.pair(a, it) } })
+        writer.launch { write(pairs) }
     }
 
     /** False when it is worth another try. */
@@ -144,20 +164,74 @@ internal class Analysis(
         pace.awake()
         val known = waitingPhotos()
         val log = comparedNow()
-        Simulation(source, pictures, timed, pace, selection)
-            .run(state.value.order, { it in known || it in answers }, { it in log }) { photos ->
-                withContext(Dispatchers.Main) { onListed(photos) }
-            }.collect {
-                val time = SystemClock.elapsedRealtime() - start
-                journal.note(
-                    "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed, " +
-                        "$faceCount faces in $faceTime ms, ${memory()} MB" +
-                        (if (it.allRead) "" else ", some unreadable") +
-                        it.apart.entries.joinToString("") { (why, count) -> ", $count apart: $why" },
-                )
-                it.mistake?.let { mistake -> journal.log("Group left out", mistake) }
-                onCompared(it)
+        val isOver = MutableStateFlow(false)
+        coroutineScope {
+            // One list of the library at a time: the photos not sorted yet come first.
+            val copies = launch(start = CoroutineStart.LAZY) { findCopies(source, pictures, isOver) }
+            Simulation(source, pictures, timed, pace, selection)
+                .run(state.value.order, { it in known || it in answers }, { it in log }) { photos ->
+                    withContext(Dispatchers.Main) { onListed(photos) }
+                    copies.start()
+                }.collect {
+                    val time = SystemClock.elapsedRealtime() - start
+                    journal.note(
+                        "$time ms: ${it.photoIds.size} compared, ${it.scenes.size} found, ${it.listed} listed, " +
+                            "$faceCount faces in $faceTime ms, ${memory()} MB" +
+                            (if (it.allRead) "" else ", some unreadable") +
+                            it.apart.entries.joinToString("") { (why, count) -> ", $count apart: $why" },
+                    )
+                    it.mistake?.let { mistake -> journal.log("Group left out", mistake) }
+                    onCompared(it)
+                }
+            isOver.value = true
+        }
+    }
+
+    /**
+     * What was sorted is gone through too, for a better version or a poorer one. Once a day, and mixed with the other scenes:
+     * one in [EVERY], unless there is nothing else.
+     */
+    private suspend fun findCopies(
+        source: PhotoSource,
+        pictures: Pictures,
+        isOver: StateFlow<Boolean>,
+    ) {
+        val last = options.getLong(Stored.COPIES_AT, 0)
+        val isRecent = last > installedAt && System.currentTimeMillis() - last in 0..COPIES_REST
+        if (isRecent || library.isLocal || state.value.selection != null) return
+        val rare =
+            object : Pace by pace {
+                override suspend fun hungry() {
+                    combine(state, isOver) { state, isOver ->
+                        isOver ||
+                            state.waiting.count { it.isCopies } * EVERY < maxOf(state.waiting.size, state.seriesSize)
+                    }.first { it }
+                    if (isOver.value) pace.hungry()
+                }
             }
+        var count = 0
+        CopySearch(source, pictures, rare)
+            .run({ it in pairs }, { answers.isSpare(it) || it in waitingPhotos() }) { ids ->
+                withContext(Dispatchers.Main) {
+                    removeGone {
+                        it.isCopies &&
+                            it.photos.any { photo ->
+                                photo.id !in ids
+                            }
+                    }
+                }
+            }.collect { found ->
+                pairs.add(found.cleared)
+                writer.launch { write(pairs) }
+                val there = waitingPhotos()
+                val left = found.scenes.filterNot { answers.isDone(it) || it.photos.any { photo -> photo.id in there } }
+                if (left.isEmpty()) return@collect
+                count += left.size
+                state.update { it.withCopies(left) }
+                waiting.save()
+            }
+        journal.note("Copies: $count found")
+        options.edit { putLong(Stored.COPIES_AT, System.currentTimeMillis()) }
     }
 
     /** What is alone in an album may have look-alikes outside of it: this says nothing of the whole library. */
@@ -181,8 +255,13 @@ internal class Analysis(
             refresh { it }
         }
         val listed = photos.mapTo(HashSet()) { it.id }
+        // Of the copies, some may be sorted already, and those are not listed.
+        removeGone { scene -> !scene.isCopies && scene.photos.any { it.id !in listed } }
+    }
+
+    private fun removeGone(isGone: (Advice) -> Boolean) {
         val now = state.value
-        val gone = (now.waiting + now.later).filterTo(HashSet()) { scene -> scene.photos.any { it.id !in listed } }
+        val gone = (now.waiting + now.later).filterTo(HashSet(), isGone)
         if (gone.isEmpty()) return
         state.update {
             it.copy(
@@ -211,9 +290,10 @@ internal class Analysis(
             }
             return
         }
-        // The cleaning may have been quicker.
-        val left = result.scenes.filter { scene -> scene.photos.none { it.id in answers } }
-        state.update { it.copy(waiting = it.waiting + left) }
+        // The cleaning or the copies may have been quicker. A photo in two scenes could leave without its better version.
+        val there = waitingPhotos()
+        val left = result.scenes.filterNot { answers.isDone(it) || it.photos.any { photo -> photo.id in there } }
+        state.update { it.found(left) }
         waiting.save()
     }
 
@@ -237,5 +317,8 @@ internal class Analysis(
 
         /** Meanwhile, what was found last time is shown without looking for new or removed photos. */
         const val LISTING_REST = 12 * 3_600_000L
+
+        /** The whole library is listed once more for the copies. */
+        const val COPIES_REST = 24 * 3_600_000L
     }
 }

@@ -9,12 +9,14 @@ import co.milcent.florilege.engine.Detail
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.engine.Reason
 import co.milcent.florilege.engine.Verdict
+import co.milcent.florilege.immich.Order
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 class WaitingStoreTest {
@@ -58,6 +60,31 @@ class WaitingStoreTest {
         WaitingStore(context, "1").save(Found(listOf(advice.copy(photos = named, best = named[0]))))
         val text = File(context.noBackupFilesDir, "waiting.json").readText()
         assertFalse("anniversaire" in text || "48.85" in text)
+    }
+
+    /** Two hundred series may wait since the last charge. */
+    @Test
+    fun `with the recent photos first, those of today do not go behind all that waits`() {
+        val today = LocalDate.of(2026, 8, 1)
+
+        fun scene(day: Int) =
+            photos.map { it.copy(id = "$day${it.id}", takenAt = (today.toEpochDay() + day) * 86_400_000L) }.let {
+                advice.copy(photos = it, best = it[0], remove = setOf(it[1].id))
+            }
+        val waiting = listOf(-1, -2, -8, -9, -10).map(::scene)
+        val new = listOf(0, -3, -200).map(::scene)
+        val state = UiState(today = today, seriesSize = 2, order = Order.RECENT, waiting = waiting)
+
+        fun order(state: UiState) =
+            state.found(new).waiting.map {
+                it.photos[0]
+                    .id
+                    .dropLast(1)
+                    .toInt()
+            }
+        assertEquals("the series on screen stays", listOf(-1, -2, 0, -3, -8, -9, -10, -200), order(state))
+        val surprise = listOf(-1, -2, -8, -9, -10, 0, -3, -200)
+        assertEquals(surprise, order(state.copy(order = Order.SURPRISE)))
     }
 
     @Test

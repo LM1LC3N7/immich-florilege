@@ -40,6 +40,7 @@ private data class WaitingScene(
     val confidence: Confidence,
     val reasons: List<Reason>,
     val details: Map<String, WaitingDetail>,
+    val isCopies: Boolean = false,
 ) {
     constructor(advice: Advice) : this(
         photos = advice.photos.map { WaitingPhoto(it.id, it.takenAt, it.width, it.height, it.fileSize) },
@@ -48,6 +49,7 @@ private data class WaitingScene(
         confidence = advice.confidence,
         reasons = advice.reasons,
         details = advice.details.mapValues { (_, it) -> WaitingDetail(it.verdict, it.values, it.weights) },
+        isCopies = advice.isCopies,
     )
 
     fun toAdvice(): Advice {
@@ -59,6 +61,7 @@ private data class WaitingScene(
             confidence = confidence,
             reasons = reasons,
             details = details.mapValues { (_, it) -> Detail(it.verdict, it.values, it.weights) },
+            isCopies = isCopies,
         )
     }
 }

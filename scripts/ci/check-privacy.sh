@@ -13,8 +13,9 @@ trap 'rm -rf "$work"' EXIT
 status=0
 
 # Installing is for the updates of the app itself, the media ones to sort the photos of the phone, the local network to reach
-# an Immich at home, the services for the first search (FirstSearch). The last one is AndroidX's own, internal to the app.
-service='FOREGROUND_SERVICE|FOREGROUND_SERVICE_DATA_SYNC|WAKE_LOCK|POST_NOTIFICATIONS'
+# an Immich at home, the services for the first search (FirstSearch), the network state for the work of the night to wait for a
+# Wi-Fi network (Preparation). The last one is AndroidX's own, internal to the app.
+service='FOREGROUND_SERVICE|FOREGROUND_SERVICE_DATA_SYNC|WAKE_LOCK|POST_NOTIFICATIONS|ACCESS_NETWORK_STATE'
 media='READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|ACCESS_MEDIA_LOCATION|MANAGE_MEDIA'
 # aapt2 also writes uses-permission-sdk-23: the phone grants that one as well.
 extra=$("$aapt2" dump permissions "$apk" | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" |

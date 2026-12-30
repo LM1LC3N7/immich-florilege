@@ -47,6 +47,7 @@ class TriViewModel(
     private val gallery: Gallery = PhoneGallery(application),
     private val access: Access = PhoneAccessRights(application),
     private val away: Away = PhoneAway(application),
+    private val charging: Charging = PhoneCharging(application),
 ) : AndroidViewModel(application) {
     /** The one Android calls. */
     constructor(application: Application) : this(application, ConnectionStore(application), ::ModelFaceReader)
@@ -72,7 +73,9 @@ class TriViewModel(
     private val cleared by lazy {
         Clutter.entries.associateWith { PhotoLog(File(application.filesDir, "cleared-${it.name.lowercase()}.log")) }
     }
-    private val visible = MutableStateFlow(true)
+
+    /** Not when Android started the app by itself, to get the next visit ready. */
+    private val visible = MutableStateFlow(!charging.isOn.value)
     private var leftAt: Long? = null
 
     /** What can be taken back, the last one at the end. */
@@ -140,39 +143,60 @@ class TriViewModel(
         Tidying(
             viewModelScope,
             awake = { visible.first { it } },
-            isTaken = { clutter, id ->
-                // Kept for another reason, a heavy video is still heavy, and may have other takes.
-                if (clutter == Clutter.VIDEO_LARGE ||
-                    clutter == Clutter.VIDEO_ALIKE
-                ) {
-                    isSpare(id)
-                } else {
-                    id in answers || isWaiting(id)
-                }
-            },
+            isTaken = ::isTaken,
             cleared = { cleared.getValue(it) },
         ) {
             journal.log("Cleaning stopped", it)
             if (it is ImmichException && it.status == 401) signedOut()
         }
 
-    /** Spares the battery: nothing is done out of sight after the first series, nor long before it is needed. */
+    private val ahead: Ahead =
+        Ahead(
+            viewModelScope,
+            state,
+            charging,
+            visible,
+            cleaning = { if (state.value.trash && !library.isLocal) cleaning() else null },
+            ::isTaken,
+            cleared = { cleared.getValue(it) },
+            analyse = {
+                val now = state.value
+                if (now.connectionLost || (now.finished && analysis.isOld)) {
+                    mutableState.update { it.copy(finished = false, connectionLost = false) }
+                    analysis.start()
+                }
+            },
+            postpone = { charging.plan(needsNetwork = !library.isLocal, isLater = true) },
+            journal,
+        )
+
+    /**
+     * Spares the battery: nothing is done out of sight after the first series, nor long before it is needed, unless the
+     * phone charges.
+     */
     private val pace =
         object : Pace {
             override suspend fun awake() {
-                combine(visible, away.isOn) { isVisible, goesOn -> isVisible || goesOn }.first { it }
+                do {
+                    combine(visible, away.isOn, ahead.isSearching) { isVisible, goesOn, isAhead ->
+                        isVisible || goesOn || isAhead
+                    }.first { it }
+                } while (!visible.value && ahead.isSearching.value && !ahead.rest())
                 // One thing at a time: the cleaning needs the memory and the network.
-                tidying.state.first { it == null }
+                // Left open behind, it waits for the person.
+                combine(tidying.state, ahead.isSearching) { tidy, isAhead -> tidy == null || isAhead }.first { it }
             }
 
             override suspend fun hungry() {
-                state.first { it.waiting.size < it.seriesSize * 2 }
+                combine(state, ahead.isSearching) { state, isAhead ->
+                    state.waiting.size < state.seriesSize * if (isAhead) Ahead.PAGES else 2
+                }.first { it }
             }
         }
 
     private val memories =
         Memories(viewModelScope, mutableState, options, isOut = {
-            isWaiting(it) || isSpare(it)
+            isWaiting(it) || answers.isSpare(it)
         }) { journal.log("No memory", it) }
     private val home =
         HomeFacts(
@@ -185,6 +209,7 @@ class TriViewModel(
             memories,
             backup,
             family,
+            awake = { visible.first { it } },
             ::refresh,
         )
     private val analysis =
@@ -225,7 +250,7 @@ class TriViewModel(
         memories.follow()
         viewModelScope.launch { away.isOn.collect { on -> mutableState.update { it.copy(goesOn = on) } } }
         viewModelScope.launch { searchAway() }
-        updates.check()
+        if (visible.value) updates.check()
         val connection = connections.load()
         if (connection != null) {
             start(connection)
@@ -234,6 +259,8 @@ class TriViewModel(
         } else if (connections.address != null) {
             mutableState.update { it.copy(problem = expired()).at(connections.address) }
         }
+        // Once it is known whose photos these are.
+        ahead.follow()
     }
 
     /**
@@ -415,7 +442,7 @@ class TriViewModel(
         // Found last time: there is something to do at once.
         val ready = if (found.next.isEmpty() && found.later.isEmpty()) waiting.load() else found
 
-        fun List<Advice>.left() = filter { scene -> scene.photos.none { it.id in answers } }
+        fun List<Advice>.left() = filterNot(answers::isDone)
         refresh { it.copy(waiting = ready.next.left(), later = ready.later.left(), changes = ready.changes) }
         home.read(api, canTrash = library.link?.canTrash == true)
         analysis.start()
@@ -575,10 +602,6 @@ class TriViewModel(
     /** Of the saved connection, never of what is being typed. */
     val origin: String? get() = library.link?.origin
 
-    /** Not kept, in the trash or still on its way there. */
-    private fun isSpare(id: String) =
-        answers.session.run { id in answered && answers.any { answer -> id in answer.spare } }
-
     private fun isWaiting(id: String) = state.value.run { waiting.any { it.holds(id) } || later.any { it.holds(id) } }
 
     private fun Advice.holds(id: String) = photos.any { it.id == id }
@@ -586,7 +609,8 @@ class TriViewModel(
     fun onStart() {
         visible.value = true
         away.seen()
-        mutableState.update { it.copy(canTell = access.canTell) }
+        charging.stop()
+        mutableState.update { it.copy(canTell = access.canTell, prepares = prepares()) }
         // A short detour through another app is not another opening.
         if (leftAt.let { it == null || SystemClock.elapsedRealtime() - it > VISIT_REST }) welcome(visits.opened())
         // The phone may have been left on the home screen since yesterday.
@@ -609,6 +633,16 @@ class TriViewModel(
         pictures?.forgetScreen()
         backup.hurry()
         family.tell()
+        if (state.value.signedIn && prepares()) charging.plan(needsNetwork = !library.isLocal)
+    }
+
+    /** Never without the notification that tells it, and that stops it. */
+    private fun prepares() = access.canTell && options.getBoolean(Stored.PREPARES, true)
+
+    fun setPrepares(on: Boolean) {
+        if (on && !access.canTell) return ask(Ask.NOTIFY) { setPrepares(true) }
+        options.edit { putBoolean(Stored.PREPARES, on) }
+        mutableState.update { it.copy(prepares = on) }
     }
 
     private fun emptyState() =
@@ -637,6 +671,7 @@ class TriViewModel(
             family = library.familyState(options),
             goesOn = away.isOn.value,
             canTell = access.canTell,
+            prepares = prepares(),
             selection = options.selection(),
             memories = MemoryState(hidden = options.hiddenMemories()),
             isLocal = library.isLocal,
@@ -653,6 +688,7 @@ class TriViewModel(
         options.edit { putString(Stored.ORDER, order.name) }
         // The next ones must follow the new order; what the person corrected is their work, and stays.
         val kept = waiting.found.corrected()
+        options.edit { remove(Stored.COPIES_AT) }
         mutableState.update { it.copy(waiting = kept.next, later = kept.later, changes = kept.changes) }
         waiting.save()
         if (state.value.selection != null) {
@@ -706,6 +742,7 @@ class TriViewModel(
         val today = LocalDate.now().toEpochDay()
         val given = shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today, now.trash) }
         answers.add(given)
+        shown.filter { it.isCopies }.forEach { analysis.keptCopies(now.kept(it)) }
         doneSeries += shown
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
         saveLast()
@@ -737,7 +774,15 @@ class TriViewModel(
                 .filter { it.best.id in before.kept(it) }
                 .maxByOrNull { it.details[it.best.id]?.score ?: 0.0 }
                 ?.best
-        return gained(before, after, ++seriesInARow, best)
+        val gained = gained(before, after, ++seriesInARow, best)
+        // Every version of the photos was kept: they were only looked at.
+        return if (gained.photos >
+            0
+        ) {
+            gained
+        } else {
+            gained.copy(photos = series.sumOf { it.photos.size }, isLookedOver = true)
+        }
     }
 
     private fun gained(
@@ -787,16 +832,23 @@ class TriViewModel(
     }
 
     fun tidy(clutter: Clutter) {
-        val source = library.source() ?: return
-        val pictures = pictures ?: return
-        if (state.value.trash) {
-            tidying.open(
-                clutter,
-                Cleaning(source, pictures, films = { id ->
-                    film(id)?.let(::FilmStills)
-                }),
-            )
-        }
+        if (state.value.trash) tidying.open(clutter, cleaning() ?: return)
+    }
+
+    private fun cleaning(): Cleaning? {
+        val source = library.source() ?: return null
+        return Cleaning(source, pictures ?: return null, films = { id -> film(id)?.let(::FilmStills) })
+    }
+
+    /** Answered, or about to be. */
+    private fun isTaken(
+        clutter: Clutter,
+        id: String,
+    ) = when (clutter) {
+        // Kept for another reason, a heavy video is still heavy, and may have other takes.
+        Clutter.VIDEO_LARGE, Clutter.VIDEO_ALIKE -> answers.isSpare(id)
+
+        else -> id in answers || isWaiting(id)
     }
 
     fun showMonths() = albums.showMonths()
@@ -839,8 +891,8 @@ class TriViewModel(
     fun keepTidy(id: String) = tidying.toggle(id)
 
     /**
-     * OK for the page of the cleaning, or for one set of videos: each photo, or each video in all its versions, is an answer of its own. One that fails does
-     * not hold the others.
+     * OK for the page of the cleaning, or for one set of videos: each photo, or each video in all its versions, is an answer of its own. One that fails does not
+     * hold the others.
      */
     fun acceptTidy(page: List<Photo>) {
         val before = state.value
@@ -947,6 +999,7 @@ class TriViewModel(
             remove(Stored.EARLIER)
             remove(Stored.DONE_ALBUMS)
             remove(Stored.SEARCHED)
+            remove(Stored.COPIES_AT)
         }
         seriesInARow = 0
         doneSeries.clear()

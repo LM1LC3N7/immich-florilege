@@ -219,9 +219,9 @@
     </plurals>
     <string name="reward_trophy">Nouveau trophée :</string>
     <plurals name="reward_run">
-        <item quantity="one">%1$d OK d’affilée</item>
-        <item quantity="many">%1$d OK d’affilée</item>
-        <item quantity="other">%1$d OK d’affilée</item>
+        <item quantity="one">%1$d d’affilée !</item>
+        <item quantity="many">%1$d d’affilée !</item>
+        <item quantity="other">%1$d d’affilée !</item>
     </plurals>
     <string-array name="praises">
         <item>Bravo !</item>
@@ -254,6 +254,8 @@
     <string name="trophy_gigabyte">1 Go gagnés</string>
     <string name="detail_note">%1$d sur 100</string>
     <string name="detail_out_of">/ 100</string>
+    <string name="composition_fine">aucun défaut net</string>
+    <string name="composition_flawed">pourrait être mieux</string>
     <string name="flaw_framing">coupé par le bord</string>
     <string name="flaw_placement">visage trop bas ou trop sur le côté</string>
     <string name="flaw_level">horizon penché</string>
@@ -554,7 +556,7 @@
     <string name="how_best">Je cherche la plus belle</string>
     <string name="how_best_text">Je note chaque photo par rapport aux autres de la même série. Un bébé qui dort sur toutes les photos n’enlève donc de points à aucune. Voici ce qui compte, du plus au moins important :</string>
     <string name="how_best_text_phone">Je note chaque photo par rapport aux autres de la même série. Sans Immich, je ne vois pas les visages : la netteté compte donc davantage. Voici ce qui compte, du plus au moins important :</string>
-    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Pour une série précise, touchez « Voir le choix de l’application ».</string>
+    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Je cherche seulement ces défauts : je ne sais pas dire si une photo est belle. Pour une série précise, touchez « Voir le choix de l’application ».</string>
     <string name="how_weight">%1$d %%</string>
     <string name="how_doubt">Dans le doute, je garde</string>
     <string name="how_doubt_text">Une photo favorite, notée, retouchée ou avec une légende ne va jamais à la corbeille. Un album garde aussi son souvenir : la photo gardée y remplace l’autre. Je garde plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez. Et tout peut se reprendre dans la corbeille.</string>
@@ -591,6 +593,7 @@
     <string name="trash_trouble">La corbeille ne marche pas</string>
     <string name="trash_trouble_off">La corbeille d’Immich est éteinte. Vos photos ne risquent rien : aucune n’est retirée. Demandez à la personne qui a installé Immich de la rallumer.</string>
     <string name="login_goal">Gardez la plus belle photo de chaque série. Les autres vont à la corbeille, d’où on peut les reprendre.</string>
+    <string name="series_copies">La même photo, en plusieurs versions</string>
     <string name="series_check">À vérifier : deux photos se valent</string>
     <string name="series_trial">Essai : aucune photo n’est retirée</string>
     <plurals name="series_unseen">
@@ -673,7 +676,22 @@
     <string name="ask_notify_next">Android va vous demander si l’application peut envoyer des notifications. Touchez « Autoriser ».</string>
     <string name="ask_notify_refused">Android ne me laisse pas envoyer de notification.</string>
     <string name="ask_notify_without">Sans cela, la préparation continue aussi : revenez voir quand vous voulez.</string>
-    <string name="notice_work_channel">Première préparation</string>
+    <string name="notice_stop">Arrêter</string>
+    <string name="notice_charge">Florilège prépare la suite</string>
+    <string name="notice_charge_start">Pendant la charge du téléphone.</string>
+    <string name="notice_charge_films">Vidéos comparées : %1$d sur %2$d</string>
+    <string name="notice_charge_series">Séries prêtes : %1$d sur %2$d</string>
+    <string name="notice_charge_warm">En pause : le téléphone est trop chaud.</string>
+    <string name="options_prepares">Préparer la suite pendant la charge</string>
+    <string name="options_prepares_text">Quand l’application est fermée et le téléphone en charge, en Wi-Fi : les prochaines séries se préparent, et les photos et vidéos en double sont cherchées. Rien ne va à la corbeille. La préparation fait des pauses si le téléphone chauffe, et une notification silencieuse permet de l’arrêter.</string>
+    <string name="options_prepares_phone">Quand l’application est fermée et le téléphone en charge : les prochaines séries se préparent. Rien ne va à la corbeille. La préparation fait des pauses si le téléphone chauffe, et une notification silencieuse permet de l’arrêter.</string>
+    <string name="videos_charge">Inutile d’attendre : la recherche continuera aussi pendant la charge du téléphone, en Wi-Fi.</string>
+    <string name="videos_charge_on">Continuer pendant la charge</string>
+    <string name="ask_charge_title">Préparer pendant la charge</string>
+    <string name="ask_charge_why">Pendant que le téléphone charge, je peux chercher les photos et vidéos en double, et préparer les prochaines séries. Une notification silencieuse montre que je travaille, avec un bouton pour m’arrêter.</string>
+    <string name="ask_charge_never">Je n’envoie ni rappel, ni publicité, et je ne mets rien à la corbeille : seulement la préparation en cours.</string>
+    <string name="ask_charge_without">Sans cela, tout se prépare quand l’application est ouverte, comme avant.</string>
+    <string name="notice_work_channel">Préparation en cours</string>
     <string name="notice_ready_channel">Photos prêtes</string>
     <string name="notice_work">Vos premières photos se préparent</string>
     <string name="notice_work_text">Cela s’arrête tout seul.</string>

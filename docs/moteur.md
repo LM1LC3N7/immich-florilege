@@ -72,7 +72,7 @@ jusqu'à 92 % de morceaux communs, autant que la même page reprise. Deux photos
 seule la copie exacte, ou réduite avec 90 % des mots, est une photo de trop.
 
 Les copies d'une même image comptent pour une seule photo, représentée par le plus grand fichier. Une version
-réduite (moins de 2 Mpx, au moins 4 fois plus petite) est une copie quelle que soit sa date : elle ne coupe donc
+réduite (moins de 2 Mpx, au moins 4 fois plus petite) ou un fichier au moins 3 fois plus léger est une copie quelle que soit sa date : elle ne coupe donc
 plus en deux la scène de son original.
 
 **Couleurs retouchées** (`isRetouched`) : la même image à une autre date n'est réunie que si Immich la reconnaît **et** que tout
@@ -125,6 +125,14 @@ mesurée sur des versions de même taille : une image réduite paraît plus nett
 - **Équilibre** : où sont les détails. Tous d'un côté, ou nombreux le long des bords (donc coupés), la note baisse. Toujours
   mesurable, il est comparé à la photo la mieux équilibrée de la scène.
 
+Ce sont des défauts, mesurés **par rapport aux autres photos de la scène** : une série où toutes sont ratées n'en a aucun. L'écran écrit donc
+« aucun défaut net » et non une note : 100 sur 100 a été lu comme « belle photo » (30 décembre 2026).
+
+Pas mesuré : nombre impair d'éléments, spirale, tiers stricts, lignes de fuite, symétrie, cadre dans le cadre, profondeur, accord des couleurs,
+portrait en pied, à mi-jambe ou à la taille. Ce sont des styles, presque identiques entre deux photos d'une même scène ; les portraits
+demanderaient de reconnaître un corps, donc un modèle de plus sur le téléphone. Piste : la place devant le regard, et la recherche
+d'Immich par le sens, limitée au moment de la scène, qui ne coûte rien au téléphone. À mesurer avant de s'y fier.
+
 Son poids est de 0,20 avec des visages. Elle départage des photos nettes, ne rattrape pas des
 yeux fermés, et ne suffit jamais à elle seule à dire un retrait sûr.
 
@@ -160,6 +168,23 @@ l'arrière-plan sont rares eux aussi. Seuils choisis à la main, à mesurer.
 Quand les visages changent d'attitude (tournés de 0,2 ou sourire différent de 0,5, `Advice.isVaried`), l'écran le signale sans
 changer le choix. Mesuré sur 96 séries réelles : 12 ont deux photos gardées, dont 4 avec des personnes ; le signal couvre
 ces 4, sur 16 séries signalées. Seuils choisis sur ces mêmes réponses, à confirmer sur de nouvelles.
+
+### Photos en double (`CopySearch`, `Candidates.copies`)
+
+Le tri ne compare que ce qui n'est pas encore trié : une copie de 96 ko gardée un jour ne rencontrait plus jamais l'original de 1,5 Mo daté
+d'un autre jour. Une fois par jour, toute la photothèque est donc relue, photos triées comprises, après la liste des photos à trier. Ce qui est trouvé se mêle
+aux séries, une sur cinq au plus, et jamais au milieu de la série affichée. Pas pour un album ou une période choisis.
+
+1. **Les candidates**, sans rien télécharger : même forme, petite empreinte (thumbhash) à 0,12 au plus ou même groupe pour Immich, et un signe
+   qu'un fichier a été enregistré de nouveau (`isSavedAgain`) : taille réduite, appareil photo perdu, ou fichier au moins 3 fois plus léger.
+2. **Les vignettes** écartent presque tout : en dessous de 0,94 de ressemblance, ce n'est pas la même.
+3. **Les aperçus** confirment : la règle des copies, ou, pour un fichier bien plus pauvre, 0,96 de ressemblance et 90 % des détails. Mesuré sur
+   7 photos : au moins 0,984 et tous les détails en qualité JPEG 10 %, au plus 0,87 entre deux prises d'une même scène.
+
+La meilleure version (`Ranking.bestCopy`) est la plus grande, sauf si elle est trop compressée : moins de 0,05 octet par pixel, à côté d'un
+fichier 3 fois plus lourd. Une favorite n'est jamais retirée. Ce qui reste n'est ni étiqueté ni compté comme trié (`Decision.sorts`) : il peut
+encore être comparé aux autres photos de sa scène. Une paire comparée ne l'est plus ensuite, une paire gardée ne revient pas.
+Limite : une page de document sans texte lu par Immich n'est jamais proposée. Pas encore sur le téléphone seul.
 
 ### Photos à retirer seules (ménage)
 Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas proposée.

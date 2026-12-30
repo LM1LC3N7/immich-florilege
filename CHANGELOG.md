@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Préparation pendant la charge : l'application fermée et le téléphone en charge, en Wi-Fi, les vidéos sont comparées et jusqu'à 20 écrans
+  de séries se préparent. Rien ne va à la corbeille. Une moitié du temps est une pause, et tout s'arrête tant que le téléphone est chaud
+  (38 °C pour la batterie, reprise à 36 °C). À couper dans les options, « Préparer la suite pendant la charge ».
+- Photos en double : la même photo en deux qualités ou à deux dates (reçue par message, exportée, compressée) est cherchée une fois par jour
+  dans toute la photothèque, y compris parmi les photos déjà triées. Elle arrive dans les séries à trier, mêlée aux autres : une série sur
+  cinq au plus. La meilleure version reste, et prend la place de l'autre dans ses albums.
+- Tout ce qui se fait hors de l'application a une notification silencieuse, avec un bouton « Arrêter ». La toute première préparation aussi.
+
+### Modifié
+- Après un OK, le petit « 4 OK d'affilée » devient un badge à côté du « Bravo » : « 🔥 4 d'affilée ! », avec deux flammes dès 5 et trois dès 10.
+- Copies d'une photo : un fichier au moins trois fois plus léger est reconnu comme une copie, même à la même taille. Un fichier trop compressé
+  n'est plus choisi comme la meilleure version, même s'il est plus grand ou favori ; une favorite reste toujours.
+- « Voir le choix de l'application » : la composition ne montre plus une note sur 100, prise pour un compliment, mais « aucun défaut net » ou
+  « pourrait être mieux ». Seuls des défauts sont cherchés, pas la beauté.
+- Vidéos en double : une paire reconnue n'est pas comparée une deuxième fois à l'ouverture suivante.
+
 ## [0.7.7] - 2026-12-30
 
 ### Corrigé

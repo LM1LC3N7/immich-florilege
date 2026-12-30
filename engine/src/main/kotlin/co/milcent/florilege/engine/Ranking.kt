@@ -89,6 +89,8 @@ data class Advice(
     val reasons: List<Reason>,
     /** By photo identifier. */
     val details: Map<String, Detail>,
+    /** One picture in several versions, whatever their dates: those that stay may have been sorted before. */
+    val isCopies: Boolean = false,
 ) {
     val keep: Set<String> get() = photos.mapTo(LinkedHashSet()) { it.id } - remove
 
@@ -168,7 +170,7 @@ class Ranking(
     /** Copies first, so that a received copy of a burst frame does not blur the comparison of the shots. */
     private fun adviseCopiesThenShots(scene: List<Shot>): Advice {
         val pictures = Grouping.pictures(scene)
-        val copies = pictures.filter { it.size > 1 }.map(::adviseCopies)
+        val copies = pictures.filter { it.size > 1 }.map { copy -> adviseCopies(copy.map { it.photo }) }
         if (pictures.size == 1) return copies.single()
         val extra = copies.flatMapTo(LinkedHashSet()) { it.remove }
         val advice = adviseScene(scene.filter { it.photo.id !in extra })
@@ -184,37 +186,6 @@ class Ranking(
         Advice(scene.map { it.photo }, scene[0].photo, emptySet(), Confidence.UNSURE, emptyList(), series(scene))
 
     private fun series(scene: List<Shot>) = scene.associate { it.photo.id to Detail(Verdict.KEPT_SERIES) }
-
-    /** Same picture: the largest file with its camera data is the original. */
-    private fun adviseCopies(scene: List<Shot>): Advice {
-        val order =
-            compareBy<Photo>({ it.isProtected }, { it.pixels }, { it.camera != null }, { it.latitude != null }, {
-                it.fileSize
-            })
-        val photos = scene.map { it.photo }
-        val best = photos.maxWith(order)
-        val others = photos.filter { it.id != best.id }
-        val reason =
-            when {
-                best.isProtected -> Reason.PROTECTED
-                others.all { it.pixels < best.pixels } -> Reason.LARGER
-                else -> Reason.ORIGINAL
-            }
-        val remove = others.filter { !it.isProtected }.mapTo(LinkedHashSet()) { it.id }
-        val confidence = if (remove.isEmpty()) Confidence.UNSURE else Confidence.SURE
-        val details =
-            photos.associate {
-                it.id to
-                    Detail(
-                        when (it.id) {
-                            best.id -> Verdict.ORIGINAL
-                            in remove -> Verdict.REMOVED_COPY
-                            else -> Verdict.KEPT_PROTECTED
-                        },
-                    )
-            }
-        return Advice(photos, best, remove, confidence, listOf(reason), details)
-    }
 
     private fun adviseScene(scene: List<Shot>): Advice {
         val uneven = isUneven(scene)
@@ -453,11 +424,57 @@ class Ranking(
 
     private fun List<Double>.averageOrNull() = if (isEmpty()) null else average()
 
-    private companion object {
-        const val SHARP = 0.85
-        const val TIE = 0.03
+    companion object {
+        private const val SHARP = 0.85
+        private const val TIE = 0.03
+
+        /** Bytes for each pixel: with less, next to a file three times as heavy, a photo is a mosaic of small squares. */
+        private const val POOR = 0.05
 
         /** Beside the best one: a burst must still get shorter. */
-        const val MORE_FOR_RARE = 2
+        private const val MORE_FOR_RARE = 2
+
+        /** Not the one that was compressed until it lost its details, however large it is. */
+        fun bestCopy(copies: List<Photo>): Photo {
+            val heaviest = copies.maxOf { it.fileSize }
+            return copies.maxWith(
+                compareBy(
+                    {
+                        it.fileSize <= 0 || it.fileSize * Grouping.LIGHTER > heaviest || it.fileSize >= POOR * it.pixels
+                    },
+                    { it.pixels },
+                    { it.isProtected },
+                    { it.camera != null },
+                    { it.latitude != null },
+                    { it.fileSize },
+                ),
+            )
+        }
+
+        /** Same picture: the largest file with its camera data is the original. */
+        fun adviseCopies(photos: List<Photo>): Advice {
+            val best = bestCopy(photos)
+            val others = photos.filter { it.id != best.id }
+            val reason =
+                when {
+                    best.isProtected -> Reason.PROTECTED
+                    others.all { it.pixels < best.pixels } -> Reason.LARGER
+                    else -> Reason.ORIGINAL
+                }
+            val remove = others.filter { !it.isProtected }.mapTo(LinkedHashSet()) { it.id }
+            val confidence = if (remove.isEmpty()) Confidence.UNSURE else Confidence.SURE
+            val details =
+                photos.associate {
+                    it.id to
+                        Detail(
+                            when (it.id) {
+                                best.id -> Verdict.ORIGINAL
+                                in remove -> Verdict.REMOVED_COPY
+                                else -> Verdict.KEPT_PROTECTED
+                            },
+                        )
+                }
+            return Advice(photos, best, remove, confidence, listOf(reason), details)
+        }
     }
 }

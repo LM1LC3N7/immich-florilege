@@ -122,6 +122,13 @@ class JourneyTest {
     @Volatile
     private var trashDown = false
 
+    @Volatile
+    private var wasRefused = false
+
+    /** One photo in two versions, both sorted long ago. */
+    @Volatile
+    private var hasCopies = false
+
     private object Memory : Connections {
         var kept: Connection? = null
         override val installation = "test"
@@ -197,7 +204,12 @@ class JourneyTest {
             }
         }
 
-    private fun size(name: String) = name[0].code * 10L + name.drop(1).toInt()
+    private fun size(name: String) =
+        when (name) {
+            "k1" -> 96_000L
+            "k9" -> 1_500_000L
+            else -> name[0].code * 10L + name.drop(1).toInt()
+        }
 
     /** What Android does once the person agrees. */
     private fun answerPhone(isDone: Boolean = true) {
@@ -211,10 +223,11 @@ class JourneyTest {
 
     @Volatile
     private var homeAllowed = true
+    private var tells = false
     private val access =
         object : Access {
             override val canInstall = true
-            override val canTell = false
+            override val canTell get() = tells
 
             override fun canReach(address: String) = homeAllowed
         }
@@ -237,6 +250,39 @@ class JourneyTest {
             override fun seen() = Unit
         }
 
+    /** What Android would do while the phone charges, and what it was told. */
+    private val charging =
+        object : Charging {
+            override val isOn = MutableStateFlow(false)
+            override var isWarm = false
+            val planned = ArrayList<Boolean>()
+            val told = ArrayList<Charging.News>()
+
+            override fun plan(
+                needsNetwork: Boolean,
+                isLater: Boolean,
+            ) {
+                planned += isLater
+            }
+
+            override fun stop() {
+                isOn.value = false
+            }
+
+            override fun tell(news: Charging.News) {
+                told += news
+            }
+        }
+
+    /** The app is closed, nothing waits any more, and later Android starts it by itself. */
+    private fun charge() {
+        compose.runOnIdle { model.onStop() }
+        runBlocking { model.written() }
+        File(context.noBackupFilesDir, "waiting.json").delete()
+        charging.isOn.value = true
+        restart()
+    }
+
     /** What Android was asked, once the person knew why. */
     private val asked = ArrayList<Ask>()
 
@@ -257,7 +303,7 @@ class JourneyTest {
             }
         }
         server.start()
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away, charging)
         compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, {}, { asked += it }, {}) } } }
     }
 
@@ -343,7 +389,13 @@ class JourneyTest {
                 }
 
                 "search/statistics" -> {
-                    """{"total":${tagged.size}}"""
+                    val count =
+                        when {
+                            "VIDEO" in request.body -> FILMS.size
+                            "tagIds" in request.body -> tagged.size
+                            else -> PHOTOS.size
+                        }
+                    """{"total":$count}"""
                 }
 
                 "api-keys/me" -> {
@@ -399,6 +451,10 @@ class JourneyTest {
                         return Answer(
                             "{\"assets\":{\"items\":[${tagged.sorted().joinToString(",", transform = ::item)}]}}",
                         )
+                    }
+                    if (hasCopies && "tagIds" !in request.body) {
+                        val all = (PHOTOS + COPIES).filter { it !in trashed }
+                        return Answer("""{"assets":{"items":[${all.joinToString(",", transform = ::item)}]}}""")
                     }
                     val inAlbum = "holidays" in request.body
                     if (inAlbum && albumGone) return Answer(code = 400)
@@ -475,10 +531,10 @@ class JourneyTest {
         path: String,
         request: Request,
     ): Answer {
-        if (trashDown) return Answer(code = 503)
+        if (trashDown) return Answer(code = 503).also { wasRefused = true }
         val body = request.body
         assertTrue("never for good", "\"force\":true" !in body)
-        val ids = (PHOTOS + SCREENSHOTS + FILMS).filter { "\"$it\"" in body }
+        val ids = (PHOTOS + SCREENSHOTS + FILMS + COPIES).filter { "\"$it\"" in body }
         when {
             path == "assets" -> trashed += ids
             path.startsWith("trash/") -> trashed -= ids.toSet()
@@ -497,7 +553,8 @@ class JourneyTest {
     private fun item(name: String): String {
         val day = Instant.parse("2020-01-01T10:00:00Z").plusSeconds(86_400L * name[0].code + name.drop(1).toInt())
         val date = if (name == "x1") "yesterday" else day.toString()
-        return """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$date",""" +
+        val group = if (name in COPIES) """"duplicateId":"k",""" else ""
+        return """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$date",$group""" +
             """"fileCreatedAt":"$day","width":4000,"height":3000,""" +
             """"isTrashed":${name in trashed},"checksum":"${Base64.getEncoder().encodeToString(phone.sha1(name))}",""" +
             """"exifInfo":{"make":"Pixel","fileSizeInByte":${size(name)}}}"""
@@ -560,7 +617,7 @@ class JourneyTest {
         model.viewModelScope.cancel()
         // Time enough for the last answers to be on disk: they are only in memory at first.
         runBlocking { model.written() }
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away, charging)
         compose.runOnIdle { start++ }
     }
 
@@ -783,6 +840,154 @@ class JourneyTest {
         until { model.state.value.finished }
         assertEquals(false, away.isOn.value)
         assertEquals(listOf(true), away.told)
+    }
+
+    @Test
+    fun `while the phone charges the videos are compared and the series get ready, and nothing leaves`() {
+        tells = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished && model.state.value.hasFilms }
+        charging.told.clear()
+        charge()
+        until { !charging.isOn.value }
+        assertEquals(3, model.state.value.waiting.size)
+        assertEquals("asked for when the app was left", listOf(false), charging.planned)
+        val whats = charging.told.map { it.what }.distinct()
+        assertEquals(Charging.What.entries - Charging.What.WARM, whats)
+        assertEquals(Charging.News(Charging.What.FILMS, 8, 8), charging.told.last { it.what == Charging.What.FILMS })
+        assertEquals("nothing was answered", emptySet<String>(), trashed + tagged)
+        assertEquals("what the home screen tells waits for the person", null, model.state.value.library)
+        compose.runOnIdle { model.onStart() }
+        until { model.state.value.library != null }
+    }
+
+    @Test
+    fun `while the phone charges, what was decided waits for the app to be opened`() {
+        tells = true
+        trashDown = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        compose.runOnIdle {
+            accept(
+                model.state.value.series
+                    .take(1),
+            )
+        }
+        until { model.state.value.pending == 1 && wasRefused }
+        charge()
+        trashDown = false
+        until { !charging.isOn.value }
+        assertEquals(1, model.state.value.pending)
+        assertEquals(emptySet<String>(), trashed)
+        compose.runOnIdle { model.onStart() }
+        until { trashed.size == 1 && model.state.value.pending == 0 }
+    }
+
+    @Test
+    fun `a warm phone rests, and a lost server is asked again much later`() {
+        tells = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        charging.isWarm = true
+        charge()
+        until { charging.told.lastOrNull()?.what == Charging.What.WARM }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+        assertEquals("nothing is done", 0, model.state.value.waiting.size)
+        assertTrue(charging.isOn.value)
+        charging.isWarm = false
+        broken = true
+        until { !charging.isOn.value }
+        assertEquals(listOf(false, true), charging.planned)
+    }
+
+    @Test
+    fun `nobody waits for a warm phone to be cool`() {
+        tells = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        charge()
+        until { charging.told.lastOrNull()?.what == Charging.What.SERIES }
+        charging.isWarm = true
+        compose.runOnIdle { model.onStart() }
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+    }
+
+    /** Else nothing would tell that the phone works, nor stop it. */
+    @Test
+    fun `nothing is planned without the notification, nor once it is turned off`() {
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 }
+        compose.runOnIdle { model.onStop() }
+        assertEquals(emptyList<Boolean>(), charging.planned)
+        compose.runOnIdle {
+            model.onStart()
+            model.setPrepares(true)
+        }
+        assertEquals(Ask.NOTIFY, model.state.value.asking)
+        tells = true
+        compose.runOnIdle { model.asked() }
+        until { model.state.value.prepares == true }
+        compose.runOnIdle { model.onStop() }
+        assertEquals(1, charging.planned.size)
+        compose.runOnIdle {
+            model.onStart()
+            model.setPrepares(false)
+            model.onStop()
+        }
+        assertEquals(1, charging.planned.size)
+    }
+
+    @Test
+    fun `two versions of a photo sorted long ago come among the scenes, and the poor one leaves`() {
+        hasCopies = true
+        tagged += COPIES
+        signIn(withTrash = true)
+        until { model.state.value.finished }
+        val waiting = model.state.value.waiting
+        assertEquals(listOf(false, false, false, true), waiting.map { it.isCopies }.sorted())
+        val copies = waiting.single { it.isCopies }
+        assertEquals(listOf("k9", "k1"), copies.photos.map { it.id })
+        restart()
+        until { model.state.value.finished }
+        assertEquals(
+            "still there, though one is sorted",
+            1,
+            model.state.value.waiting
+                .count { it.isCopies },
+        )
+        compose.runOnIdle {
+            model.accept(
+                listOf(
+                    model.state.value.waiting
+                        .single { it.isCopies },
+                ),
+            )
+        }
+        until { trashed.isNotEmpty() && model.state.value.pending == 0 }
+        assertEquals(setOf("k1"), trashed)
+        assertEquals("the two of long ago, and what left", 3, model.state.value.sorted)
+        compose.runOnIdle { model.goBack() }
+        until { trashed.isEmpty() && model.state.value.pending == 0 }
+        assertTrue("as it was before", tagged.containsAll(COPIES))
+        val again =
+            model.state.value.waiting
+                .single { it.isCopies }
+        compose.runOnIdle {
+            model.change(again, COPIES.toSet())
+            model.accept(listOf(again))
+        }
+        assertTrue(
+            model.state.value.reward
+                ?.isLookedOver == true,
+        )
+        compose.runOnIdle { model.setOrder(Order.RECENT) }
+        until { model.state.value.finished && model.state.value.waiting.size == 3 }
+        assertEquals(
+            "both were kept",
+            0,
+            model.state.value.waiting
+                .count { it.isCopies },
+        )
     }
 
     @Test
@@ -1528,6 +1733,8 @@ class JourneyTest {
         val MONTHS = (1L..3L).map { "${LocalDate.now().withDayOfMonth(1).minusYears(it)}" }
         val PHOTOS = listOf("c2", "c1", "b2", "b1", "a2", "a1", "x1")
         val SCREENSHOTS = List(15) { "s$it" }
+
+        val COPIES = listOf("k1", "k9")
 
         /** Each one, then its copy. */
         val FILMS = List(4) { listOf("v$it", "w$it") }.flatten()

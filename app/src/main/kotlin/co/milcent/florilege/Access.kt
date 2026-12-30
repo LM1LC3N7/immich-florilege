@@ -24,7 +24,7 @@ enum class Ask {
     /** To update the app. */
     INSTALL,
 
-    /** To tell that the first series is ready. */
+    /** To tell that the first series is ready, or what goes on while the phone charges. */
     NOTIFY,
 }
 

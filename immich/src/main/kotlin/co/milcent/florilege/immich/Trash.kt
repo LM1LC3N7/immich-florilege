@@ -6,6 +6,8 @@ import java.io.IOException
 data class Decision(
     val kept: Set<String>,
     val spare: Set<String>,
+    /** False when only copies were put aside: what stays may still be compared to other photos. */
+    val sorts: Boolean = true,
 )
 
 /** What was done of it. */
@@ -66,7 +68,7 @@ class Trash(
         val removable = allowed.filter { to.isEmpty() || inherit(it.id, to) }
         // What stays first: cut in the middle, this must never leave a removal without the rest.
         val stay = kept + (spare - removable.toSet())
-        if (stay.isNotEmpty()) api.tag(tagId(), stay.map { it.id })
+        if (stay.isNotEmpty() && decision.sorts) api.tag(tagId(), stay.map { it.id })
         if (removable.isEmpty()) return Applied(gone, spare.size)
         val ids = removable.map { it.id }
         api.trash(ids)
@@ -90,7 +92,11 @@ class Trash(
     override fun undo(decision: Decision) {
         // One at a time: a single one that is gone for good would have the server refuse them all.
         decision.spare.forEach { id -> unlessGone { api.restore(listOf(id)) } }
-        api.sortedTags().forEach { tag -> api.untag(tag, (decision.kept + decision.spare).toList()) }
+        if (decision.sorts) {
+            api.sortedTags().forEach { tag ->
+                api.untag(tag, (decision.kept + decision.spare).toList())
+            }
+        }
     }
 
     private fun tagId(): String = tag ?: api.createTag(TAG).also { tag = it }

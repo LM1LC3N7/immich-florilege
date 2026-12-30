@@ -66,6 +66,10 @@ interface PhotoSource {
         isKnown: (String) -> Boolean = { false },
     ): Sequence<Run> = emptySequence()
 
+    /** As [photos], with what was sorted too: see [CopySearch]. */
+    @Throws(IOException::class)
+    fun everything(cursor: String?): PhotoPage = PhotoPage(emptyList())
+
     /** The same name for the photos that are copies of each other, whatever their dates. */
     @Throws(IOException::class)
     fun copies(): Map<String, String> = emptyMap()
@@ -231,8 +235,9 @@ class ImmichSource(
         return Run(own(api.photosUntil(until, size, sortedTags())), asset.takenAt() + after.toMillis())
     }
 
-    private fun isOurs(asset: Asset) =
-        asset.ownerId == userId && !asset.isTrashed && !asset.isOffline && asset.hasDate && !isSorted(asset)
+    private fun isOurs(asset: Asset) = isMine(asset) && !isSorted(asset)
+
+    private fun isMine(asset: Asset) = asset.ownerId == userId && !asset.isTrashed && !asset.isOffline && asset.hasDate
 
     private fun own(assets: List<Asset>) = assets.filter(::isOurs).map { it.toPhoto() }
 
@@ -342,6 +347,11 @@ class ImmichSource(
         return films.filter { film ->
             photos[film.stem].orEmpty().none { abs(it.takenAt - film.takenAt) <= WITH_PHOTO }
         }
+    }
+
+    override fun everything(cursor: String?): PhotoPage {
+        val page = api.search(SearchFilter(trashedAt = IsNull(true)), cursor, FILMS)
+        return PhotoPage(page.items.filter(::isMine).map { it.toPhoto() }, page.nextCursor)
     }
 
     /** The library holds far fewer videos than photos: [FilmSearch] needs them all together. */

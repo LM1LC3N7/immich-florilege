@@ -1,9 +1,7 @@
 package co.milcent.florilege
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -64,27 +62,15 @@ class PhoneAway(
         fun notice(
             context: Context,
             isReady: Boolean,
-        ): Notification {
-            val name = context.getString(if (isReady) R.string.notice_ready_channel else R.string.notice_work_channel)
-            val weight = if (isReady) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_LOW
-            val channel = NotificationChannel(if (isReady) "ready" else "work", name, weight)
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-            // As from the launcher: the app comes back as it was left.
-            val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            return Notification
-                .Builder(context, channel.id)
-                .setSmallIcon(R.drawable.ic_notice)
-                .setContentTitle(context.getString(if (isReady) R.string.notice_ready else R.string.notice_work))
-                .setContentText(
-                    context.getString(if (isReady) R.string.notice_ready_text else R.string.notice_work_text),
-                ).setContentIntent(
-                    open?.let {
-                        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-                    },
-                ).setAutoCancel(isReady)
-                .apply { if (!isReady) setProgress(0, 0, true) }
-                .build()
-        }
+        ): Notification =
+            if (isReady) {
+                Notices.ready(context)
+            } else {
+                Notices
+                    .working(context, R.string.notice_work, context.getString(R.string.notice_work_text))
+                    .setProgress(0, 0, true)
+                    .build()
+            }
     }
 }
 

@@ -133,7 +133,7 @@ private fun TidyReward(
         // None when the search ends meanwhile: the next screen says so.
         if (tidy.pages > 0) Text(pluralStringResource(R.plurals.tidy_pages, tidy.pages, tidy.pages))
     } else {
-        TidyProgress(tidy)
+        TidyProgress(tidy, state, actions)
     }
 }
 
@@ -448,7 +448,7 @@ private fun TidyPage(
     }) {
         if (tidy.isReady) {
             // It goes on: what is on screen can be answered without waiting for it.
-            if (isSets && !tidy.finished) TidyProgress(tidy)
+            if (isSets && !tidy.finished) TidyProgress(tidy, state, actions)
             val going = page.count { !tidy.isKept(it.id) }
             val name =
                 if (going > 0) {
@@ -469,14 +469,18 @@ private fun TidyPage(
                 }
             }
         } else {
-            TidyProgress(tidy)
+            TidyProgress(tidy, state, actions)
         }
     }
 }
 
 /** How far the search is, which goes on while the person looks. */
 @Composable
-private fun TidyProgress(tidy: TidyState) {
+private fun TidyProgress(
+    tidy: TidyState,
+    state: UiState,
+    actions: Actions,
+) {
     val total = tidy.total?.coerceAtLeast(tidy.seen) ?: 0
     if (total > 0) {
         val seen = if (tidy.clutter.isVideo) R.plurals.videos_seen else R.plurals.tidy_seen
@@ -485,6 +489,13 @@ private fun TidyProgress(tidy: TidyState) {
     } else {
         Text(stringResource(R.string.tidy_searching))
         LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    if (!tidy.clutter.isSets) return
+    // Long, and it does not have to be waited for.
+    when (state.prepares) {
+        true -> Text(stringResource(R.string.videos_charge), style = MaterialTheme.typography.bodyMedium)
+        false -> SmallButton(null, R.string.videos_charge_on, Modifier.fillMaxWidth()) { actions.setPrepares(true) }
+        null -> Unit
     }
 }
 

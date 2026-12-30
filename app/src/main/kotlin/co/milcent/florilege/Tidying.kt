@@ -116,6 +116,7 @@ internal fun asVersions(
         Confidence.UNSURE,
         if (areCopies) listOf(Reason.LARGER) else emptyList(),
         mapOf(best.id to detail),
+        isCopies = areCopies,
     )
 }
 

@@ -120,6 +120,7 @@ class Actions(
     val reportProblem: () -> Unit,
     val setAlwaysExplain: (Boolean) -> Unit,
     val setVisits: (Boolean) -> Unit,
+    val setPrepares: (Boolean) -> Unit,
     val meet: (Visitor) -> Unit,
     val visitorGone: () -> Unit,
     val forgetMishap: () -> Unit,
@@ -1100,6 +1101,13 @@ private fun OptionsScreen(
                 Choice(pluralStringResource(R.plurals.options_series_size, size, size), size == state.seriesSize) {
                     actions.setSeriesSize(size)
                 }
+            }
+        }
+        state.prepares?.let {
+            Block {
+                Toggle(R.string.options_prepares, it, actions.setPrepares)
+                val text = if (state.isLocal) R.string.options_prepares_phone else R.string.options_prepares_text
+                Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
             }
         }
         // Something to read, not something to set: no button.

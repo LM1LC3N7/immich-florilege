@@ -46,7 +46,8 @@ répond, comme un interrupteur, pour ne pas avoir à viser (demandé). Un second
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :
 - après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place gagnée, le chemin vers le palier ;
 - niveaux (`levels`) à chaque palier et 29 trophées (`Trophy`), dont l'image reste une surprise ; un trophée gagné a tout l'écran (`PrizeScreen`), avant le bravo ;
-- jours de suite et OK d'affilée, affichés seulement à partir de deux ;
+- jours de suite et OK d'affilée, affichés seulement à partir de deux. Les OK sont un badge à flammes à côté du « Bravo » : en petit texte
+  sous les chiffres, la personne les a pris pour un reste de mise au point (30 décembre 2026) ;
 - un défi du jour, court et différent chaque jour ; relevé, il a tout l'écran, puis l'accueil dit ce qui a été fait, sans être un bouton ; un mois fini est fêté et coché dans le calendrier.
 
 Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, bouton d'arrêt caché, notification (sauf celle

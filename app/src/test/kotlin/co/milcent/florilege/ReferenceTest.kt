@@ -88,6 +88,7 @@ class ReferenceTest {
             reportProblem = {},
             setAlwaysExplain = {},
             setVisits = {},
+            setPrepares = {},
             meet = {},
             visitorGone = {},
             forgetMishap = {},

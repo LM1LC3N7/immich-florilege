@@ -27,6 +27,7 @@ Sur un vrai téléphone :
 
 - [ ] Sans Immich : essayer sur un vrai téléphone, d'abord sur un petit lot
 - [ ] Essayer la première recherche écran éteint, sur un vrai téléphone (Android 17)
+- [ ] Pendant la charge, une nuit sur un vrai téléphone : départ, température, durée, suite après une coupure d'Android
 - [ ] Vérifier sur une grande photothèque déjà triée que la première série vient vite (`isLikely`)
 - [ ] Parcours complet de la version minifiée sur un émulateur, puis avant chaque release ([docs/tests.md](docs/tests.md))
 - [ ] Nom du dépôt (`immich-...`) : prévenir l'équipe d'Immich
@@ -46,9 +47,12 @@ Sur un vrai téléphone :
 
 ## Plus tard
 
-- [ ] Proposer aussi la copie ancienne d'une photo vue au démarrage
+- [x] Proposer aussi la copie ancienne d'une photo vue au démarrage (photos en double, mêlées aux séries)
+- [ ] Composition : place devant le regard ; mesurer ce que la recherche d'Immich par le sens apporte entre les photos d'une scène
+- [ ] Photos en double : sur le téléphone seul aussi ; mesurer sur une grande photothèque la durée de la recherche
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
-- [ ] Analyse la nuit, en charge et en Wi-Fi
+- [x] Analyse la nuit, en charge et en Wi-Fi
+- [ ] Pendant la charge : comparer aussi les photos ratées du ménage, longues à chercher
 - [ ] Autorités de certification privées
 - [ ] Ménage : mesurer sur de vraies photos la part de celles que la personne garde ; flou de bougé et flou partiel
 - [ ] Photos pense-bête, parkings et images reçues par message : mesurer sur une vraie photothèque de famille la part de celles que la

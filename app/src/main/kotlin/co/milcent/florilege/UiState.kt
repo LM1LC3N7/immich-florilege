@@ -150,6 +150,8 @@ data class UiState(
     val lookedInVain: Int = 0,
     /** The first search goes on when the app is left. */
     val goesOn: Boolean = false,
+    /** The next visits get ready while the phone charges; null where that is not possible. */
+    val prepares: Boolean? = null,
     /** Android shows the notifications of the app. */
     val canTell: Boolean = false,
 ) {
@@ -241,6 +243,38 @@ internal fun UiState.with(
     challenge = Challenge.of(today.toEpochDay(), session, trash),
     monthsDone = session.months,
 )
+
+/**
+ * Many series may wait since the last charge. For who wants the recent photos first, those taken since come before them, but
+ * never in the middle of the series on screen.
+ */
+internal fun UiState.found(scenes: List<Advice>): UiState {
+    fun Advice.date() = photos.maxOf { it.takenAt }
+    val since = today.minusDays(RECENT).toEpochDay() * DAY
+    val (first, last) = scenes.partition { order == Order.RECENT && it.date() >= since }
+    val all = waiting.toMutableList()
+    for (scene in first) {
+        val at = (seriesSize until all.size).firstOrNull { all[it].date() < scene.date() }
+        all.add(at ?: all.size, scene)
+    }
+    return copy(waiting = all + last)
+}
+
+/** The copies go among the other scenes, one in [EVERY], and never in the middle of the series on screen. */
+internal fun UiState.withCopies(scenes: List<Advice>): UiState {
+    val all = waiting.toMutableList()
+    for (scene in scenes) {
+        val at = maxOf(seriesSize, all.indexOfLast { it.isCopies } + EVERY)
+        all.add(minOf(at, all.size), scene)
+    }
+    return copy(waiting = all)
+}
+
+internal const val EVERY = 5
+
+/** Days: the older ones are not in the order of their dates, see [Order]. */
+private const val RECENT = 90L
+private const val DAY = 24 * 3_600_000L
 
 /** What was won since [before] has a screen of its own. */
 internal fun UiState.celebrating(before: UiState) =

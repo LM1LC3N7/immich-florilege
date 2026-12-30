@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -153,7 +154,16 @@ internal fun Gains(
 ) {
     val colors = MaterialTheme.colorScheme
     val praises = stringArrayResource(R.array.praises)
-    News(praises[reward.run % praises.size])
+    // Under each other with a large text.
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        News(praises[reward.run % praises.size])
+        if (reward.run > 1) Streak(reward.run)
+    }
     reward.best?.let { photo ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(
@@ -202,8 +212,46 @@ internal fun Gains(
         Prize("🏆", pluralStringResource(R.plurals.reward_goal, reward.goal, reward.goal), levelName(reward.sorted))
     }
     reward.trophies.forEach { Prize(it.picture, stringResource(R.string.reward_trophy), stringResource(it.title)) }
-    if (reward.run > 1) Text(pluralStringResource(R.plurals.reward_run, reward.run, reward.run))
 }
+
+/** One OK after the other: the longer it lasts, the more it burns. It jumps in, as something that was won. */
+@Composable
+private fun Streak(run: Int) {
+    var isThere by remember(run) { mutableStateOf(false) }
+    LaunchedEffect(run) { isThere = true }
+    val size by animateFloatAsState(if (isThere) 1f else 0.4f, spring(Spring.DampingRatioMediumBouncy))
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .scale(size)
+            .background(colors.tertiaryContainer, CircleShape)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val flames =
+            if (run >= BLAZE) {
+                3
+            } else if (run >= FIRE) {
+                2
+            } else {
+                1
+            }
+        Text(FLAME.repeat(flames), Modifier.clearAndSetSemantics {}, fontSize = 24.sp)
+        Text(
+            pluralStringResource(R.plurals.reward_run, run, run),
+            color = colors.onTertiaryContainer,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+private const val FLAME = "🔥"
+
+/** From this many OKs in a row, a second flame, then a third one. */
+private const val FIRE = 5
+private const val BLAZE = 10
 
 /** What was done, and not what was asked for: one is proud of it. */
 @Composable

@@ -212,6 +212,8 @@ private fun SceneGrid(
     footer: @Composable () -> Unit,
 ) {
     val isFilm = advice.photos.first().isVideo
+    // Versions of a photo or of a video: its file is all there is to compare.
+    val areFiles = isFilm || advice.isCopies
     LazyVerticalGrid(
         Across(150.dp, maxOf(2, minOf(advice.photos.size, 4))),
         Modifier.fillMaxSize(),
@@ -247,8 +249,7 @@ private fun SceneGrid(
                     onToggle = { onToggle(photo.id) },
                     onEnlarge = { onEnlarge(index) },
                 )
-                // Nothing was looked at in a video: its file is all there is to compare.
-                if (isFilm) {
+                if (areFiles) {
                     FileFacts(photo, albums, Modifier.padding(8.dp))
                 } else if (explain) {
                     PhotoDetail(photo, advice)
@@ -257,7 +258,7 @@ private fun SceneGrid(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!isFilm) {
+                if (!areFiles) {
                     SmallButton(
                         R.drawable.ic_info,
                         if (explain) R.string.explain_hide else R.string.explain_show,
@@ -274,12 +275,23 @@ private fun SceneGrid(
 /** "14 July 2019, 7 years ago": the date is what brings the memory back. */
 @Composable
 internal fun moment(takenAt: Long): String {
-    // The library gives the local time of the photo as if it were UTC.
-    val date = Instant.ofEpochMilli(takenAt).atZone(ZoneOffset.UTC).toLocalDate()
-    val text = firstOfMonth(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(date))
-    val years = ChronoUnit.YEARS.between(date, LocalDate.now()).toInt()
-    return if (years < 1) text else text + pluralStringResource(R.plurals.years_ago, years, years)
+    val years = ChronoUnit.YEARS.between(dayOf(takenAt), LocalDate.now()).toInt()
+    return if (years <
+        1
+    ) {
+        fullDate(takenAt)
+    } else {
+        fullDate(takenAt) + pluralStringResource(R.plurals.years_ago, years, years)
+    }
 }
+
+/** "14 July 2019". */
+@Composable
+internal fun fullDate(takenAt: Long): String =
+    firstOfMonth(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(dayOf(takenAt)))
+
+/** The library gives the local time of the photo as if it were UTC. */
+private fun dayOf(takenAt: Long) = Instant.ofEpochMilli(takenAt).atZone(ZoneOffset.UTC).toLocalDate()
 
 /** In French, "1er juin": Android writes "1 juin". */
 @Composable
