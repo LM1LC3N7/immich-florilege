@@ -76,11 +76,16 @@ internal fun TidyScreen(
 ) {
     val tidy = state.tidy
     BackHandler(onBack = if (tidy == null) onLeave else actions.leaveTidy)
+    val goHome = {
+        actions.rewardSeen()
+        actions.leaveTidy()
+        onLeave()
+    }
     when {
         tidy == null && part == TidyPart.MONTHS -> MonthsScreen(state, actions, onLeave)
         tidy == null -> TidyMenu(part, state, actions, onLeave)
-        state.reward != null -> TidyReward(state, state.reward, tidy, actions, onLeave)
-        tidy.found.isEmpty() && tidy.finished -> TidyEnd(state, tidy, actions)
+        state.reward != null -> TidyReward(state, state.reward, tidy, actions, goHome)
+        tidy.found.isEmpty() && tidy.finished -> TidyEnd(state, tidy, actions, goHome)
         else -> TidyPage(state, tidy, actions)
     }
 }
@@ -92,7 +97,7 @@ private fun TidyReward(
     reward: Reward,
     tidy: TidyState,
     actions: Actions,
-    onLeave: () -> Unit,
+    onHome: () -> Unit,
 ) = RewardScreen(
     reward,
     state.season,
@@ -102,11 +107,8 @@ private fun TidyReward(
     toTrash = true,
     onGoOn = actions.rewardSeen,
     onUndo = actions.backTidy,
-) {
-    actions.rewardSeen()
-    actions.leaveTidy()
-    onLeave()
-}
+    onHome = onHome,
+)
 
 @Composable
 private fun TidyMenu(
@@ -216,8 +218,9 @@ private fun TidyEnd(
     state: UiState,
     tidy: TidyState,
     actions: Actions,
+    onHome: () -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
-    TidySum(state, tidy, actions)
+    TidySum(state, tidy, actions, onHome)
     if (tidy.won != null && !tidy.connectionLost) Confetti(tidy.won.sorted, isLarge = true, state.season)
 }
 
@@ -226,6 +229,7 @@ private fun TidySum(
     state: UiState,
     tidy: TidyState,
     actions: Actions,
+    onHome: () -> Unit,
 ) = Ending({
     Header(tidy.title(), R.string.back, actions.leaveTidy)
     if (tidy.connectionLost) {
@@ -244,6 +248,7 @@ private fun TidySum(
     }
 }) {
     TidyUndo(tidy, actions)
+    SmallButton(R.drawable.ic_home, R.string.go_home, Modifier.fillMaxWidth(), onHome)
     val others = state.monthsLeft.filter { it != tidy.month }
     when {
         tidy.month == null -> {

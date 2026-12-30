@@ -43,12 +43,15 @@ data class TidyState(
     val better: Map<String, Photo> = emptyMap(),
     /** What it brought since it was opened. */
     val won: Reward? = null,
+    /** For [Clutter.isSets], how many are on the page: few at first, for the first page not to be waited for. */
+    val sets: Int = FEW,
 ) {
     /** What is all kept is quickly looked over. */
     val size: Int
         get() =
             when {
                 clutter == Clutter.MONTH -> PAGE * 2
+                clutter.isSets -> sets
                 clutter.isVideo -> FILMS
                 else -> PAGE
             }
@@ -84,6 +87,9 @@ data class TidyState(
 
         /** Shown larger, and each one takes time to be watched. */
         const val FILMS = 6
+
+        /** Found one by one, and slowly. */
+        const val FEW = 3
     }
 }
 
@@ -122,6 +128,7 @@ class Tidying(
     private class Answered(
         val page: List<Photo>,
         val won: Reward?,
+        val sets: Int,
     )
 
     private val done = ArrayDeque<Answered>()
@@ -154,14 +161,16 @@ class Tidying(
         if (page.isEmpty() || now.page != page) return null
         val ids = page.mapTo(HashSet()) { it.id }
         val kept = now.kept
-        done += Answered(page, now.won)
+        done += Answered(page, now.won, now.sets)
         if (done.size > UNDO) done.removeFirst()
         change {
-            it.copy(
-                found = it.found.filter { photo -> photo.id !in ids },
-                touched = it.touched - ids,
-                last = page.size,
-            )
+            val left =
+                it.copy(
+                    found = it.found.filter { photo -> photo.id !in ids },
+                    touched = it.touched - ids,
+                    last = page.size,
+                )
+            left.copy(sets = left.ahead.coerceIn(TidyState.FEW, TidyState.FILMS))
         }
         if (now.clutter.isKept) remember(now.clutter, kept)
         return page to kept
@@ -194,6 +203,7 @@ class Tidying(
                 found = answered.page + it.found,
                 last = done.lastOrNull()?.page?.size ?: 0,
                 won = answered.won,
+                sets = answered.sets,
             )
         }
         return answered.page
@@ -210,7 +220,7 @@ class Tidying(
         var size = Cleaning.PAGE
         while (true) {
             awake()
-            state.first { it == null || it.ahead < it.size * 2 }
+            state.first { it == null || it.ahead < maxOf(it.size, TidyState.FILMS) * 2 }
             try {
                 if (state.value?.total == null) {
                     val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }

@@ -119,6 +119,7 @@
     </plurals>
     <string name="problem_again">The app was improved: please sign in once more. Your answers are kept.</string>
     <string name="home">Home</string>
+    <string name="go_home">Back to the home screen</string>
     <string name="home_hello">Hello</string>
     <string name="home_name">Hello %1$s</string>
     <string name="home_start">Start</string>
@@ -738,6 +739,10 @@
     <string name="trophy_twelve_months">12 months gone through</string>
     <string name="trophy_challenges">7 challenges won</string>
     <string name="trophy_challenges_large">30 challenges won</string>
+    <string name="trophy_films">10 videos sorted</string>
+    <string name="trophy_film_copies">10 duplicate videos fewer</string>
+    <string name="trophy_film_gigabyte">1 GB saved thanks to videos</string>
+    <string name="trophy_films_large">100 videos sorted</string>
     <plurals name="videos_ok">
         <item quantity="one">Put %1$d video in the trash</item>
         <item quantity="other">Put %1$d videos in the trash</item>

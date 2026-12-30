@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Quatre trophées pour les vidéos : 10 puis 100 vidéos triées, 10 doubles en moins, 1 Go gagné. Les vidéos déjà triées comptent.
+- Vidéos, ménage, mois par mois : l'écran de fin a un bouton « Revenir à l'accueil ». Il ne menait qu'aux autres vidéos ou au reste du ménage.
+
+### Modifié
+- Vidéos en double et vidéos très proches : la première page n'attend plus que 3 vidéos trouvées, au lieu de 6. Les suivantes en montrent
+  jusqu'à 6, déjà cherchées pendant que l'on regarde.
+- Vidéos en double : les deux vidéos à comparer sont lues en même temps, et non plus l'une après l'autre.
+
 ## [0.7.3] - 2026-12-30
 
 ### Ajouté

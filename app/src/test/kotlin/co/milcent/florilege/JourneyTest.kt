@@ -818,6 +818,9 @@ class JourneyTest {
         waitFor("+15 photos triées")
         compose.onNodeWithText("Premier OK").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Rien d’autre à nettoyer ici !").assertExists()
+        compose.onNodeWithText("Revenir à l’accueil").tap()
+        waitFor("Que trier ?")
+        assertEquals(null, model.state.value.tidy)
     }
 
     @Test
@@ -953,7 +956,8 @@ class JourneyTest {
         val before = model.state.value
         // The person closes the app at once: this does not wait.
         compose.runOnIdle { model.onStop() }
-        until { notes.isNotEmpty() }
+        // A slow machine writes them once before the last answer, then again.
+        until { notes.isNotEmpty() && notes.values.all { "\"photos\":${before.sorted}" in it } }
         assertTrue("figures, and no photo", notes.values.none { note -> PHOTOS.any { "\"$it\"" in note } })
 
         // Android stops the app before it removes its files: nothing is written after that.
