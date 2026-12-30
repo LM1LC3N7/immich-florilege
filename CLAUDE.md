@@ -180,8 +180,9 @@ commands above before pushing.
   made by hand waits too until the version is 7 days old, as for Dependabot. Never turn the check off to get through.
   Gradle may forget a `.module`, which a full cache hides: try once with an empty `GRADLE_USER_HOME` before pushing.
 - Actions in the workflows are pinned by hash: `release.yml` runs next to the signing key. Its `tests` and `build` jobs have no secret, no cache
-  and a machine each: no test code runs where the APK is built. Only `publish`, without Gradle, signs. A release can be published as a
-  pre-release, which no phone is told about, then given to all (docs/release.md). After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
+  and a machine each: no test code runs where the APK is built. Only `publish`, without Gradle, signs. A release goes to
+  everyone, unless the owner asks otherwise; a pre-release, which no phone is told about, is only for a new feature that may lack polish
+  or tests (docs/release.md). After a change in `scripts/release`: `check-scripts.sh`, `test-signing.sh`.
   No `trap` in `signing-lib.sh`: it would run in the caller, whose variables name the key folders.
 - `applicationId` `co.milcent.florilege` is forever.
 - Changing a weight or a threshold: update docs/moteur.md and say on which answers it was measured.
