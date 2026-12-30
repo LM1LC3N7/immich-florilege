@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -53,6 +54,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -667,9 +669,17 @@ class JourneyTest {
 
     /** For what no text shows: the main thread of Android only moves on when it is asked to. */
     private fun until(done: () -> Boolean) =
-        compose.waitUntil(20_000) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
-            done()
+        try {
+            compose.waitUntil(20_000) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+                done()
+            }
+        } catch (e: ComposeTimeoutException) {
+            // A wait that fails once in a hundred runs, on another machine, must tell why.
+            val now = model.state.value
+            val log = ShadowLog.getLogsForTag("Florilege").takeLast(20).joinToString("\n") { it.msg }
+            val scenes = "${now.waiting.size} waiting, finished ${now.finished}, lost ${now.connectionLost}"
+            throw AssertionError("$scenes, goes on ${now.goesOn}, told ${charging.told.takeLast(3)}\n$log", e)
         }
 
     /** At the pace of a person: a second touch at the same place, less than a second later, is not one. */

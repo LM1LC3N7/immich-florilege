@@ -24,6 +24,8 @@
 ### Corrigé
 - La même photo en deux fichiers avait parfois deux notes (87 et 99) : Immich y avait vu des visages différents. Les deux ont maintenant les mêmes.
 - Deux fichiers de même nom d'appareil (`DSC_0110`), de même taille et de même image sont reconnus comme une seule photo, même avec une autre date.
+- Application fermée à l'instant où la toute première recherche se termine : sa notification restait, et la préparation pendant la charge attendait
+  sans fin.
 - Changer l'ordre du tri juste après un OK pouvait ramener des séries déjà validées, le temps que le téléphone écrive son fichier.
 
 ## [0.7.7] - 2026-12-30
