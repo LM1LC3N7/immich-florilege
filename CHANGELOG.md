@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-30
+
 ### Ajouté
 - Quatre trophées pour les vidéos : 10 puis 100 vidéos triées, 10 doubles en moins, 1 Go gagné. Les vidéos déjà triées comptent.
 - Vidéos, ménage, mois par mois : l'écran de fin a un bouton « Revenir à l'accueil ». Il ne menait qu'aux autres vidéos ou au reste du ménage.
