@@ -64,8 +64,7 @@ dans les options.
 ## Utiliser
 
 L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 séries » valide tout ; « Annuler le dernier OK » reprend les
-derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune. Quand plusieurs photos se valent,
-« Choisir en duel » les montre deux par deux : on touche celle que l'on préfère, ou l'on garde les deux.
+derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune.
 
 - **Que trier ?** Tout, une année, un été, deux dates, ou un album.
 - **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans

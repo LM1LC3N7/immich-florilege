@@ -66,8 +66,7 @@ commands above before pushing.
 - **Month by month** (`MonthScreens`, `Clutter.MONTH`) and the largest videos (`Clutter.isKept`): everything stays unless it is touched. What stays
   is not tagged nor counted: it was seen, not compared, and the series still have to offer it.
 - **Challenge of the day** (`Challenge`): from the day alone, never one that needs a trash that is off. Nothing is lost when it is skipped.
-- **Duels** (`Duel` in the engine, `DuelScreen`): only for a scene where the choice was narrow (`Advice.close`). Everything comes from the
-  list of answers, and the scene changes at the last one only. What the person marked stays, even when it loses.
+- **No duel**: two photos side by side were tried in 0.6.3 and taken out; they are too small on a phone. The full screen compares.
 - **Two sources, one engine**: `PhotoSource` lists the photos (`ImmichSource`, `PhoneSource`) and `Bin` removes them (`Trash`,
   `PhoneBin`). `Simulation` and `Cleaning` know nothing else. Without Immich the phone holds the only copy: say so wherever the
   trash is spoken of, and `PhoneBin` looks again that a kept photo is still there just before.

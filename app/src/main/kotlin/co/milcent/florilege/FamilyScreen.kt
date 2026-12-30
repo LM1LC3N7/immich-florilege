@@ -15,7 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -146,9 +148,23 @@ private fun Places(
     // Only its id: the list may change behind the question.
     var asked by rememberSaveable { mutableStateOf<String?>(null) }
     if (albums.isEmpty()) return Text(stringResource(R.string.family_no_album))
+    var text by rememberSaveable { mutableStateOf("") }
+    var shown by rememberSaveable { mutableIntStateOf(ALBUMS) }
+    // The one made for that comes first, the others stay in their order.
+    val found =
+        remember(albums, text) {
+            albums.filter { it.name.isFoundWith(text) }.sortedByDescending { it.name.isForFigures() }
+        }
     Block {
         SectionTitle(R.string.family_albums)
-        albums.forEach { album ->
+        if (albums.size > AT_A_GLANCE) {
+            SearchField(text) {
+                text = it
+                shown = ALBUMS
+            }
+        }
+        if (found.isEmpty()) Text(stringResource(R.string.selection_not_found))
+        found.take(shown).forEachIndexed { index, album ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -158,6 +174,13 @@ private fun Places(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(album.name, fontWeight = FontWeight.SemiBold)
+                    if (index == 0 && album.name.isForFigures()) {
+                        Text(
+                            stringResource(R.string.family_suggested),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                     val others = album.people - 1
                     Text(
                         pluralStringResource(R.plurals.family_people, others, others),
@@ -168,6 +191,7 @@ private fun Places(
                 Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        MoreAlbums(found.size - shown) { shown += ALBUMS }
     }
     albums.find { it.id == asked }?.let { album ->
         Question(
@@ -182,3 +206,6 @@ private fun Places(
         )
     }
 }
+
+/** Fewer albums than that are found without writing. */
+private const val AT_A_GLANCE = 5

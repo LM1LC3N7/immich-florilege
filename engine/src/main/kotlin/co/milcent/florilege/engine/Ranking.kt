@@ -101,13 +101,6 @@ data class Advice(
     /** The choice was a narrow one: [chosen] leaves out photos that [remove] does not. */
     val isNarrow: Boolean get() = chosen.size < keep.size
 
-    /** What [chosen] leaves out by a narrow choice, the best ones first: see [Duel]. */
-    val close: List<Photo>
-        get() =
-            photos
-                .filter { details.getValue(it.id).verdict in CLOSE }
-                .sortedByDescending { details.getValue(it.id).score }
-
     /**
      * The same people, but another look: turned elsewhere, or serious and then laughing. The engine cannot tell whether
      * both matter to the person, only that this scene deserves a second glance.

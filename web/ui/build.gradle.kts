@@ -16,7 +16,6 @@ val shared by tasks.registering(TakeShared::class) {
     for (name in listOf(
         "Challenge",
         "Confetti",
-        "DuelScreen",
         "FamilyScreen",
         "HowScreen",
         "Layouts",
@@ -27,6 +26,7 @@ val shared by tasks.registering(TakeShared::class) {
         "Play",
         "RewardScreen",
         "SceneScreen",
+        "SearchField",
         "Season",
         "SelectionScreen",
         "SeriesScreen",

@@ -166,14 +166,6 @@ class TapsTest {
         return Advice(photos, photos[0], rest, Confidence.SURE, emptyList(), photos.associate { it.id to detail })
     }
 
-    /** Two duels to choose from its three photos. */
-    private val doubt =
-        photos("d", 3).let { photos ->
-            val close = Detail(Verdict.KEPT_CLOSE, emptyMap(), emptyMap())
-            val details = photos.associate { it.id to close } + (photos[0].id to close.copy(verdict = Verdict.BEST))
-            Advice(photos, photos[0], emptySet(), Confidence.UNSURE, emptyList(), details)
-        }
-
     private fun tidy(clutter: Clutter) = TidyState(clutter, photos("t", 30), finished = true, last = 12)
 
     private val home =
@@ -231,13 +223,6 @@ class TapsTest {
                 ),
             "leftovers" to (home.copy(leftovers = 3, phone = PhoneState(on = false)) to {}),
             "series" to (home to { tap("Continuer le tri") }),
-            "duel" to
-                (
-                    home.copy(waiting = listOf(doubt, scene("s"))) to {
-                        tap("Continuer le tri")
-                        tap("Choisir en duel")
-                    }
-                ),
             "scene" to
                 (
                     home to {
@@ -429,7 +414,7 @@ class TapsTest {
     fun `home, twice`() = twice(listOf("home", "phone", "leftovers", "memories", "one memory"))
 
     @Test
-    fun `sorting, twice`() = twice(listOf("series", "scene", "last scene", "viewer", "duel"))
+    fun `sorting, twice`() = twice(listOf("series", "scene", "last scene", "viewer"))
 
     @Test
     fun `the end, twice`() = twice(listOf("reward", "end", "album end", "selection"))

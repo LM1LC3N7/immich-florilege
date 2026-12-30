@@ -586,13 +586,6 @@
     <string name="trash_trouble_off">La corbeille d’Immich est éteinte. Vos photos ne risquent rien : aucune n’est retirée. Demandez à la personne qui a installé Immich de la rallumer.</string>
     <string name="login_goal">Gardez la plus belle photo de chaque série. Les autres vont à la corbeille, d’où on peut les reprendre.</string>
     <string name="series_check">À vérifier : deux photos se valent</string>
-    <string name="duel_start">Choisir en duel</string>
-    <string name="duel_title">Laquelle préférez-vous ?</string>
-    <string name="duel_round">Duel %1$d sur %2$d</string>
-    <string name="duel_this">Celle-ci</string>
-    <string name="duel_both">Garder les deux</string>
-    <string name="duel_back">Annuler le dernier choix</string>
-    <string name="duel_done">✓ Choisie en duel</string>
     <string name="series_trial">Essai : aucune photo n’est retirée</string>
     <plurals name="series_unseen">
         <item quantity="one">%1$d série pas encore vue</item>
@@ -612,6 +605,8 @@
     </plurals>
     <string name="selection_more_years">D’autres années</string>
     <string name="selection_search">Chercher un album</string>
+    <string name="search_clear">Effacer</string>
+    <string name="family_suggested">Sans doute celui-ci</string>
     <plurals name="selection_more">
         <item quantity="one">Voir %1$d autre</item>
         <item quantity="many">Voir les %1$d autres</item>

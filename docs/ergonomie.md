@@ -58,11 +58,13 @@ des premières séries, une seule fois). « Ça suffit pour l'instant » est tou
 - « Corbeille » est un bouton de l'accueil (décidé le 28 décembre 2026, avant c'était un lien discret). La photo s'agrandit avant
   d'être reprise : un appui de trop ne change rien.
 - Ménage : les photos qui partent sont pâles, comme dans les séries ; la page entière tient à l'écran avant le OK.
+- Albums : un champ de recherche rond dès qu'il y en a beaucoup. Pour montrer ses chiffres, l'album qui s'appelle « Florilège » ou « Stats »
+  vient en premier.
 - Vidéos et « Mois par mois » sont deux parties à part. Là où l'on revoit tout (un mois, les vidéos les plus lourdes), rien n'est pâle au
   départ : seul ce que l'on touche part, et porte la petite corbeille. Sans rien toucher, le bouton dit « Tout garder et continuer ».
 - Une vidéo se lance avant de décider ; sa durée et son poids sont écrits dessous, avec le poids de celle qui reste.
-- Duel : deux photos, une question, et « Celle-ci » écrit sur chacune. La photo qui reste ne bouge pas, seule l'autre change ; un second appui
-  trop rapide ne compte pas. Partir en cours de route ne change rien.
+- Duel (deux photos à la fois, 0.6.3) : retiré en 0.7.0. Sur un téléphone, deux photos côte à côte sont trop petites, et le plein écran,
+  où l'on glisse d'une photo à l'autre, compare mieux (remarque de la personne, 30 décembre 2026).
 - Un envoi en attente se fait seul ; la personne n'a rien à relancer.
 
 ## Les mots

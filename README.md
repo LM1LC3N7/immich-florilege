@@ -58,8 +58,7 @@ version”. Android asks for a permission the first time. The automatic search c
 ## Use
 
 The app shows 10 sets with a choice already made. “OK for these 10 sets” confirms them all; “Undo the last OK” takes them back, one OK
-after another. To change a set, tap it. You can keep several photos, or none. When several photos are as good, “Choose two by two” shows
-them in pairs: tap the one you prefer, or keep both.
+after another. To change a set, tap it. You can keep several photos, or none.
 
 - **What to sort?** Everything, a year, a summer, two dates, or an album.
 - **“June, over the years”**: on the home screen, three photos of this month, from different years. Tap one to enlarge it. “See in Immich”

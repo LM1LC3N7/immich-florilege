@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
@@ -49,11 +46,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.immich.Album
 import co.milcent.florilege.immich.Selection
-import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -154,17 +149,10 @@ private fun Albums(
     var shown by rememberSaveable { mutableIntStateOf(ALBUMS) }
     val found = remember(albums, text) { albums.filter { it.name.isFoundWith(text) } }
     if (albums.size > ALBUMS) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                shown = ALBUMS
-            },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.selection_search)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        )
+        SearchField(text) {
+            text = it
+            shown = ALBUMS
+        }
     }
     if (found.isEmpty()) Text(stringResource(R.string.selection_not_found))
     found.take(shown).forEach { album ->
@@ -173,24 +161,8 @@ private fun Albums(
             Line(album.name, count, chosen == album.id, album.cover, picture) { onChoose(album) }
         }
     }
-    val left = found.size - shown
-    if (left > 0) {
-        val more = minOf(left, ALBUMS)
-        OutlinedButton({ shown += ALBUMS }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(pluralStringResource(R.plurals.selection_more, more, more))
-        }
-    }
+    MoreAlbums(found.size - shown) { shown += ALBUMS }
 }
-
-/** Word by word, and without the accents, which are long to type: "mamie noel" finds "Noël chez Mamie". */
-internal fun String.isFoundWith(text: String): Boolean {
-    val name = plain()
-    return text.plain().split(' ').all { it in name }
-}
-
-private fun String.plain() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(ACCENTS, "").trim()
-
-private val ACCENTS = Regex("\\p{Mn}+")
 
 @Composable
 private fun photoCount(
@@ -347,9 +319,6 @@ internal fun partName(
     if (selection.album == null) return name
     return stringResource(if (isLocal) R.string.selection_folder else R.string.selection_album, name)
 }
-
-/** Albums shown at once. */
-private const val ALBUMS = 15
 
 @Composable
 internal fun selectionName(selection: Selection?): String {

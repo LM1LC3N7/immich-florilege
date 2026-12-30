@@ -552,13 +552,6 @@
     <string name="trash_trouble_off">The Immich trash is turned off. Your photos are safe: none is removed. Ask the person who set up Immich to turn it on again.</string>
     <string name="login_goal">Keep the best photo of each set. The others go to the trash, where they can be taken back.</string>
     <string name="series_check">To check: two photos are as good</string>
-    <string name="duel_start">Choose two by two</string>
-    <string name="duel_title">Which one do you prefer?</string>
-    <string name="duel_round">Duel %1$d of %2$d</string>
-    <string name="duel_this">This one</string>
-    <string name="duel_both">Keep both</string>
-    <string name="duel_back">Undo the last choice</string>
-    <string name="duel_done">✓ Chosen two by two</string>
     <string name="series_trial">Trial: no photo is removed</string>
     <plurals name="series_unseen">
         <item quantity="one">%1$d set not seen yet</item>
@@ -576,6 +569,8 @@
     </plurals>
     <string name="selection_more_years">Other years</string>
     <string name="selection_search">Find an album</string>
+    <string name="search_clear">Clear</string>
+    <string name="family_suggested">Probably this one</string>
     <plurals name="selection_more">
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show the %1$d others</item>
