@@ -199,6 +199,9 @@ Seuls les morceaux qui contiennent ces images sont lus (`Film`, par morceaux de 
 Les deux vidéos sont lues en même temps. Pas plus : un téléphone a peu de décodeurs, et une image refusée faute de décodeur ferait manquer
 une copie. Pour la même raison, une image qui manque est redemandée une fois, seule.
 
+La recherche continue tant que cette page est ouverte et l'application à l'écran, sans attendre les réponses (`Tidying`).
+L'écran reste donc allumé pendant ce temps, 10 minutes au plus sans réponse.
+
 Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
 La vignette (3 Ko) suffit à reconnaître une photo nette : au-dessus de 14, l'aperçu n'est pas téléchargé. Sur ces 15 images,
 15,8 ou plus quand elles sont nettes, 12,6 ou moins avec un flou de 0,6 %. Mesuré sur un serveur : 88 ms par photo avant, 4 ms

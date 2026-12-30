@@ -756,10 +756,9 @@ class TriViewModel(
     )
 
     /** What was won since [before] has a screen of its own. Not for what comes from another phone: it was told there. */
-    private fun celebrate(before: UiState) =
-        mutableState.update { it.copy(prizes = (it.prizes + (it.trophies - before.trophies)).distinct()) }
+    private fun celebrate(before: UiState) = mutableState.update { it.celebrating(before) }
 
-    fun prizeSeen() = mutableState.update { it.copy(prizes = it.prizes.drop(1)) }
+    fun prizeSeen() = mutableState.update { it.prizeSeen() }
 
     fun rewardSeen() = mutableState.update { it.copy(reward = null) }
 
@@ -840,7 +839,7 @@ class TriViewModel(
     fun keepTidy(id: String) = tidying.toggle(id)
 
     /**
-     * OK for the page of the cleaning: each photo, or each video in all its versions, is an answer of its own. One that fails does
+     * OK for the page of the cleaning, or for one set of videos: each photo, or each video in all its versions, is an answer of its own. One that fails does
      * not hold the others.
      */
     fun acceptTidy(page: List<Photo>) {
@@ -852,7 +851,7 @@ class TriViewModel(
         val today = LocalDate.now().toEpochDay()
         val given =
             if (clutter == Clutter.VIDEO_COPIES) {
-                tidy.scenes.map { scene ->
+                tidy.scenes.filter { photos.containsAll(it.photos) }.map { scene ->
                     val stays = scene.photos.mapNotNullTo(HashSet()) { film -> film.id.takeIf { it in kept } }
                     SavedAnswer(scene, stays, opened = true, today, real = true).copy(clutter = clutter.name)
                 }
@@ -866,10 +865,11 @@ class TriViewModel(
         val best = if (clutter.isVideo || clutter == Clutter.MONTH) photos.firstOrNull { it.id in kept } else null
         val gained = gained(before, state.value, run = 1, best).copy(isFilm = clutter.isVideo)
         val reward = if (clutter.isKept) gained.copy(photos = photos.size, isLookedOver = true) else gained
-        tidying.won(reward)
+        val ofPage = tidying.won(reward)
         val after = tidying.state.value
         // As after a series of photos. At the end, all of it is told together.
-        val shown = reward.copy(run = after?.won?.run ?: 1, trophies = emptySet()).takeIf { after?.isOver == false }
+        val shown =
+            ofPage?.copy(run = after?.won?.run ?: 1, trophies = emptySet())?.takeIf { after?.isOver == false }
         mutableState.update { it.copy(reward = shown) }
         celebrate(before)
         sending.send()
@@ -880,7 +880,9 @@ class TriViewModel(
         val page = tidying.goBack() ?: return
         val sets =
             if (tidy.clutter == Clutter.VIDEO_COPIES) {
-                tidy.copy(found = page).scenes.map { scene -> scene.photos.mapTo(HashSet()) { it.id } }
+                tidy.copy(found = page, sets = page.size).scenes.map { scene ->
+                    scene.photos.mapTo(HashSet()) { it.id }
+                }
             } else {
                 page.map { setOf(it.id) }
             }

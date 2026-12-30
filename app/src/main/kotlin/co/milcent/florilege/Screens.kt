@@ -250,9 +250,31 @@ private fun Screens(
             }
 
             // Wherever it was won.
+            state.challengeWon != null -> {
+                PrizeScreen(
+                    CHALLENGE,
+                    stringResource(R.string.challenge_done),
+                    state.challengeWon.achieved(),
+                    stringResource(R.string.challenge_next),
+                    look = 0,
+                    state.season,
+                    actions.prizeSeen,
+                )
+            }
+
             state.prizes.isNotEmpty() -> {
                 val trophy = state.prizes.first()
-                key(trophy) { PrizeScreen(trophy, state.trophies.size, state.season, actions.prizeSeen) }
+                key(trophy) {
+                    PrizeScreen(
+                        trophy.picture,
+                        stringResource(R.string.prize_won),
+                        stringResource(trophy.title),
+                        stringResource(R.string.trophies, state.trophies.size, Trophy.entries.size),
+                        look = trophy.ordinal,
+                        state.season,
+                        actions.prizeSeen,
+                    )
+                }
             }
 
             // Above the options, where these two open from.

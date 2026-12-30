@@ -749,6 +749,8 @@
         <item quantity="other">Comparer les %1$d versions</item>
     </plurals>
     <string name="vote_text_films">Touchez les vidéos à garder.</string>
+    <string name="vote_at_once">« Garder ce choix » compte tout de suite.</string>
+    <string name="videos_undo">Revenir sur le dernier choix</string>
     <string name="facts">Détails du fichier</string>
     <string name="facts_no_album">Dans aucun album</string>
     <string name="facts_albums">Albums : %1$s</string>
@@ -785,7 +787,20 @@
         <item quantity="many">Enlever %1$,d de photos ou vidéos grâce au ménage</item>
         <item quantity="other">Enlever %1$,d photos ou vidéos grâce au ménage</item>
     </plurals>
-    <string name="challenge_won">Défi relevé ! Le prochain arrive demain.</string>
+    <string name="challenge_done">Défi du jour relevé !</string>
+    <string name="challenge_next">Le prochain arrive demain.</string>
+    <plurals name="challenge_sorted">
+        <item quantity="one">%1$,d photo triée aujourd’hui</item>
+        <item quantity="many">%1$,d de photos triées aujourd’hui</item>
+        <item quantity="other">%1$,d photos triées aujourd’hui</item>
+    </plurals>
+    <string name="challenge_spared">%1$s de place gagnés aujourd’hui</string>
+    <string name="challenge_month_seen">Un mois revu jusqu’au bout</string>
+    <plurals name="challenge_tidied">
+        <item quantity="one">%1$,d photo ou vidéo enlevée grâce au ménage</item>
+        <item quantity="many">%1$,d de photos ou vidéos enlevées grâce au ménage</item>
+        <item quantity="other">%1$,d photos ou vidéos enlevées grâce au ménage</item>
+    </plurals>
     <string name="trophy_one_month">Un premier mois revu</string>
     <string name="trophy_twelve_months">12 mois revus</string>
     <string name="trophy_challenges">7 défis relevés</string>

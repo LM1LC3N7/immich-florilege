@@ -47,7 +47,7 @@ Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais puni
 - après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place gagnée, le chemin vers le palier ;
 - niveaux (`levels`) à chaque palier et 29 trophées (`Trophy`), dont l'image reste une surprise ; un trophée gagné a tout l'écran (`PrizeScreen`), avant le bravo ;
 - jours de suite et OK d'affilée, affichés seulement à partir de deux ;
-- un défi du jour, court et différent chaque jour ; un mois fini est fêté et coché dans le calendrier.
+- un défi du jour, court et différent chaque jour ; relevé, il a tout l'écran, puis l'accueil dit ce qui a été fait, sans être un bouton ; un mois fini est fêté et coché dans le calendrier.
 
 Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, bouton d'arrêt caché, notification (sauf celle
 des premières séries, une seule fois). « Revenir à l'accueil » est toujours là.
@@ -67,6 +67,9 @@ des premières séries, une seule fois). « Revenir à l'accueil » est toujours
 - La fin d'une partie du ménage est un « Bravo », comme après une série : sans lui, la personne a cru que rien ne comptait pour les trophées
   (30 décembre 2026). Il vient aussi après chaque OK (vidéos, ménage et mois), avec ce qui reste et l'accueil : sans lui, la personne avait
   l'impression de ne jamais finir.
+- Vidéos à comparer : trouver une vidéo prend du temps, y répondre non. Chaque « Garder ce choix » compte donc tout de suite, à la différence des
+  séries de photos, et le bouton de la page n'attend jamais plus de 30 secondes si quelque chose est trouvé. Une page entamée ne se remplit
+  pas : elle a une fin, et son « Bravo » (demandé par la personne, 30 décembre 2026).
 - Les détails d'un fichier sont derrière le « i » du plein écran, fermés au départ : utiles à qui compare, inutiles aux autres.
 - Duel (deux photos à la fois, 0.6.3) : retiré en 0.7.0. Sur un téléphone, deux photos côte à côte sont trop petites, et le plein écran,
   où l'on glisse d'une photo à l'autre, compare mieux (remarque de la personne, 30 décembre 2026).

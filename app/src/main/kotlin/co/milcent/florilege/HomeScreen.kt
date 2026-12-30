@@ -302,7 +302,7 @@ private fun Ready(
     }
 }
 
-/** One small goal for today; a touch leads where it can be won. */
+/** One small goal for today; a touch leads where it can be won. Once it is, it tells what was done and leads nowhere. */
 @Composable
 private fun TodayChallenge(
     challenge: Challenge,
@@ -313,6 +313,14 @@ private fun TodayChallenge(
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val goal = challenge.quest.goal
+    val open = {
+        when (challenge.quest) {
+            Quest.SORT -> onStart()
+            Quest.SPACE -> if (state.hasFilms) onTidy(TidyPart.VIDEOS) else onTidy(TidyPart.CLEANING)
+            Quest.MONTH -> onTidy(TidyPart.MONTHS)
+            Quest.TIDY -> onTidy(TidyPart.CLEANING)
+        }
+    }
     val text =
         when (challenge.quest) {
             Quest.SORT -> pluralStringResource(R.plurals.challenge_sort, goal.toInt(), goal)
@@ -325,21 +333,20 @@ private fun TodayChallenge(
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(if (challenge.isWon) colors.primaryContainer else colors.surfaceContainerHigh)
-            .clickable(role = Role.Button) {
-                when (challenge.quest) {
-                    Quest.SORT -> onStart()
-                    Quest.SPACE -> if (state.hasFilms) onTidy(TidyPart.VIDEOS) else onTidy(TidyPart.CLEANING)
-                    Quest.MONTH -> onTidy(TidyPart.MONTHS)
-                    Quest.TIDY -> onTidy(TidyPart.CLEANING)
-                }
-            }.padding(16.dp),
+            .then(if (challenge.isWon) Modifier else Modifier.clickable(role = Role.Button, onClick = open))
+            .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (challenge.isWon) colors.onPrimaryContainer else colors.onSurface
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.challenge_title), color = ink, fontWeight = FontWeight.SemiBold)
-            Text(if (challenge.isWon) stringResource(R.string.challenge_won) else text, color = ink)
+            val title = if (challenge.isWon) R.string.challenge_done else R.string.challenge_title
+            Text(stringResource(title), color = ink, fontWeight = FontWeight.SemiBold)
+            Text(if (challenge.isWon) challenge.achieved() else text, color = ink)
+            if (challenge.isWon) {
+                val next = stringResource(R.string.challenge_next)
+                Text(next, color = ink, style = MaterialTheme.typography.bodyMedium)
+            }
             if (!challenge.isWon && challenge.done > 0) {
                 LinearProgressIndicator({ challenge.progress }, Modifier.fillMaxWidth())
             }

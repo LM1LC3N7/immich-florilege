@@ -94,11 +94,15 @@ internal fun RewardScreen(
     }
 }
 
-/** A trophy that was just won, on the whole screen: the picture was a surprise until now. */
+/** A trophy or a challenge that was just won, on the whole screen: the picture was a surprise until now. */
 @Composable
 internal fun PrizeScreen(
-    trophy: Trophy,
-    won: Int,
+    picture: String,
+    news: String,
+    name: String,
+    more: String,
+    /** The confetti do not always fall the same way. */
+    look: Int,
     season: Season?,
     onGoOn: () -> Unit,
 ) {
@@ -124,19 +128,19 @@ internal fun PrizeScreen(
                 ) {
                     // As large as it is with the text of any size.
                     val large = with(LocalDensity.current) { 96.dp.toSp() }
-                    Text(trophy.picture, Modifier.clearAndSetSemantics {}, fontSize = large)
+                    Text(picture, Modifier.clearAndSetSemantics {}, fontSize = large)
                 }
-                News(stringResource(R.string.prize_won), TextAlign.Center)
+                News(news, TextAlign.Center)
                 Text(
-                    stringResource(trophy.title),
+                    name,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
-                Text(stringResource(R.string.trophies, won, Trophy.entries.size), color = colors.onSurfaceVariant)
+                Text(more, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }) { BigButton(R.string.reward_next, onClick = goOn) }
-        Confetti(trophy.ordinal, isLarge = true, season)
+        Confetti(look, isLarge = true, season)
     }
 }
 
@@ -200,6 +204,29 @@ internal fun Gains(
     reward.trophies.forEach { Prize(it.picture, stringResource(R.string.reward_trophy), stringResource(it.title)) }
     if (reward.run > 1) Text(pluralStringResource(R.plurals.reward_run, reward.run, reward.run))
 }
+
+/** What was done, and not what was asked for: one is proud of it. */
+@Composable
+internal fun Challenge.achieved(): String =
+    when (quest) {
+        Quest.SORT -> {
+            pluralStringResource(R.plurals.challenge_sorted, done.toInt(), done)
+        }
+
+        Quest.SPACE -> {
+            stringResource(R.string.challenge_spared, Formatter.formatShortFileSize(LocalContext.current, done))
+        }
+
+        Quest.MONTH -> {
+            stringResource(R.string.challenge_month_seen)
+        }
+
+        Quest.TIDY -> {
+            pluralStringResource(R.plurals.challenge_tidied, done.toInt(), done)
+        }
+    }
+
+internal const val CHALLENGE = "🎯"
 
 private val Reward.count get() =
     when {

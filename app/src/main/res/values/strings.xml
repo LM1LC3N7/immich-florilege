@@ -704,6 +704,8 @@
         <item quantity="other">Compare the %1$d versions</item>
     </plurals>
     <string name="vote_text_films">Touch the videos to keep.</string>
+    <string name="vote_at_once">“Keep this choice” counts at once.</string>
+    <string name="videos_undo">Take back the last choice</string>
     <string name="facts">Details of the file</string>
     <string name="facts_no_album">In no album</string>
     <string name="facts_albums">Albums: %1$s</string>
@@ -738,7 +740,18 @@
         <item quantity="one">Take out %1$,d photo or video with the cleaning</item>
         <item quantity="other">Take out %1$,d photos or videos with the cleaning</item>
     </plurals>
-    <string name="challenge_won">Won! The next one comes tomorrow.</string>
+    <string name="challenge_done">You won today’s challenge!</string>
+    <string name="challenge_next">The next one comes tomorrow.</string>
+    <plurals name="challenge_sorted">
+        <item quantity="one">%1$,d photo sorted today</item>
+        <item quantity="other">%1$,d photos sorted today</item>
+    </plurals>
+    <string name="challenge_spared">%1$s of space saved today</string>
+    <string name="challenge_month_seen">One month looked over to the end</string>
+    <plurals name="challenge_tidied">
+        <item quantity="one">%1$,d photo or video removed by cleaning</item>
+        <item quantity="other">%1$,d photos or videos removed by cleaning</item>
+    </plurals>
     <string name="trophy_one_month">A first month gone through</string>
     <string name="trophy_twelve_months">12 months gone through</string>
     <string name="trophy_challenges">7 challenges won</string>

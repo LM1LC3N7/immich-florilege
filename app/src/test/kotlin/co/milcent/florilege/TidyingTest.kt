@@ -12,10 +12,12 @@ import co.milcent.florilege.immich.PhotoPage
 import co.milcent.florilege.immich.PhotoSource
 import co.milcent.florilege.immich.Place
 import co.milcent.florilege.immich.Selection
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -216,6 +218,98 @@ class TidyingTest {
             )
             tidying.goBack()
             assertEquals(first.scenes, tidying.state.value!!.scenes)
+            tidying.close()
+        }
+
+    /** Put together by the server: nothing to download. */
+    private fun pairs(count: Int): Cleaning {
+        val films =
+            List(count) { n ->
+                listOf("a$n", "b$n").map {
+                    Photo(it, "$it.mp4", 0, 10, 10, "video/mp4", 100L, serverGroup = "$n", duration = 9_000)
+                }
+            }.flatten()
+        val takes =
+            object : PhotoSource by source {
+                override fun clutter(
+                    clutter: Clutter,
+                    place: Place,
+                    size: Int,
+                ) = ClutterPage(films, null, films.size)
+            }
+        return Cleaning(takes, { null })
+    }
+
+    /** Two sets were found, the third one never was: nothing could be answered. */
+    @Test
+    fun `after a while what was found can be answered, and the search goes on`() =
+        runBlocking {
+            val log = PhotoLog(File(folder.root, "log"))
+            val hold = CompletableDeferred<Unit>()
+            var looks = 0
+            val awake = suspend { if (looks++ == 2) hold.await() }
+            val tidying = Tidying(this, awake, { _, _ -> false }, { log }, onFailure = {}, patience = 300)
+            tidying.open(Clutter.VIDEO_ALIKE, pairs(20))
+
+            suspend fun until(isSo: (TidyState) -> Boolean) =
+                withTimeout(10_000) { tidying.state.first { it != null && isSo(it) } }!!
+            assertFalse(until { it.ahead == 2 }.isReady)
+            val page = until { it.isReady }
+            assertEquals(2, page.scenes.size)
+            assertFalse(page.finished)
+            // What is found meanwhile does not move what is on screen, and nothing is waited for.
+            hold.complete(Unit)
+            val all = until { it.finished }
+            assertEquals(20, all.ahead)
+            assertEquals(page.page, all.page)
+            assertEquals(4, tidying.accept(all.page)?.first?.size)
+            assertEquals(
+                TidyState.FILMS,
+                tidying.state.value!!
+                    .scenes.size,
+            )
+            tidying.close()
+        }
+
+    @Test
+    fun `sets are answered one by one, and their page has an end`() =
+        runBlocking {
+            val log = PhotoLog(File(folder.root, "log"))
+            val tidying = Tidying(this, awake = {}, isTaken = { _, _ -> false }, cleared = { log }, onFailure = {})
+            tidying.open(Clutter.VIDEO_ALIKE, pairs(5))
+            val first = withTimeout(10_000) { tidying.state.first { it?.finished == true } }!!
+            val reward = Reward(1, 2, 100, null, 2, isFilm = true)
+
+            fun names() =
+                tidying.state.value!!
+                    .scenes
+                    .map { it.photos[0].id }
+            assertEquals(listOf("a0", "a1", "a2"), names())
+            tidying.toggle("b1")
+            tidying.toggle("b2")
+            assertEquals(setOf("a1"), tidying.accept(first.scenes[1].photos)?.second)
+            assertEquals("not over", null, tidying.won(reward))
+            assertEquals("a second touch", null, tidying.accept(first.scenes[1].photos))
+            assertEquals("not filled up", listOf("a0", "a2"), names())
+            assertEquals("the other choice is still there", setOf("a0", "b0", "a2"), tidying.state.value!!.kept)
+            // Taken back alone.
+            assertEquals(first.scenes[1].photos, tidying.goBack())
+            assertEquals(3, names().size)
+            for (scene in first.scenes) {
+                tidying.accept(scene.photos)
+                val whole = tidying.won(reward)
+                assertEquals(6.takeIf { scene == first.scenes.last() }, whole?.photos)
+            }
+            assertEquals(listOf("a3", "a4"), names())
+            tidying.accept(tidying.state.value!!.page)
+            assertEquals("only this page", 2, tidying.won(reward)?.photos)
+            assertEquals(
+                8,
+                tidying.state.value!!
+                    .won
+                    ?.photos,
+            )
+            assertTrue(tidying.state.value!!.isOver)
             tidying.close()
         }
 

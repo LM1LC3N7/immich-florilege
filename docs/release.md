@@ -9,6 +9,9 @@ plus changer. Un défaut se corrige par une nouvelle version.
 
 ## Essayer une version avant tout le monde
 
+Règle depuis le 30 décembre 2026 : une version part **pour tout le monde**, sauf demande contraire de la personne. Petits ajouts et
+corrections compris. La pré-version est réservée à une nouvelle fonction qui risque de manquer de finition ou de tests.
+
 1. Lancer le workflow Release en cochant « To try first ». La version est publiée sur GitHub, marquée « Pre-release » et signée
    avec la vraie clé, mais aucun téléphone ne la propose : l'application demande la dernière release, et GitHub n'y compte jamais une
    pré-version. Obtainium les ignore aussi, sauf si on lui demande le contraire.

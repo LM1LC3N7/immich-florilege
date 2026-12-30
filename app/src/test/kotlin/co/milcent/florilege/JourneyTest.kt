@@ -394,6 +394,7 @@ class JourneyTest {
 
                 "search/metadata" -> {
                     if ("hasPeople" in request.body) return Answer(clutter())
+                    if ("VIDEO" in request.body) return Answer(films())
                     if ("orderBy" in request.body) {
                         return Answer(
                             "{\"assets\":{\"items\":[${tagged.sorted().joinToString(",", transform = ::item)}]}}",
@@ -457,6 +458,19 @@ class JourneyTest {
         return """{"assets":{"items":[$items]}}"""
     }
 
+    /** Those that Immich takes for one another; none of them can be read here. */
+    private fun films(): String {
+        val items =
+            FILMS.filter { it !in trashed && it !in tagged }.joinToString(",") {
+                val side = if (it[0] == 'v') 1080 else 540
+                """{"id":"$it","ownerId":"me","originalMimeType":"video/mp4",""" +
+                    """"originalFileName":"$it.mp4","duplicateId":"${it[1]}",""" +
+                    """"localDateTime":"2020-01-01T10:00:00Z","duration":${10_000 * (it[1].digitToInt() + 1)},""" +
+                    """"width":${side * 2},"height":$side,"exifInfo":{"fileSizeInByte":${side * 1_000}}}"""
+            }
+        return """{"assets":{"items":[$items]}}"""
+    }
+
     private fun change(
         path: String,
         request: Request,
@@ -464,7 +478,7 @@ class JourneyTest {
         if (trashDown) return Answer(code = 503)
         val body = request.body
         assertTrue("never for good", "\"force\":true" !in body)
-        val ids = (PHOTOS + SCREENSHOTS).filter { "\"$it\"" in body }
+        val ids = (PHOTOS + SCREENSHOTS + FILMS).filter { "\"$it\"" in body }
         when {
             path == "assets" -> trashed += ids
             path.startsWith("trash/") -> trashed -= ids.toSet()
@@ -610,7 +624,14 @@ class JourneyTest {
     /** An OK, and what it won was seen. */
     private fun accept(series: List<Advice>) {
         model.accept(series)
-        repeat(model.state.value.prizes.size) { model.prizeSeen() }
+        while (model.state.value.run { challengeWon != null || prizes.isNotEmpty() }) model.prizeSeen()
+    }
+
+    /** Only on the days when it asks for what was just done. */
+    private fun challengeSeen() {
+        if (model.state.value.challengeWon == null) return
+        waitFor("Défi du jour relevé !")
+        compose.onNodeWithText("Continuer").tap()
     }
 
     private fun turnTrashOn() {
@@ -827,6 +848,7 @@ class JourneyTest {
             assertEquals(15, model.state.value.sorted)
         }
         // Two at once: one after the other, then the end.
+        challengeSeen()
         waitFor("Premier OK")
         compose.onNodeWithText("Continuer").tap()
         waitFor("12 photos de moins grâce au ménage")
@@ -837,6 +859,54 @@ class JourneyTest {
         compose.onNodeWithText("Revenir à l’accueil").tap()
         waitFor("Que trier ?")
         assertEquals(null, model.state.value.tidy)
+    }
+
+    /** Nothing asks for an OK there any more: only the set at hand may go. */
+    @Test
+    fun `each choice between the versions of a video counts at once, for this video alone`() {
+        signIn()
+        waitFor("Commencer")
+        // Once the server has told that there are some.
+        waitFor("Vidéos")
+        compose.onNodeWithText("Vidéos").performScrollTo().tap()
+        compose.onNodeWithText("Activer la corbeille").tap()
+        signInAgain()
+        waitFor("Vidéos en double")
+        compose.onNodeWithText("Vidéos en double").tap()
+        waitFor("Mettre 3 vidéos à la corbeille")
+        val sets =
+            model.state.value.tidy!!
+                .scenes
+                .map { scene -> scene.photos.map { it.id } }
+        assertEquals(3, sets.size)
+        compose.onNodeWithContentDescription("Comparer les 2 versions, Vidéo 1 sur 3").performScrollTo().tap()
+        compose.onNodeWithText("Garder ce choix").tap()
+        until { trashed.toSet() == setOf(sets[0][1]) && tagged.toSet() == setOf(sets[0][0]) }
+        waitFor("Premier OK")
+        compose.onNodeWithText("Continuer").tap()
+        waitFor("Revenir sur le dernier choix")
+        compose.onNodeWithContentDescription("Comparer les 2 versions, Vidéo 1 sur 2").performScrollTo().tap()
+        compose.onNodeWithText("N’en garder aucune").tap()
+        until { trashed.toSet() == sets[1].toSet() + sets[0][1] }
+        // On to the last one, at once.
+        waitFor("Que gardez-vous")
+        compose.onNodeWithText("Série 1 sur 2").assertDoesNotExist()
+        compose.onNodeWithText("Les garder toutes").tap()
+        until { tagged.toSet() == sets[2].toSet() + sets[0][0] && model.state.value.pending == 0 }
+        assertEquals("nothing else left", 3, trashed.size)
+        // The page is over: what the three of them brought.
+        waitFor("+6 vidéos triées")
+        compose.onNodeWithText("Encore 1 page avant la fin").assertExists()
+        compose.onNodeWithText("Annuler le dernier OK").tap()
+        until { tagged.toSet() == setOf(sets[0][0]) && model.state.value.pending == 0 }
+        assertEquals("the others stay as they are", 3, trashed.size)
+        waitFor("Mettre 1 vidéo à la corbeille")
+        assertEquals(
+            listOf(sets[2]),
+            model.state.value.tidy!!
+                .scenes
+                .map { scene -> scene.photos.map { it.id } },
+        )
     }
 
     @Test
@@ -1458,5 +1528,8 @@ class JourneyTest {
         val MONTHS = (1L..3L).map { "${LocalDate.now().withDayOfMonth(1).minusYears(it)}" }
         val PHOTOS = listOf("c2", "c1", "b2", "b1", "a2", "a1", "x1")
         val SCREENSHOTS = List(15) { "s$it" }
+
+        /** Each one, then its copy. */
+        val FILMS = List(4) { listOf("v$it", "w$it") }.flatten()
     }
 }

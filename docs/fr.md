@@ -153,8 +153,8 @@ Signaler une faille en privé : voir [SECURITY.md](../SECURITY.md). Pour le rest
 comment le projet est mené, pour que chacun puisse en juger.
 
 **Ce que je fais, comme responsable.** Je décide de ce que fait l'application et de ce qu'elle ne doit jamais faire. J'essaie les versions
-sur mon téléphone et mes photos, et je renvoie ce qui ne va pas. Rien n'est fusionné ni publié sans mon accord explicite, à chaque fois. Une
-version risquée sort d'abord comme pré-version, qu'aucun téléphone ne reçoit.
+sur mon téléphone et mes photos, et je renvoie ce qui ne va pas. L'IA fusionne et publie avec mon accord général, une fois tous les contrôles
+passés. Une nouvelle fonction risquée sort d'abord comme pré-version, qu'aucun téléphone ne reçoit.
 
 **Ce que fait l'IA.** Elle écrit le code, les tests et les documents, et dit ce qu'elle n'a pas pu vérifier. Elle n'a jamais la clé qui
 signe l'application, ni accès à mon Immich : elle ne voit que ce que je choisis de lui envoyer.

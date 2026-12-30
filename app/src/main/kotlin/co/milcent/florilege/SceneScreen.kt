@@ -80,6 +80,8 @@ internal fun SceneScreen(
     onChange: (Advice, Set<String>) -> Unit,
     albums: suspend (id: String) -> List<String>?,
     films: Films? = null,
+    /** Where each scene is answered on its own: it leaves [series]. */
+    onDone: ((Advice) -> Unit)? = null,
     onLeave: (Int) -> Unit,
 ) {
     val pager = rememberPagerState(first) { series.size }
@@ -110,7 +112,9 @@ internal fun SceneScreen(
         taps.changed()
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onChange(advice, choice)
-        if (current < series.lastIndex) {
+        if (onDone != null) {
+            onDone(advice)
+        } else if (current < series.lastIndex) {
             scope.launch { pager.animateScrollToPage(current + 1) }
         } else {
             onLeave(current)
@@ -158,6 +162,7 @@ internal fun SceneScreen(
                 kept(series[page]),
                 explain,
                 series.size > 1,
+                isAtOnce = onDone != null,
                 picture,
                 albums,
                 onToggle = { toggle(series[page], it) },
@@ -197,6 +202,7 @@ private fun SceneGrid(
     kept: Set<String>,
     explain: Boolean,
     canSlide: Boolean,
+    isAtOnce: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     albums: suspend (id: String) -> List<String>?,
     onToggle: (String) -> Unit,
@@ -218,7 +224,9 @@ private fun SceneGrid(
                 header()
                 Text(moment(advice.photos.first().takenAt), style = MaterialTheme.typography.titleLarge)
                 val text = stringResource(if (isFilm) R.string.vote_text_films else R.string.vote_text)
-                Text(if (canSlide) text + " " + stringResource(R.string.vote_slide) else text)
+                val more =
+                    listOfNotNull(R.string.vote_at_once.takeIf { isAtOnce }, R.string.vote_slide.takeIf { canSlide })
+                Text((listOf(text) + more.map { stringResource(it) }).joinToString(" "))
             }
         }
         itemsIndexed(advice.photos, key = { _, photo -> photo.id }) { index, photo ->
