@@ -25,6 +25,9 @@ enum class Clutter {
 
     /** The same video in a better version stays: see [co.milcent.florilege.engine.FilmCopies]. */
     VIDEO_COPIES,
+
+    /** Several takes of one scene. */
+    VIDEO_ALIKE,
     VIDEO_SHORT,
 
     /** What a screen showed, filmed by the phone itself. */
@@ -40,8 +43,11 @@ enum class Clutter {
 
     val isVideo: Boolean get() = name.startsWith("VIDEO")
 
+    /** The videos are shown in sets, to be compared. */
+    val isSets: Boolean get() = this == VIDEO_COPIES || this == VIDEO_ALIKE
+
     /** Nothing goes unless it is touched; the others go unless they are touched. */
-    val isKept: Boolean get() = this == VIDEO_LARGE || this == MONTH
+    val isKept: Boolean get() = this == VIDEO_LARGE || this == VIDEO_ALIKE || this == MONTH
 }
 
 /** Where the search is: a page of one of its passes, see [Cleaning]. */
@@ -61,7 +67,7 @@ class Finds(
     val cleared: Set<String> = emptySet(),
     /** All of the page was known already: the next one may be longer. */
     val wasKnown: Boolean = false,
-    /** See [ClutterPage.better]. */
+    /** For [Clutter.isSets]: the first video of the set of each photo here, by identifier. For copies, the one that stays. */
     val better: Map<String, Photo> = emptyMap(),
 )
 
@@ -78,7 +84,11 @@ class Cleaning(
     private val pictures: PictureReader,
     /** For [Clutter.MONTH]. */
     private val month: YearMonth? = null,
+    /** Null where no video can be read. */
+    films: FilmReader? = null,
 ) {
+    private val sets = FilmSearch(source, pictures, films)
+
     private val looks = Semaphore(TOGETHER)
 
     /** Whole pictures take a lot of memory, unlike thumbnails. */
@@ -97,6 +107,7 @@ class Cleaning(
         known: (String) -> Boolean = { false },
     ): Finds =
         withContext(Dispatchers.IO) {
+            if (clutter.isSets) return@withContext sets.look(clutter, place, isCleared, known)
             val page = if (month == null) source.clutter(clutter, place, size) else source.month(month, place, size)
             val photos = page.photos.filter { !it.isProtected && !it.isStacked }
             val new = photos.filterNot { known(it.id) || isCleared(it.id) }
@@ -111,7 +122,6 @@ class Cleaning(
                 seen = page.seen,
                 cleared = new.filterIndexed { i, _ -> answers[i] == false }.mapTo(HashSet()) { it.id },
                 wasKnown = new.isEmpty(),
-                better = page.better,
             )
         }
 
@@ -132,7 +142,7 @@ class Cleaning(
             Clutter.REMINDERS -> read { source.text(photo.id) }?.let { isReminder(it, isPlain) }
             Clutter.RECEIVED -> read { source.text(photo.id) }?.let(::isPassedOn)
             Clutter.VIDEO_SHORT -> photo.duration in 1 until SHORT_VIDEO
-            Clutter.VIDEO_COPIES, Clutter.VIDEO_SCREENS, Clutter.VIDEO_RECEIVED -> true
+            Clutter.VIDEO_COPIES, Clutter.VIDEO_ALIKE, Clutter.VIDEO_SCREENS, Clutter.VIDEO_RECEIVED -> true
             Clutter.VIDEO_LARGE, Clutter.MONTH -> true
         }
 
@@ -145,18 +155,6 @@ class Cleaning(
 
     /** A blurred picture has little to write down: most sharp ones are left out without downloading them. */
     private fun isDull(photo: Photo) = photo.pixels > 0 && photo.fileSize < DULL * photo.pixels
-
-    /** Null for the one photo that cannot be read; a lost network still stops everything. */
-    private fun <T> read(call: () -> T): T? =
-        try {
-            call()
-        } catch (e: ImmichException) {
-            if (e.status == 401 || e.status == 403) throw e
-            null
-        } catch (_: OutOfMemoryError) {
-            // Android refused one large picture: the others can still be looked at.
-            null
-        }
 
     companion object {
         /** Days: a screenshot of this month may still be of use. */
@@ -243,3 +241,15 @@ class Cleaning(
         }
     }
 }
+
+/** Null for the one photo that cannot be read; a lost network still stops everything. */
+internal inline fun <T> read(call: () -> T): T? =
+    try {
+        call()
+    } catch (e: ImmichException) {
+        if (e.status == 401 || e.status == 403) throw e
+        null
+    } catch (_: OutOfMemoryError) {
+        // Android refused one large picture: the others can still be looked at.
+        null
+    }

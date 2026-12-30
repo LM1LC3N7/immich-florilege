@@ -58,12 +58,15 @@ commands above before pushing.
 - **Decisions** are saved with the answers (`SavedAnswer.real`, `Session.undone`) before they are sent, and sent until Immich
   has them. What is undone goes first. The answers of the trial are never applied without being asked.
 - **Cleaning** (`Cleaning`, `Tidying`): nothing better stays in place of these photos, so any sign that somebody cares leaves
-  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine. `Reminders` asks the search
+  them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine. What each page brings adds up in
+  `TidyState.won`, told at the end; a trophy or a goal is told at once (`UiState.reward`). `Reminders` asks the search
   of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
   Measure any change of words on two search models (docs/moteur.md).
-- **Videos** (`FilmCopies` in the engine, `Clutter.isVideo`): found from what Immich tells (length, size, thumbnail), never downloaded to be
-  compared. A copy goes only when a better one stays (`Finds.better`), and is
-  always shown with it, in the screens of the series (`TidyState.scenes`): one answer for all the versions. A short video called like a photo
+- **Videos** (`FilmCopies` in the engine, `Clutter.isVideo`): what Immich tells (its groups of duplicates, length, size, thumbnail) only
+  chooses the candidates; `FilmSearch` then compares three pictures taken in both (`FilmReader`, `FilmStills` on Android), read by pieces. No
+  doubt goes to the person as a copy: a wrong one costs a video. A copy goes only when a better one stays (`Finds.better`), and is always shown
+  with it, in the screens of the series (`TidyState.scenes`, `Clutter.isSets`): one answer for all the versions. `VIDEO_ALIKE` (takes of one
+  scene) keeps everything unless touched. A short video called like a photo
   of the same moment is its moving part, and is left out (`ImmichSource.alone`). `Film` reads a video by pieces to play it, with the key in a header:
   never in an address, never on the disk. Not for the phone alone.
 - **Month by month** (`MonthScreens`, `Clutter.MONTH`) and the largest videos (`Clutter.isKept`): everything stays unless it is touched. What stays

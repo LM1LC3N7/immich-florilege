@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import co.milcent.florilege.engine.Photo
+import co.milcent.florilege.immich.Clutter
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -68,7 +69,21 @@ data class Reward(
     /** The goal that was just reached. */
     val goal: Int? = null,
     val trophies: Set<Trophy> = emptySet(),
+    val isFilm: Boolean = false,
+    /** Gone through one by one, most of them kept: nothing was sorted for good, see [Clutter.isKept]. */
+    val isLookedOver: Boolean = false,
 ) {
+    /** All that a part of the cleaning brought, page after page. */
+    operator fun plus(next: Reward) =
+        next.copy(
+            run = run + next.run,
+            photos = photos + next.photos,
+            spareBytes = spareBytes + next.spareBytes,
+            best = next.best ?: best,
+            goal = next.goal ?: goal,
+            trophies = trophies + next.trophies,
+        )
+
     /** Stays until the person goes on. */
     val isLarge: Boolean get() = goal != null || trophies.isNotEmpty()
 }

@@ -51,19 +51,20 @@ class Pictures(
 
     override fun read(photoId: String): Raster? = pixels(frames.preview(photoId))
 
-    private fun pixels(bitmap: Bitmap?): Raster? {
-        if (bitmap == null) return null
-        try {
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            return Raster(bitmap.width, bitmap.height, pixels)
-        } finally {
-            bitmap.recycle()
-        }
-    }
-
     private companion object {
         const val MB = 1024 * 1024
+    }
+}
+
+/** The picture itself is thrown away. */
+internal fun pixels(bitmap: Bitmap?): Raster? {
+    if (bitmap == null) return null
+    try {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return Raster(bitmap.width, bitmap.height, pixels)
+    } finally {
+        bitmap.recycle()
     }
 }
 

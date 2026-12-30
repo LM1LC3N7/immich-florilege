@@ -792,6 +792,10 @@ class JourneyTest {
         compose.onNodeWithText("Mettre 11 photos à la corbeille").tap()
         until { trashed.size == 11 && tagged.size == 1 && model.state.value.pending == 0 }
         assertEquals(setOf("s0"), tagged.toSet())
+        // The first trophy does not wait for the end.
+        waitFor("Premier OK")
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("Continuer").tap()
         waitFor("Mettre 3 photos à la corbeille")
         assertEquals(12, model.state.value.sorted)
         assertEquals("not a set", 0, model.state.value.answered)
@@ -800,6 +804,20 @@ class JourneyTest {
         until { trashed.isEmpty() && tagged.isEmpty() && model.state.value.pending == 0 }
         waitFor("Mettre 12 photos à la corbeille")
         assertEquals(0, model.state.value.sorted)
+
+        compose.runOnIdle {
+            repeat(2) {
+                model.acceptTidy(
+                    model.state.value.tidy!!
+                        .page,
+                )
+            }
+            assertEquals(15, model.state.value.sorted)
+            model.rewardSeen()
+        }
+        waitFor("+15 photos triées")
+        compose.onNodeWithText("Premier OK").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Rien d’autre à nettoyer ici !").assertExists()
     }
 
     @Test

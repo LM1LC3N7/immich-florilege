@@ -141,8 +141,14 @@ class TriViewModel(
             viewModelScope,
             awake = { visible.first { it } },
             isTaken = { clutter, id ->
-                // Kept for another reason, a heavy video is still heavy.
-                if (clutter == Clutter.VIDEO_LARGE) isSpare(id) else id in answers || isWaiting(id)
+                // Kept for another reason, a heavy video is still heavy, and may have other takes.
+                if (clutter == Clutter.VIDEO_LARGE ||
+                    clutter == Clutter.VIDEO_ALIKE
+                ) {
+                    isSpare(id)
+                } else {
+                    id in answers || isWaiting(id)
+                }
             },
             cleared = { cleared.getValue(it) },
         ) {
@@ -724,23 +730,29 @@ class TriViewModel(
         after: UiState,
         series: List<Advice>,
     ): Reward {
-        seriesInARow++
         // Among the best of each scene, the one with the highest score.
         val best =
             series
                 .filter { it.best.id in before.kept(it) }
                 .maxByOrNull { it.details[it.best.id]?.score ?: 0.0 }
                 ?.best
-        return Reward(
-            run = seriesInARow,
-            photos = after.sorted - before.sorted,
-            spareBytes = after.spareBytes - before.spareBytes,
-            best = best,
-            sorted = after.sorted,
-            goal = reached(before.sorted, after.sorted),
-            trophies = after.trophies - before.trophies,
-        )
+        return gained(before, after, ++seriesInARow, best)
     }
+
+    private fun gained(
+        before: UiState,
+        after: UiState,
+        run: Int,
+        best: Photo?,
+    ) = Reward(
+        run = run,
+        photos = after.sorted - before.sorted,
+        spareBytes = after.spareBytes - before.spareBytes,
+        best = best,
+        sorted = after.sorted,
+        goal = reached(before.sorted, after.sorted),
+        trophies = after.trophies - before.trophies,
+    )
 
     fun rewardSeen() = mutableState.update { it.copy(reward = null) }
 
@@ -771,7 +783,14 @@ class TriViewModel(
     fun tidy(clutter: Clutter) {
         val source = library.source() ?: return
         val pictures = pictures ?: return
-        if (state.value.trash) tidying.open(clutter, Cleaning(source, pictures))
+        if (state.value.trash) {
+            tidying.open(
+                clutter,
+                Cleaning(source, pictures, films = { id ->
+                    film(id)?.let(::FilmStills)
+                }),
+            )
+        }
     }
 
     fun showMonths() = albums.showMonths()
@@ -816,7 +835,8 @@ class TriViewModel(
      * not hold the others.
      */
     fun acceptTidy(page: List<Photo>) {
-        val tidy = state.value.tidy ?: return
+        val before = state.value
+        val tidy = before.tidy ?: return
         val clutter = tidy.clutter
         val (photos, kept) = tidying.accept(page) ?: return
         journal.note("Cleaning $clutter: ${photos.size} seen, ${kept.size} kept")
@@ -834,6 +854,12 @@ class TriViewModel(
             }
         if (given.isNotEmpty()) answers.add(given)
         refresh { it }
+        val best = if (clutter.isVideo || clutter == Clutter.MONTH) photos.firstOrNull { it.id in kept } else null
+        val gained = gained(before, state.value, run = 1, best).copy(isFilm = clutter.isVideo)
+        val reward = if (clutter.isKept) gained.copy(photos = photos.size, isLookedOver = true) else gained
+        tidying.won(reward)
+        // At the end, all of it is told together.
+        if (reward.isLarge && tidying.state.value?.isOver != true) mutableState.update { it.copy(reward = reward) }
         sending.send()
     }
 
@@ -847,7 +873,7 @@ class TriViewModel(
                 page.map { setOf(it.id) }
             }
         answers.save(answers.session.without(sets))
-        refresh { it }
+        refresh { it.copy(reward = null) }
         sending.send()
     }
 

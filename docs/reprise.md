@@ -9,9 +9,11 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (30 décembre 2026, version 0.7.2)
+## Où en est-on (30 décembre 2026, version 0.7.3 en préparation)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
+- 0.7.3 : la personne a vu de fausses copies de vidéos avec la 0.7.2, et rien ne fêtait la fin du ménage. Des images des deux vidéos sont
+  maintenant comparées ([moteur.md](moteur.md)), « Vidéos très proches » est nouveau, et la fin est un « Bravo ».
 - 0.7.2 : publiée pour tous dès le départ, à la demande de la personne. Vidéos en double montrées avec toutes leurs versions, détails du fichier
   en plein écran, parties animées des photos écartées des vidéos très courtes.
 - 0.7.1 : proposée à tous par la personne, comme la 0.7.0. Elle contient tout ce qui précède ; 0.6.2, 0.6.3 et 0.6.4 sont restées des

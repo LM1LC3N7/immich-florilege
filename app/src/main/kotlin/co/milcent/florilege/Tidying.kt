@@ -41,9 +41,8 @@ data class TidyState(
     val month: YearMonth? = null,
     /** What stays in the place of a copy, by the identifier of the copy. */
     val better: Map<String, Photo> = emptyMap(),
-    /** Since it was opened. */
-    val gone: Int = 0,
-    val goneBytes: Long = 0,
+    /** What it brought since it was opened. */
+    val won: Reward? = null,
 ) {
     /** What is all kept is quickly looked over. */
     val size: Int
@@ -56,16 +55,19 @@ data class TidyState(
 
     /** Never a video without its other versions. */
     val page: List<Photo>
-        get() = if (clutter == Clutter.VIDEO_COPIES) versions(found).take(size).flatten() else found.take(size)
+        get() = if (clutter.isSets) versions(found).take(size).flatten() else found.take(size)
 
-    /** For [Clutter.VIDEO_COPIES]: each video of the page in all its versions, the one that stays first. */
-    val scenes: List<Advice> get() = versions(page).map(::asVersions)
+    /** For [Clutter.isSets]: the sets of the page; for copies, the one that stays comes first. */
+    val scenes: List<Advice> get() = versions(page).map { asVersions(it, areCopies = clutter == Clutter.VIDEO_COPIES) }
+
+    /** What is ready, counted as the page is. */
+    val ahead: Int get() = if (clutter.isSets) versions(found).size else found.size
 
     private fun versions(films: List<Photo>) = films.groupBy { better[it.id]?.id ?: it.id }.values.toList()
 
-    /** Nothing more will join the page. */
+    /** Nothing more will join the page: a set is found whole. */
     val isReady: Boolean
-        get() = (clutter != Clutter.VIDEO_COPIES && found.size >= size) || (finished && found.isNotEmpty())
+        get() = ahead >= size || (finished && found.isNotEmpty())
 
     fun isKept(id: String): Boolean = (id in touched) != (clutter.isKept || better.values.any { it.id == id })
 
@@ -85,12 +87,22 @@ data class TidyState(
     }
 }
 
-/** One video in several versions: the best one first, the only one that stays if the person just says OK. */
-internal fun asVersions(films: List<Photo>): Advice {
+/** One video in several versions, the best one first; or several takes of one scene, of which none is known to be better. */
+internal fun asVersions(
+    films: List<Photo>,
+    areCopies: Boolean = true,
+): Advice {
     val best = films.first()
     val others = films.drop(1).mapTo(HashSet()) { it.id }
     val detail = Detail(Verdict.BEST, emptyMap(), emptyMap())
-    return Advice(films, best, others, Confidence.UNSURE, listOf(Reason.LARGER), mapOf(best.id to detail))
+    return Advice(
+        films,
+        best,
+        others,
+        Confidence.UNSURE,
+        if (areCopies) listOf(Reason.LARGER) else emptyList(),
+        mapOf(best.id to detail),
+    )
 }
 
 /** Looks for one kind of clutter while its screen is open, just ahead of the person. */
@@ -109,7 +121,7 @@ class Tidying(
 
     private class Answered(
         val page: List<Photo>,
-        val gone: List<Photo>,
+        val won: Reward?,
     )
 
     private val done = ArrayDeque<Answered>()
@@ -142,21 +154,21 @@ class Tidying(
         if (page.isEmpty() || now.page != page) return null
         val ids = page.mapTo(HashSet()) { it.id }
         val kept = now.kept
-        val gone = page.filter { it.id !in kept }
-        done += Answered(page, gone)
+        done += Answered(page, now.won)
         if (done.size > UNDO) done.removeFirst()
         change {
             it.copy(
                 found = it.found.filter { photo -> photo.id !in ids },
                 touched = it.touched - ids,
                 last = page.size,
-                gone = it.gone + gone.size,
-                goneBytes = it.goneBytes + gone.sumOf { photo -> photo.fileSize },
             )
         }
         if (now.clutter.isKept) remember(now.clutter, kept)
         return page to kept
     }
+
+    /** What the page that was just answered brought. */
+    fun won(reward: Reward) = change { it.copy(won = it.won?.plus(reward) ?: reward) }
 
     /** Seen, and to be kept: not shown there again, without saying anything of it to the rest of the app. */
     private fun remember(
@@ -181,8 +193,7 @@ class Tidying(
             it.copy(
                 found = answered.page + it.found,
                 last = done.lastOrNull()?.page?.size ?: 0,
-                gone = it.gone - answered.gone.size,
-                goneBytes = it.goneBytes - answered.gone.sumOf { photo -> photo.fileSize },
+                won = answered.won,
             )
         }
         return answered.page
@@ -199,7 +210,7 @@ class Tidying(
         var size = Cleaning.PAGE
         while (true) {
             awake()
-            state.first { it == null || it.found.size < it.size * 2 }
+            state.first { it == null || it.ahead < it.size * 2 }
             try {
                 if (state.value?.total == null) {
                     val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }

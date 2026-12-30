@@ -266,15 +266,109 @@ class CleaningTest {
         assertEquals(listOf("live", "alone"), found(Clutter.VIDEO_SHORT))
     }
 
+    /** Squares of a size of its own for each scene. */
+    private fun scene(square: Int) =
+        Raster(64, 64, IntArray(64 * 64) { if ((it % 64 / square + it / 64 / square) % 2 == 0) -1 else 0 })
+
+    private val opened = ArrayList<String>()
+    private var unread = emptySet<String>()
+
+    /** What each video shows, by the first letter of its name. */
+    private val reader =
+        FilmReader { id ->
+            opened += id
+            if (id in unread) {
+                null
+            } else {
+                object : FilmPictures {
+                    override fun at(time: Long) = scene(if (id.startsWith("a")) 8 else 5)
+
+                    override fun close() {
+                        opened -= id
+                    }
+                }
+            }
+        }
+
+    /** To the end of the library, as the screen does. */
+    private fun sets(
+        clutter: Clutter,
+        cleared: MutableSet<String> = HashSet(),
+        known: Set<String> = emptySet(),
+    ): Map<String, List<String>> =
+        runBlocking {
+            val cleaning = Cleaning(source, { id -> scene(if (id.startsWith("a")) 8 else 5) }, films = reader)
+            val found = LinkedHashMap<String, List<String>>()
+            var place: Place? = Place()
+            var seen = 0
+            while (place != null) {
+                val finds = cleaning.look(clutter, place, isCleared = { it in cleared }) { it in known }
+                cleared += finds.cleared
+                seen += finds.seen
+                finds.photos.groupBy { finds.better.getValue(it.id).id }.forEach { (best, others) ->
+                    found[best] = others.map { it.id }
+                }
+                place = finds.next
+            }
+            assertEquals("the progress reaches the end", items.size, seen)
+            assertEquals("all of them closed", emptyList<String>(), opened - unread)
+            found
+        }
+
     @Test
-    fun `a copy comes with the version that stays`() {
+    fun `a copy comes with the version that stays, once its pictures were seen`() {
         cursor = "null"
-        film("best", 9_000, size = 50_000_000)
-        film("sent", 9_100, "VID-20200101-WA0001.mp4", size = 2_000_000)
-        val finds = look(Clutter.VIDEO_COPIES, null)
-        assertEquals(listOf("sent"), finds.photos.map { it.id })
-        assertEquals("best", finds.better.getValue("sent").id)
-        assertEquals(null, finds.next)
+        film("a-best", 9_000, size = 50_000_000)
+        film("a-sent", 9_100, "VID-20200101-WA0001.mp4", size = 2_000_000)
+        film("a-export", 8_400, size = 3_000_000)
+        film("b-other", 9_050, size = 4_000_000)
+        val cleared = HashSet<String>()
+        assertEquals(
+            mapOf("a-best" to setOf("a-sent", "a-export")),
+            sets(Clutter.VIDEO_COPIES, cleared).mapValues {
+                it.value.toSet()
+            },
+        )
+        assertEquals("not compared again another day", setOf("a-best b-other"), cleared)
+        assertEquals(
+            mapOf("a-best" to listOf("a-sent")),
+            sets(Clutter.VIDEO_COPIES, cleared, known = setOf("a-export")),
+        )
+    }
+
+    /** Taken away for nothing, a video would be lost: then only what Immich says too, of the same length. */
+    @Test
+    fun `without its pictures, a video is a copy only for Immich and by its length`() {
+        cursor = "null"
+        film("a-best", 9_000, size = 50_000_000)
+        film("a-sent", 9_100, size = 2_000_000)
+        unread = setOf("a-sent")
+        val cleared = HashSet<String>()
+        assertEquals(emptyMap<String, List<String>>(), sets(Clutter.VIDEO_COPIES, cleared))
+        assertEquals("tried again another day", emptySet<String>(), cleared)
+        items.replaceAll { it.replace(""""duration"""", """"duplicateId":"g","duration"""") }
+        opened.clear()
+        assertEquals(mapOf("a-best" to listOf("a-sent")), sets(Clutter.VIDEO_COPIES))
+    }
+
+    @Test
+    fun `takes of one scene come together, and no video is opened for it`() {
+        cursor = "null"
+        film("a1", 9_000)
+        film("b1", 20_000)
+        film("a2", 15_000)
+        film("a-far", 15_000)
+        items[3] = items[3].replace("2020-01-01", "2020-01-03")
+        assertEquals(mapOf("a1" to listOf("a2")), sets(Clutter.VIDEO_ALIKE))
+        assertFalse("kept as the best of its copies, it still has takes", "tagIds" in bodies.last { "VIDEO" in it })
+        assertEquals(emptyList<String>(), opened)
+        assertEquals(
+            "looked over once",
+            emptyMap<String, List<String>>(),
+            sets(Clutter.VIDEO_ALIKE, hashSetOf("a1", "a2")),
+        )
+        items.replaceAll { it.replace(""""duration"""", """"duplicateId":"g","duration"""") }
+        assertEquals("Immich said so", mapOf("a1" to listOf("b1", "a2", "a-far")), sets(Clutter.VIDEO_ALIKE))
     }
 
     @Test
