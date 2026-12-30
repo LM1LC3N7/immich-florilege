@@ -111,4 +111,57 @@ class TidyingTest {
             assertEquals(photos, open(again = true).found)
             tidying.close()
         }
+
+    /** Without the best one beside them, nothing would tell that they are copies. */
+    @Test
+    fun `the versions of a video come together, the best one first and the only one kept`() =
+        runBlocking {
+            val log = PhotoLog(File(folder.root, "log"))
+
+            fun film(id: String) = Photo(id, "$id.mp4", 0, 10, 10, "video/mp4", fileSize = 100, duration = 9_000)
+            val copies =
+                object : PhotoSource by source {
+                    override fun clutter(
+                        clutter: Clutter,
+                        place: Place,
+                        size: Int,
+                    ): ClutterPage {
+                        val films = listOf("a2", "b2", "a3", "gone").map(::film)
+                        return ClutterPage(
+                            films,
+                            null,
+                            9,
+                            better = films.associate { it.id to film(it.id.take(1) + "1") },
+                        )
+                    }
+
+                    override fun count(clutter: Clutter) = 9
+                }
+            // The best one was kept another day, for another reason: still there to be compared.
+            val taken = setOf("a1", "gone")
+            val tidying =
+                Tidying(this, awake = {}, isTaken = {
+                    _,
+                    id,
+                    ->
+                    id in taken
+                }, cleared = { log }, onFailure = {})
+            tidying.open(Clutter.VIDEO_COPIES, Cleaning(copies, { null }))
+            val state = withTimeout(10_000) { tidying.state.first { it?.finished == true } }!!
+            assertEquals(
+                listOf(listOf("a1", "a2", "a3"), listOf("b1", "b2")),
+                state.scenes.map { s ->
+                    s.photos.map { it.id }
+                },
+            )
+            assertEquals(listOf("a1", "b1"), state.scenes.map { it.best.id })
+            assertEquals(setOf("a1", "b1"), state.kept)
+            tidying.toggle("a1")
+            tidying.toggle("a2")
+            assertEquals(setOf("a2", "b1"), tidying.accept(state.page)?.second)
+            assertEquals(3 to 300L, tidying.state.value!!.run { gone to goneBytes })
+            assertEquals(state.page, tidying.goBack())
+            assertEquals(state.scenes, tidying.state.value!!.scenes)
+            tidying.close()
+        }
 }

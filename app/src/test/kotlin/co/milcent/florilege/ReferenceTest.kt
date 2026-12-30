@@ -130,6 +130,7 @@ class ReferenceTest {
             joinFamily = {},
             leaveFamily = {},
             stayInFamily = {},
+            albumsOf = { null },
             picture = { id, _ -> picture(id) },
         )
 

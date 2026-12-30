@@ -62,7 +62,9 @@ commands above before pushing.
   of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
   Measure any change of words on two search models (docs/moteur.md).
 - **Videos** (`FilmCopies` in the engine, `Clutter.isVideo`): found from what Immich tells (length, size, thumbnail), never downloaded to be
-  compared. A copy goes only when a better one stays (`Finds.better`). `Film` reads a video by pieces to play it, with the key in a header:
+  compared. A copy goes only when a better one stays (`Finds.better`), and is
+  always shown with it, in the screens of the series (`TidyState.scenes`): one answer for all the versions. A short video called like a photo
+  of the same moment is its moving part, and is left out (`ImmichSource.alone`). `Film` reads a video by pieces to play it, with the key in a header:
   never in an address, never on the disk. Not for the phone alone.
 - **Month by month** (`MonthScreens`, `Clutter.MONTH`) and the largest videos (`Clutter.isKept`): everything stays unless it is touched. What stays
   is not tagged nor counted: it was seen, not compared, and the series still have to offer it.

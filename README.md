@@ -69,6 +69,7 @@ after another. To change a set, tap it. You can keep several photos, or none.
   price tags, screens, car parks, whiteboards.
 - **Videos**: copies made by a messaging app (the better one stays), very short ones, old screen recordings, those received by message, and
   the largest ones, where most of the space is. The triangle plays a video before you decide.
+  Copies are shown with the one that stays: length, dimensions, size and albums of each.
 - **Month by month**: all the photos of a month, a page at a time. Everything stays, unless you touch it.
 - **Today’s challenge**: one small thing to do, different each day. Nothing is lost if you skip it.
 - **Your figures** (photos sorted, space saved, trophies) come back by themselves if you install the app again, or sort on a second

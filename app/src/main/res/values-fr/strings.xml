@@ -736,7 +736,16 @@
     <string name="videos_wait">La durée, le poids et le nom de vos vidéos sont comparés.</string>
     <string name="videos_touch">Touchez les vidéos à garder. Les autres iront à la corbeille. Le triangle les lance.</string>
     <string name="videos_keep_all">Garder toutes ces vidéos</string>
-    <string name="videos_better">Reste : %1$s</string>
+    <string name="videos_touch_copies">La meilleure version ✓ est gardée. Touchez une vidéo pour la lire, ou comparez les versions côte à côte.</string>
+    <plurals name="videos_compare">
+        <item quantity="one">Voir %1$d version</item>
+        <item quantity="many">Comparer les %1$d versions</item>
+        <item quantity="other">Comparer les %1$d versions</item>
+    </plurals>
+    <string name="vote_text_films">Touchez les vidéos à garder.</string>
+    <string name="facts">Détails du fichier</string>
+    <string name="facts_no_album">Dans aucun album</string>
+    <string name="facts_albums">Albums : %1$s</string>
     <string name="tidy_touch_going">Tout reste. Touchez seulement ce qui peut partir à la corbeille.</string>
     <string name="tidy_keep_page">Tout garder et continuer</string>
     <string name="tidy_undo_page">Revenir sur la page d’avant</string>

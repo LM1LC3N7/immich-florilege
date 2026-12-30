@@ -1,6 +1,11 @@
 package co.milcent.florilege
 
+import co.milcent.florilege.engine.Advice
+import co.milcent.florilege.engine.Confidence
+import co.milcent.florilege.engine.Detail
 import co.milcent.florilege.engine.Photo
+import co.milcent.florilege.engine.Reason
+import co.milcent.florilege.engine.Verdict
 import co.milcent.florilege.immich.Cleaning
 import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.ImmichException
@@ -41,16 +46,32 @@ data class TidyState(
     val goneBytes: Long = 0,
 ) {
     /** What is all kept is quickly looked over. */
-    val size: Int get() = if (clutter == Clutter.MONTH) PAGE * 2 else PAGE
+    val size: Int
+        get() =
+            when {
+                clutter == Clutter.MONTH -> PAGE * 2
+                clutter.isVideo -> FILMS
+                else -> PAGE
+            }
 
-    val page: List<Photo> get() = found.take(size)
+    /** Never a video without its other versions. */
+    val page: List<Photo>
+        get() = if (clutter == Clutter.VIDEO_COPIES) versions(found).take(size).flatten() else found.take(size)
+
+    /** For [Clutter.VIDEO_COPIES]: each video of the page in all its versions, the one that stays first. */
+    val scenes: List<Advice> get() = versions(page).map(::asVersions)
+
+    private fun versions(films: List<Photo>) = films.groupBy { better[it.id]?.id ?: it.id }.values.toList()
 
     /** Nothing more will join the page. */
-    val isReady: Boolean get() = found.size >= size || (finished && found.isNotEmpty())
+    val isReady: Boolean
+        get() = (clutter != Clutter.VIDEO_COPIES && found.size >= size) || (finished && found.isNotEmpty())
 
-    fun isKept(id: String): Boolean = (id in touched) != clutter.isKept
+    fun isKept(id: String): Boolean = (id in touched) != (clutter.isKept || better.values.any { it.id == id })
 
     val kept: Set<String> get() = page.map { it.id }.filterTo(HashSet(), ::isKept)
+
+    fun keptOf(scene: Advice): Set<String> = scene.photos.map { it.id }.filterTo(HashSet(), ::isKept)
 
     /** All of it was gone through. */
     val isOver: Boolean get() = finished && found.isEmpty() && !connectionLost
@@ -58,7 +79,18 @@ data class TidyState(
     companion object {
         /** Few enough to be looked at one by one. */
         const val PAGE = 12
+
+        /** Shown larger, and each one takes time to be watched. */
+        const val FILMS = 6
     }
+}
+
+/** One video in several versions: the best one first, the only one that stays if the person just says OK. */
+internal fun asVersions(films: List<Photo>): Advice {
+    val best = films.first()
+    val others = films.drop(1).mapTo(HashSet()) { it.id }
+    val detail = Detail(Verdict.BEST, emptyMap(), emptyMap())
+    return Advice(films, best, others, Confidence.UNSURE, listOf(Reason.LARGER), mapOf(best.id to detail))
 }
 
 /** Looks for one kind of clutter while its screen is open, just ahead of the person. */
@@ -115,7 +147,7 @@ class Tidying(
         if (done.size > UNDO) done.removeFirst()
         change {
             it.copy(
-                found = it.found.drop(page.size),
+                found = it.found.filter { photo -> photo.id !in ids },
                 touched = it.touched - ids,
                 last = page.size,
                 gone = it.gone + gone.size,
@@ -181,7 +213,12 @@ class Tidying(
                     log.add(finds.cleared)
                     log.flush()
                 }
-                val new = finds.photos.filterNot { isTaken(clutter, it.id) }
+                val left = finds.photos.filterNot { isTaken(clutter, it.id) }
+                // The one that stays is there to be compared, whatever was said of it elsewhere.
+                val new =
+                    left.groupBy { finds.better[it.id] }.flatMap { (stays, films) ->
+                        listOfNotNull(stays) + films
+                    }
                 val next = finds.next
                 rest = FIRST_REST
                 change {

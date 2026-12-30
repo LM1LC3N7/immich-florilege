@@ -159,6 +159,7 @@ internal class Model(
             showMonths = {},
             tidyMonth = {},
             films = Films(),
+            albumsOf = ::albumsOf,
             showRemoved = { sending.showRemoved() },
             recover = { id -> here { sending.recover(id) } },
             select = ::select,
@@ -549,6 +550,14 @@ internal class Model(
         }
         search()
     }
+
+    /** Null when they cannot be had now. */
+    private suspend fun albumsOf(id: String): List<String>? =
+        try {
+            library.link?.api()?.albumNames(id)
+        } catch (_: IOException) {
+            null
+        }
 
     private fun showAlbums() {
         val api = library.link?.api() ?: return
