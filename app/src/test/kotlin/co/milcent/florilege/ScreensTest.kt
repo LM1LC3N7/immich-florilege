@@ -722,7 +722,8 @@ class ScreensTest {
         compose.mainClock.advanceTimeBy(60_000)
         compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
         shown = shown.copy(reward = reward.copy(run = 12))
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.advanceTimeBy(LOOK + 1_000)
+        compose.onNodeWithText("12 d’affilée !").assertIsDisplayed()
         save("16-recompense-feu")
         val stop = compose.onNodeWithText("Revenir à l’accueil").getBoundsInRoot()
         compose.mainClock.autoAdvance = true
@@ -1855,6 +1856,8 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Comparer les 2 versions, Photo 1 sur 1").performClick()
         compose.onNodeWithContentDescription("Photo 1").assertIsOn()
         compose.onNodeWithContentDescription("Photo 2").assertIsOff()
+        compose.onNodeWithText("Voir le choix de l’application").assertDoesNotExist()
+        compose.onNodeWithText("Albums : Vacances, Mamie").assertIsDisplayed()
         save("43-photos-versions")
     }
 
@@ -2338,9 +2341,6 @@ class ScreensTest {
         val reward = Reward(1, 24, 0, advice.best, 87)
         showSeries(withTrash)
         shown = shown.copy(reward = reward)
-        shown = shown.copy(reward = reward.copy(run = 12))
-        compose.mainClock.advanceTimeBy(1_000)
-        save("16-recompense-feu")
         val stop = compose.onNodeWithText("Revenir à l’accueil").getBoundsInRoot()
         compose.onNodeWithText("Revenir à l’accueil").performClick()
         val go = compose.onNodeWithText("Continuer le tri").getBoundsInRoot()

@@ -70,7 +70,7 @@ derniers, un par un. Pour changer une série, la toucher. On peut garder plusieu
 - **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans
   Immich » l'ouvre dans l'application Immich ou, sans elle, sur votre serveur dans le navigateur. « Ne plus montrer cette photo » écarte un
   souvenir pénible : rien ne change dans Immich.
-- **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires, images reçues par message avec un peu de texte
+- **Ménage** : photos en double, même déjà triées (la meilleure qualité reste), vieilles captures d'écran, tickets, photos entièrement floues ou noires, images reçues par message avec un peu de texte
   (blagues, vœux). On touche celles à garder. Si la recherche intelligente et la lecture du texte d'Immich sont allumées, aussi les photos
   pense-bête : étiquettes, écrans, parkings, tableaux.
 - **Vidéos** : les copies faites par une messagerie (la meilleure reste), les très proches, les très courtes, les vieux enregistrements

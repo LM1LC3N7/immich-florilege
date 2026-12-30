@@ -64,7 +64,7 @@ after another. To change a set, tap it. You can keep several photos, or none.
 - **“June, over the years”**: on the home screen, three photos of this month, from different years. Tap one to enlarge it. “See in Immich”
   opens it in the Immich app or, without it, on your server in the browser. “Don’t show this photo again” puts a painful memory aside:
   nothing changes in Immich.
-- **Clean up**: old screenshots, receipts, photos entirely blurred or black, pictures received by message with a few words on them (jokes,
+- **Clean up**: duplicate photos, even if already sorted (the best quality stays), old screenshots, receipts, photos entirely blurred or black, pictures received by message with a few words on them (jokes,
   wishes). Tap the ones to keep. With the smart search and the text recognition of Immich turned on, also the photos taken as a reminder:
   price tags, screens, car parks, whiteboards.
 - **Videos**: copies made by a messaging app (the better one stays), those that look alike, very short ones, old screen recordings, those

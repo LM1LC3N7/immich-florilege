@@ -62,6 +62,8 @@ commands above before pushing.
   `TidyState.won`, told at the end; a trophy or a goal is told at once (`UiState.reward`). `Reminders` asks the search
   of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
   Measure any change of words on two search models (docs/moteur.md).
+- **Duplicate photos** (`CopySearch`): the only part that lists the photos already sorted. Only what goes counts as sorted, and what
+  stays gets no tag (`Decision.sorts`): it may still be compared to its scene.
 - **Videos** (`FilmCopies` in the engine, `Clutter.isVideo`): what Immich tells (its groups of duplicates, length, size, thumbnail) only
   chooses the candidates; `FilmSearch` then compares three pictures taken in both (`FilmReader`, `FilmStills` on Android), read by pieces. No
   doubt goes to the person as a copy: a wrong one costs a video. A copy goes only when a better one stays (`Finds.better`), and is always shown
@@ -106,7 +108,7 @@ commands above before pushing.
   checks the APK. Photos are never written on the phone.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
   Two exceptions, both asked for, both with a silent notification and its button to stop (`Notices.working`): nothing goes on out of sight without
-  them. While the phone charges, on Wi-Fi (`Preparation`, planned when the app is left; the work is in `Ahead`): the videos are compared, then
+  them. While the phone charges, on Wi-Fi (`Preparation`, planned when the app is left; the work is in `Ahead`): the duplicate photos and videos are looked for, then
   `Ahead.PAGES` screens of series wait. It only reads: what goes to the trash, the figures and the family wait for the screen (`awake`). It rests as
   long as it works, and stops while the phone is warm (`Charging.isWarm`). Never planned when notifications are refused. The model may thus be
   created without a screen: what it starts must wait for `visible`. The other one: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until

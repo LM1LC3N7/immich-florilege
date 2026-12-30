@@ -17,6 +17,8 @@
   n'est plus choisi comme la meilleure version, même s'il est plus grand ou favori ; une favorite reste toujours.
 - Vidéos en double : une paire reconnue n'est pas comparée une deuxième fois à l'ouverture suivante.
 
+## [0.7.7] - 2026-12-30
+
 ### Corrigé
 - Corbeille : si la connexion coupait juste après l'envoi, la photo y était bien, mais n'était ni comptée ni montrée dans « Corbeille ».
 
