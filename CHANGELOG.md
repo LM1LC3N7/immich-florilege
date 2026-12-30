@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-30
+
 ### Ajouté
 - Version web, à l'essai, pour iPhone, ordinateur et Android : les mêmes écrans dans le navigateur, faits avec les mêmes fichiers que
   l'application. À côté d'Immich, elle met à la corbeille comme elle ; sur GitHub Pages, où l'on écrit l'adresse de son
