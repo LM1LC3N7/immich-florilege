@@ -148,6 +148,7 @@ class TapsTest {
             showFamily = { done += "showFamily" },
             joinFamily = { done += "joinFamily" },
             leaveFamily = { done += "leaveFamily" },
+            stayInFamily = { done += "stayInFamily" },
             picture = { _, _ -> null },
         )
 
@@ -274,7 +275,28 @@ class TapsTest {
                 ),
             "trophies" to (home to { tap("Trophées : 0 sur 25") }),
             "family" to (family(FamilyState(albums = listOf(SharedAlbum("1", "Famille", 3))))),
-            "family scores" to (family(FamilyState(isOn = true, me = "1", scores = listOf(score)))),
+            "family scores" to
+                (
+                    home.copy(family = FamilyState(isOn = true, album = "Famille", me = "1", scores = listOf(score))) to
+                        {
+                            tap("Trophées : 0 sur 25")
+                            tap("Album « Famille »")
+                        }
+                ),
+            "family news" to
+                (
+                    home.copy(
+                        family =
+                            FamilyState(
+                                isOn = true,
+                                album = "Famille",
+                                isNew = true,
+                                me = "1",
+                                scores = listOf(score),
+                            ),
+                    ) to
+                        {}
+                ),
             "family question" to
                 family(FamilyState(albums = listOf(SharedAlbum("1", "Famille", 3))), more = { tap("Famille") }),
             "removed" to (home to { tap("Corbeille") }),
@@ -423,7 +445,7 @@ class TapsTest {
     fun `the rest, twice`() = twice(listOf("options", "sign out", "tidy menu", "tidy", "tidy end", "removed"))
 
     @Test
-    fun `the family, twice`() = twice(listOf("trophies", "family", "family question", "family scores"))
+    fun `the family, twice`() = twice(listOf("trophies", "family", "family news", "family question", "family scores"))
 
     @Test
     @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")

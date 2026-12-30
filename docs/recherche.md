@@ -47,7 +47,7 @@ Le tri des séries ne change pas. Ce que l'on garde dans « Mois par mois » ou 
 | Vidéos « ratées » : noires, dans la poche | Il faudrait lire la vidéo. La vignette seule tromperait : une vidéo peut commencer dans le noir |
 | Noter les photos seules et proposer les moins belles | Une photo ratée peut être la seule d'une personne. Rien ne la remplace |
 | Compresser les vidéos | Change l'original, et Immich ne le propose pas : ce serait une autre application |
-| Classement permanent, jours perdus | Fait honte ou presse ; les scores de la famille restent un choix |
+| Classement permanent, jours perdus | Fait honte ou presse ; les scores de la famille ne nomment jamais le dernier, et on peut s'en retirer |
 
 ## À mesurer sur une vraie photothèque
 

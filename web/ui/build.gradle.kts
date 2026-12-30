@@ -32,6 +32,7 @@ val shared by tasks.registering(TakeShared::class) {
         "SeriesScreen",
         "Shapes",
         "SortingShow",
+        "TrophyScreen",
         "VisitScreens",
         "VisitorDrawings",
         "Visits",
@@ -77,13 +78,8 @@ val shared by tasks.registering(TakeShared::class) {
     }
     file("$app/UiState.kt") {
         replace("session, trash)", "session, hasTrash = false)")
-    }
-    file("$app/TrophyScreen.kt") {
         // Its key can only read: it can tell the family nothing.
-        regex(
-            "^        if \\(!state.isLocal\\) \\{\n(            HomeRow\\(\n.*family_title)",
-            "        if (false) {\n$1",
-        )
+        replace("val hasFamily: Boolean get() = !isLocal", "val hasFamily: Boolean get() = false")
     }
     file("$app/FamilyScores.kt") {
         part("/** The scores of the family, for", "/** As long as nothing was asked")

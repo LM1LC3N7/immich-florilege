@@ -165,6 +165,7 @@ class Actions(
     val showFamily: () -> Unit,
     val joinFamily: (SharedAlbum) -> Unit,
     val leaveFamily: () -> Unit,
+    val stayInFamily: () -> Unit,
     val picture: suspend (id: String, large: Boolean) -> Bitmap?,
 ) {
     /** Loads the tiles in the cache behind [picture]. */
@@ -287,13 +288,13 @@ private fun Screens(
                 ) { showSelection = false }
             }
 
-            // Above the trophies, where it opens from.
+            // Above the trophies, where it may open from.
             showFamily -> {
                 FamilyScreen(state.family, actions) { showFamily = false }
             }
 
             showTrophies -> {
-                TrophiesScreen(state, onFamily = { showFamily = true }) { showTrophies = false }
+                TrophiesScreen(state, actions, onFamily = { showFamily = true }) { showTrophies = false }
             }
 
             showMeetings -> {
@@ -324,6 +325,7 @@ private fun Screens(
                     onSelect = { showSelection = true },
                     onHow = { showHow = true },
                     onTrophies = { showTrophies = true },
+                    onFamily = { showFamily = true },
                     onMeetings = { showMeetings = true },
                     onMemory = { shownMemory = it },
                 )

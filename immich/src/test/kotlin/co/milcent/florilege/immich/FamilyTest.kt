@@ -26,12 +26,33 @@ class FamilyTest {
     private var next = 0
     private var writable = true
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-    private val family = Family(ImmichApi("http://127.0.0.1:${server.address.port}"), "me", "album")
+    private val api = ImmichApi("http://127.0.0.1:${server.address.port}")
+    private val family = Family(api, "me", "album")
+
+    /** Their names, and who says a score there; null when Immich no longer shows them. */
+    private val albums = LinkedHashMap<String, List<String>?>()
 
     init {
+        server.createContext("/api/albums") { exchange ->
+            val answer =
+                albums.keys
+                    .joinToString(",", "[", "]") {
+                        """{"id":"$it","albumName":"$it","shared":true,"isActivityEnabled":true,"albumUsers":[{},{}]}"""
+                    }.encodeToByteArray()
+            exchange.sendResponseHeaders(200, answer.size.toLong())
+            exchange.responseBody.use { it.write(answer) }
+        }
         server.createContext("/api/") { exchange ->
             val body = exchange.requestBody.readBytes().decodeToString()
             var code = 200
+            val album =
+                exchange.requestURI.query
+                    ?.substringAfter("albumId=")
+                    ?.substringBefore('&')
+            if (album in albums) {
+                comments.clear()
+                albums[album]?.forEach { say(it, score(10, 1)) } ?: run { code = 400 }
+            }
             when (exchange.requestMethod) {
                 "POST" -> {
                     val request = Json.parseToJsonElement(body).jsonObject.mapValues { it.value.jsonPrimitive.content }
@@ -136,6 +157,20 @@ class FamilyTest {
         writable = false
         assertThrows(ImmichException::class.java) { family.share(12, 0, 12) }
         assertEquals(1, comments.size)
+    }
+
+    @Test
+    fun `the album of the family is where scores are, else the one with the name of the app`() {
+        albums += mapOf("Vacances" to emptyList(), "Mariage" to emptyList())
+        assertNull("figures do not belong in any album", Family.find(api))
+        albums["FLORILÈGES"] = emptyList()
+        assertEquals("FLORILÈGES", Family.find(api)?.name)
+        albums["Famille"] = listOf("her")
+        assertEquals("Famille", Family.find(api)?.name)
+        albums["Cousins"] = listOf("her", "him")
+        assertEquals("Cousins", Family.find(api)?.name)
+        albums["Cousins"] = null
+        assertEquals("Famille", Family.find(api)?.name)
     }
 
     @Test

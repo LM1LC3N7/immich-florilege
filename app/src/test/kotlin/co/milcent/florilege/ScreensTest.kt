@@ -186,6 +186,7 @@ class ScreensTest {
             showFamily = { done += "showFamily" },
             joinFamily = { done += "joinFamily" },
             leaveFamily = { done += "leaveFamily" },
+            stayInFamily = { done += "stayInFamily" },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -1905,15 +1906,48 @@ class ScreensTest {
 
     @Test
     fun `the family, the best week first, and nobody last`() {
-        show(withTrash.copy(family = FamilyState(isOn = true, me = "me", scores = scores)))
-        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().performClick()
-        compose.onNodeWithText("En famille").performClick()
+        show(withTrash.copy(family = FamilyState(isOn = true, album = "Famille", me = "me", scores = scores)))
+        compose.onNodeWithText("80 en tout").performScrollTo().assertIsDisplayed()
+        save("27-famille-accueil")
+        // The main figure leads there.
+        compose.onNodeWithText("Niveau", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Scores et trophées").assertIsDisplayed()
         compose.onNodeWithText("160 photos triées cette semaine").assertIsDisplayed()
         compose.onNodeWithText("🌟 Papi", substring = true).assertIsDisplayed()
         compose.onNodeWithText("0 photo triée cette semaine", substring = true).assertDoesNotExist()
+        assertTrue("showFamily" in done)
         save("27-famille")
+        compose.onNodeWithText("Album « Famille »").performScrollTo().performClick()
         compose.onNodeWithText("Retirer mes chiffres").performScrollTo().performClick()
         assertTrue("leaveFamily" in done)
+    }
+
+    @Test
+    fun `the person knows that the app joined by itself, and may leave at once`() {
+        show(
+            withTrash.copy(
+                family = FamilyState(isOn = true, album = "Famille", isNew = true, me = "me", scores = scores),
+            ),
+        )
+        compose.onNodeWithText("dans l’album partagé « Famille »", substring = true).assertIsDisplayed()
+        save("27-famille-nouveau")
+        compose.onNodeWithText("D’accord").performScrollTo().performClick()
+        assertTrue("stayInFamily" in done)
+        compose.onNodeWithText("Retirer mes chiffres").performClick()
+        assertTrue("leaveFamily" in done)
+        shown = shown.copy(family = FamilyState(hasLeft = true))
+        compose.onNodeWithText("En famille").assertDoesNotExist()
+        shown = shown.copy(family = FamilyState())
+        compose.onNodeWithText("En famille").performScrollTo().performClick()
+        compose.onNodeWithText("Chacun voit les chiffres", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the person is always among the first of the family`() {
+        val many = (1..5).map { FamilyScore("$it", "$it", 10, 0, 10 - it) }
+        assertEquals(listOf("1", "2", "5"), atAGlance(many, "5").map { it.userId })
+        assertEquals(listOf("1", "2", "3"), atAGlance(many, "2").map { it.userId })
+        assertEquals(listOf("1", "2", "3"), atAGlance(many, null).map { it.userId })
     }
 
     @Test

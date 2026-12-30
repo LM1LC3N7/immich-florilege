@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeNotNull
@@ -233,6 +234,7 @@ class RealServerTest {
         family.share(312, 1_234_000_000, 40)
         family.share(320, 1_300_000_000, 48)
         val mine = family.scores().single { it.userId == connection.userId }
+        assertNotNull("known by its scores", Family.find(api))
         assertEquals(FamilyScore(connection.userId, connection.userName, 320, 1_300_000_000, 48), mine)
         family.leave()
         assertEquals(before, family.scores())

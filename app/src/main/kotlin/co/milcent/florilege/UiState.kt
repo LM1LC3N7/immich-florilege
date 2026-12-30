@@ -156,6 +156,9 @@ data class UiState(
     /** Nothing plays those of the phone here. */
     val hasFilms: Boolean get() = !isLocal && (library?.videos ?: 0) > 0
 
+    /** Without Immich, there is nobody else. */
+    val hasFamily: Boolean get() = !isLocal
+
     val series: List<Advice> get() = waiting.take(seriesSize)
 
     /** The scenes on screen are put aside, the next ones take their place. */

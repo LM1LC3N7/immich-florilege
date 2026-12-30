@@ -9,7 +9,7 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (30 décembre 2026, version 0.7.0)
+## Où en est-on (30 décembre 2026, version 0.7.1)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
 - 0.6.1 : proposée à tous. En pré-version, à essayer par la personne quand elle peut : 0.6.2 (chiffres gardés dans Immich, comparaison en
@@ -20,6 +20,7 @@ une grande photothèque, et renvoie ses journaux.
 - 0.7.0 : vidéos, mois par mois, défi du jour. Ce qui a été cherché, repris ou laissé de côté est dans [recherche.md](recherche.md). Essayé
   sur un Immich 4.0.1 de test avec quatre vidéos fabriquées, et sur émulateur (Android 15) : lecture, pause, copie mise à la corbeille puis
   reprise. **La lecture d'une vidéo reste à essayer sur un vrai téléphone.** Les duels de la 0.6.3 sont retirés (peu pratiques sur un téléphone).
+- 0.7.1 : la famille sur l'accueil, et l'album rejoint tout seul (demandé après l'essai de la 0.7.0 : on ne voyait pas assez les autres).
 - Accord donné le 29 décembre pour ces versions : lancer la CI, fusionner si tout est vert, publier **en pré-version** sans attendre, puis
   un message par version avec les essais à faire. Proposer une pré-version à tous reste un geste de la personne.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
@@ -48,7 +49,7 @@ une grande photothèque, et renvoie ses journaux.
 | Étiquette « Florilège » sur les photos gardées | Seule mémoire du tri qui survit à une réinstallation ; ne jamais la renommer |
 | Icône : deux photos et un bouquet, sur fond jaune ([logo](logo/)) | Proposée par la personne ; la fleur d'Immich, une marque, n'y est plus |
 | Réglage personnel des poids : non | Mesuré sur 207 séries : 84,5 % → 85,0 % de bons choix, pas la peine |
-| Comparaison en famille par des commentaires d'album | Demandé, sans autre serveur. Immich les montre tels quels à qui n'a pas l'application ; l'album est choisi par la personne, jamais créé |
+| Comparaison en famille par des commentaires d'album | Demandé, sans autre serveur. Immich les montre tels quels à qui n'a pas l'application ; l'album est choisi par la personne, ou reconnu à un score ou au nom de l'application ; jamais créé |
 | Chiffres dans les métadonnées de trois photos | Immich n'a aucun espace par utilisateur. Un album ou une étiquette de plus se verrait ; les métadonnées, non |
 | Pas d'avertissement pour une photo animée non gardée | Décision de la personne : si elle la retire, c'est voulu |
 | Pas de détecteur de visages sans Immich | Refusé : un message prévient au moment de choisir ce mode (`NoFaces`) |

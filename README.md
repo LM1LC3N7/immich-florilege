@@ -73,8 +73,9 @@ after another. To change a set, tap it. You can keep several photos, or none.
 - **Today’s challenge**: one small thing to do, different each day. Nothing is lost if you skip it.
 - **Your figures** (photos sorted, space saved, trophies) come back by themselves if you install the app again, or sort on a second
   phone with the same account.
-- **With the family** (Trophies > “With the family”): everyone can show their figures to the others, in an Immich album you already share.
-  Off as long as you did not choose an album, and you can take your figures back.
+- **With the family**: the figures of the others are on the home screen; tap the big number for all the scores and your trophies. The app
+  joins by itself a shared Immich album where someone already shows a score, or whose name contains “Florilège”. It tells you, and “Take my
+  figures back” removes them: it does not join again. For any other shared album, you choose it yourself.
 - **Trash**: the last 30 photos removed, to take back one by one. Older ones are in the trash of Immich.
 - **How the app chooses**: what counts, and how much. In an open set, “Show the app’s choice” gives the marks of each photo.
 - Options > **Results**: what you corrected. “Send the results” shares choices and figures, never photos.
@@ -90,7 +91,7 @@ With the trash on, after each OK:
 - **your figures**, and only sums, are written in the *metadata* of the three oldest photos sorted: Immich has no place for the data of an
   app, and does not show these anywhere. Someone who sees one of these photos in a shared album could read them with a tool.
 
-**With the family**, one comment for each person in the album they chose, which all those who see the album can read:
+**With the family**, one comment for each person in the shared album, which all those who see the album can read:
 `🌸 Florilège · 📷 312 · 💾 1.2 GB · 🔥 40` (photos sorted, space saved, photos of the last 7 days). Nothing else is written there.
 
 **External libraries.** When its trash is emptied, Immich also deletes the original file of an external library, unless the folder is

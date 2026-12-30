@@ -80,6 +80,7 @@ internal fun HomeScreen(
     onSelect: () -> Unit,
     onHow: () -> Unit,
     onTrophies: () -> Unit,
+    onFamily: () -> Unit,
     onMeetings: () -> Unit,
     onMemory: (id: String) -> Unit,
 ) = Framed(content = { modifier ->
@@ -111,7 +112,8 @@ internal fun HomeScreen(
                 state.update?.let { UpdateBlock(it.step, actions.update) }
                 PhoneNews(state, actions)
                 Leftovers(state, actions)
-                Progress(state)
+                Progress(state, onTrophies)
+                if (state.hasFamily && state.family.isOn) FamilyNews(state.family, actions, onTrophies)
                 Ready(state, actions.picture, onStart)
                 state.challenge?.let { TodayChallenge(it, state, onStart, onTidy) }
                 val memories = state.memories.photos
@@ -135,6 +137,10 @@ internal fun HomeScreen(
                 HomeRow(stringResource(R.string.months_title), months) { onTidy(TidyPart.MONTHS) }
                 if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
                 NextTrophies(state, onTrophies)
+                // Who took their figures back is not asked again here.
+                if (state.hasFamily && !state.family.isOn && !state.family.hasLeft) {
+                    HomeRow(stringResource(R.string.family_title), stringResource(R.string.family_row), onFamily)
+                }
                 // Not before the first one: it is a surprise.
                 if (state.met.isNotEmpty()) {
                     val usual = Visitor.USUAL.count { it in state.met }
@@ -195,14 +201,22 @@ internal fun UpdateBlock(
 }
 
 @Composable
-private fun Progress(state: UiState) {
+private fun Progress(
+    state: UiState,
+    onOpen: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val goal = nextGoal(state.sorted)
     Row(
         Modifier
             .fillMaxWidth()
-            .background(colors.primaryContainer, RoundedCornerShape(36.dp))
-            .padding(24.dp),
+            .clip(RoundedCornerShape(36.dp))
+            .background(colors.primaryContainer)
+            .clickable(
+                onClickLabel = stringResource(R.string.trophies_title),
+                role = Role.Button,
+                onClick = onOpen,
+            ).padding(24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -476,7 +490,7 @@ private fun Figures(state: UiState) {
 }
 
 @Composable
-private fun number(count: Int) = stringResource(R.string.number, count)
+internal fun number(count: Int) = stringResource(R.string.number, count)
 
 @Composable
 private fun dayName(day: LocalDate): String {

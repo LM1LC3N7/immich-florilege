@@ -45,7 +45,7 @@ internal class HomeFacts(
                     // First: what other phones sorted is not to be counted twice.
                     backup.read(api, canTrash)
                     countEarlier(api)
-                    family.tell()
+                    family.open()
                     if (canTrash) {
                         readTrashDays(api)
                         readReminders()
