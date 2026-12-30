@@ -39,3 +39,17 @@ object Formatter {
         return decimal(size, decimals, context.language) + " " + units[unit]
     }
 }
+
+/** For the work under charge, which a page never does. */
+object DateUtils {
+    const val MINUTE_IN_MILLIS = 60_000L
+    const val DAY_IN_MILLIS = 86_400_000L
+
+    fun getRelativeDateTimeString(
+        context: Context,
+        time: Long,
+        minResolution: Long,
+        transitionResolution: Long,
+        flags: Int,
+    ): CharSequence = ""
+}

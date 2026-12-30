@@ -691,11 +691,20 @@
     <string name="options_prepares">Préparer la suite pendant la charge</string>
     <string name="options_prepares_text">Quand l’application est fermée et le téléphone en charge, en Wi-Fi : les prochaines séries se préparent, et les photos et vidéos en double sont cherchées. Rien ne va à la corbeille. La préparation fait des pauses si le téléphone chauffe, et une notification silencieuse permet de l’arrêter.</string>
     <string name="options_prepares_phone">Quand l’application est fermée et le téléphone en charge : les prochaines séries se préparent. Rien ne va à la corbeille. La préparation fait des pauses si le téléphone chauffe, et une notification silencieuse permet de l’arrêter.</string>
+    <string name="options_prepares_when">Elle commence environ une minute après avoir quitté l’application, si le téléphone est déjà branché. Branché plus tard, comptez 15 à 30 minutes. Ouvrir l’application l’arrête.</string>
+    <string name="options_prepared_never">Dernière préparation : pas encore.</string>
+    <plurals name="options_prepared">
+        <item quantity="one">Dernière préparation : %1$s. %2$d série prête.</item>
+        <item quantity="many">Dernière préparation : %1$s. %2$d séries prêtes.</item>
+        <item quantity="other">Dernière préparation : %1$s. %2$d séries prêtes.</item>
+    </plurals>
     <string name="videos_charge">Inutile d’attendre : la recherche continuera aussi pendant la charge du téléphone, en Wi-Fi.</string>
     <string name="videos_charge_on">Continuer pendant la charge</string>
     <string name="ask_charge_title">Préparer pendant la charge</string>
     <string name="ask_charge_why">Pendant que le téléphone charge, je peux chercher les photos et vidéos en double, et préparer les prochaines séries. Une notification silencieuse montre que je travaille, avec un bouton pour m’arrêter.</string>
     <string name="ask_charge_never">Je n’envoie ni rappel, ni publicité, et je ne mets rien à la corbeille : seulement la préparation en cours.</string>
+    <string name="ask_charge_next">Rien d’autre à faire : branchez le téléphone, en Wi-Fi, puis quittez l’application. La notification arrive environ une minute après.</string>
+    <string name="ask_charge_next_android">Android va vous demander si l’application peut envoyer des notifications. Touchez « Autoriser ». Ensuite, branchez le téléphone, en Wi-Fi, puis quittez l’application.</string>
     <string name="ask_charge_without">Sans cela, tout se prépare quand l’application est ouverte, comme avant.</string>
     <string name="notice_work_channel">Préparation en cours</string>
     <string name="notice_ready_channel">Photos prêtes</string>

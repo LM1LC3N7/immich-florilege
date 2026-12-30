@@ -649,11 +649,19 @@
     <string name="options_prepares">Get the next photos ready while charging</string>
     <string name="options_prepares_text">When the app is closed and the phone charges, on Wi-Fi: the next series get ready, and duplicate photos and videos are looked for. Nothing goes to the trash. The work pauses when the phone gets warm, and a silent notification lets you stop it.</string>
     <string name="options_prepares_phone">When the app is closed and the phone charges: the next series get ready. Nothing goes to the trash. The work pauses when the phone gets warm, and a silent notification lets you stop it.</string>
+    <string name="options_prepares_when">It starts about a minute after you leave the app, if the phone is already plugged in. Plugged in later, allow 15 to 30 minutes. Opening the app stops it.</string>
+    <string name="options_prepared_never">Last time: not yet.</string>
+    <plurals name="options_prepared">
+        <item quantity="one">Last time: %1$s. %2$d set ready.</item>
+        <item quantity="other">Last time: %1$s. %2$d sets ready.</item>
+    </plurals>
     <string name="videos_charge">No need to wait: the search will also go on while the phone charges, on Wi-Fi.</string>
     <string name="videos_charge_on">Go on while charging</string>
     <string name="ask_charge_title">Get ready while charging</string>
     <string name="ask_charge_why">While the phone charges, I can look for duplicate photos and videos, and get the next series ready. A silent notification shows that I am at work, with a button to stop me.</string>
     <string name="ask_charge_never">I send no reminder and no advertisement, and I put nothing in the trash: only the work under way.</string>
+    <string name="ask_charge_next">Nothing else to do: plug the phone in, on Wi-Fi, then leave the app. The notification comes about a minute later.</string>
+    <string name="ask_charge_next_android">Android will ask you whether the app may send notifications. Touch “Allow”. Then plug the phone in, on Wi-Fi, and leave the app.</string>
     <string name="ask_charge_without">Without it, everything gets ready while the app is open, as before.</string>
     <string name="notice_work_channel">Work under way</string>
     <string name="notice_ready_channel">Photos ready</string>

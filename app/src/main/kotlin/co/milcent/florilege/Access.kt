@@ -24,8 +24,11 @@ enum class Ask {
     /** To update the app. */
     INSTALL,
 
-    /** To tell that the first series is ready, or what goes on while the phone charges. */
+    /** To tell that the first series is ready. */
     NOTIFY,
+
+    /** To work while the phone charges: Android only asks for the notifications, but the person agrees to more than that. */
+    CHARGE,
 }
 
 /** What Android allows already, apart from the photos: see [Gallery]. */

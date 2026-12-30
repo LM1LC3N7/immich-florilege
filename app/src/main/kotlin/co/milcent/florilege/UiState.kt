@@ -152,6 +152,10 @@ data class UiState(
     val goesOn: Boolean = false,
     /** The next visits get ready while the phone charges; null where that is not possible. */
     val prepares: Boolean? = null,
+    /** The last time it did. */
+    val prepared: Prepared? = null,
+    /** The person was asked about it, or answered in the options. */
+    val chargeTold: Boolean = true,
     /** Android shows the notifications of the app. */
     val canTell: Boolean = false,
 ) {
@@ -161,6 +165,9 @@ data class UiState(
 
     /** Nothing plays those of the phone here. */
     val hasFilms: Boolean get() = !isLocal && (library?.videos ?: 0) > 0
+
+    /** Once the person knows what the series are, and only once. */
+    val offersCharge: Boolean get() = signedIn && answered > 0 && !goesOn && !chargeTold
 
     /** Without Immich, there is nobody else. */
     val hasFamily: Boolean get() = !isLocal
@@ -181,6 +188,12 @@ data class UiState(
 
     fun kept(scene: Advice): Set<String> = changes[scene.key] ?: scene.chosen
 }
+
+/** What was ready when the work under charge last ended, or was cut. */
+data class Prepared(
+    val at: Long,
+    val series: Int,
+)
 
 /** A photo in the trash, or out of it again. */
 data class Removed(

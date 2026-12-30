@@ -41,9 +41,16 @@ internal class Asking(
             val isAllowed =
                 when (what) {
                     Ask.PHOTOS -> gallery.canRead
+
                     Ask.MANAGE -> gallery.canManage
+
                     Ask.INSTALL -> access.canInstall
+
                     Ask.NOTIFY -> access.canTell
+
+                    // Allowed long ago for something else, that is no answer to this.
+                    Ask.CHARGE -> access.canTell && (isAnswer || state.value.isRefused)
+
                     Ask.NETWORK -> withContext(Dispatchers.IO) { address == null || access.canReach(address) }
                 }
             if (state.value.asking != what) return@launch

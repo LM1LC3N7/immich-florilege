@@ -89,6 +89,7 @@ class ReferenceTest {
             setAlwaysExplain = {},
             setVisits = {},
             setPrepares = {},
+            offerCharge = {},
             meet = {},
             visitorGone = {},
             forgetMishap = {},

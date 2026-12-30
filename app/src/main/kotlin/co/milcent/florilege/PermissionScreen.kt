@@ -130,15 +130,24 @@ private fun Ask.words(state: UiState): Words {
         }
 
         Ask.NOTIFY -> {
-            // During the first search it is for its end; later, for what goes on while the phone charges.
-            val isFirst = state.goesOn
             Words(
-                if (isFirst) R.string.ask_notify_title else R.string.ask_charge_title,
-                if (isFirst) R.string.ask_notify_why else R.string.ask_charge_why,
-                if (isFirst) R.string.ask_notify_never else R.string.ask_charge_never,
+                R.string.ask_notify_title,
+                R.string.ask_notify_why,
+                R.string.ask_notify_never,
                 R.string.ask_notify_next,
                 R.string.ask_notify_refused,
-                if (isFirst) R.string.ask_notify_without else R.string.ask_charge_without,
+                R.string.ask_notify_without,
+            )
+        }
+
+        Ask.CHARGE -> {
+            Words(
+                R.string.ask_charge_title,
+                R.string.ask_charge_why,
+                R.string.ask_charge_never,
+                if (state.canTell) R.string.ask_charge_next else R.string.ask_charge_next_android,
+                R.string.ask_notify_refused,
+                R.string.ask_charge_without,
             )
         }
     }

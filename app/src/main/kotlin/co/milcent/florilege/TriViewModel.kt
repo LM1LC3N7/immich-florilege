@@ -168,6 +168,14 @@ class TriViewModel(
                 }
             },
             postpone = { charging.plan(needsNetwork = !library.isLocal, isLater = true) },
+            onEnd = {
+                val prepared = Prepared(System.currentTimeMillis(), state.value.waiting.size)
+                options.edit {
+                    putLong(Stored.PREPARED_AT, prepared.at)
+                    putInt(Stored.PREPARED, prepared.series)
+                }
+                mutableState.update { it.copy(prepared = prepared) }
+            },
             journal,
         )
 
@@ -613,6 +621,7 @@ class TriViewModel(
     fun onStart() {
         visible.value = true
         away.seen()
+        charging.held?.let { journal.note("Charging: not started, Android says $it") }
         charging.stop()
         mutableState.update { it.copy(canTell = access.canTell, prepares = prepares()) }
         // A short detour through another app is not another opening.
@@ -641,13 +650,32 @@ class TriViewModel(
     }
 
     /** Never without the notification that tells it, and that stops it. */
-    private fun prepares() = access.canTell && options.getBoolean(Stored.PREPARES, true)
+    private fun prepares() = access.canTell && options.getBoolean(Stored.PREPARES, false)
 
     fun setPrepares(on: Boolean) {
-        if (on && !access.canTell) return ask(Ask.NOTIFY) { setPrepares(true) }
-        options.edit { putBoolean(Stored.PREPARES, on) }
-        mutableState.update { it.copy(prepares = on) }
+        if (on && !access.canTell) return ask(Ask.CHARGE) { setPrepares(true) }
+        options.edit {
+            putBoolean(Stored.PREPARES, on)
+            putBoolean(Stored.CHARGE_TOLD, true)
+        }
+        mutableState.update { it.copy(prepares = on, chargeTold = true) }
     }
+
+    /** Nobody would look for it in the options. */
+    fun offerCharge() {
+        if (!state.value.offersCharge) return
+        options.edit { putBoolean(Stored.CHARGE_TOLD, true) }
+        mutableState.update { it.copy(chargeTold = true) }
+        ask(Ask.CHARGE) { setPrepares(true) }
+    }
+
+    private fun prepared() =
+        options
+            .getLong(
+                Stored.PREPARED_AT,
+                0,
+            ).takeIf { it > 0 }
+            ?.let { Prepared(it, options.getInt(Stored.PREPARED, 0)) }
 
     private fun emptyState() =
         UiState(
@@ -676,6 +704,8 @@ class TriViewModel(
             goesOn = away.isOn.value,
             canTell = access.canTell,
             prepares = prepares(),
+            prepared = prepared(),
+            chargeTold = options.getBoolean(Stored.CHARGE_TOLD, false),
             selection = options.selection(),
             memories = MemoryState(hidden = options.hiddenMemories()),
             isLocal = library.isLocal,

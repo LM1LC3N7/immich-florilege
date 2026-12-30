@@ -147,6 +147,7 @@ class ScreensTest {
             setAlwaysExplain = { explain = it },
             setVisits = { done += it },
             setPrepares = { done += it },
+            offerCharge = { done += "charge" },
             meet = { done += it },
             visitorGone = { shown = shown.copy(visitor = null) },
             forgetMishap = { shown = shown.copy(mishap = null) },
@@ -1925,11 +1926,20 @@ class ScreensTest {
         compose.onNodeWithText("Préparer la suite pendant la charge").performScrollTo().performClick()
         assertEquals(listOf<Any>(false), done)
         compose.onNodeWithText("Rien ne va à la corbeille", substring = true).performScrollTo()
+        compose.onNodeWithText("Dernière préparation : pas encore.").performScrollTo()
         save("41-options-charge")
-        shown = withTrash.copy(asking = Ask.NOTIFY)
+        shown = shown.copy(prepared = Prepared(System.currentTimeMillis() - 5 * 60_000, 57))
+        compose.onNodeWithText("57 séries prêtes.", substring = true).assertExists()
+        shown = shown.copy(prepares = false)
+        compose.onNodeWithText("57 séries prêtes.", substring = true).assertDoesNotExist()
+        shown = withTrash.copy(asking = Ask.CHARGE)
         compose.onNodeWithText("Préparer pendant la charge").assertExists()
+        compose.onNodeWithText("Android va vous demander", substring = true).assertExists()
         save("41-permission-charge")
-        shown = withTrash.copy(asking = Ask.NOTIFY, goesOn = true)
+        shown = shown.copy(canTell = true)
+        compose.onNodeWithText("Android va vous demander", substring = true).assertDoesNotExist()
+        save("41-permission-charge-accordee")
+        shown = withTrash.copy(asking = Ask.NOTIFY)
         compose.onNodeWithText("Préparer pendant la charge").assertDoesNotExist()
     }
 
