@@ -6,7 +6,7 @@ WORKDIR /src/web/faces
 COPY web/faces .
 RUN cargo build --release --locked --target wasm32-unknown-unknown
 
-FROM eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d AS site
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS site
 WORKDIR /src
 COPY . .
 COPY --from=faces /src/web/faces/target/wasm32-unknown-unknown/release/florilege_faces.wasm /faces.wasm
@@ -14,7 +14,7 @@ COPY --from=faces /src/web/faces/target/wasm32-unknown-unknown/release/florilege
 RUN --mount=type=cache,target=/root/.gradle cd web && ../gradlew -p . --no-daemon -Pfaces=/faces.wasm site \
     && chmod -R u=rwX,go=rX build/site
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 EXPOSE 8080
 HEALTHCHECK CMD wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 NGINX_ENVSUBST_FILTER="IMMICH_URL|NGINX_LOCAL_RESOLVERS"
