@@ -205,8 +205,8 @@
     </plurals>
     <string name="reward_trophy">New trophy:</string>
     <plurals name="reward_run">
-        <item quantity="one">%1$d OK in a row</item>
-        <item quantity="other">%1$d OKs in a row</item>
+        <item quantity="one">%1$d in a row!</item>
+        <item quantity="other">%1$d in a row!</item>
     </plurals>
     <string-array name="praises">
         <item>Well done!</item>
@@ -284,6 +284,8 @@
     <string name="tidy_title">Clean up</string>
     <string name="tidy_home">Screenshots, old receipts, blurred photos</string>
     <string name="tidy_text">What would you like to clean up? Nothing goes without your OK.</string>
+    <string name="tidy_copies">Duplicate photos</string>
+    <string name="tidy_copies_text">The same photo in two qualities, even if already sorted. The best one always stays.</string>
     <string name="tidy_screenshots">Screenshots</string>
     <string name="tidy_screenshots_text">More than a month old</string>
     <string name="tidy_receipts">Receipts and invoices</string>
@@ -294,10 +296,11 @@
     <string name="tidy_reminders_text">Price tags, screens, car parks, whiteboards. More than six months old.</string>
     <string name="tidy_received">Pictures received by message</string>
     <string name="tidy_received_text">Jokes, wishes and announcements with a few words. Those older than six months.</string>
-    <string name="tidy_spared">I never offer a favorite, a photo in an album, or one with a person that Immich knows.</string>
+    <string name="tidy_spared">I never offer a favorite, a photo in an album, or one with a person that Immich knows. Except for the duplicate photos: the best version takes the place of the other one in its albums, and a favorite always stays.</string>
     <string name="tidy_needs_trash">To clean up, first turn on the Immich trash: what goes can be taken back.</string>
     <string name="tidy_turn_on">Turn on the trash</string>
     <string name="tidy_touch">Tap the photos to keep. The others go to the trash.</string>
+    <string name="tidy_touch_copies">The best version ✓ is kept. Touch a photo to enlarge it, or compare the versions side by side.</string>
     <plurals name="tidy_ok">
         <item quantity="one">Put %1$d photo in the trash</item>
         <item quantity="other">Put %1$d photos in the trash</item>
@@ -507,6 +510,7 @@
     </plurals>
     <string name="wait_long">Nothing to choose among those: they are all different, or already sorted. I go on further. You can close the app, I will pick up where I left off.</string>
     <string name="tidy_wait">I look at your photos one by one, and only show what is no longer useful.</string>
+    <string name="tidy_wait_copies">I am looking for the same photos in your whole library, even those already sorted. This may take a moment.</string>
     <string name="tidy_wait_reminders">Immich looks for your photos of price tags, screens or parking spaces. When in doubt, I do not show the photo.</string>
     <string name="how_title">How the app chooses</string>
     <string name="how_row">Explained step by step</string>
@@ -632,7 +636,23 @@
     <string name="ask_notify_next">Android will ask you whether the app may send notifications. Touch “Allow”.</string>
     <string name="ask_notify_refused">Android does not let me send notifications.</string>
     <string name="ask_notify_without">Without it the work goes on too: come back whenever you like.</string>
-    <string name="notice_work_channel">First search</string>
+    <string name="notice_stop">Stop</string>
+    <string name="notice_charge">Florilège is getting the next photos ready</string>
+    <string name="notice_charge_start">While the phone charges.</string>
+    <string name="notice_charge_photos">Looking for duplicate photos: %1$d of %2$d</string>
+    <string name="notice_charge_films">Videos compared: %1$d of %2$d</string>
+    <string name="notice_charge_series">Series ready: %1$d of %2$d</string>
+    <string name="notice_charge_warm">Paused: the phone is too warm.</string>
+    <string name="options_prepares">Get the next photos ready while charging</string>
+    <string name="options_prepares_text">When the app is closed and the phone charges, on Wi-Fi: the next series get ready, and duplicate photos and videos are looked for. Nothing goes to the trash. The work pauses when the phone gets warm, and a silent notification lets you stop it.</string>
+    <string name="options_prepares_phone">When the app is closed and the phone charges: the next series get ready. Nothing goes to the trash. The work pauses when the phone gets warm, and a silent notification lets you stop it.</string>
+    <string name="videos_charge">No need to wait: the search will also go on while the phone charges, on Wi-Fi.</string>
+    <string name="videos_charge_on">Go on while charging</string>
+    <string name="ask_charge_title">Get ready while charging</string>
+    <string name="ask_charge_why">While the phone charges, I can look for duplicate photos and videos, and get the next series ready. A silent notification shows that I am at work, with a button to stop me.</string>
+    <string name="ask_charge_never">I send no reminder and no advertisement, and I put nothing in the trash: only the work under way.</string>
+    <string name="ask_charge_without">Without it, everything gets ready while the app is open, as before.</string>
+    <string name="notice_work_channel">Work under way</string>
     <string name="notice_ready_channel">Photos ready</string>
     <string name="notice_work">Your first photos are getting ready</string>
     <string name="notice_work_text">It stops by itself.</string>

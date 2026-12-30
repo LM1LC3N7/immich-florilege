@@ -213,7 +213,7 @@ internal class Analysis(
         }
         // The cleaning may have been quicker.
         val left = result.scenes.filter { scene -> scene.photos.none { it.id in answers } }
-        state.update { it.copy(waiting = it.waiting + left) }
+        state.update { it.found(left) }
         waiting.save()
     }
 

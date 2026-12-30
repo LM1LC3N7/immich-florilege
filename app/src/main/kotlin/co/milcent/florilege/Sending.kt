@@ -47,6 +47,8 @@ internal class Sending(
         job =
             scope.launch {
                 var rest = FIRST_REST
+                // Nothing leaves for the trash while the app only prepares the next visit.
+                awake()
                 while (answers.session.pending > 0) {
                     try {
                         sendNext(trash)
@@ -76,7 +78,7 @@ internal class Sending(
         // First of all: the same photos may have been decided again since.
         val back = answers.session.undone.firstOrNull()
         if (back != null) {
-            withContext(Dispatchers.IO) { trash.undo(Decision(back.kept, back.spare)) }
+            withContext(Dispatchers.IO) { trash.undo(Decision(back.kept, back.spare, back.sorts)) }
             journal.note("Undone: ${back.spare.size}")
             val session = answers.session
             answers.save(phone.noted(session.copy(undone = session.undone.drop(1)), back.spare, toTrash = false))

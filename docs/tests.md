@@ -27,6 +27,7 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Petits visiteurs | Fréquence, saison, heure des rares, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
 | Saisons | Nord, sud, tropiques, fuseau inconnu, limites des mois | `SeasonTest` |
 | Souvenirs | Choix du mois et des années, nombre de demandes, photo cachée puis reprise, lien avec et sans l'appli Immich | `MemoryTest`, `MemoriesTest`, `ImmichLinkTest`, `JourneyTest` |
+| Pendant la charge | Vidéos comparées, séries prêtes, rien d'envoyé ; téléphone chaud, serveur perdu, notification refusée, bouton « Arrêter » | `ChargingTest`, `JourneyTest` |
 | Première recherche | Hors de l'application, une seule fois, une heure au plus ; arrêt avant le départ | `FirstSearchTest`, `JourneyTest` |
 | APK | Permissions, code de suivi, lint | `check-privacy.sh`, `lintRelease` |
 

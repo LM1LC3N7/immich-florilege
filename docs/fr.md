@@ -135,7 +135,7 @@ dossier. Les visages, les yeux fermés et les tickets n'y sont pas reconnus. On 
 | Gérer les photos sans confirmer | Mêmes cas ; facultative |
 | Réseau local (Android 17) | Quand Immich est à la maison |
 | Installer des applications | Pour ses propres mises à jour |
-| Notifications | Pour prévenir quand les premières séries sont prêtes ; facultative |
+| Notifications | Pour montrer le travail fait pendant la charge, et dire quand les premières séries sont prêtes ; facultative |
 
 **Vérifier un APK.** `apksigner`, des outils de compilation d'Android, doit afficher ce SHA-256 pour le certificat :
 

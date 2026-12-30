@@ -89,6 +89,7 @@ class TapsTest {
             reportProblem = { done += "report" },
             setAlwaysExplain = {},
             setVisits = {},
+            setPrepares = {},
             meet = {},
             visitorGone = {},
             setSeriesSize = { shown = shown.copy(seriesSize = it) },

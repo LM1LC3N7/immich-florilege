@@ -187,12 +187,8 @@ class Ranking(
 
     /** Same picture: the largest file with its camera data is the original. */
     private fun adviseCopies(scene: List<Shot>): Advice {
-        val order =
-            compareBy<Photo>({ it.isProtected }, { it.pixels }, { it.camera != null }, { it.latitude != null }, {
-                it.fileSize
-            })
         val photos = scene.map { it.photo }
-        val best = photos.maxWith(order)
+        val best = bestCopy(photos)
         val others = photos.filter { it.id != best.id }
         val reason =
             when {
@@ -453,11 +449,31 @@ class Ranking(
 
     private fun List<Double>.averageOrNull() = if (isEmpty()) null else average()
 
-    private companion object {
-        const val SHARP = 0.85
-        const val TIE = 0.03
+    companion object {
+        private const val SHARP = 0.85
+        private const val TIE = 0.03
+
+        /** Bytes for each pixel: with less, next to a file three times as heavy, a photo is a mosaic of small squares. */
+        private const val POOR = 0.05
 
         /** Beside the best one: a burst must still get shorter. */
-        const val MORE_FOR_RARE = 2
+        private const val MORE_FOR_RARE = 2
+
+        /** Not the one that was compressed until it lost its details, however large it is. */
+        fun bestCopy(copies: List<Photo>): Photo {
+            val heaviest = copies.maxOf { it.fileSize }
+            return copies.maxWith(
+                compareBy(
+                    {
+                        it.fileSize <= 0 || it.fileSize * Grouping.LIGHTER > heaviest || it.fileSize >= POOR * it.pixels
+                    },
+                    { it.pixels },
+                    { it.isProtected },
+                    { it.camera != null },
+                    { it.latitude != null },
+                    { it.fileSize },
+                ),
+            )
+        }
     }
 }

@@ -72,7 +72,7 @@ jusqu'à 92 % de morceaux communs, autant que la même page reprise. Deux photos
 seule la copie exacte, ou réduite avec 90 % des mots, est une photo de trop.
 
 Les copies d'une même image comptent pour une seule photo, représentée par le plus grand fichier. Une version
-réduite (moins de 2 Mpx, au moins 4 fois plus petite) est une copie quelle que soit sa date : elle ne coupe donc
+réduite (moins de 2 Mpx, au moins 4 fois plus petite) ou un fichier au moins 3 fois plus léger est une copie quelle que soit sa date : elle ne coupe donc
 plus en deux la scène de son original.
 
 **Couleurs retouchées** (`isRetouched`) : la même image à une autre date n'est réunie que si Immich la reconnaît **et** que tout
@@ -166,6 +166,7 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 
 | Quoi | Comment |
 |---|---|
+| Photos en double | La même image en moins bonne qualité, à n'importe quelle date, même déjà triée (voir plus bas). La meilleure reste |
 | Captures d'écran | Nom du fichier et aucun appareil photo ; plus de 30 jours |
 | Tickets, factures | Texte lu par Immich : au moins 3 mots de caisse et 3 prix ; plus de 2 ans |
 | Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
@@ -177,6 +178,22 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 | Enregistrements d'écran | Nom du fichier ; plus de 30 jours |
 | Vidéos reçues par message | Nom donné par la messagerie ; plus de 6 mois |
 | Vidéos les plus lourdes, mois par mois | Aucun choix : tout reste, sauf ce que la personne touche |
+
+### Photos en double (`CopySearch`, `Candidates.copies`)
+
+Le tri ne compare que ce qui n'est pas encore trié : une copie de 96 ko gardée un jour ne rencontrait plus jamais l'original de 1,5 Mo daté
+d'un autre jour. Ici, toute la photothèque est relue, photos triées comprises.
+
+1. **Les candidates**, sans rien télécharger : même forme, petite empreinte (thumbhash) à 0,12 au plus ou même groupe pour Immich, et un signe
+   qu'un fichier a été enregistré de nouveau (`isSavedAgain`) : taille réduite, appareil photo perdu, ou fichier au moins 3 fois plus léger.
+2. **Les vignettes** écartent presque tout : en dessous de 0,94 de ressemblance, ce n'est pas la même.
+3. **Les aperçus** confirment : la règle des copies, ou, pour un fichier bien plus pauvre, 0,96 de ressemblance et 90 % des détails. Mesuré sur
+   7 photos : au moins 0,984 et tous les détails en qualité JPEG 10 %, au plus 0,87 entre deux prises d'une même scène.
+
+La meilleure version (`Ranking.bestCopy`) est la plus grande, sauf si elle est trop compressée : moins de 0,05 octet par pixel, à côté d'un
+fichier 3 fois plus lourd. Une favorite n'est jamais retirée. Ce qui reste n'est ni étiqueté ni compté comme trié (`Decision.sorts`) : il peut
+encore être comparé aux autres photos de sa scène. Une paire comparée ne l'est plus ensuite, une paire gardée ne revient pas.
+Limite : une page de document sans texte lu par Immich n'est jamais proposée. Pas encore sur le téléphone seul.
 
 ### Vidéos en double (`FilmCopies`, `FilmSearch`)
 

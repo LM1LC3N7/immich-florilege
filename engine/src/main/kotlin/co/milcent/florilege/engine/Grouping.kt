@@ -71,12 +71,22 @@ object Grouping {
     /** Measured on drawings laid on one table: at most 0.5 for two drawings, at least 0.6 for one shot twice. */
     private const val SAME_DETAILS = 0.55
     private const val COPY_DETAILS = 0.8
+
+    /**
+     * Measured on 7 photos: at least 0.984 with all the details at the poorest quality that is of any use, and 0.955 with 0.8
+     * of the details far below it. Two shots of one scene: 0.87 at most.
+     */
+    private const val POOR_COPY = 0.96
+    private const val POOR_DETAILS = 0.9
     private const val RETOUCHED = 0.8
     private const val RETOUCHED_DETAILS = 0.97
     private const val SMALL = 2_000_000L
 
     /** From this ratio on, one is a reduced version, or at least a much poorer file. */
     const val UNLIKE_SIZES = 4
+
+    /** The files of two shots of one scene weigh about the same. From this ratio on, one was compressed again. */
+    internal const val LIGHTER = 3
 
     /**
      * Copies count as one picture, seen through its largest file: a small version received later has its own
@@ -207,15 +217,33 @@ object Grouping {
         return isSavedAgain(pa, pb) && looksSame(a, b, similarity)
     }
 
+    /**
+     * The same, where one file is much poorer: compressed that much, a picture loses a little of its likeness. A closer look
+     * than [isCopy] at what the person is about to see anyway.
+     */
+    fun isPoorCopy(
+        a: Shot,
+        b: Shot,
+    ) = (isReduced(a.photo, b.photo) || isLighter(a.photo, b.photo)) && sameShape(a.photo, b.photo) &&
+        looksSame(a, b, least = POOR_COPY, details = POOR_DETAILS)
+
+    /** From the thumbnails alone: no need to look closer. */
+    fun isOther(
+        a: Fingerprint,
+        b: Fingerprint,
+    ) = a.similarity(b) < POOR_COPY - 0.02
+
     /** Hardly any difference to be seen, wherever the two files come from: maybe one picture, maybe two frames of a burst. */
     internal fun looksSame(
         a: Shot,
         b: Shot,
         similarity: Double = a.fingerprint.similarity(b.fingerprint),
+        least: Double = COPY,
+        details: Double = COPY_DETAILS,
     ): Boolean {
-        if (similarity < COPY || otherScreen(a, b)) return false
+        if (similarity < least || otherScreen(a, b)) return false
         if ((isPage(a) || isPage(b)) && commonWords(a.text, b.text) < COPY_WORDS) return false
-        return sameDetails(a, b, COPY_DETAILS)
+        return sameDetails(a, b, details)
     }
 
     /**
@@ -232,7 +260,7 @@ object Grouping {
         (a.fingerprint.commonDetails(b.fingerprint) ?: 0.0) >= RETOUCHED_DETAILS
 
     /** What a copy leaves in the size, the camera, the date or the name: known before any download. */
-    internal fun isSavedAgain(
+    fun isSavedAgain(
         pa: Photo,
         pb: Photo,
     ): Boolean {
@@ -241,7 +269,15 @@ object Grouping {
         val stripped = pa.camera == null || pb.camera == null
         val sameInstant = abs(pa.takenAt - pb.takenAt) < 1_000
         return (resized && (stripped || sameInstant)) || (stripped && pa.camera != pb.camera) ||
-            (sameInstant && pa.stem == pb.stem) || isReduced(pa, pb)
+            (sameInstant && pa.stem == pb.stem) || isReduced(pa, pb) || isLighter(pa, pb)
+    }
+
+    private fun isLighter(
+        a: Photo,
+        b: Photo,
+    ): Boolean {
+        val light = minOf(a.fileSize, b.fileSize)
+        return light > 0 && maxOf(a.fileSize, b.fileSize) >= LIGHTER * light
     }
 
     /** Made for a message or a web page: no camera takes so small a picture next to a large one. */

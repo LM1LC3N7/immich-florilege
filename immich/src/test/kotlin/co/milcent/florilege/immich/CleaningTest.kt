@@ -271,11 +271,16 @@ class CleaningTest {
         assertEquals(listOf("live", "alone"), found(Clutter.VIDEO_SHORT))
     }
 
-    /** Squares of a size of its own for each scene. */
+    /** Squares of a size of its own for each scene. In color: black on white would be a page. */
     private fun scene(square: Int) =
-        Raster(64, 64, IntArray(64 * 64) { if ((it % 64 / square + it / 64 / square) % 2 == 0) -1 else 0 })
+        Raster(
+            64,
+            64,
+            IntArray(64 * 64) { if ((it % 64 / square + it / 64 / square) % 2 == 0) 0xC08040 else 0x204060 },
+        )
 
     private val opened = Collections.synchronizedList(ArrayList<String>())
+    private val everOpened = Collections.synchronizedSet(HashSet<String>())
 
     /** Done before each picture of a video is given. */
     private var onPicture: () -> Unit = {}
@@ -285,6 +290,7 @@ class CleaningTest {
     private val reader =
         FilmReader { id ->
             opened += id
+            everOpened += id
             if (id in unread) {
                 null
             } else {
@@ -344,11 +350,14 @@ class CleaningTest {
                 it.value.toSet()
             },
         )
-        assertEquals("not compared again another day", setOf("a-best b-other"), cleared)
+        val pairs = setOf("a-best b-other", "=a-best a-sent", "=a-best a-export")
+        assertEquals("not compared again another day", pairs, cleared)
+        everOpened.clear()
         assertEquals(
             mapOf("a-best" to listOf("a-sent")),
             sets(Clutter.VIDEO_COPIES, cleared, known = setOf("a-export")),
         )
+        assertEquals("compared while the phone charged", emptySet<String>(), everOpened)
     }
 
     /** Taken away for nothing, a video would be lost: then only what Immich says too, of the same length. */
@@ -427,5 +436,43 @@ class CleaningTest {
         assertEquals("more", finds.next?.cursor)
         val other = Cleaning(source, pictures, month.plusMonths(1))
         assertEquals(emptyList<String>(), runBlocking { other.look(Clutter.MONTH, Place()) }.photos.map { it.id })
+    }
+
+    private fun copies(
+        cleared: MutableSet<String> = HashSet(),
+        known: Set<String> = emptySet(),
+    ) = sets(Clutter.PHOTO_COPIES, cleared, known).also { pages ->
+        assertTrue("$pages", bodies.none { "tagIds" in it })
+    }
+
+    @Test
+    fun `the poor version of a photo is found at any date, whatever was sorted`() {
+        cursor = "null"
+        add("a-good", size = 1_500_000)
+        add("a-poor", size = 96_000, make = null)
+        add("a-loved", more = ""","isFavorite":true""", size = 90_000, make = null)
+        add("b-other", size = 80_000, make = null)
+        add("a-hers", size = 70_000, make = null, owner = "somebody")
+        items.replaceAll { it.replace(""""width"""", """"duplicateId":"g","width"""") }
+        items[1] = items[1].replace("2020-01-01", "2020-01-09")
+        val cleared = HashSet<String>()
+        assertEquals(mapOf("a-good" to listOf("a-poor")), copies(cleared))
+        assertTrue("$cleared", "=a-good a-poor" in cleared && "a-good b-other" in cleared)
+        assertEquals("found again, without a look", mapOf("a-good" to listOf("a-poor")), copies(cleared))
+        assertEquals("already going", emptyMap<String, List<String>>(), copies(cleared, known = setOf("a-poor")))
+        assertEquals(
+            "the good one is going",
+            emptyMap<String, List<String>>(),
+            copies(known = setOf("a-good", "a-loved")),
+        )
+        cleared += CopySearch.pair("a-poor", "a-good")
+        assertEquals("both were kept", emptyMap<String, List<String>>(), copies(cleared))
+    }
+
+    @Test
+    fun `without a copy the search ends with the list`() {
+        cursor = "null"
+        add("a")
+        assertEquals(emptyMap<String, List<String>>(), copies())
     }
 }

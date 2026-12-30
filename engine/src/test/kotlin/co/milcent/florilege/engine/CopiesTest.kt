@@ -4,6 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.awt.Image
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.io.File
+import javax.imageio.IIOImage
+import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
 import kotlin.random.Random
 
 /** Copies are looked for in the whole library, whatever their date: fast, and without missing any. */
@@ -98,6 +105,86 @@ class CopiesTest {
         val start = System.nanoTime()
         Candidates.find(photos)
         println("55 000 photos: ${(System.nanoTime() - start) / 1_000_000} ms")
+    }
+
+    /** As a messaging app does: smaller, compressed, or both. */
+    private fun sent(
+        image: BufferedImage,
+        width: Int,
+        quality: Float,
+    ): Raster {
+        val small = BufferedImage(width, image.height * width / image.width, BufferedImage.TYPE_INT_RGB)
+        small.createGraphics().run {
+            drawImage(image.getScaledInstance(small.width, small.height, Image.SCALE_AREA_AVERAGING), 0, 0, null)
+            dispose()
+        }
+        val out = ByteArrayOutputStream()
+        val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+        val how = writer.defaultWriteParam
+        how.compressionMode = ImageWriteParam.MODE_EXPLICIT
+        how.compressionQuality = quality
+        ImageIO.createImageOutputStream(out).use {
+            writer.output = it
+            writer.write(null, IIOImage(small, null, null), how)
+        }
+        writer.dispose()
+        return raster(ImageIO.read(out.toByteArray().inputStream()))
+    }
+
+    private fun raster(image: BufferedImage) =
+        Raster(image.width, image.height, image.getRGB(0, 0, image.width, image.height, null, 0, image.width))
+
+    @Test
+    fun `a photo is known again however poor its copy is, and another shot of the scene never is`() {
+        val real =
+            File("../docs/captures/photos").listFiles { file -> file.extension == "jpg" }!!.associate {
+                it.name to ImageIO.read(it)
+            }
+        assertEquals(7, real.size)
+        val good = photo("good").copy(fileSize = 1_500_000)
+        // Days later, without its camera.
+        val poor = photo("poor", 400_000.0).copy(fileSize = 96_000, camera = null)
+        for ((name, image) in real) {
+            val original = shot(good, raster(image))
+            for ((width, quality) in listOf(900 to 0.1f, 640 to 0.1f, 320 to 0.3f)) {
+                val copy = shot(poor, sent(image, width, quality))
+                assertFalse("$name $width", Grouping.isOther(original.fingerprint, copy.fingerprint))
+                assertTrue("$name $width", Grouping.isPoorCopy(original, copy))
+            }
+            for ((other, scene) in real - name) {
+                assertFalse("$name $other", Grouping.isPoorCopy(original, shot(poor, raster(scene))))
+            }
+        }
+    }
+
+    @Test
+    fun `the poor file is not the one that stays, however large it is`() {
+        val good = photo("good", width = 2000, height = 1500).copy(fileSize = 1_500_000, camera = null)
+        val poor = photo("poor").copy(fileSize = 96_000, isFavorite = true)
+        assertEquals("good", Ranking.bestCopy(listOf(poor, good)).id)
+        val light = photo("light").copy(fileSize = 1_200_000)
+        assertEquals("more to see, and heavy enough", "light", Ranking.bestCopy(listOf(light, good)).id)
+        assertEquals("the size is not known", "light", Ranking.bestCopy(listOf(light.copy(fileSize = 0), good)).id)
+        val advice = Ranking().advise(listOf(poor, good).map { shot(it, picture(1)) })
+        assertEquals("a favorite stays too", setOf("good", "poor"), advice.chosen)
+    }
+
+    @Test
+    fun `the search of the copies leaves the bursts out`() {
+        val hash = hash()
+        val (a, sent) = library(listOf(hash, hash)).map { it.copy(fileSize = 1_500_000) }
+        val burst = a.copy(id = "burst", fileName = "burst.jpg", takenAt = a.takenAt + 500)
+        val poor = sent.copy(id = "poor", camera = "camera", fileSize = 96_000)
+
+        fun found(vararg photos: Photo) =
+            Candidates.copies(photos.toList()).map { group -> group.map { it.id }.toSet() }
+        assertEquals(emptyList<Set<String>>(), found(a, burst))
+        assertEquals("compressed again, with its camera and its size", listOf(setOf("p0", "poor")), found(a, poor))
+        val far = poor.copy(thumbHash = ThumbHash.parse(hash.copyOf().also { it[0] = (it[0] - 20).toByte() }))
+        assertEquals(emptyList<Set<String>>(), found(a, far))
+        val group = listOf(a, far, burst).map { it.copy(serverGroup = "g") }
+        assertEquals("the server knows better", listOf(setOf("p0", "poor", "burst")), found(*group.toTypedArray()))
+        assertEquals(emptyList<Set<String>>(), found(a, poor.copy(isStacked = true)))
     }
 
     private companion object {

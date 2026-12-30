@@ -126,7 +126,7 @@ closed eyes and receipts are not recognized there. You can move to Immich later 
 | Manage photos without confirming | Same cases; optional |
 | Local network (Android 17) | When Immich is at home |
 | Install apps | For its own updates |
-| Notifications | To tell when the first sets are ready; optional |
+| Notifications | To show the work done while the phone charges, and when the first sets are ready; optional |
 
 **Check an APK.** `apksigner`, from the Android build tools, must show this SHA-256 for the certificate:
 

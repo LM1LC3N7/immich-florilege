@@ -98,10 +98,16 @@ data class SavedAnswer(
 
     val spareCount: Int get() = photos.count { it !in kept }
 
+    /** Copies of photos: only what goes is dealt with, see [Decision.sorts]. */
+    private val sorts: Boolean get() = clutter != Clutter.PHOTO_COPIES.name
+
+    /** Photos dealt with by this answer. */
+    val sorted: List<String> get() = if (sorts) photos else photos.filter { it !in kept }
+
     /** The person kept exactly what was proposed. */
     val isAgreed: Boolean get() = kept.toSet() == (proposed ?: listOf(best)).toSet()
 
-    val decision: Decision get() = Decision(kept.toSet(), spare)
+    val decision: Decision get() = Decision(kept.toSet(), spare, sorts)
 
     val isWaiting: Boolean get() = real && !applied
 
@@ -123,6 +129,7 @@ private fun year(photo: Photo) = Instant.ofEpochMilli(photo.takenAt).atOffset(Zo
 data class Undone(
     val kept: Set<String>,
     val spare: Set<String>,
+    val sorts: Boolean = true,
 )
 
 /**
@@ -154,11 +161,11 @@ data class Past(
     operator fun plus(answers: List<SavedAnswer>): Past {
         val scenes = answers.filter { it.clutter == null }
         return copy(
-            photos = photos + answers.sumOf { it.photos.size },
+            photos = photos + answers.sumOf { it.sorted.size },
             spare = spare + answers.sumOf { it.spareCount },
             spareBytes = spareBytes + answers.sumOf { it.spareBytes ?: 0 },
             trashed = trashed + answers.sumOf { it.trashed },
-            tagged = tagged + answers.filter { it.applied }.sumOf { it.photos.size - it.trashed },
+            tagged = tagged + answers.filter { it.applied }.sumOf { it.sorted.size - it.trashed },
             scenes = this.scenes + scenes.size,
             agreed = agreed + scenes.count { it.isAgreed },
             cleaned = cleaned + answers.count { it.clutter != null && it.spareCount > 0 },
@@ -172,7 +179,7 @@ data class Past(
             filmBytes = filmBytes + films(answers).sumOf { it.spareBytes ?: 0 },
             days =
                 (days.keys + answers.mapNotNull { it.day }).associateWith { day ->
-                    (days[day] ?: 0) + answers.filter { it.day == day }.sumOf { it.photos.size }
+                    (days[day] ?: 0) + answers.filter { it.day == day }.sumOf { it.sorted.size }
                 },
             years = years + answers.flatMap { it.years },
         )
@@ -219,7 +226,7 @@ data class Session(
     val scenes: List<SavedAnswer> get() = answers.filter { it.clutter == null }
 
     /** Those of [past] are not among them. */
-    val answered: Set<String> by lazy { answers.flatMapTo(HashSet()) { it.photos } }
+    val answered: Set<String> by lazy { answers.flatMapTo(HashSet()) { it.sorted } }
 
     private val here: Past by lazy { past + answers }
     private val sum: Past by lazy { here + elsewhere }
@@ -271,7 +278,7 @@ data class Session(
         val (done, waiting) = old.partition { it.applied }
         // Not one by one: the photos are written each time.
         if (done.size < ARCHIVED) return copy(answers = all)
-        archive(done.flatMap { it.photos })
+        archive(done.flatMap { it.sorted })
         return copy(answers = waiting + all.drop(old.size), past = past + done)
     }
 
@@ -333,7 +340,7 @@ data class Session(
         val (back, left) = answers.partition { it.photos.toSet() in sets }
         return copy(
             answers = left,
-            undone = undone + back.filter { it.real }.map { Undone(it.kept.toSet(), it.spare) },
+            undone = undone + back.filter { it.real }.map { Undone(it.kept.toSet(), it.spare, it.decision.sorts) },
         )
     }
 

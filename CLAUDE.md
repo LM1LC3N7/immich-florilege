@@ -105,7 +105,11 @@ commands above before pushing.
   no telemetry, crash reporter or LLM. Do not add MediaPipe Tasks (it reports usage to Google) nor ONNX Runtime (29 MB, and to Microsoft from 1.29); `scripts/ci/check-privacy.sh`
   checks the APK. Photos are never written on the phone.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
-  One exception, asked for: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
+  Two exceptions, both asked for, both with a silent notification and its button to stop (`Notices.working`): nothing goes on out of sight without
+  them. While the phone charges, on Wi-Fi (`Preparation`, planned when the app is left; the work is in `Ahead`): the videos are compared, then
+  `Ahead.PAGES` screens of series wait. It only reads: what goes to the trash, the figures and the family wait for the screen (`awake`). It rests as
+  long as it works, and stops while the phone is warm (`Charging.isWarm`). Never planned when notifications are refused. The model may thus be
+  created without a screen: what it starts must wait for `visible`. The other one: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
   that series is there, one hour at most, and never again (`SEARCHED`). The costly work last: faces
   are read once the scenes are known. What is noted after each group is added at the end of a file (`PhotoLog`).
 - **Size**: 8 MB at most and no native library, checked by `check-privacy.sh`. A new dependency must be worth its weight.

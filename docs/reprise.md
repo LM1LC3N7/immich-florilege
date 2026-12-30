@@ -69,7 +69,9 @@ une grande photothèque, et renvoie ses journaux.
 | Toutes les photos d'une série sur sa carte, à glisser et en petit | Décision E du même audit (l'OK jetait des photos jamais montrées), puis essai avec une personne qui découvre |
 | L'adresse d'abord, « Surprise » par défaut, pas de bouton « Zoomer » | Demandé après cet essai |
 | Deux pages de document ne vont jamais ensemble | Demandé ; deux pages différentes se ressemblent autant que deux photos de la même |
-| La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois. Les autres séries se préparent pendant le tri |
+| La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois |
+| Le reste se prépare pendant la charge | Demandé, sans faire chauffer le téléphone : une moitié du temps en pause, arrêt à 38 °C. `JobScheduler` d'Android, sans dépendance ni réveil ; après un redémarrage, il faut rouvrir l'application une fois (l'autorisation de démarrer avec le téléphone n'est pas demandée) |
+| Une notification silencieuse et « Arrêter » pour tout travail hors de l'application | Demandé. Sans l'autorisation de notifier, rien n'est préparé pendant la charge |
 | `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |
 | « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |
 | « Voir dans Immich » ouvre la photo, pas la chronologie | L'appli Immich 4.0.1 n'a pas de lien vers une date ; sans elle, la page web s'ouvre bien dans la chronologie |

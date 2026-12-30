@@ -8,6 +8,9 @@ import kotlinx.serialization.json.Json
 internal object Stored {
     /** The first series was found: what follows waits for the person. */
     const val SEARCHED = "searched"
+
+    /** The next series and the videos get ready while the phone charges. */
+    const val PREPARES = "prepares"
     const val LISTED_AT = "listedAt"
     const val SERIES_SIZE = "seriesSize"
     const val ORDER = "order"

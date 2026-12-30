@@ -13,6 +13,8 @@ import java.time.YearMonth
 
 /** Photos that seldom matter, whatever they look like. The names are stored with the answers. */
 enum class Clutter {
+    /** The same photo in a better version stays, whether they were sorted or not: see [CopySearch]. */
+    PHOTO_COPIES,
     SCREENSHOTS,
     RECEIPTS,
     BLURRED,
@@ -43,8 +45,11 @@ enum class Clutter {
 
     val isVideo: Boolean get() = name.startsWith("VIDEO")
 
-    /** The videos are shown in sets, to be compared. */
-    val isSets: Boolean get() = this == VIDEO_COPIES || this == VIDEO_ALIKE
+    /** One picture or one video in several versions, of which the best one stays. */
+    val isCopies: Boolean get() = this == PHOTO_COPIES || this == VIDEO_COPIES
+
+    /** Shown in sets, to be compared. */
+    val isSets: Boolean get() = isCopies || this == VIDEO_ALIKE
 
     /** Nothing goes unless it is touched; the others go unless they are touched. */
     val isKept: Boolean get() = this == VIDEO_LARGE || this == VIDEO_ALIKE || this == MONTH
@@ -88,6 +93,7 @@ class Cleaning(
     films: FilmReader? = null,
 ) {
     private val sets = FilmSearch(source, pictures, films)
+    private val copies = CopySearch(source, pictures)
 
     private val looks = Semaphore(TOGETHER)
 
@@ -107,6 +113,7 @@ class Cleaning(
         known: (String) -> Boolean = { false },
     ): Finds =
         withContext(Dispatchers.IO) {
+            if (clutter == Clutter.PHOTO_COPIES) return@withContext copies.look(place, isCleared, known)
             if (clutter.isSets) return@withContext sets.look(clutter, place, isCleared, known)
             val page = if (month == null) source.clutter(clutter, place, size) else source.month(month, place, size)
             val photos = page.photos.filter { !it.isProtected && !it.isStacked }
@@ -137,13 +144,21 @@ class Cleaning(
     ): Boolean? =
         when (clutter) {
             Clutter.SCREENSHOTS -> photo.isScreenshot
+
             Clutter.RECEIPTS -> read { source.text(photo.id) }?.let(::isReceipt)
+
             Clutter.BLURRED -> if (isDull(photo)) isBlurred(photo) else false
+
             Clutter.REMINDERS -> read { source.text(photo.id) }?.let { isReminder(it, isPlain) }
+
             Clutter.RECEIVED -> read { source.text(photo.id) }?.let(::isPassedOn)
+
             Clutter.VIDEO_SHORT -> photo.duration in 1 until SHORT_VIDEO
-            Clutter.VIDEO_COPIES, Clutter.VIDEO_ALIKE, Clutter.VIDEO_SCREENS, Clutter.VIDEO_RECEIVED -> true
-            Clutter.VIDEO_LARGE, Clutter.MONTH -> true
+
+            Clutter.VIDEO_SCREENS, Clutter.VIDEO_RECEIVED, Clutter.VIDEO_LARGE, Clutter.MONTH -> true
+
+            // They have a search of their own.
+            Clutter.PHOTO_COPIES, Clutter.VIDEO_COPIES, Clutter.VIDEO_ALIKE -> true
         }
 
     /** The thumbnail weighs a hundred times less than the preview, and is enough for nearly all of the sharp photos. */

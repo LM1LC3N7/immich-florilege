@@ -79,7 +79,8 @@ internal class Model(
             memories,
             Backup(),
             FamilyScores(),
-            ::refresh,
+            awake = { visible.first { it } },
+            refresh = ::refresh,
         )
     private val sending =
         Sending(
@@ -134,6 +135,8 @@ internal class Model(
                 visits.isOn = on
                 mutableState.update { it.copy(visits = on, visitor = null) }
             },
+            // The browser stops a page out of sight.
+            setPrepares = {},
             meet = { visitor ->
                 visits.meet(visitor)
                 mutableState.update { it.copy(met = visits.met()) }

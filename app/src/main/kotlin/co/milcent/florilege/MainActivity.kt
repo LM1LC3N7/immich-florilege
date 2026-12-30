@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
     /** Closed for good, the work stops, unless Android was told that it goes on. */
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing && !FirstSearch.running.value) kept.clear()
+        if (isFinishing && !FirstSearch.running.value && !PhoneCharging.running.value) kept.clear()
     }
 
     /** Slow work on the main thread and forgotten files show up in the log of the debug version. */
@@ -117,11 +117,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        /** Beyond the activity: the first search goes on when the app is swiped away. */
+    internal companion object {
+        /** Beyond the activity: the first search goes on when the app is swiped away, and [Preparation] starts without it. */
         val kept = ViewModelStore()
 
-        const val ISSUES = "https://github.com/LM1LC3N7/immich-florilege/issues/new/choose"
+        private const val ISSUES = "https://github.com/LM1LC3N7/immich-florilege/issues/new/choose"
     }
 }
 
@@ -159,6 +159,7 @@ internal fun TriRoot(
                     reportProblem = onReport,
                     setAlwaysExplain = model::setAlwaysExplain,
                     setVisits = model::setVisits,
+                    setPrepares = model::setPrepares,
                     meet = model::meet,
                     visitorGone = model::visitorGone,
                     forgetMishap = model::forgetMishap,

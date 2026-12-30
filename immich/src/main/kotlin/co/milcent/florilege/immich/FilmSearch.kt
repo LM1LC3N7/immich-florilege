@@ -115,8 +115,11 @@ internal class FilmSearch(
                 candidate.others.filter { other ->
                     val pair = "${better.id} ${other.id}"
                     if (other.id in copied || known(other.id) || isCleared(pair)) return@filter false
+                    // Seen to be the same another day: the files never change, and the person looks at both.
+                    if (isCleared(SAME + pair)) return@filter true
                     val isSame = Opened(other).use { isSame(best, it) }
                     if (isSame == false) clear(pair)
+                    if (isSame == true) clear(SAME + pair)
                     isSame ?: FilmCopies.isSureUnseen(better, other)
                 }
             }
@@ -210,5 +213,8 @@ internal class FilmSearch(
         /** Candidates gone through before the progress moves. */
         const val TRIES = 5
         const val TOGETHER = 6
+
+        /** Before a pair that is not to be compared again, although it is one. */
+        const val SAME = "="
     }
 }

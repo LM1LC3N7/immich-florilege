@@ -26,6 +26,8 @@ internal class HomeFacts(
     private val memories: Memories,
     private val backup: Backup,
     private val family: FamilyScores,
+    /** Returns once the app is on screen. */
+    private val awake: suspend () -> Unit,
     /** The figures changed. */
     private val refresh: ((UiState) -> UiState) -> Unit,
 ) {
@@ -40,6 +42,7 @@ internal class HomeFacts(
         job?.cancel()
         job =
             scope.launch {
+                awake()
                 count()
                 if (api != null) {
                     // First: what other phones sorted is not to be counted twice.

@@ -219,9 +219,9 @@
     </plurals>
     <string name="reward_trophy">Nouveau trophée :</string>
     <plurals name="reward_run">
-        <item quantity="one">%1$d OK d’affilée</item>
-        <item quantity="many">%1$d OK d’affilée</item>
-        <item quantity="other">%1$d OK d’affilée</item>
+        <item quantity="one">%1$d d’affilée !</item>
+        <item quantity="many">%1$d d’affilée !</item>
+        <item quantity="other">%1$d d’affilée !</item>
     </plurals>
     <string-array name="praises">
         <item>Bravo !</item>
@@ -306,6 +306,8 @@
     <string name="tidy_title">Ménage</string>
     <string name="tidy_home">Captures d’écran, vieux tickets, photos floues</string>
     <string name="tidy_text">Que voulez-vous nettoyer ? Rien ne part sans votre OK.</string>
+    <string name="tidy_copies">Photos en double</string>
+    <string name="tidy_copies_text">La même photo en deux qualités, même déjà triée. La meilleure reste toujours.</string>
     <string name="tidy_screenshots">Captures d’écran</string>
     <string name="tidy_screenshots_text">Celles de plus d’un mois</string>
     <string name="tidy_receipts">Tickets et factures</string>
@@ -316,10 +318,11 @@
     <string name="tidy_reminders_text">Étiquettes, écrans, parkings, tableaux. Celles de plus de six mois.</string>
     <string name="tidy_received">Images reçues par message</string>
     <string name="tidy_received_text">Blagues, vœux et annonces avec un peu de texte. Celles de plus de six mois.</string>
-    <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich.</string>
+    <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich. Sauf pour les photos en double : la meilleure version prend la place de l’autre dans ses albums, et une favorite reste toujours.</string>
     <string name="tidy_needs_trash">Pour faire le ménage, activez d’abord la corbeille d’Immich : ce qui part peut être repris.</string>
     <string name="tidy_turn_on">Activer la corbeille</string>
     <string name="tidy_touch">Touchez les photos à garder. Les autres iront à la corbeille.</string>
+    <string name="tidy_touch_copies">La meilleure version ✓ est gardée. Touchez une photo pour l’agrandir, ou comparez les versions côte à côte.</string>
     <plurals name="tidy_ok">
         <item quantity="one">Mettre %1$d photo à la corbeille</item>
         <item quantity="many">Mettre %1$d photos à la corbeille</item>
@@ -541,6 +544,7 @@
     </plurals>
     <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
     <string name="tidy_wait">Je regarde vos photos une à une, et je n’en montre que ce qui ne sert plus.</string>
+    <string name="tidy_wait_copies">Je cherche les mêmes photos dans toute votre photothèque, y compris celles déjà triées. Cela peut prendre un moment.</string>
     <string name="tidy_wait_reminders">Immich cherche vos photos d’étiquettes, d’écrans ou de parking. Dans le doute, je ne montre pas la photo.</string>
     <string name="how_title">Comment l’application choisit</string>
     <string name="how_row">L’explication, étape par étape</string>
@@ -673,7 +677,23 @@
     <string name="ask_notify_next">Android va vous demander si l’application peut envoyer des notifications. Touchez « Autoriser ».</string>
     <string name="ask_notify_refused">Android ne me laisse pas envoyer de notification.</string>
     <string name="ask_notify_without">Sans cela, la préparation continue aussi : revenez voir quand vous voulez.</string>
-    <string name="notice_work_channel">Première préparation</string>
+    <string name="notice_stop">Arrêter</string>
+    <string name="notice_charge">Florilège prépare la suite</string>
+    <string name="notice_charge_start">Pendant la charge du téléphone.</string>
+    <string name="notice_charge_photos">Photos en double cherchées : %1$d sur %2$d</string>
+    <string name="notice_charge_films">Vidéos comparées : %1$d sur %2$d</string>
+    <string name="notice_charge_series">Séries prêtes : %1$d sur %2$d</string>
+    <string name="notice_charge_warm">En pause : le téléphone est trop chaud.</string>
+    <string name="options_prepares">Préparer la suite pendant la charge</string>
+    <string name="options_prepares_text">Quand l’application est fermée et le téléphone en charge, en Wi-Fi : les prochaines séries se préparent, et les photos et vidéos en double sont cherchées. Rien ne va à la corbeille. La préparation fait des pauses si le téléphone chauffe, et une notification silencieuse permet de l’arrêter.</string>
+    <string name="options_prepares_phone">Quand l’application est fermée et le téléphone en charge : les prochaines séries se préparent. Rien ne va à la corbeille. La préparation fait des pauses si le téléphone chauffe, et une notification silencieuse permet de l’arrêter.</string>
+    <string name="videos_charge">Inutile d’attendre : la recherche continuera aussi pendant la charge du téléphone, en Wi-Fi.</string>
+    <string name="videos_charge_on">Continuer pendant la charge</string>
+    <string name="ask_charge_title">Préparer pendant la charge</string>
+    <string name="ask_charge_why">Pendant que le téléphone charge, je peux chercher les photos et vidéos en double, et préparer les prochaines séries. Une notification silencieuse montre que je travaille, avec un bouton pour m’arrêter.</string>
+    <string name="ask_charge_never">Je n’envoie ni rappel, ni publicité, et je ne mets rien à la corbeille : seulement la préparation en cours.</string>
+    <string name="ask_charge_without">Sans cela, tout se prépare quand l’application est ouverte, comme avant.</string>
+    <string name="notice_work_channel">Préparation en cours</string>
     <string name="notice_ready_channel">Photos prêtes</string>
     <string name="notice_work">Vos premières photos se préparent</string>
     <string name="notice_work_text">Cela s’arrête tout seul.</string>

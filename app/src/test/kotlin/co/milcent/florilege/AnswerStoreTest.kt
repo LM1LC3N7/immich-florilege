@@ -181,6 +181,24 @@ class AnswerStoreTest {
     }
 
     @Test
+    fun `of the copies of a photo, only those that go are dealt with`() {
+        val copy =
+            answer.copy(
+                photos = listOf("best", "copy"),
+                kept = listOf("best"),
+                clutter = Clutter.PHOTO_COPIES.name,
+            )
+        val session = Session(listOf(copy.copy(real = true)))
+        assertEquals(setOf("copy"), session.answered)
+        assertEquals(1, session.sorted)
+        assertEquals(1, session.cleaned)
+        assertEquals("kept by its sorting only", 0, session.applied(session.answers.single(), trashed = 1).tagged)
+        val undone = session.without(listOf(setOf("best", "copy"))).undone.single()
+        assertEquals(Undone(setOf("best"), setOf("copy"), sorts = false), undone)
+        assertEquals("both were kept", 0, Session(listOf(copy.copy(kept = copy.photos))).sorted)
+    }
+
+    @Test
     fun `after years, the file stays small and the figures stay true`() {
         val archived = ArrayList<String>()
         var session = Session(rules = AnswerStore.RULES)

@@ -145,6 +145,7 @@ class ScreensTest {
             reportProblem = { done += "report" },
             setAlwaysExplain = { explain = it },
             setVisits = { done += it },
+            setPrepares = { done += it },
             meet = { done += it },
             visitorGone = { shown = shown.copy(visitor = null) },
             forgetMishap = { shown = shown.copy(mishap = null) },
@@ -711,7 +712,7 @@ class ScreensTest {
         shown = shown.copy(reward = reward)
         compose.mainClock.advanceTimeBy(300)
         compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
-        compose.onNodeWithText("2 OK d’affilée").assertExists()
+        compose.onNodeWithText("2 d’affilée !").assertIsDisplayed()
         save("16-recompense")
         for (time in 1..3) {
             compose.mainClock.advanceTimeBy(800)
@@ -720,6 +721,9 @@ class ScreensTest {
         // Leaving by itself, it put the next OK under a finger on its way to « Ça suffit ».
         compose.mainClock.advanceTimeBy(60_000)
         compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
+        shown = shown.copy(reward = reward.copy(run = 12))
+        compose.mainClock.advanceTimeBy(1_000)
+        save("16-recompense-feu")
         val stop = compose.onNodeWithText("Revenir à l’accueil").getBoundsInRoot()
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText("Continuer").performClick()
@@ -1831,6 +1835,29 @@ class ScreensTest {
         save("42-videos-lourdes")
     }
 
+    @Test
+    fun `the versions of a photo are told by their size and their date`() {
+        show(withTrash)
+        compose.onNodeWithText("Ménage").performScrollTo().performClick()
+        compose.onNodeWithText("Photos en double").performClick()
+        assertEquals(listOf<Any>(Clutter.PHOTO_COPIES), done)
+        shown = shown.copy(tidy = TidyState(Clutter.PHOTO_COPIES, seen = 12_000, total = 55_000))
+        compose.onNodeWithText("y compris celles déjà triées", substring = true).assertIsDisplayed()
+        save("43-photos-doubles-attente")
+        val good = Photo("c0", "IMG_1.jpg", 1_700_000_000_000, 4000, 3000, fileSize = 1_500_000)
+        val poor = good.copy(id = "b0", takenAt = good.takenAt + 5 * 86_400_000L, fileSize = 96_000)
+        val tidy = TidyState(Clutter.PHOTO_COPIES, listOf(good, poor), finished = true, better = mapOf("b0" to good))
+        shown = shown.copy(tidy = tidy)
+        compose.onNodeWithText("Mettre 1 photo à la corbeille").assertIsDisplayed()
+        compose.onNodeWithText("4000 × 3000 · 1,5", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("4000 × 3000 · 96", substring = true).assertIsDisplayed()
+        save("43-photos-doubles")
+        compose.onNodeWithContentDescription("Comparer les 2 versions, Photo 1 sur 1").performClick()
+        compose.onNodeWithContentDescription("Photo 1").assertIsOn()
+        compose.onNodeWithContentDescription("Photo 2").assertIsOff()
+        save("43-photos-versions")
+    }
+
     /** Android turns it off after half a minute, and the search with it. */
     @Test
     fun `the screen stays on while the videos are compared, but not for ever`() {
@@ -1850,6 +1877,38 @@ class ScreensTest {
         assertTrue("somebody is there", isOn())
         shown = shown.copy(tidy = shown.tidy?.copy(finished = true))
         assertFalse(isOn())
+    }
+
+    @Test
+    fun `the search of the videos may go on while the phone charges`() {
+        val films = withTrash.copy(library = LibraryCount(800, 40), tidy = TidyState(Clutter.VIDEO_COPIES))
+        show(films.copy(prepares = false))
+        compose.onNodeWithText("Vidéos").performScrollTo().performClick()
+        compose.onNodeWithText("Continuer pendant la charge").performClick()
+        assertEquals(listOf<Any>(true), done)
+        shown = films.copy(prepares = true)
+        compose.onNodeWithText("Inutile d’attendre", substring = true).assertExists()
+        save("41-videos-charge")
+        // Not on the web, nor where it takes a moment.
+        shown = films.copy(prepares = null)
+        compose.onNodeWithText("Inutile d’attendre", substring = true).assertDoesNotExist()
+        shown = films.copy(prepares = true, tidy = TidyState(Clutter.VIDEO_LARGE))
+        compose.onNodeWithText("Inutile d’attendre", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `what goes on while the phone charges is explained, and can be turned off`() {
+        show(withTrash.copy(prepares = true))
+        compose.onNodeWithText("Options").performClick()
+        compose.onNodeWithText("Préparer la suite pendant la charge").performScrollTo().performClick()
+        assertEquals(listOf<Any>(false), done)
+        compose.onNodeWithText("Rien ne va à la corbeille", substring = true).performScrollTo()
+        save("41-options-charge")
+        shown = withTrash.copy(asking = Ask.NOTIFY)
+        compose.onNodeWithText("Préparer pendant la charge").assertExists()
+        save("41-permission-charge")
+        shown = withTrash.copy(asking = Ask.NOTIFY, goesOn = true)
+        compose.onNodeWithText("Préparer pendant la charge").assertDoesNotExist()
     }
 
     @Test
@@ -2279,6 +2338,9 @@ class ScreensTest {
         val reward = Reward(1, 24, 0, advice.best, 87)
         showSeries(withTrash)
         shown = shown.copy(reward = reward)
+        shown = shown.copy(reward = reward.copy(run = 12))
+        compose.mainClock.advanceTimeBy(1_000)
+        save("16-recompense-feu")
         val stop = compose.onNodeWithText("Revenir à l’accueil").getBoundsInRoot()
         compose.onNodeWithText("Revenir à l’accueil").performClick()
         val go = compose.onNodeWithText("Continuer le tri").getBoundsInRoot()

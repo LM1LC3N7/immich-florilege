@@ -133,7 +133,7 @@ private fun TidyReward(
         // None when the search ends meanwhile: the next screen says so.
         if (tidy.pages > 0) Text(pluralStringResource(R.plurals.tidy_pages, tidy.pages, tidy.pages))
     } else {
-        TidyProgress(tidy)
+        TidyProgress(tidy, state, actions)
     }
 }
 
@@ -206,6 +206,7 @@ private val UiState.clutters get() =
 
 private fun Clutter.title() =
     when (this) {
+        Clutter.PHOTO_COPIES -> R.string.tidy_copies
         Clutter.SCREENSHOTS -> R.string.tidy_screenshots
         Clutter.RECEIPTS -> R.string.tidy_receipts
         Clutter.BLURRED -> R.string.tidy_blurred
@@ -222,6 +223,7 @@ private fun Clutter.title() =
 
 private fun Clutter.text() =
     when (this) {
+        Clutter.PHOTO_COPIES -> R.string.tidy_copies_text
         Clutter.SCREENSHOTS -> R.string.tidy_screenshots_text
         Clutter.RECEIPTS -> R.string.tidy_receipts_text
         Clutter.BLURRED -> R.string.tidy_blurred_text
@@ -398,6 +400,7 @@ private fun TidyPage(
                     val wait =
                         when {
                             tidy.clutter == Clutter.REMINDERS -> R.string.tidy_wait_reminders
+                            tidy.clutter == Clutter.PHOTO_COPIES -> R.string.tidy_wait_copies
                             isSets -> R.string.videos_wait_pictures
                             tidy.clutter.isVideo -> R.string.videos_wait
                             else -> R.string.tidy_wait
@@ -406,6 +409,7 @@ private fun TidyPage(
                 } else {
                     val touch =
                         when {
+                            tidy.clutter == Clutter.PHOTO_COPIES -> R.string.tidy_touch_copies
                             tidy.clutter == Clutter.VIDEO_COPIES -> R.string.videos_touch_copies
                             isSets -> R.string.videos_touch_alike
                             tidy.clutter.isKept -> R.string.tidy_touch_going
@@ -431,10 +435,11 @@ private fun TidyPage(
         ) {
             if (isSets) {
                 itemsIndexed(scenes, key = { _, it -> it.key }) { index, scene ->
-                    val position = stringResource(R.string.film_position, index + 1, scenes.size)
+                    val place = if (tidy.clutter.isVideo) R.string.film_position else R.string.viewer_position
+                    val position = stringResource(place, index + 1, scenes.size)
                     SceneCard(scene, position, tidy.keptOf(scene), state.trash, actions.picture, {
                         opened = scene.photos[it].id
-                    }) { compare = scene.key }
+                    }, areCopies = tidy.clutter.isCopies) { compare = scene.key }
                 }
                 return@PhotoGrid
             }
@@ -448,7 +453,7 @@ private fun TidyPage(
     }) {
         if (tidy.isReady) {
             // It goes on: what is on screen can be answered without waiting for it.
-            if (isSets && !tidy.finished) TidyProgress(tidy)
+            if (isSets && !tidy.finished) TidyProgress(tidy, state, actions)
             val going = page.count { !tidy.isKept(it.id) }
             val name =
                 if (going > 0) {
@@ -469,14 +474,18 @@ private fun TidyPage(
                 }
             }
         } else {
-            TidyProgress(tidy)
+            TidyProgress(tidy, state, actions)
         }
     }
 }
 
 /** How far the search is, which goes on while the person looks. */
 @Composable
-private fun TidyProgress(tidy: TidyState) {
+private fun TidyProgress(
+    tidy: TidyState,
+    state: UiState,
+    actions: Actions,
+) {
     val total = tidy.total?.coerceAtLeast(tidy.seen) ?: 0
     if (total > 0) {
         val seen = if (tidy.clutter.isVideo) R.plurals.videos_seen else R.plurals.tidy_seen
@@ -485,6 +494,13 @@ private fun TidyProgress(tidy: TidyState) {
     } else {
         Text(stringResource(R.string.tidy_searching))
         LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    if (!tidy.clutter.isSets) return
+    // Long, and it does not have to be waited for.
+    when (state.prepares) {
+        true -> Text(stringResource(R.string.videos_charge), style = MaterialTheme.typography.bodyMedium)
+        false -> SmallButton(null, R.string.videos_charge_on, Modifier.fillMaxWidth()) { actions.setPrepares(true) }
+        null -> Unit
     }
 }
 

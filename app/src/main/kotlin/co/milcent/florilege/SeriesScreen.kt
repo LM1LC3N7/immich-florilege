@@ -232,10 +232,13 @@ internal fun SceneCard(
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     onEnlarge: (Int) -> Unit,
+    areCopies: Boolean = false,
     onOpen: () -> Unit,
 ) {
     val photos = advice.photos
     val isFilm = photos.first().isVideo
+    // The same picture each time: only its size tells the versions apart.
+    val areVersions = isFilm || areCopies
     val change = stringResource(R.string.series_change)
     val colors = MaterialTheme.colorScheme
     Card(
@@ -275,15 +278,14 @@ internal fun SceneCard(
                         if (advice.isRare) stringResource(R.string.series_rare) else "",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                // The same picture each time: only this tells them apart.
-                if (isFilm) photos.forEach { Version(it, it.id in kept, toTrash) }
+                if (areVersions) photos.forEach { Version(it, it.id in kept, toTrash) }
             }
             // The whole card opens it too, but nothing says so.
             val compare =
                 pluralStringResource(
                     when {
-                        !isFilm -> R.plurals.series_compare
-                        Reason.LARGER in advice.reasons -> R.plurals.videos_compare
+                        !areVersions -> R.plurals.series_compare
+                        areCopies -> R.plurals.videos_compare
                         else -> R.plurals.videos_compare_takes
                     },
                     photos.size,
@@ -301,7 +303,7 @@ internal fun SceneCard(
     }
 }
 
-/** One version of a video, and what becomes of it. */
+/** One version of a photo or of a video, and what becomes of it. */
 @Composable
 private fun Version(
     film: Photo,
@@ -315,7 +317,11 @@ private fun Version(
     val state = stringResource(if (isKept) R.string.photo_kept else R.string.photo_not_kept)
     val mark = Modifier.semantics { contentDescription = state }
     if (isKept) Tick(24.dp, mark) else Leaving(24.dp, toTrash, mark)
-    Text(fileSize(film), fontWeight = if (isKept) FontWeight.SemiBold else null)
+    Column {
+        Text(fileSize(film), fontWeight = if (isKept) FontWeight.SemiBold else null)
+        // A copy often has the date when it was received.
+        if (!film.isVideo) Text(fullDate(film.takenAt), style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 /**

@@ -122,6 +122,9 @@ class JourneyTest {
     @Volatile
     private var trashDown = false
 
+    @Volatile
+    private var wasRefused = false
+
     private object Memory : Connections {
         var kept: Connection? = null
         override val installation = "test"
@@ -211,10 +214,11 @@ class JourneyTest {
 
     @Volatile
     private var homeAllowed = true
+    private var tells = false
     private val access =
         object : Access {
             override val canInstall = true
-            override val canTell = false
+            override val canTell get() = tells
 
             override fun canReach(address: String) = homeAllowed
         }
@@ -237,6 +241,39 @@ class JourneyTest {
             override fun seen() = Unit
         }
 
+    /** What Android would do while the phone charges, and what it was told. */
+    private val charging =
+        object : Charging {
+            override val isOn = MutableStateFlow(false)
+            override var isWarm = false
+            val planned = ArrayList<Boolean>()
+            val told = ArrayList<Charging.News>()
+
+            override fun plan(
+                needsNetwork: Boolean,
+                isLater: Boolean,
+            ) {
+                planned += isLater
+            }
+
+            override fun stop() {
+                isOn.value = false
+            }
+
+            override fun tell(news: Charging.News) {
+                told += news
+            }
+        }
+
+    /** The app is closed, nothing waits any more, and later Android starts it by itself. */
+    private fun charge() {
+        compose.runOnIdle { model.onStop() }
+        runBlocking { model.written() }
+        File(context.noBackupFilesDir, "waiting.json").delete()
+        charging.isOn.value = true
+        restart()
+    }
+
     /** What Android was asked, once the person knew why. */
     private val asked = ArrayList<Ask>()
 
@@ -257,7 +294,7 @@ class JourneyTest {
             }
         }
         server.start()
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away, charging)
         compose.setContent { TriTheme { key(start) { TriRoot(model, {}, {}, {}, { asked += it }, {}) } } }
     }
 
@@ -343,7 +380,13 @@ class JourneyTest {
                 }
 
                 "search/statistics" -> {
-                    """{"total":${tagged.size}}"""
+                    val count =
+                        when {
+                            "VIDEO" in request.body -> FILMS.size
+                            "tagIds" in request.body -> tagged.size
+                            else -> PHOTOS.size
+                        }
+                    """{"total":$count}"""
                 }
 
                 "api-keys/me" -> {
@@ -475,7 +518,7 @@ class JourneyTest {
         path: String,
         request: Request,
     ): Answer {
-        if (trashDown) return Answer(code = 503)
+        if (trashDown) return Answer(code = 503).also { wasRefused = true }
         val body = request.body
         assertTrue("never for good", "\"force\":true" !in body)
         val ids = (PHOTOS + SCREENSHOTS + FILMS).filter { "\"$it\"" in body }
@@ -560,7 +603,7 @@ class JourneyTest {
         model.viewModelScope.cancel()
         // Time enough for the last answers to be on disk: they are only in memory at first.
         runBlocking { model.written() }
-        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
+        model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away, charging)
         compose.runOnIdle { start++ }
     }
 
@@ -783,6 +826,103 @@ class JourneyTest {
         until { model.state.value.finished }
         assertEquals(false, away.isOn.value)
         assertEquals(listOf(true), away.told)
+    }
+
+    @Test
+    fun `while the phone charges the videos are compared and the series get ready, and nothing leaves`() {
+        tells = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished && model.state.value.hasFilms }
+        charging.told.clear()
+        charge()
+        until { !charging.isOn.value }
+        assertEquals(3, model.state.value.waiting.size)
+        assertEquals("asked for when the app was left", listOf(false), charging.planned)
+        val whats = charging.told.map { it.what }.distinct()
+        assertEquals(Charging.What.entries - Charging.What.WARM, whats)
+        val photos = charging.told.last { it.what == Charging.What.PHOTOS }
+        assertEquals("all of them were gone through", photos.total, photos.done)
+        assertEquals(Charging.News(Charging.What.FILMS, 8, 8), charging.told.last { it.what == Charging.What.FILMS })
+        assertEquals("nothing was answered", emptySet<String>(), trashed + tagged)
+        assertEquals("what the home screen tells waits for the person", null, model.state.value.library)
+        compose.runOnIdle { model.onStart() }
+        until { model.state.value.library != null }
+    }
+
+    @Test
+    fun `while the phone charges, what was decided waits for the app to be opened`() {
+        tells = true
+        trashDown = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        compose.runOnIdle {
+            accept(
+                model.state.value.series
+                    .take(1),
+            )
+        }
+        until { model.state.value.pending == 1 && wasRefused }
+        charge()
+        trashDown = false
+        until { !charging.isOn.value }
+        assertEquals(1, model.state.value.pending)
+        assertEquals(emptySet<String>(), trashed)
+        compose.runOnIdle { model.onStart() }
+        until { trashed.size == 1 && model.state.value.pending == 0 }
+    }
+
+    @Test
+    fun `a warm phone rests, and a lost server is asked again much later`() {
+        tells = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        charging.isWarm = true
+        charge()
+        until { charging.told.lastOrNull()?.what == Charging.What.WARM }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+        assertEquals("nothing is done", 0, model.state.value.waiting.size)
+        assertTrue(charging.isOn.value)
+        charging.isWarm = false
+        broken = true
+        until { !charging.isOn.value }
+        assertEquals(listOf(false, true), charging.planned)
+    }
+
+    @Test
+    fun `nobody waits for a warm phone to be cool`() {
+        tells = true
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        charge()
+        until { charging.told.lastOrNull()?.what == Charging.What.SERIES }
+        charging.isWarm = true
+        compose.runOnIdle { model.onStart() }
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+    }
+
+    /** Else nothing would tell that the phone works, nor stop it. */
+    @Test
+    fun `nothing is planned without the notification, nor once it is turned off`() {
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 }
+        compose.runOnIdle { model.onStop() }
+        assertEquals(emptyList<Boolean>(), charging.planned)
+        compose.runOnIdle {
+            model.onStart()
+            model.setPrepares(true)
+        }
+        assertEquals(Ask.NOTIFY, model.state.value.asking)
+        tells = true
+        compose.runOnIdle { model.asked() }
+        until { model.state.value.prepares == true }
+        compose.runOnIdle { model.onStop() }
+        assertEquals(1, charging.planned.size)
+        compose.runOnIdle {
+            model.onStart()
+            model.setPrepares(false)
+            model.onStop()
+        }
+        assertEquals(1, charging.planned.size)
     }
 
     @Test
