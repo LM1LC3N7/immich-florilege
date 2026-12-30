@@ -1,0 +1,101 @@
+# Gives the page, and passes on to Immich what the page asks for: a browser lets no page talk to another server.
+# Only what the page needs. Of what changes something: the tag of what was sorted, the place in an album that a kept photo takes, and
+# the trash, from which everything can come back.
+
+map "$request_method $uri" $is_allowed {
+    default 0;
+    "~^GET /api/server/(ping|version|features|config)$" 1;
+    "~^GET /api/(users/me|api-keys|api-keys/me|tags|duplicates|faces|albums|timeline/buckets|assets/statistics)$" 1;
+    "~^GET /api/assets/[0-9a-f-]{36}(/thumbnail|/ocr)?$" 1;
+    "~^POST /api/search/(metadata|statistics|random)$" 1;
+    "~^PUT /api/tags$" 1;
+    "~^(PUT|DELETE) /api/tags/[0-9a-f-]{36}/assets$" 1;
+    "~^PUT /api/albums/[0-9a-f-]{36}/assets$" 1;
+    "~^DELETE /api/assets$" 1;
+    "~^POST /api/trash/restore/assets$" 1;
+    # To sign in once, and leave with a key that can do little.
+    "~^POST /api/(auth/login|auth/logout|api-keys)$" 1;
+    "~^DELETE /api/api-keys/[0-9a-f-]{36}$" 1;
+}
+
+# The same request puts in the trash or, with « force », deletes for good. Only the first one goes through, word for word as the page
+# writes it: anything else becomes an empty request, that Immich refuses.
+map $request_body $to_trash {
+    default "{}";
+    "~^\{\"ids\":\[\"[0-9a-f-]{36}\"(,\"[0-9a-f-]{36}\")*\],\"force\":false\}$" $request_body;
+}
+
+server {
+    listen 8080;
+    server_tokens off;
+    # The addresses hold the names of the photos.
+    access_log off;
+    root /site;
+
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    # Asked again each time, answered in a word when nothing changed.
+    add_header Cache-Control no-cache always;
+
+    types {
+        text/html html;
+        text/css css;
+        text/javascript mjs;
+        application/wasm wasm;
+        application/manifest+json webmanifest;
+        image/svg+xml svg;
+        image/png png;
+        font/ttf ttf;
+        application/octet-stream onnx;
+    }
+    gzip_static on;
+
+    # Alive, without asking anything of Immich.
+    location = /health {
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    location / {
+        try_files $uri $uri/index.html =404;
+    }
+
+    location /api/ {
+        if ($is_allowed = 0) {
+            return 403;
+        }
+        # Looked for at each call: Immich may start after this one.
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=30s;
+        set $immich "${IMMICH_URL}";
+        proxy_pass $immich;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # The page carries its key by itself: no session is left in the browser.
+        proxy_set_header Cookie "";
+        proxy_hide_header Set-Cookie;
+        client_max_body_size 1m;
+        # Tells the page that nothing in between, such as a login, answered instead.
+        add_header X-Florilege immich always;
+        # No photo is written on the phone.
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control no-store always;
+        add_header X-Content-Type-Options nosniff always;
+        proxy_read_timeout 60s;
+
+        location = /api/assets {
+            if ($is_allowed = 0) {
+                return 403;
+            }
+            set $immich "${IMMICH_URL}";
+            proxy_pass $immich;
+            # In memory as a whole, else the map above sees nothing of it, and nothing goes to the trash.
+            client_body_buffer_size 1m;
+            proxy_set_body $to_trash;
+        }
+    }
+}

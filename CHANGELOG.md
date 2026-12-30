@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Version web, à l'essai, pour iPhone, ordinateur et Android : les mêmes écrans dans le navigateur, faits avec les mêmes fichiers que
+  l'application. À côté d'Immich, elle met à la corbeille comme elle ; sur GitHub Pages, où l'on écrit l'adresse de son
+  Immich, elle montre seulement ce qui serait gardé (voir `docs/web.md`). Pas encore essayée sur un vrai iPhone. L'application Android ne change pas.
+
 ## [0.6.3] - 2026-12-29
 
 ### Ajouté

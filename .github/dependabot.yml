@@ -16,6 +16,24 @@ updates:
     groups:
       libraries:
         patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /web
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      web:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /web/server
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      web-server:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -9,13 +9,15 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (29 décembre 2026, version 0.6.2)
+## Où en est-on (30 décembre 2026, version 0.6.3)
 
-- `main` contient tout. Rien n'attend dans une autre branche, sauf la version web (demande n° 17, brouillon).
-- 0.6.1 : proposée à tous. 0.6.2, en pré-version : chiffres gardés dans Immich, comparaison en famille, texte sur l'IA. La personne
-  l'essaie quand elle peut, et renvoie ses corrections.
-- En préparation, 0.6.3 : duels, ménage plus étendu (parkings, images reçues par message), visiteurs rares. Suite demandée : 0.6.4 (version
-  web dans le même code, pages statiques), 0.7.0 (recherche : vidéos, tri au-delà des doublons).
+- `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
+- 0.6.1 : proposée à tous. En pré-version, à essayer par la personne quand elle peut : 0.6.2 (chiffres gardés dans Immich, comparaison en
+  famille) et 0.6.3 (duels, ménage plus étendu, visiteurs rares).
+- 0.6.4 : la version web ([web.md](web.md)) rejoint `main`, construite par la CI avec les fichiers d'Android. Elle met à la corbeille
+  avec le code d'Android ; sur GitHub Pages, elle ne fait que lire. Bonne sur un ordinateur, très lente sur Android quand le JIT est coupé (GrapheneOS). **Jamais essayée sur un vrai iPhone.** GitHub Pages est prêt, mais
+  la personne doit l'activer.
+- Suite demandée : 0.7.0 (recherche : vidéos, tri au-delà des doublons).
 - Accord donné le 29 décembre pour ces versions : lancer la CI, fusionner si tout est vert, publier **en pré-version** sans attendre, puis
   un message par version avec les essais à faire. Proposer une pré-version à tous reste un geste de la personne.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à
@@ -60,6 +62,8 @@ une grande photothèque, et renvoie ses journaux.
 | « Voir dans Immich » ouvre la photo, pas la chronologie | L'appli Immich 4.0.1 n'a pas de lien vers une date ; sans elle, la page web s'ouvre bien dans la chronologie |
 | Les feuilles d'automne ont leurs couleurs, pas celles du téléphone | Des feuilles bleues ne disent rien de l'automne |
 | Un écran avant chaque autorisation | Demandé, par transparence |
+| iPhone : une page web, pas une application | Ni iPhone, ni Mac, ni abonnement Apple ; les écrans d'Android servent tels quels |
+| Rust pour les visages du web seulement | 6 à 7 fois plus rapide que Kotlin/Wasm. Sur Android le gain serait faible, contre une bibliothèque native |
 
 ## Ensuite
 

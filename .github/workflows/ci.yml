@@ -71,3 +71,27 @@ jobs:
       - run: scripts/ci/check-privacy.sh app/build/outputs/apk/release/app-release-unsigned.apk
       # Throwaway keys: a mistake there locks every phone out.
       - run: scripts/release/test-signing.sh app/build/outputs/apk/release/app-release-unsigned.apk
+
+  # The page takes the screens and the engine of the application: a change there may stop it from being built.
+  web:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The one of web/server/Dockerfile.
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          cache-provider: basic
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --target wasm32-unknown-unknown
+      - run: cargo test --locked && cargo clippy --locked --all-targets -- -D warnings
+        working-directory: web/faces
+      - run: scripts/ci/gradle-retry.sh -p web pages

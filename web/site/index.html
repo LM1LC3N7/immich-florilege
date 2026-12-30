@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Florilège</title>
+<!-- "beside": the small server that gives this page also passes on what is for Immich. "asked": see the task "pages". -->
+<meta name="immich" content="beside">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#FFF8F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17130B" media="(prefers-color-scheme: dark)">
+<!-- Added to the home screen of an iPhone, the page opens without the bars of Safari. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<div id="app"></div>
+<p id="wait" role="status"></p>
+<pre id="times" hidden></pre>
+<script type="module" src="page.mjs"></script>
+</body>
+</html>

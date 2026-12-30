@@ -162,6 +162,12 @@ trash can be undone, and why a backup comes first.
 **In the app, there is no generative AI**: measures and two small face models that run on the phone. Your photos are never sent to an AI
 service.
 
+## On an iPhone or a computer (trial)
+
+A web page shows the same screens, made from the same files. Installed beside your Immich, it uses the trash as the app does. On
+GitHub Pages, where you type the address of your Immich, it only shows what would be kept. **It was never tried on a real iPhone.** How to
+install it, and what to know first: [docs/web.md](docs/web.md) (in French).
+
 ## Development
 
 Java 21 and the Android SDK. The other documents are in French.
@@ -171,11 +177,12 @@ Java 21 and the Android SDK. The other documents are in French.
 ./gradlew test verifyRoborazziDebug    # engine, screens and their look, without a phone
 ./gradlew lintRelease assembleRelease  # Android Lint and unsigned APK
 ./gradlew assembleDev                  # test version, installed beside the real one, signed with a public key
+./gradlew -p web pages                 # web version (also needs Rust)
 ```
 
 Start with [CLAUDE.md](CLAUDE.md) (rules of the project) and [docs/reprise.md](docs/reprise.md) (where things stand), then
 [the engine](docs/moteur.md), [tests](docs/tests.md), [releases](docs/release.md), [ergonomics](docs/ergonomie.md),
-[mockups](docs/maquettes/README.md) and [what is left to do](TODO.md).
+[mockups](docs/maquettes/README.md), [the trial of a web version](docs/web.md) and [what is left to do](TODO.md).
 
 ## License
 
