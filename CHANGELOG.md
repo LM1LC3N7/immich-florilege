@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-30
+
 ### Ajouté
 - Préparation pendant la charge : un écran la propose, une seule fois, à l'accueil, après les premières séries triées. Avant, il fallait la
   trouver dans les options, et elle s'activait sans rien dire si les notifications étaient déjà autorisées. Sans un « Continuer », rien ne se fait.
