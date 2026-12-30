@@ -12,7 +12,7 @@ une grande photothèque, et renvoie ses journaux.
 ## Où en est-on (30 décembre 2026, version 0.7.5 en préparation)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
-- 0.7.5 : un écran pour chaque trophée gagné, et un « Bravo » après chaque OK des vidéos (demandés après l'essai de la 0.7.4).
+- 0.7.5 : un écran pour chaque trophée gagné, et un « Bravo » après chaque OK des vidéos, du ménage et des mois (demandés après l'essai de la 0.7.4).
 - 0.7.4 : approuvée par la personne, qui veut la proposer à tous. Trophées des vidéos, et première page des vidéos en double plus rapide (demandés après l'essai de la 0.7.3).
 - 0.7.3 : pré-version, essayée et approuvée par la personne sur sa photothèque. Elle avait vu de fausses copies de vidéos avec la 0.7.2, et rien ne fêtait la fin du ménage : des images des deux vidéos sont
   maintenant comparées ([moteur.md](moteur.md)), « Vidéos très proches » est nouveau, et la fin est un « Bravo ».

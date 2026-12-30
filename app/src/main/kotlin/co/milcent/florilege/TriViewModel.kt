@@ -868,11 +868,9 @@ class TriViewModel(
         val reward = if (clutter.isKept) gained.copy(photos = photos.size, isLookedOver = true) else gained
         tidying.won(reward)
         val after = tidying.state.value
-        // As after a series of photos: each page of videos takes time. At the end, all of it is told together.
-        if ((clutter.isVideo || reward.goal != null) && after?.isOver == false) {
-            val pages = after.won?.run ?: 1
-            mutableState.update { it.copy(reward = reward.copy(run = pages, trophies = emptySet())) }
-        }
+        // As after a series of photos. At the end, all of it is told together.
+        val shown = reward.copy(run = after?.won?.run ?: 1, trophies = emptySet()).takeIf { after?.isOver == false }
+        mutableState.update { it.copy(reward = shown) }
         celebrate(before)
         sending.send()
     }

@@ -90,7 +90,7 @@ internal fun TidyScreen(
     }
 }
 
-/** In the middle of it, only for something large: a trophy, or a goal. */
+/** After each page, as after a series. */
 @Composable
 private fun TidyReward(
     state: UiState,
@@ -110,9 +110,10 @@ private fun TidyReward(
     onHome = onHome,
 ) {
     // Something that has an end.
-    if (tidy.clutter.isVideo && tidy.finished) {
-        Text(pluralStringResource(R.plurals.tidy_pages, tidy.pages, tidy.pages))
-    } else if (tidy.clutter.isVideo) {
+    if (tidy.finished) {
+        // None when the search ends meanwhile: the next screen says so.
+        if (tidy.pages > 0) Text(pluralStringResource(R.plurals.tidy_pages, tidy.pages, tidy.pages))
+    } else {
         TidyProgress(tidy)
     }
 }
