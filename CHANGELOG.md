@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-30
+
 ### Ajouté
 - Plein écran, photos et vidéos : un bouton « i » montre les détails du fichier (date et heure, dimensions, poids, appareil, albums, nom). Il
   reste ouvert d'une photo à l'autre, pour comparer.
