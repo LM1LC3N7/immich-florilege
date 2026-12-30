@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Ajouté
 - Vidéos : les copies faites par une messagerie, les vidéos très courtes, les vieux enregistrements d'écran, celles reçues par message et les
   plus lourdes. On lance une vidéo avant de décider, et la meilleure version d'une copie reste toujours.
