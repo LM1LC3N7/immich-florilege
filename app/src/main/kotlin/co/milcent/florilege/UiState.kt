@@ -51,6 +51,8 @@ data class UiState(
     val towards: Map<Trophy, Float> = emptyMap(),
     /** What the last OK brought, until it was seen. */
     val reward: Reward? = null,
+    /** Trophies just won, each to be shown on the whole screen. */
+    val prizes: List<Trophy> = emptyList(),
     /** Scenes where the proposal was kept as it is. */
     val agreed: Int = 0,
     /** Scenes ready to be shown, the current one first. */

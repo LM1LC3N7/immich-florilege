@@ -81,6 +81,7 @@ class TapsTest {
                 shown = shown.renewed()
             },
             rewardSeen = { shown = shown.copy(reward = null) },
+            prizeSeen = { shown = shown.copy(prizes = shown.prizes.drop(1)) },
             retry = { done += "retry" },
             signOut = { done += "sign out" },
             share = { done += "share" },
@@ -248,6 +249,7 @@ class TapsTest {
                         rest()
                     }
                 ),
+            "prize" to (home.copy(prizes = listOf(Trophy.FIRST)) to {}),
             "reward" to (home.copy(reward = Reward(1, 9, 0, photo("z"), 9)) to { tap("Continuer le tri") }),
             "end" to (home.copy(waiting = emptyList()) to { tap("Continuer le tri") }),
             "album end" to
@@ -440,7 +442,7 @@ class TapsTest {
     fun `sorting, twice`() = twice(listOf("series", "scene", "last scene", "viewer"))
 
     @Test
-    fun `the end, twice`() = twice(listOf("reward", "end", "album end", "selection"))
+    fun `the end, twice`() = twice(listOf("reward", "prize", "end", "album end", "selection"))
 
     @Test
     fun `the rest, twice`() = twice(listOf("options", "sign out", "tidy menu", "tidy", "tidy end", "removed"))

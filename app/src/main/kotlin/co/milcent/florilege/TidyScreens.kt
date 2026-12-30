@@ -90,7 +90,7 @@ internal fun TidyScreen(
     }
 }
 
-/** In the middle of it, only for something large: a trophy, or a goal. */
+/** After each page, as after a series. */
 @Composable
 private fun TidyReward(
     state: UiState,
@@ -108,7 +108,15 @@ private fun TidyReward(
     onGoOn = actions.rewardSeen,
     onUndo = actions.backTidy,
     onHome = onHome,
-)
+) {
+    // Something that has an end.
+    if (tidy.finished) {
+        // None when the search ends meanwhile: the next screen says so.
+        if (tidy.pages > 0) Text(pluralStringResource(R.plurals.tidy_pages, tidy.pages, tidy.pages))
+    } else {
+        TidyProgress(tidy)
+    }
+}
 
 @Composable
 private fun TidyMenu(
@@ -432,16 +440,22 @@ private fun TidyPage(
                 }
             }
         } else {
-            val total = tidy.total?.coerceAtLeast(tidy.seen) ?: 0
-            if (total > 0) {
-                val seen = if (tidy.clutter.isVideo) R.plurals.videos_seen else R.plurals.tidy_seen
-                Text(pluralStringResource(seen, tidy.seen, tidy.seen, total))
-                LinearProgressIndicator({ tidy.seen / total.toFloat() }, Modifier.fillMaxWidth())
-            } else {
-                Text(stringResource(R.string.tidy_searching))
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
+            TidyProgress(tidy)
         }
+    }
+}
+
+/** How far the search is, which goes on while the person looks. */
+@Composable
+private fun TidyProgress(tidy: TidyState) {
+    val total = tidy.total?.coerceAtLeast(tidy.seen) ?: 0
+    if (total > 0) {
+        val seen = if (tidy.clutter.isVideo) R.plurals.videos_seen else R.plurals.tidy_seen
+        Text(pluralStringResource(seen, tidy.seen, tidy.seen, total))
+        LinearProgressIndicator({ tidy.seen / total.toFloat() }, Modifier.fillMaxWidth())
+    } else {
+        Text(stringResource(R.string.tidy_searching))
+        LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }
 

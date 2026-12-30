@@ -189,7 +189,11 @@
     <string name="series_lost">The connection was lost. I keep trying: you can go on with these sets.</string>
     <string name="not_saved">The phone is full: your last answers may be lost. Free some space, then go on.</string>
     <string name="reward_next">Go on</string>
-    <string name="reward_stop">That is enough for now</string>
+    <string name="prize_won">Well done, you won a new trophy!</string>
+    <plurals name="tidy_pages">
+        <item quantity="one">Only %1$d page left</item>
+        <item quantity="other">Only %1$d pages left</item>
+    </plurals>
     <plurals name="reward_photos">
         <item quantity="one">+%1$d photo sorted</item>
         <item quantity="other">+%1$d photos sorted</item>

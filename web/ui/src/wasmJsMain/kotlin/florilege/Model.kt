@@ -120,6 +120,7 @@ internal class Model(
             goBack = ::goBack,
             renew = ::renew,
             rewardSeen = { mutableState.update { it.copy(reward = null) } },
+            prizeSeen = { mutableState.update { it.copy(prizes = it.prizes.drop(1)) } },
             retry = ::search,
             signOut = ::signOut,
             share = { notYet() },
@@ -479,7 +480,10 @@ internal class Model(
             )
         }
         welcome(visits.sorted())
-        mutableState.update { it.copy(reward = reward(now, it, shown)).broughtBack() }
+        mutableState.update {
+            val reward = reward(now, it, shown)
+            it.copy(reward = reward.copy(trophies = emptySet()), prizes = it.prizes + reward.trophies).broughtBack()
+        }
         pace()
         sending.send()
     }

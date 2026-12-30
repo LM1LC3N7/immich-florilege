@@ -3,17 +3,22 @@ package co.milcent.florilege
 import android.graphics.Bitmap
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -27,13 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -53,6 +61,8 @@ internal fun RewardScreen(
     onGoOn: () -> Unit,
     onUndo: () -> Unit,
     onHome: () -> Unit,
+    /** Under what was won: how much is left. */
+    rest: @Composable () -> Unit = {},
 ) {
     BackHandler(onBack = onHome)
     var seen by remember(reward) { mutableStateOf(false) }
@@ -70,16 +80,63 @@ internal fun RewardScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                 ) {
                     Gains(reward, toTrash, picture) { if (isInside) Confetti(reward.sorted, reward.isLarge, season) }
+                    rest()
                 }
                 Visiting(visit)
             }
         }) {
             if (canGoBack) SmallButton(R.drawable.ic_undo, R.string.vote_back, Modifier.fillMaxWidth(), onUndo)
-            SmallButton(R.drawable.ic_home, R.string.reward_stop, Modifier.fillMaxWidth(), onHome)
+            SmallButton(R.drawable.ic_home, R.string.go_home, Modifier.fillMaxWidth(), onHome)
             // Last: the next OK comes at this place, and never under a button that means the opposite.
             BigButton(R.string.reward_next) { if (seen) onGoOn() }
         }
         if (!isInside) Confetti(reward.sorted, reward.isLarge, season)
+    }
+}
+
+/** A trophy that was just won, on the whole screen: the picture was a surprise until now. */
+@Composable
+internal fun PrizeScreen(
+    trophy: Trophy,
+    won: Int,
+    season: Season?,
+    onGoOn: () -> Unit,
+) {
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOOK)
+        seen = true
+    }
+    val goOn = { if (seen) onGoOn() }
+    BackHandler(onBack = goOn)
+    val size by animateFloatAsState(if (seen) 1f else 0.7f, spring(Spring.DampingRatioMediumBouncy))
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize()) {
+        Framed(content = { modifier ->
+            Column(
+                modifier.centered().fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(200.dp).scale(size).background(colors.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // As large as it is with the text of any size.
+                    val large = with(LocalDensity.current) { 96.dp.toSp() }
+                    Text(trophy.picture, Modifier.clearAndSetSemantics {}, fontSize = large)
+                }
+                News(stringResource(R.string.prize_won), TextAlign.Center)
+                Text(
+                    stringResource(trophy.title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Text(stringResource(R.string.trophies, won, Trophy.entries.size), color = colors.onSurfaceVariant)
+            }
+        }) { BigButton(R.string.reward_next, onClick = goOn) }
+        Confetti(trophy.ordinal, isLarge = true, season)
     }
 }
 
