@@ -22,14 +22,21 @@ internal class WaitingScenes(
     private var ofSelection = selectionStore()
     private val current get() = if (state.value.selection == null) all else ofSelection
 
+    /**
+     * What was last to be written in each: the disk may be late, and would bring back what was answered or put aside by a
+     * new order.
+     */
+    private val latest = HashMap<WaitingStore, Found>()
+
     /** Those of the state. */
     val found: Found get() = state.value.let { Found(it.waiting, it.later, it.changes) }
 
-    fun load(): Found = current.load()
+    fun load(): Found = latest[current] ?: current.load()
 
     fun save() {
         val found = found
         val store = current
+        latest[store] = found.withoutOldChanges()
         writer.launch {
             try {
                 store.save(found)
@@ -41,6 +48,7 @@ internal class WaitingScenes(
 
     /** Of the whole library, only what the person corrected stays. */
     fun saveCorrected() {
+        latest[all]?.let { latest[all] = it.corrected() }
         writer.launch {
             try {
                 all.save(all.load().corrected())
@@ -52,10 +60,12 @@ internal class WaitingScenes(
 
     /** The selection of the options is another one. */
     fun newSelection() {
+        latest -= ofSelection
         ofSelection = selectionStore()
     }
 
     fun clear() {
+        latest.clear()
         all.clear()
         ofSelection.clear()
     }

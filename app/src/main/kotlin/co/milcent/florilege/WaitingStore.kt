@@ -84,6 +84,12 @@ data class Found(
 ) {
     /** Only the scenes where the person changed something. */
     fun corrected() = copy(next = next.filter { it.key in changes }, later = later.filter { it.key in changes })
+
+    /** Without what was changed in scenes that are gone. */
+    fun withoutOldChanges(): Found {
+        val keys = (next + later).mapTo(HashSet()) { it.key }
+        return copy(changes = changes.filterKeys { it in keys })
+    }
 }
 
 /** The scenes found and not answered yet, so that the next start has something to show at once. */
@@ -112,13 +118,12 @@ class WaitingStore(
 
     @Throws(IOException::class)
     fun save(found: Found) {
-        val keys = (found.next + found.later).mapTo(HashSet()) { it.key }
         val waiting =
             Waiting(
                 version,
                 found.next.map(::WaitingScene),
                 found.later.map(::WaitingScene),
-                found.changes.filterKeys { it in keys },
+                found.withoutOldChanges().changes,
             )
         val out = file.startWrite()
         try {

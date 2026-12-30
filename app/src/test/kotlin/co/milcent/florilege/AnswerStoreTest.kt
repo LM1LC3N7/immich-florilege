@@ -106,7 +106,7 @@ class AnswerStoreTest {
         val session =
             Session(
                 listOf(answer.copy(day = 100), answer.copy(photos = listOf("c"), day = 94), answer.copy(day = 93)),
-                rules = 2,
+                rules = AnswerStore.RULES,
             )
         assertEquals(listOf(1, 0, 0, 0, 0, 0, 2), session.week(100))
         AnswerStore(context).save(session)
