@@ -85,6 +85,19 @@ class CompositionTest {
         assertEquals("a close-up", 1.0, placement(listOf(FaceBox(0.1, 0.0, 0.9, 0.95))), 0.0)
     }
 
+    @Test
+    fun `a face needs room in front of its eyes`() {
+        fun at(
+            x: Double,
+            turn: Double,
+        ) = placement(listOf(FaceBox(x - 0.1, 0.3, x + 0.1, 0.5)), turn)
+        assertEquals("looks into the picture", 1.0, at(0.33, 0.6), 0.0)
+        assertTrue("looks out of it", at(0.33, -0.6) < 0.6)
+        assertEquals("the same on the other side", at(0.33, -0.6), at(0.67, 0.6), 1e-9)
+        assertEquals("in the middle, both ways are fine", 1.0, at(0.5, 0.9), 0.0)
+        assertEquals("hardly turned", 1.0, at(0.67, 0.15), 0.0)
+    }
+
     /** Details in a disc, on a plain wall. */
     private fun disc(
         x: Int,

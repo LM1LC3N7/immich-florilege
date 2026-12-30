@@ -301,7 +301,10 @@ class Simulation(
                 val scenes = Grouping.scenes(shots).filter { it.size > 1 }
                 Compared(
                     photoIds = group.mapTo(HashSet()) { it.id },
-                    scenes = scenes.map { scene -> ranking.advise(scene.map { readFaces(it) }.map(::known)) },
+                    scenes =
+                        scenes.map { scene ->
+                            ranking.advise(Grouping.withSameFaces(scene).map { readFaces(it) }.map(::known))
+                        },
                     allRead = shots.size == group.size,
                     listed = listed,
                     apart = Grouping.apart(shots),

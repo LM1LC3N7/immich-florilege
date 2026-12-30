@@ -241,7 +241,7 @@
     <string name="composition_fine">no clear fault</string>
     <string name="composition_flawed">could be better</string>
     <string name="flaw_framing">something is cut by the edge</string>
-    <string name="flaw_placement">face too low or too far aside</string>
+    <string name="flaw_placement">face too low, too far aside, or looking out of the picture</string>
     <string name="flaw_level">leaning horizon</string>
     <string name="flaw_balance">unbalanced picture</string>
     <string name="trash_title">Using the trash</string>
@@ -257,6 +257,11 @@
     <string name="update_lost">No answer for now. Check the connection.</string>
     <string name="series_varied">. Different expressions: keep two if you like both</string>
     <string name="verdict_album">Kept: it is in one of your albums</string>
+    <string name="verdict_album_name">“%1$s”</string>
+    <plurals name="verdict_albums">
+        <item quantity="one">Kept: it is in the album %1$s</item>
+        <item quantity="other">Kept: it is in the albums %1$s</item>
+    </plurals>
     <plurals name="trash_note_days">
         <item quantity="one">Photos you don’t keep go to the Immich trash: you have %1$d day to take them back.</item>
         <item quantity="other">Photos you don’t keep go to the Immich trash: you have %1$d days to take them back.</item>
@@ -522,7 +527,7 @@
     <string name="how_best">I look for the best one</string>
     <string name="how_best_text">I rate each photo against the others of the same set. A baby who sleeps in all the photos takes no points from any. Here is what counts, from the most to the least:</string>
     <string name="how_best_text_phone">I rate each photo against the others of the same set. Without Immich I don’t see faces, so sharpness counts for more. Here is what counts, from the most to the least:</string>
-    <string name="how_best_more">Composition means a level horizon, a whole subject and a balanced picture. I only look for these faults: I cannot tell whether a photo is beautiful. For one set, tap “Show the app’s choice”.</string>
+    <string name="how_best_more">Composition means a level horizon, a whole subject, room in front of the eyes and a balanced picture. I only look for these faults: I cannot tell whether a photo is beautiful. For one set, tap “Show the app’s choice”.</string>
     <string name="how_weight">%1$d%%</string>
     <string name="how_doubt">When in doubt, I keep</string>
     <string name="how_doubt_text">A photo that is a favorite, rated, edited or has a caption never goes to the trash. An album keeps its memory too: the photo that stays takes the place of the other. I keep more photos of people who are rarely seen. When two photos are equally good, I write “To check”: you decide. And everything can be taken back from the trash.</string>

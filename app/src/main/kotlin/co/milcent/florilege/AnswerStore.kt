@@ -441,7 +441,7 @@ class AnswerStore(
 
     companion object {
         /** To raise when the engine puts photos together that it left apart before. */
-        const val RULES = 2
+        const val RULES = 3
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

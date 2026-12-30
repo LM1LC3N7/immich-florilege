@@ -70,8 +70,9 @@ class ModelFaceReader : FaceReader {
         return FaceReading(
             eyesOpen = 1.0 - (values[BLINK_LEFT] + values[BLINK_RIGHT]) / 2,
             smile = (values[SMILE_LEFT] + values[SMILE_RIGHT]) / 2.0,
-            frontal = frontal(points),
+            frontal = 1 - abs(aside(points)),
             sharpness = sharpness(image, points),
+            turn = aside(points) * upright(points),
         )
     }
 
@@ -118,15 +119,22 @@ class ModelFaceReader : FaceReader {
         return expressions.outputs.single()
     }
 
-    /** 1 when the nose is midway between the cheeks, 0 in profile. */
-    private fun frontal(points: Array<Pair<Double, Double>>): Double {
+    /** 0 when the nose is midway between the cheeks, near 1 when it is against the left one, -1 the right one. */
+    private fun aside(points: Array<Pair<Double, Double>>): Double {
         fun distance(
             a: Int,
             b: Int,
         ) = hypot(points[a].first - points[b].first, points[a].second - points[b].second)
         val right = distance(NOSE, RIGHT_CHEEK)
         val left = distance(NOSE, LEFT_CHEEK)
-        return 1 - abs(right - left) / (right + left).coerceAtLeast(1e-6)
+        return (right - left) / (right + left).coerceAtLeast(1e-6)
+    }
+
+    /** From cheek to cheek, how much goes along the picture: a head lying on its side looks up or down, not aside. */
+    private fun upright(points: Array<Pair<Double, Double>>): Double {
+        val dx = points[LEFT_CHEEK].first - points[RIGHT_CHEEK].first
+        val dy = points[LEFT_CHEEK].second - points[RIGHT_CHEEK].second
+        return dx / hypot(dx, dy).coerceAtLeast(1e-6)
     }
 
     /** Detail between the eyebrows and the mouth: no hair, no background. */

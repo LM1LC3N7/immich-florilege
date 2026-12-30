@@ -193,7 +193,7 @@ class ScreensTest {
             joinFamily = { done += "joinFamily" },
             leaveFamily = { done += "leaveFamily" },
             stayInFamily = { done += "stayInFamily" },
-            albumsOf = { if (it == "c0") listOf("Vacances", "Mamie") else emptyList() },
+            albumsOf = { places[it].orEmpty() },
             picture = { id, _ -> if (offline) null else solid?.invoke(id) ?: landscape(id) },
         )
 
@@ -246,6 +246,9 @@ class ScreensTest {
         canvas.drawOval(150f, 190f, 620f, 480f, paint)
         return bitmap
     }
+
+    private val places =
+        mapOf("c0" to listOf("Vacances", "Mamie"), "b" to listOf("Noël 2023"), "c" to listOf("Vacances", "Mamie"))
 
     private fun show(state: UiState) {
         shown = state
@@ -954,6 +957,27 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Composition, aucun défaut net").assertExists()
         compose.onNodeWithContentDescription("Regard", substring = true).assertDoesNotExist()
         save("18-detail")
+    }
+
+    @Test
+    fun `a photo kept for its album says which one`() {
+        val seen = Detail(Verdict.KEPT_ALBUM)
+        val scene =
+            advice.copy(
+                remove = emptySet(),
+                details =
+                    mapOf(
+                        "a" to Detail(Verdict.BEST),
+                        "b" to seen,
+                        "c" to seen,
+                    ),
+            )
+        showSeries(
+            UiState(signedIn = true, waiting = listOf(scene), finished = true, alwaysExplain = true),
+        )
+        open()
+        compose.onNodeWithText("Gardée : elle est dans l’album « Noël 2023 »").assertExists()
+        compose.onNodeWithText("Gardée : elle est dans les albums « Vacances », « Mamie »").assertExists()
     }
 
     @Test

@@ -73,7 +73,8 @@ seule la copie exacte, ou réduite avec 90 % des mots, est une photo de trop.
 
 Les copies d'une même image comptent pour une seule photo, représentée par le plus grand fichier. Une version
 réduite (moins de 2 Mpx, au moins 4 fois plus petite) ou un fichier au moins 3 fois plus léger est une copie quelle que soit sa date : elle ne coupe donc
-plus en deux la scène de son original.
+plus en deux la scène de son original. Un même nom avec un numéro d'appareil (`DSC_0110`) et les mêmes dimensions aussi, même si la date a changé :
+un appareil donne un autre nom à une autre prise. L'image doit toujours se ressembler autant.
 
 **Couleurs retouchées** (`isRetouched`) : la même image à une autre date n'est réunie que si Immich la reconnaît **et** que tout
 le détail est à sa place (97 % des morceaux, ressemblance de 0,8). Mesuré sur 6 images : au moins 100 % et 0,86 avec les
@@ -113,7 +114,7 @@ mesurée sur des versions de même taille : une image réduite paraît plus nett
 
 ### Composition
 
-`Composition` mesure quatre choses sur l'aperçu, sans modèle ni réseau :
+La composition mesure cinq choses sur l'aperçu, sans réseau. Celles du visage viennent du modèle des visages ; les autres, des pixels :
 
 - **Horizon** : angle de la plus longue ligne presque horizontale (transformée de Hough, ±12°), si elle couvre au
   moins un tiers de l'image. Il est comparé à la photo la plus droite de la scène : un mur vu de biais penche
@@ -122,6 +123,9 @@ mesurée sur des versions de même taille : une image réduite paraît plus nett
   photos et entière sur au moins une ; sinon c'est sans doute un morceau de décor.
 - **Place du visage** : trop bas, collé en haut ou sur un côté. Au centre ou sur un tiers, c'est pareil : le style
   n'est pas jugé.
+- **Place devant le regard** : une tête nettement tournée doit avoir plus de vide devant elle que derrière. Le sens vient de la place du nez
+  entre les joues, déjà connue : aucun calcul de plus. De face, au centre, ou à plusieurs qui se regardent, rien n'est compté. Elle est dans
+  le même critère que la place du visage : la pire des deux compte.
 - **Équilibre** : où sont les détails. Tous d'un côté, ou nombreux le long des bords (donc coupés), la note baisse. Toujours
   mesurable, il est comparé à la photo la mieux équilibrée de la scène.
 
@@ -130,8 +134,23 @@ Ce sont des défauts, mesurés **par rapport aux autres photos de la scène** : 
 
 Pas mesuré : nombre impair d'éléments, spirale, tiers stricts, lignes de fuite, symétrie, cadre dans le cadre, profondeur, accord des couleurs,
 portrait en pied, à mi-jambe ou à la taille. Ce sont des styles, presque identiques entre deux photos d'une même scène ; les portraits
-demanderaient de reconnaître un corps, donc un modèle de plus sur le téléphone. Piste : la place devant le regard, et la recherche
-d'Immich par le sens, limitée au moment de la scène, qui ne coûte rien au téléphone. À mesurer avant de s'y fier.
+demanderaient de reconnaître un corps, donc un modèle de plus sur le téléphone.
+
+**La recherche d'Immich par le sens ne sait pas juger.** Mesuré le 30 décembre 2026 avec `ViT-B-16-SigLIP2__webli` (d'office en 4.0) : 80 photos
+publiques (picsum.photos), chacune comparée à elle-même abîmée. Part des cas où la photo intacte est classée devant, 50 % étant le hasard :
+
+| Phrase cherchée | Penchée de 6° | Décalée à droite / à gauche | Sujet trop bas | Floue | Sombre |
+|---|---|---|---|---|---|
+| « a beautiful, well composed photo » | 52 | 49 / 65 | 32 | 6 | 49 |
+| « a photo with good composition, subject well framed » | 52 | 34 / 40 | 41 | 29 | 69 |
+| « a badly framed photo » (la moins proche devant) | 64 | 51 / 54 | 61 | 92 | 36 |
+
+Seul le flou est vu, et la phrase « belle photo » préfère la photo floue. Les mesures de l'application le voient déjà mieux. Le modèle d'Immich sert donc
+à trouver des sujets (pense-bête, personnes), pas à choisir entre deux photos. Une recherche n'en donnerait d'ailleurs que l'ordre, sans note.
+
+**Même image, même note.** Immich cherche les visages dans chaque fichier, séparément : dans deux versions d'une photo, il peut en voir un de plus, ou en
+placer un contre le bord. La composition passait alors de 100 à 45 (signalé le 30 décembre 2026). `Grouping.withSameFaces` donne les mêmes
+visages aux photos qui montrent la même image, avant de lire les yeux et les sourires.
 
 Son poids est de 0,20 avec des visages. Elle départage des photos nettes, ne rattrape pas des
 yeux fermés, et ne suffit jamais à elle seule à dire un retrait sûr.

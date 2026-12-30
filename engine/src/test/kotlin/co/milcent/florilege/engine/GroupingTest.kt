@@ -157,6 +157,37 @@ class GroupingTest {
         assertTrue(Grouping.isCopy(original, shot(received, picture(1, 320, 240))))
     }
 
+    @Test
+    fun `a camera gives another name to another shot, whatever became of the date`() {
+        val named = photo("a").copy(fileName = "DSC_0110.jpg")
+        val other = photo("b", 3_600.0).copy(fileName = "DSC_0110.JPG", fileSize = 2_900_000)
+        assertTrue(Grouping.isCopy(shot(named, image), shot(other, image)))
+        assertFalse("the counter started again", Grouping.isCopy(shot(named, image), shot(other, picture(2))))
+        val unnamed = other.copy(fileName = "image.jpg")
+        assertFalse(Grouping.isCopy(shot(named.copy(fileName = "image.jpg"), image), shot(unnamed, image)))
+    }
+
+    @Test
+    fun `the same picture gets the same mark, whatever faces the server saw in each file`() {
+        val seen = listOf(face(person = null))
+        val more = listOf(face(left = 0.31), FaceBox(0.0, 0.7, 0.2, 0.95))
+        val scene = listOf(shot(photo("a"), image, seen), shot(photo("b", 1.0), image, more))
+        val same = Grouping.withSameFaces(scene)
+        assertEquals(listOf(2, 2), same.map { it.faces.size })
+        assertEquals("the name is kept", listOf("anna", "anna"), same.map { it.faces[0].personId })
+
+        fun marks(shots: List<Shot>) =
+            Ranking()
+                .advise(shots.map { it.read(image) { _, _ -> reading() } })
+                .details.values
+                .map { it.score }
+        assertEquals("as it was", 2, marks(scene).distinct().size)
+        assertEquals(1, marks(same).distinct().size)
+
+        val another = shot(photo("c", 2.0), picture(2), seen)
+        assertEquals("another picture keeps its own", 1, Grouping.withSameFaces(scene + another)[2].faces.size)
+    }
+
     /** Thick strokes on a white sheet, laid on a dark table that shows all around. */
     private fun drawing(
         seed: Int,

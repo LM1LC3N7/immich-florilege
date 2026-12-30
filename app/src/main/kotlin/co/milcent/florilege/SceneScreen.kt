@@ -252,7 +252,7 @@ private fun SceneGrid(
                 if (areFiles) {
                     FileFacts(photo, albums, Modifier.padding(8.dp))
                 } else if (explain) {
-                    PhotoDetail(photo, advice)
+                    PhotoDetail(photo, advice, albums)
                 }
             }
         }

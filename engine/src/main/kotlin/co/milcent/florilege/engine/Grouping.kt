@@ -22,6 +22,9 @@ class Shot(
     /** The same shot, with more known of its photo. */
     fun of(photo: Photo) = Shot(photo, fingerprint, quality, faces, readings, text, composition, isPaper)
 
+    internal fun with(faces: List<FaceBox>) =
+        Shot(photo, fingerprint, quality, faces, text = text, composition = composition, isPaper = isPaper)
+
     /**
      * With the eyes and the smiles. They only serve to choose inside a scene, and reading them takes longer
      * than all the rest: do it once the scenes are known. The faces that do not count are left out.
@@ -82,6 +85,9 @@ object Grouping {
     private const val RETOUCHED_DETAILS = 0.97
     private const val SMALL = 2_000_000L
 
+    /** What a camera writes in a name: another shot has another one, whatever became of the date. Not "image" nor "photo 1". */
+    private val NUMBER = Regex("\\d{3}")
+
     /** From this ratio on, one is a reduced version, or at least a much poorer file. */
     const val UNLIKE_SIZES = 4
 
@@ -97,6 +103,39 @@ object Grouping {
         return link(pictures.keys.toList()).map { scene ->
             scene.flatMap(pictures::getValue).sortedBy { it.photo.takenAt }
         }
+    }
+
+    /**
+     * The server looks for faces in each file on its own: in two versions of one picture, it may see one more, or put it against
+     * the edge. The same picture gets the same faces, or its two versions would get two marks. To do before they are read.
+     */
+    fun withSameFaces(scene: List<Shot>): List<Shot> {
+        val views = mutableListOf<MutableList<Shot>>()
+        for (shot in scene) {
+            val same = views.firstOrNull { view -> view.all { isSameView(it, shot) } }
+            if (same != null) same += shot else views += mutableListOf(shot)
+        }
+        val faces = HashMap<String, List<FaceBox>>()
+        for (view in views.filter { it.size > 1 }) {
+            val all = mutableListOf<FaceBox>()
+            for (face in view.sortedByDescending { it.photo.pixels }.flatMap { it.faces }) {
+                val known = all.indexOfFirst { it.isOver(face) }
+                when {
+                    known < 0 -> all += face
+                    all[known].personId == null -> all[known] = all[known].copy(personId = face.personId)
+                }
+            }
+            view.forEach { faces[it.photo.id] = all }
+        }
+        return scene.map { shot -> faces[shot.photo.id]?.let(shot::with) ?: shot }
+    }
+
+    private fun isSameView(
+        a: Shot,
+        b: Shot,
+    ): Boolean {
+        val similarity = a.fingerprint.similarity(b.fingerprint)
+        return sameShape(a.photo, b.photo) && (looksSame(a, b, similarity) || isRetouched(a, b, similarity))
     }
 
     /** The shots, with the copies of one picture together. */
@@ -269,7 +308,8 @@ object Grouping {
         val stripped = pa.camera == null || pb.camera == null
         val sameInstant = abs(pa.takenAt - pb.takenAt) < 1_000
         return (resized && (stripped || sameInstant)) || (stripped && pa.camera != pb.camera) ||
-            (sameInstant && pa.stem == pb.stem) || isReduced(pa, pb) || isLighter(pa, pb)
+            (pa.stem == pb.stem && (sameInstant || (!resized && NUMBER.containsMatchIn(pa.stem)))) ||
+            isReduced(pa, pb) || isLighter(pa, pb)
     }
 
     private fun isLighter(
