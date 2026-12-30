@@ -1740,9 +1740,9 @@ class ScreensTest {
         val heavy = listOf(film("b0", 600, 3_400_000_000), film("b1", 300, 1_200_000_000), film("b2", 60, 400_000_000))
         shown = shown.copy(tidy = TidyState(Clutter.VIDEO_LARGE, heavy, finished = true))
         compose.onNodeWithText("Tout garder et continuer").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Photo 2").assertIsOn()
+        compose.onNodeWithContentDescription("Vidéo 2").assertIsOn()
         shown = shown.copy(tidy = shown.tidy?.copy(touched = setOf("b1")))
-        compose.onNodeWithContentDescription("Photo 2").assertIsOff()
+        compose.onNodeWithContentDescription("Vidéo 2").assertIsOff()
         compose.onNodeWithText("Mettre 1 vidéo à la corbeille").assertIsDisplayed()
         save("42-videos-lourdes")
     }

@@ -18,7 +18,8 @@ une grande photothèque, et renvoie ses journaux.
   avec le code d'Android ; sur GitHub Pages, elle ne fait que lire. Bonne sur un ordinateur, très lente sur Android quand le JIT est coupé (GrapheneOS). **Jamais essayée sur un vrai iPhone.** GitHub Pages est prêt, mais
   la personne doit l'activer.
 - 0.7.0 : vidéos, mois par mois, défi du jour. Ce qui a été cherché, repris ou laissé de côté est dans [recherche.md](recherche.md). Essayé
-  sur un Immich 4.0.1 de test avec quatre vidéos fabriquées ; **la lecture d'une vidéo n'a jamais été essayée sur un vrai téléphone**.
+  sur un Immich 4.0.1 de test avec quatre vidéos fabriquées, et sur émulateur (Android 15) : lecture, pause, copie mise à la corbeille puis
+  reprise. **La lecture d'une vidéo reste à essayer sur un vrai téléphone.** Les duels de la 0.6.3 sont retirés (peu pratiques sur un téléphone).
 - Accord donné le 29 décembre pour ces versions : lancer la CI, fusionner si tout est vert, publier **en pré-version** sans attendre, puis
   un message par version avec les essais à faire. Proposer une pré-version à tous reste un geste de la personne.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à

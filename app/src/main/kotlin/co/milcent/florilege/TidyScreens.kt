@@ -377,6 +377,7 @@ private fun TidyTile(
             modifier = Modifier.toggleable(isKept, role = Role.Checkbox) { onToggle() },
             // Where all is kept, only what goes is marked.
             isMarked = !tidy.clutter.isKept || !isKept,
+            called = if (photo.isVideo) R.string.film_name else R.string.photo_name,
         )
         val photoName = stringResource(R.string.photo_name, number)
         val name =
@@ -451,8 +452,9 @@ private fun GridPhoto(
     isPale: Boolean = !isKept,
     modifier: Modifier,
     isMarked: Boolean = true,
+    called: Int = R.string.photo_name,
 ) {
-    val name = stringResource(R.string.photo_name, number)
+    val name = stringResource(called, number)
     Box(
         Modifier
             .aspectRatio(1f)

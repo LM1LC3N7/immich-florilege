@@ -735,6 +735,7 @@
     <string name="tidy_keep_page">Tout garder et continuer</string>
     <string name="tidy_undo_page">Revenir sur la page d’avant</string>
     <string name="film_name">Vidéo %1$d</string>
+    <string name="film_position">Vidéo %1$d sur %2$d</string>
     <string name="film_watch">Voir la vidéo %1$d</string>
     <string name="film_play">Lire</string>
     <string name="film_pause">Mettre en pause</string>

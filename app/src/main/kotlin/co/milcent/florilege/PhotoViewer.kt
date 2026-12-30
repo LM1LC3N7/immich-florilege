@@ -229,7 +229,8 @@ private fun Viewer(
                     Text((if (isKept) "✓ " else "") + stringResource(words(id)))
                 }
             }
-            Arrows(pager, stringResource(R.string.viewer_position, photo + 1, advice.photos.size))
+            val place = if (advice.photos[photo].isVideo) R.string.film_position else R.string.viewer_position
+            Arrows(pager, stringResource(place, photo + 1, advice.photos.size))
         }
     }
     FullScreen({ onClose(scene) }, photos, position, controls)
