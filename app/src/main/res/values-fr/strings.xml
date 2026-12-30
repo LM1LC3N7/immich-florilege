@@ -718,4 +718,84 @@
     <string name="family_rights">Pour cela, l’application a besoin de nouveaux droits.</string>
     <string name="family_lost">Immich ne répond pas. Vérifiez la connexion.</string>
     <string name="family_gone">L’album choisi n’est plus partagé avec vous, ou ses commentaires sont désactivés. Choisissez-en un autre.</string>
+    <string name="videos_title">Vidéos</string>
+    <string name="videos_home">En double, trop courtes, les plus lourdes</string>
+    <string name="videos_copies">Vidéos en double</string>
+    <string name="videos_copies_text">Souvent une copie faite par une messagerie. La meilleure version reste toujours.</string>
+    <string name="videos_short">Vidéos très courtes</string>
+    <string name="videos_short_text">Moins de trois secondes : souvent filmées par erreur</string>
+    <string name="videos_screens">Enregistrements d’écran</string>
+    <string name="videos_screens_text">Ceux de plus d’un mois</string>
+    <string name="videos_received">Vidéos reçues par message</string>
+    <string name="videos_received_text">Celles de plus de six mois</string>
+    <string name="videos_large">Les vidéos les plus lourdes</string>
+    <string name="videos_large_text">Tout reste, sauf ce que vous choisissez. C’est ici que l’on gagne le plus de place.</string>
+    <string name="videos_spared">Les favorites ne sont jamais proposées. Sauf pour les doubles et les plus lourdes, les vidéos rangées dans un album ou avec une personne reconnue par Immich non plus.</string>
+    <string name="videos_other">Voir les autres vidéos</string>
+    <string name="videos_wait">La durée, le poids et le nom de vos vidéos sont comparés.</string>
+    <string name="videos_touch">Touchez les vidéos à garder. Les autres iront à la corbeille. Le triangle les lance.</string>
+    <string name="videos_keep_all">Garder toutes ces vidéos</string>
+    <string name="videos_better">Reste : %1$s</string>
+    <string name="tidy_touch_going">Tout reste. Touchez seulement ce qui peut partir à la corbeille.</string>
+    <string name="tidy_keep_page">Tout garder et continuer</string>
+    <string name="tidy_undo_page">Revenir sur la page d’avant</string>
+    <string name="film_name">Vidéo %1$d</string>
+    <string name="film_watch">Voir la vidéo %1$d</string>
+    <string name="film_play">Lire</string>
+    <string name="film_pause">Mettre en pause</string>
+    <string name="film_place">Position dans la vidéo</string>
+    <string name="film_trouble">Cette vidéo ne peut pas être lue ici. Elle peut l’être dans Immich.</string>
+    <string name="months_title">Mois par mois</string>
+    <string name="months_home">Revoir ses photos, un mois à la fois</string>
+    <string name="months_text">Revoyez les photos d’un mois. Tout reste, sauf ce que vous touchez.</string>
+    <string name="months_none">Aucun mois à revoir pour l’instant.</string>
+    <string name="months_any">Un mois au hasard</string>
+    <string name="months_next">Un autre mois</string>
+    <string name="months_all">Voir les mois</string>
+    <string name="months_over">%1$s, c’est fait !</string>
+    <string name="months_is_done">Terminé</string>
+    <string name="months_is_left">À revoir</string>
+    <string name="challenge_title">Le défi du jour</string>
+    <plurals name="challenge_sort">
+        <item quantity="one">Trier %1$,d photo</item>
+        <item quantity="many">Trier %1$,d de photos</item>
+        <item quantity="other">Trier %1$,d photos</item>
+    </plurals>
+    <string name="challenge_space">Gagner %1$s de place</string>
+    <string name="challenge_month">Revoir un mois jusqu’au bout</string>
+    <plurals name="challenge_tidy">
+        <item quantity="one">Enlever %1$,d photo ou vidéo grâce au ménage</item>
+        <item quantity="many">Enlever %1$,d de photos ou vidéos grâce au ménage</item>
+        <item quantity="other">Enlever %1$,d photos ou vidéos grâce au ménage</item>
+    </plurals>
+    <string name="challenge_won">Défi relevé ! Le prochain arrive demain.</string>
+    <string name="trophy_one_month">Un premier mois revu</string>
+    <string name="trophy_twelve_months">12 mois revus</string>
+    <string name="trophy_challenges">7 défis relevés</string>
+    <string name="trophy_challenges_large">30 défis relevés</string>
+    <plurals name="videos_ok">
+        <item quantity="one">Mettre %1$d vidéo à la corbeille</item>
+        <item quantity="many">Mettre %1$d vidéos à la corbeille</item>
+        <item quantity="other">Mettre %1$d vidéos à la corbeille</item>
+    </plurals>
+    <plurals name="videos_seen">
+        <item quantity="one">%1$,d vidéo regardée sur %2$,d</item>
+        <item quantity="many">%1$,d vidéos regardées sur %2$,d</item>
+        <item quantity="other">%1$,d vidéos regardées sur %2$,d</item>
+    </plurals>
+    <plurals name="tidy_gone">
+        <item quantity="one">%1$,d de moins, et %2$s de place gagnée</item>
+        <item quantity="many">%1$,d de moins, et %2$s de place gagnée</item>
+        <item quantity="other">%1$,d de moins, et %2$s de place gagnée</item>
+    </plurals>
+    <plurals name="months_done">
+        <item quantity="one">%1$,d mois revu sur %2$,d</item>
+        <item quantity="many">%1$,d mois revus sur %2$,d</item>
+        <item quantity="other">%1$,d mois revus sur %2$,d</item>
+    </plurals>
+    <plurals name="months_home_done">
+        <item quantity="one">%1$,d mois revu</item>
+        <item quantity="many">%1$,d mois revus</item>
+        <item quantity="other">%1$,d mois revus</item>
+    </plurals>
 </resources>

@@ -68,6 +68,10 @@ them in pairs: tap the one you prefer, or keep both.
 - **Clean up**: old screenshots, receipts, photos entirely blurred or black, pictures received by message with a few words on them (jokes,
   wishes). Tap the ones to keep. With the smart search and the text recognition of Immich turned on, also the photos taken as a reminder:
   price tags, screens, car parks, whiteboards.
+- **Videos**: copies made by a messaging app (the better one stays), very short ones, old screen recordings, those received by message, and
+  the largest ones, where most of the space is. The triangle plays a video before you decide.
+- **Month by month**: all the photos of a month, a page at a time. Everything stays, unless you touch it.
+- **Today’s challenge**: one small thing to do, different each day. Nothing is lost if you skip it.
 - **Your figures** (photos sorted, space saved, trophies) come back by themselves if you install the app again, or sort on a second
   phone with the same account.
 - **With the family** (Trophies > “With the family”): everyone can show their figures to the others, in an Immich album you already share.

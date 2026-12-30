@@ -150,10 +150,11 @@ internal fun PhotoViewer(
     /** For photos that are not to be kept or not: on the only button, for each one. */
     words: ((id: String) -> Int)? = null,
     trouble: Int? = null,
+    films: Films? = null,
     onClose: (scene: Int) -> Unit,
 ) = DarkTheme {
     LightSystemIcons()
-    Viewer(series, first, kept, toTrash, picture, onToggle, words, trouble, onClose)
+    Viewer(series, first, kept, toTrash, picture, onToggle, words, trouble, films, onClose)
 }
 
 @Composable
@@ -166,6 +167,7 @@ private fun Viewer(
     onToggle: (Advice, String) -> Unit,
     words: ((id: String) -> Int)?,
     trouble: Int?,
+    films: Films?,
     onClose: (scene: Int) -> Unit,
 ) {
     val pages = remember(series) { series.flatMapIndexed { s, scene -> scene.photos.indices.map { s to it } } }
@@ -190,6 +192,10 @@ private fun Viewer(
     val photos: @Composable (Modifier) -> Unit = { modifier ->
         Slides(pager, zoom, { pages[it].let { (s, p) -> series[s].photos[p].id } }, modifier) { page ->
             val (s, p) = pages[page]
+            val shown = series[s].photos[p]
+            if (shown.isVideo) {
+                return@Slides FilmPage(shown, p + 1, page == pager.settledPage, films, picture)
+            }
             val before = if (s > 0 && p == 0) Modifier.sceneBorder(border) else Modifier
             ZoomablePhoto(series[s].photos[p].id, p + 1, zoom, picture, before)
         }

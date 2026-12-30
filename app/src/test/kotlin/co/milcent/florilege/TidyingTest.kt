@@ -20,6 +20,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 
 class TidyingTest {
     @get:Rule
@@ -65,11 +66,49 @@ class TidyingTest {
     fun `a photo found twice is shown once`() =
         runBlocking {
             val log = PhotoLog(File(folder.root, "log"))
-            val tidying = Tidying(this, awake = {}, isTaken = { false }, cleared = { log }, onFailure = {})
-            tidying.open(Clutter.REMINDERS, Cleaning(source) { null })
+            val tidying = Tidying(this, awake = {}, isTaken = { _, _ -> false }, cleared = { log }, onFailure = {})
+            tidying.open(Clutter.REMINDERS, Cleaning(source, { null }))
             val state = withTimeout(10_000) { tidying.state.first { it?.finished == true } }
             assertEquals(listOf("tag", "both", "screen"), state!!.found.map { it.id })
             assertTrue("blank" in log)
+            tidying.close()
+        }
+
+    /** What stays is remembered here alone: it can still be compared with others. */
+    @Test
+    fun `in a month all stays but what is touched, and the page can come back`() =
+        runBlocking {
+            val log = PhotoLog(File(folder.root, "log"))
+            val month = YearMonth.of(2020, 6)
+            val photos = listOf("a", "b", "c").map { Photo(it, "$it.jpg", 0, 10, 10, fileSize = 100) }
+            val ofMonth =
+                object : PhotoSource by source {
+                    override fun month(
+                        month: YearMonth,
+                        place: Place,
+                        size: Int,
+                    ) = ClutterPage(photos, null, 3)
+
+                    override fun count(month: YearMonth) = 3
+                }
+            val tidying = Tidying(this, awake = {}, isTaken = { _, _ -> false }, cleared = { log }, onFailure = {})
+
+            suspend fun open(again: Boolean): TidyState {
+                tidying.open(Clutter.MONTH, Cleaning(ofMonth, { null }, month), month, again)
+                return withTimeout(10_000) { tidying.state.first { it?.finished == true } }!!
+            }
+            val state = open(again = false)
+            assertEquals(setOf("a", "b", "c"), state.kept)
+            tidying.toggle("b")
+            assertEquals(photos to setOf("a", "c"), tidying.accept(state.page))
+            assertTrue(tidying.state.value!!.isOver)
+            assertEquals(1 to 100L, tidying.state.value!!.run { gone to goneBytes })
+            assertEquals(listOf(true, false, true), photos.map { it.id in log })
+            assertEquals(photos, tidying.goBack())
+            assertEquals(photos, tidying.state.value!!.page)
+            assertEquals(0, tidying.state.value!!.gone)
+            assertEquals(listOf("b"), open(again = false).found.map { it.id })
+            assertEquals(photos, open(again = true).found)
             tidying.close()
         }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.time.YearMonth
 
 /** The albums and the years to choose from, without the albums already looked through. */
 internal class Albums(
@@ -40,6 +41,23 @@ internal class Albums(
             } catch (e: IOException) {
                 // The calendar does without.
                 journal.log("Years not read", e)
+            }
+        }
+    }
+
+    /** For the sorting month by month. */
+    fun showMonths() {
+        val source = library.source() ?: return
+        state.update { it.copy(monthsLost = false) }
+        scope.launch {
+            try {
+                val months = withContext(Dispatchers.IO) { source.months() }
+                // The one of today is not over: more photos will join it.
+                val past = months.filterValues { it > 0 }.keys.filter { it < YearMonth.now() }
+                state.update { it.copy(months = past.sortedDescending()) }
+            } catch (e: IOException) {
+                journal.log("Months not read", e)
+                state.update { it.copy(monthsLost = true) }
             }
         }
     }

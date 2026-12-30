@@ -105,12 +105,15 @@ class TapsTest {
             leaveTidy = { shown = shown.copy(tidy = null) },
             keepTidy = {
                 done += "keep $it"
-                shown = shown.copy(tidy = shown.tidy?.copy(kept = setOf(it)))
+                shown = shown.copy(tidy = shown.tidy?.copy(touched = setOf(it)))
             },
             acceptTidy = { page ->
                 done += "tidy OK"
                 shown = shown.copy(tidy = shown.tidy?.let { it.copy(found = it.found.drop(page.size), last = 12) })
             },
+            showMonths = {},
+            tidyMonth = {},
+            films = Films { null },
             backTidy = {
                 done += "tidy undo"
                 shown = shown.copy(tidy = shown.tidy?.let { it.copy(found = photos("w${done.size}", 12) + it.found) })
@@ -205,7 +208,7 @@ class TapsTest {
         family: FamilyState,
         more: () -> Unit = {},
     ) = home.copy(family = family) to {
-        tap("Trophées : 0 sur 21")
+        tap("Trophées : 0 sur 25")
         tap("En famille")
         more()
     }
@@ -284,7 +287,7 @@ class TapsTest {
                 (
                     home.copy(tidy = TidyState(Clutter.BLURRED, finished = true, last = 12)) to { tap("Ménage") }
                 ),
-            "trophies" to (home to { tap("Trophées : 0 sur 21") }),
+            "trophies" to (home to { tap("Trophées : 0 sur 25") }),
             "family" to (family(FamilyState(albums = listOf(SharedAlbum("1", "Famille", 3))))),
             "family scores" to (family(FamilyState(isOn = true, me = "1", scores = listOf(score)))),
             "family question" to

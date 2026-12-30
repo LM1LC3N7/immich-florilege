@@ -17,13 +17,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.YearMonth
 
-/** The cleaning on screen: every photo goes unless it is touched. */
+/** The cleaning on screen: every photo goes unless it is touched, or the other way round, see [Clutter.isKept]. */
 data class TidyState(
     val clutter: Clutter,
     /** Found and not answered yet. */
     val found: List<Photo> = emptyList(),
-    val kept: Set<String> = emptySet(),
+    val touched: Set<String> = emptySet(),
     val finished: Boolean = false,
     val connectionLost: Boolean = false,
     /** Photos of the last OK, which can be taken back; 0 when there is none. */
@@ -31,11 +32,28 @@ data class TidyState(
     /** Photos gone through, out of [total] when the server tells it. */
     val seen: Int = 0,
     val total: Int? = null,
+    /** For [Clutter.MONTH]. */
+    val month: YearMonth? = null,
+    /** What stays in the place of a copy, by the identifier of the copy. */
+    val better: Map<String, Photo> = emptyMap(),
+    /** Since it was opened. */
+    val gone: Int = 0,
+    val goneBytes: Long = 0,
 ) {
-    val page: List<Photo> get() = found.take(PAGE)
+    /** What is all kept is quickly looked over. */
+    val size: Int get() = if (clutter == Clutter.MONTH) PAGE * 2 else PAGE
+
+    val page: List<Photo> get() = found.take(size)
 
     /** Nothing more will join the page. */
-    val isReady: Boolean get() = found.size >= PAGE || (finished && found.isNotEmpty())
+    val isReady: Boolean get() = found.size >= size || (finished && found.isNotEmpty())
+
+    fun isKept(id: String): Boolean = (id in touched) != clutter.isKept
+
+    val kept: Set<String> get() = page.map { it.id }.filterTo(HashSet(), ::isKept)
+
+    /** All of it was gone through. */
+    val isOver: Boolean get() = finished && found.isEmpty() && !connectionLost
 
     companion object {
         /** Few enough to be looked at one by one. */
@@ -49,7 +67,7 @@ class Tidying(
     /** Returns once the app is on screen. */
     private val awake: suspend () -> Unit,
     /** Photos answered, or about to be in the scenes. */
-    private val isTaken: (String) -> Boolean,
+    private val isTaken: (Clutter, String) -> Boolean,
     /** Those that a closer look ruled out, today or another day. */
     private val cleared: (Clutter) -> PhotoLog,
     private val onFailure: (IOException) -> Unit,
@@ -57,16 +75,24 @@ class Tidying(
     private val mutableState = MutableStateFlow<TidyState?>(null)
     val state: StateFlow<TidyState?> = mutableState.asStateFlow()
 
-    private val done = ArrayDeque<List<Photo>>()
+    private class Answered(
+        val page: List<Photo>,
+        val gone: List<Photo>,
+    )
+
+    private val done = ArrayDeque<Answered>()
     private var search: Job? = null
 
     fun open(
         clutter: Clutter,
         cleaning: Cleaning,
+        month: YearMonth? = null,
+        /** What was kept another day is shown too. */
+        again: Boolean = false,
     ) {
         close()
-        mutableState.value = TidyState(clutter)
-        search = scope.launch { search(clutter, cleaning) }
+        mutableState.value = TidyState(clutter, month = month)
+        search = scope.launch { search(clutter, cleaning, again) }
     }
 
     fun close() {
@@ -75,7 +101,7 @@ class Tidying(
         mutableState.value = null
     }
 
-    fun toggle(id: String) = change { it.copy(kept = if (id in it.kept) it.kept - id else it.kept + id) }
+    fun toggle(id: String) = change { it.copy(touched = if (id in it.touched) it.touched - id else it.touched + id) }
 
     /** The page is answered; gives it, with what was kept of it. */
     fun accept(page: List<Photo>): Pair<List<Photo>, Set<String>>? {
@@ -83,22 +109,57 @@ class Tidying(
         // A second touch counts for nothing.
         if (page.isEmpty() || now.page != page) return null
         val ids = page.mapTo(HashSet()) { it.id }
-        done += page
+        val kept = now.kept
+        val gone = page.filter { it.id !in kept }
+        done += Answered(page, gone)
         if (done.size > UNDO) done.removeFirst()
-        change { it.copy(found = it.found.drop(page.size), kept = it.kept - ids, last = page.size) }
-        return page to now.kept.intersect(ids)
+        change {
+            it.copy(
+                found = it.found.drop(page.size),
+                touched = it.touched - ids,
+                last = page.size,
+                gone = it.gone + gone.size,
+                goneBytes = it.goneBytes + gone.sumOf { photo -> photo.fileSize },
+            )
+        }
+        if (now.clutter.isKept) remember(now.clutter, kept)
+        return page to kept
     }
 
-    /** The last page comes back, nothing kept in it. */
+    /** Seen, and to be kept: not shown there again, without saying anything of it to the rest of the app. */
+    private fun remember(
+        clutter: Clutter,
+        ids: Set<String>,
+    ) {
+        val log = cleared(clutter)
+        log.add(ids)
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { log.flush() }
+            } catch (e: IOException) {
+                onFailure(e)
+            }
+        }
+    }
+
+    /** The last page comes back, nothing touched in it. */
     fun goBack(): List<Photo>? {
-        val page = done.removeLastOrNull() ?: return null
-        change { it.copy(found = page + it.found, last = done.lastOrNull()?.size ?: 0) }
-        return page
+        val answered = done.removeLastOrNull() ?: return null
+        change {
+            it.copy(
+                found = answered.page + it.found,
+                last = done.lastOrNull()?.page?.size ?: 0,
+                gone = it.gone - answered.gone.size,
+                goneBytes = it.goneBytes - answered.gone.sumOf { photo -> photo.fileSize },
+            )
+        }
+        return answered.page
     }
 
     private suspend fun search(
         clutter: Clutter,
         cleaning: Cleaning,
+        again: Boolean,
     ) {
         var place = Place()
         var rest = FIRST_REST
@@ -106,20 +167,21 @@ class Tidying(
         var size = Cleaning.PAGE
         while (true) {
             awake()
-            state.first { it == null || it.found.size < TidyState.PAGE * 2 }
+            state.first { it == null || it.found.size < it.size * 2 }
             try {
                 if (state.value?.total == null) {
                     val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }
                     change { it.copy(total = total) }
                 }
-                val finds = cleaning.look(clutter, place, size, isCleared = log::contains, known = isTaken)
+                val finds =
+                    cleaning.look(clutter, place, size, isCleared = { !again && it in log }) { isTaken(clutter, it) }
                 // Seen another day: quickly on to where it stopped.
                 size = if (finds.wasKnown) LONG_PAGE else Cleaning.PAGE
                 withContext(Dispatchers.IO) {
                     log.add(finds.cleared)
                     log.flush()
                 }
-                val new = finds.photos.filterNot { isTaken(it.id) }
+                val new = finds.photos.filterNot { isTaken(clutter, it.id) }
                 val next = finds.next
                 rest = FIRST_REST
                 change {
@@ -130,6 +192,7 @@ class Tidying(
                         finished = next == null,
                         connectionLost = false,
                         seen = it.seen + finds.seen,
+                        better = it.better + finds.better,
                     )
                 }
                 place = next ?: return

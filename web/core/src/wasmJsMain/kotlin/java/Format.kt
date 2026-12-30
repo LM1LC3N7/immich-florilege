@@ -14,6 +14,7 @@ enum class TextStyle(
 
     /** Of a month alone. */
     FULL_STANDALONE("LLLL"),
+    SHORT_STANDALONE("LLL"),
 }
 
 /** The browser knows how each language writes a day. */

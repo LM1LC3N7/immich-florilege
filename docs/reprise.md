@@ -9,15 +9,16 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (30 décembre 2026, version 0.6.3)
+## Où en est-on (30 décembre 2026, version 0.7.0)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
 - 0.6.1 : proposée à tous. En pré-version, à essayer par la personne quand elle peut : 0.6.2 (chiffres gardés dans Immich, comparaison en
   famille) et 0.6.3 (duels, ménage plus étendu, visiteurs rares).
-- 0.6.4 : la version web ([web.md](web.md)) rejoint `main`, construite par la CI avec les fichiers d'Android. Elle met à la corbeille
+- 0.6.4, en pré-version : la version web ([web.md](web.md)) a rejoint `main`, construite par la CI avec les fichiers d'Android. Elle met à la corbeille
   avec le code d'Android ; sur GitHub Pages, elle ne fait que lire. Bonne sur un ordinateur, très lente sur Android quand le JIT est coupé (GrapheneOS). **Jamais essayée sur un vrai iPhone.** GitHub Pages est prêt, mais
   la personne doit l'activer.
-- Suite demandée : 0.7.0 (recherche : vidéos, tri au-delà des doublons).
+- 0.7.0 : vidéos, mois par mois, défi du jour. Ce qui a été cherché, repris ou laissé de côté est dans [recherche.md](recherche.md). Essayé
+  sur un Immich 4.0.1 de test avec quatre vidéos fabriquées ; **la lecture d'une vidéo n'a jamais été essayée sur un vrai téléphone**.
 - Accord donné le 29 décembre pour ces versions : lancer la CI, fusionner si tout est vert, publier **en pré-version** sans attendre, puis
   un message par version avec les essais à faire. Proposer une pré-version à tous reste un geste de la personne.
 - La clé de signature existe : la personne l'a créée sur son ordinateur avec `scripts/release/setup-signing.sh`, qui l'a envoyée à

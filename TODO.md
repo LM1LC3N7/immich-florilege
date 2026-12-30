@@ -16,6 +16,7 @@ Sur un vrai téléphone :
 
 - [ ] Essayer avec TalkBack et le texte au plus grand
 - [ ] Lecture unique des pixels : confirmer le gain sur le Pixel (moitié moins de temps sur un serveur)
+- [ ] Lire une vidéo depuis « Vidéos », en Wi-Fi et en 4G ; finir un mois ; relever un défi
 - [ ] Refaire l'essai avec une personne qui découvre, avec les cartes à glisser et l'adresse d'abord
 - [ ] Chiffres gardés dans Immich : réinstaller l'application et les retrouver. En famille : essayer à deux comptes
 - [ ] Photos du téléphone : essayer la corbeille, et vérifier que l'app Immich ne renvoie pas une photo retirée
@@ -53,6 +54,10 @@ Sur un vrai téléphone :
 - [ ] Personnes rares : mesurer le seuil de 30 photos, choisi à la main ; seules comptent les personnes nommées
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider
-- [ ] Vidéos en double
-- [ ] Mois terminés, photo du mois
+- [x] Vidéos en double, très courtes, reçues, les plus lourdes ; mois par mois ([docs/recherche.md](docs/recherche.md))
+- [ ] Vidéos : mesurer sur une vraie photothèque la part de fausses copies et de celles que la personne garde ; lecture d'une vidéo 4K
+- [ ] Vidéos dans la poche (noires, sans rien) : il faudrait lire la vidéo
+- [ ] Vidéos du téléphone sans Immich
+- [ ] Version web : vidéos et mois par mois
+- [ ] Photo du mois
 - [ ] Une fois le tri fini, un souvenir partagé : l'album des plus belles photos de l'année

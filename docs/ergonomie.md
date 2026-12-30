@@ -45,8 +45,9 @@ répond, comme un interrupteur, pour ne pas avoir à viser (demandé). Un second
 ## Donner envie
 Personne n'aime trier. Le jeu récompense donc ce qui est fait, sans jamais punir :
 - après chaque OK : un bravo, la plus belle photo gardée, les photos triées et la place gagnée, le chemin vers le palier ;
-- niveaux (`levels`) à chaque palier et 21 trophées (`Trophy`), dont l'image reste une surprise ;
-- jours de suite et OK d'affilée, affichés seulement à partir de deux.
+- niveaux (`levels`) à chaque palier et 25 trophées (`Trophy`), dont l'image reste une surprise ;
+- jours de suite et OK d'affilée, affichés seulement à partir de deux ;
+- un défi du jour, court et différent chaque jour ; un mois fini est fêté et coché dans le calendrier.
 
 Ce que l'on ne fait pas : perte de points, série « brisée », compte à rebours, bouton d'arrêt caché, notification (sauf celle
 des premières séries, une seule fois). « Ça suffit pour l'instant » est toujours là.
@@ -57,6 +58,9 @@ des premières séries, une seule fois). « Ça suffit pour l'instant » est tou
 - « Corbeille » est un bouton de l'accueil (décidé le 28 décembre 2026, avant c'était un lien discret). La photo s'agrandit avant
   d'être reprise : un appui de trop ne change rien.
 - Ménage : les photos qui partent sont pâles, comme dans les séries ; la page entière tient à l'écran avant le OK.
+- Vidéos et « Mois par mois » sont deux parties à part. Là où l'on revoit tout (un mois, les vidéos les plus lourdes), rien n'est pâle au
+  départ : seul ce que l'on touche part, et porte la petite corbeille. Sans rien toucher, le bouton dit « Tout garder et continuer ».
+- Une vidéo se lance avant de décider ; sa durée et son poids sont écrits dessous, avec le poids de celle qui reste.
 - Duel : deux photos, une question, et « Celle-ci » écrit sur chacune. La photo qui reste ne bouge pas, seule l'autre change ; un second appui
   trop rapide ne compte pas. Partir en cours de route ne change rien.
 - Un envoi en attente se fait seul ; la personne n'a rien à relancer.

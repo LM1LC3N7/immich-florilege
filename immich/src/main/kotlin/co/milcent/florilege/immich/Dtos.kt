@@ -334,6 +334,8 @@ class Asset(
     val width: Int? = null,
     val height: Int? = null,
     val thumbhash: String? = null,
+    /** In milliseconds; null for a still picture. */
+    val duration: Long? = null,
     val isFavorite: Boolean = false,
     val isEdited: Boolean = false,
     val isTrashed: Boolean = false,
@@ -382,6 +384,7 @@ class Asset(
             isPanorama = exif.projectionType != null || (h > 0 && w > 0 && maxOf(w, h) > 2.2 * minOf(w, h)),
             thumbHash = thumbhash?.let(::hash),
             serverGroup = duplicateId,
+            duration = duration ?: 0,
         )
     }
 

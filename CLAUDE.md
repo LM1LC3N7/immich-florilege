@@ -60,6 +60,12 @@ commands above before pushing.
   them out. One answer per photo (`SavedAnswer.clutter`), never counted in the scores of the engine. `Reminders` asks the search
   of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
   Measure any change of words on two search models (docs/moteur.md).
+- **Videos** (`FilmCopies` in the engine, `Clutter.isVideo`): found from what Immich tells (length, size, thumbnail), never downloaded to be
+  compared. A copy goes only when a better one stays (`Finds.better`). `Film` reads a video by pieces to play it, with the key in a header:
+  never in an address, never on the disk. Not for the phone alone.
+- **Month by month** (`MonthScreens`, `Clutter.MONTH`) and the largest videos (`Clutter.isKept`): everything stays unless it is touched. What stays
+  is not tagged nor counted: it was seen, not compared, and the series still have to offer it.
+- **Challenge of the day** (`Challenge`): from the day alone, never one that needs a trash that is off. Nothing is lost when it is skipped.
 - **Duels** (`Duel` in the engine, `DuelScreen`): only for a scene where the choice was narrow (`Advice.close`). Everything comes from the
   list of answers, and the scene changes at the last one only. What the person marked stays, even when it loses.
 - **Two sources, one engine**: `PhotoSource` lists the photos (`ImmichSource`, `PhoneSource`) and `Bin` removes them (`Trash`,

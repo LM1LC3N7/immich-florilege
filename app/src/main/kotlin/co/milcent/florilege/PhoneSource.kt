@@ -16,6 +16,7 @@ import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.day
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Base64
 
 /** The photos of the phone, for who has no Immich. Faces, text and people are not known there. */
@@ -74,13 +75,13 @@ class PhoneSource(
                 photos.filter { it.isScreenshot && it.takenAt < now() - Cleaning.SCREENSHOT_AGE * DAY }
             }
 
-            Clutter.RECEIPTS, Clutter.REMINDERS, Clutter.RECEIVED -> {
-                emptyList()
-            }
-
             // A blurred photo makes a small file.
             Clutter.BLURRED -> {
                 photos.filter { it.camera != null && it.fileSize < Cleaning.SMALL_FILE }.sortedBy { it.fileSize }
+            }
+
+            else -> {
+                emptyList()
             }
         }
     }
@@ -143,6 +144,22 @@ class PhoneSource(
         all
             .groupingBy { it.photo.day.year }
             .eachCount()
+
+    override fun months() =
+        all
+            .groupingBy { YearMonth.from(it.photo.day) }
+            .eachCount()
+
+    override fun month(
+        month: YearMonth,
+        place: Place,
+        size: Int,
+    ): ClutterPage {
+        val photos = all.map { it.photo }.filter { YearMonth.from(it.day) == month }.sortedBy { it.takenAt }
+        return ClutterPage(photos, null, photos.size)
+    }
+
+    override fun count(month: YearMonth) = months()[month] ?: 0
 
     private companion object {
         const val FIRST = 250

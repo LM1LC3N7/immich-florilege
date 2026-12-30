@@ -17,6 +17,7 @@ import org.junit.Test
 import java.net.HttpURLConnection
 import java.net.URI
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.imageio.ImageIO
 
 /**
@@ -298,7 +299,7 @@ class RealServerTest {
         assertEquals("none is farther than the last one", emptyList<Asset>(), api.smart(words, same, limit, 50).items)
         assertEquals(5, api.smart("a portrait", same, null, 50).items.size)
 
-        val cleaning = Cleaning(source) { null }
+        val cleaning = Cleaning(source, { null })
         val start = System.nanoTime()
         var place: Place? = Place()
         while (place != null) {
@@ -343,5 +344,38 @@ class RealServerTest {
         val first = own.minOf { it.localDateTime }
         val day = LocalDate.parse(first.take(10))
         assertEquals(day, LocalDate.ofEpochDay(api.memory(connection.userId, day.plusYears(1))!!.takenAt / 86_400_000L))
+    }
+
+    /** With at least one video there. */
+    @Test
+    fun `the videos and the months of a real server`() {
+        assumeNotNull(url)
+        val connection = connector.connect(url!!, email, password)
+        val api = ImmichApi(connection.origin, Credential.ApiKey(connection.apiKey))
+        val source = ImmichSource(api, connection.userId)
+
+        fun look(
+            clutter: Clutter,
+            month: YearMonth? = null,
+        ) = runBlocking { Cleaning(source, { null }, month).look(clutter, Place()) }
+        for (clutter in Clutter.entries.filter { it.isVideo }) {
+            val finds = look(clutter)
+            println(
+                "$clutter: ${finds.seen} seen, ${finds.photos.map { it.fileName to finds.better[it.id]?.fileName }}",
+            )
+        }
+        val heavy = look(Clutter.VIDEO_LARGE).photos
+        assumeTrue(heavy.isNotEmpty())
+        assertEquals(heavy.sortedByDescending { it.fileSize }, heavy)
+        val film = Film(api, heavy.first().id)
+        val bytes = ByteArray(8)
+        assertEquals(heavy.first().fileSize, film.size)
+        assertEquals(8, film.read(film.size - 8, bytes, 0, 8))
+        val months = source.months()
+        val month = months.maxBy { it.value }.key
+        val photos = look(Clutter.MONTH, month).photos
+        println("$month: ${months[month]} there, ${source.count(month)} to look at, ${photos.size} on the first page")
+        assertEquals(photos.sortedBy { it.takenAt }, photos)
+        assertTrue(photos.all { YearMonth.from(it.day) == month })
     }
 }

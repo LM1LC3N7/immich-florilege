@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.time.Instant
+import java.time.YearMonth
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** What may go without anything better in its place: here a mistake costs a photo, so the doubt always keeps. */
@@ -214,5 +215,52 @@ class CleaningTest {
         add("blur1")
         refused = 403
         assertThrows(ImmichException::class.java) { found(Clutter.RECEIPTS) }
+    }
+
+    private fun film(
+        id: String,
+        milliseconds: Int,
+        name: String = "$id.mp4",
+        size: Int = 900_000,
+        more: String = "",
+    ) = add(id, name, ""","originalMimeType":"video/mp4","duration":$milliseconds$more""", size, make = null)
+
+    @Test
+    fun `the videos are asked for as videos, the heaviest first where all is kept`() {
+        cursor = "null"
+        film("short", 1_400)
+        film("long", 60_000)
+        film("unknown", 0)
+        assertEquals(listOf("short"), found(Clutter.VIDEO_SHORT))
+        assertTrue(""""type":{"eq":"VIDEO"}""" in bodies.last())
+        assertTrue(""""hasAlbums":{"eq":false}""" in bodies.last())
+        assertEquals(listOf("short", "long", "unknown"), found(Clutter.VIDEO_LARGE))
+        assertTrue(""""orderBy":{"direction":"desc","field":"fileSizeInBytes"}""" in bodies.last())
+        assertFalse("kept once, it is still heavy", "tagIds" in bodies.last())
+        assertTrue("nothing downloaded", read.isEmpty())
+    }
+
+    @Test
+    fun `a copy comes with the version that stays`() {
+        cursor = "null"
+        film("best", 9_000, size = 50_000_000)
+        film("sent", 9_100, "VID-20200101-WA0001.mp4", size = 2_000_000)
+        val finds = look(Clutter.VIDEO_COPIES, null)
+        assertEquals(listOf("sent"), finds.photos.map { it.id })
+        assertEquals("best", finds.better.getValue("sent").id)
+        assertEquals(null, finds.next)
+    }
+
+    @Test
+    fun `a month holds what was taken in it, there`() {
+        add("inside")
+        val month = YearMonth.of(2020, 1)
+        val finds = runBlocking { Cleaning(source, pictures, month).look(Clutter.MONTH, Place()) }
+        assertEquals(listOf("inside"), finds.photos.map { it.id })
+        assertTrue(""""takenAt":{"lte":"2020-02-02T00:00:00Z","gte":"2019-12-31T00:00:00Z"}""" in bodies.last())
+        assertTrue(""""orderBy":{"direction":"asc","field":"localDateTime"}""" in bodies.last())
+        assertEquals("more", finds.next?.cursor)
+        val other = Cleaning(source, pictures, month.plusMonths(1))
+        assertEquals(emptyList<String>(), runBlocking { other.look(Clutter.MONTH, Place()) }.photos.map { it.id })
     }
 }

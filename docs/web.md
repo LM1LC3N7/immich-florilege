@@ -25,7 +25,7 @@ Deux façons de l'installer, avec le même code :
 | Connexion par mot de passe ou clé | SSO d'Immich |
 | Recherche des séries, visages, choix proposé | Copies restées sur le téléphone : une page ne les voit pas |
 | Corbeille, étiquette, reprise d'une photo | Lien vers une photo dans Immich |
-| OK, corrections, annuler, trophées, visiteurs | Ménage (captures d'écran, photos floues) |
+| OK, corrections, annuler, trophées, visiteurs | Ménage, vidéos, mois par mois |
 | Albums, périodes, ordre, options, français et anglais | Première recherche quand la page est fermée |
 | Duels ; « Voir dans Immich » sur GitHub Pages seulement | Scores de la famille, chiffres gardés dans Immich |
 | Reprise du tri après fermeture, total des photos déjà triées avec l'application | Mode sans Immich : impossible, une page ne voit pas les photos du téléphone |

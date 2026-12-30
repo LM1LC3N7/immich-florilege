@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.graphics.Bitmap
+import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -41,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -59,9 +62,13 @@ import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.immich.Clutter
 import kotlinx.coroutines.delay
 
+/** The parts of the app where nothing is compared; each has its place on the home screen. */
+internal enum class TidyPart { CLEANING, VIDEOS, MONTHS }
+
 /** The cleaning: what to clean, then page after page. */
 @Composable
 internal fun TidyScreen(
+    part: TidyPart,
     state: UiState,
     actions: Actions,
     onLeave: () -> Unit,
@@ -69,22 +76,25 @@ internal fun TidyScreen(
     val tidy = state.tidy
     BackHandler(onBack = if (tidy == null) onLeave else actions.leaveTidy)
     when {
-        tidy == null -> TidyMenu(state, actions, onLeave)
-        tidy.found.isEmpty() && tidy.finished -> TidyEnd(tidy, actions)
+        tidy == null && part == TidyPart.MONTHS -> MonthsScreen(state, actions, onLeave)
+        tidy == null -> TidyMenu(part, state, actions, onLeave)
+        tidy.found.isEmpty() && tidy.finished -> TidyEnd(state, tidy, actions)
         else -> TidyPage(state, tidy, actions)
     }
 }
 
 @Composable
 private fun TidyMenu(
+    part: TidyPart,
     state: UiState,
     actions: Actions,
     onLeave: () -> Unit,
 ) = Page {
-    Header(R.string.tidy_title, R.string.home, onLeave)
+    val isFilms = part == TidyPart.VIDEOS
+    Header(if (isFilms) R.string.videos_title else R.string.tidy_title, R.string.home, onLeave)
     if (state.trash) {
         Text(stringResource(R.string.tidy_text))
-        state.clutters.forEach { clutter ->
+        state.clutters.filter { it.isVideo == isFilms }.forEach { clutter ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -106,25 +116,37 @@ private fun TidyMenu(
                 Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text(
-            stringResource(if (state.isLocal) R.string.tidy_spared_phone else R.string.tidy_spared),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        val spared =
+            when {
+                isFilms -> R.string.videos_spared
+                state.isLocal -> R.string.tidy_spared_phone
+                else -> R.string.tidy_spared
+            }
+        Text(stringResource(spared), style = MaterialTheme.typography.bodyMedium)
         SafetyNote(state)
     } else {
-        // Nothing to try out here: without the trash it would only be a list.
-        Text(stringResource(if (state.isLocal) R.string.tidy_needs_trash_phone else R.string.tidy_needs_trash))
-        BigButton(R.string.tidy_turn_on) { actions.setTrash(true) }
+        NeedsTrash(state, actions)
     }
+}
+
+/** Nothing to try out here: without the trash it would only be a list. */
+@Composable
+internal fun NeedsTrash(
+    state: UiState,
+    actions: Actions,
+) {
+    Text(stringResource(if (state.isLocal) R.string.tidy_needs_trash_phone else R.string.tidy_needs_trash))
+    BigButton(R.string.tidy_turn_on) { actions.setTrash(true) }
 }
 
 /** Nothing reads text on the phone alone, and not every Immich looks for the reminders. */
 private val UiState.clutters get() =
     Clutter.entries.filter {
         when (it) {
-            Clutter.RECEIPTS, Clutter.RECEIVED -> !isLocal
             Clutter.REMINDERS -> !isLocal && hasReminders
             Clutter.SCREENSHOTS, Clutter.BLURRED -> true
+            Clutter.MONTH -> false
+            else -> !isLocal
         }
     }
 
@@ -135,6 +157,12 @@ private fun Clutter.title() =
         Clutter.BLURRED -> R.string.tidy_blurred
         Clutter.REMINDERS -> R.string.tidy_reminders
         Clutter.RECEIVED -> R.string.tidy_received
+        Clutter.VIDEO_COPIES -> R.string.videos_copies
+        Clutter.VIDEO_SHORT -> R.string.videos_short
+        Clutter.VIDEO_SCREENS -> R.string.videos_screens
+        Clutter.VIDEO_RECEIVED -> R.string.videos_received
+        Clutter.VIDEO_LARGE -> R.string.videos_large
+        Clutter.MONTH -> R.string.months_title
     }
 
 private fun Clutter.text() =
@@ -144,23 +172,65 @@ private fun Clutter.text() =
         Clutter.BLURRED -> R.string.tidy_blurred_text
         Clutter.REMINDERS -> R.string.tidy_reminders_text
         Clutter.RECEIVED -> R.string.tidy_received_text
+        Clutter.VIDEO_COPIES -> R.string.videos_copies_text
+        Clutter.VIDEO_SHORT -> R.string.videos_short_text
+        Clutter.VIDEO_SCREENS -> R.string.videos_screens_text
+        Clutter.VIDEO_RECEIVED -> R.string.videos_received_text
+        Clutter.VIDEO_LARGE -> R.string.videos_large_text
+        Clutter.MONTH -> R.string.months_text
     }
 
 @Composable
+private fun TidyState.title() = month?.let { monthName(it) } ?: stringResource(clutter.title())
+
+@Composable
 private fun TidyEnd(
+    state: UiState,
     tidy: TidyState,
     actions: Actions,
 ) = Ending({
-    Header(tidy.clutter.title(), R.string.back, actions.leaveTidy)
+    Header(tidy.title(), R.string.back, actions.leaveTidy)
     if (tidy.connectionLost) {
         News(R.string.lost_title)
     } else {
-        Tick(88.dp)
-        News(R.string.tidy_done)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+            // A month is a whole: its end is worth a little more.
+            if (tidy.month != null) {
+                Box(Modifier.fillMaxWidth().height(88.dp)) {
+                    Confetti(tidy.month.hashCode(), isLarge = true, state.season)
+                }
+            }
+            Tick(88.dp)
+        }
+        News(
+            tidy.month?.let { stringResource(R.string.months_over, monthName(it)) }
+                ?: stringResource(R.string.tidy_done),
+        )
+        if (tidy.gone > 0) {
+            val size = Formatter.formatShortFileSize(LocalContext.current, tidy.goneBytes)
+            Text(pluralStringResource(R.plurals.tidy_gone, tidy.gone, tidy.gone, size))
+        }
     }
 }) {
     TidyUndo(tidy, actions)
-    BigButton(R.string.tidy_other, onClick = actions.leaveTidy)
+    val others = state.monthsLeft.filter { it != tidy.month }
+    when {
+        tidy.month == null -> {
+            BigButton(
+                if (tidy.clutter.isVideo) R.string.videos_other else R.string.tidy_other,
+                onClick = actions.leaveTidy,
+            )
+        }
+
+        others.isEmpty() -> {
+            BigButton(R.string.months_all, onClick = actions.leaveTidy)
+        }
+
+        else -> {
+            BigButton(R.string.months_next) { actions.tidyMonth(others.random()) }
+            SecondButton(R.string.months_all, actions.leaveTidy)
+        }
+    }
 }
 
 /** Says what comes back: the button before spoke of photos, not of an OK. */
@@ -170,7 +240,12 @@ private fun TidyUndo(
     actions: Actions,
 ) {
     if (tidy.last == 0) return
-    val name = pluralStringResource(R.plurals.tidy_undo, tidy.last, tidy.last)
+    val name =
+        if (tidy.clutter.isKept || tidy.clutter.isVideo) {
+            stringResource(R.string.tidy_undo_page)
+        } else {
+            pluralStringResource(R.plurals.tidy_undo, tidy.last, tidy.last)
+        }
     SmallButton(R.drawable.ic_undo, name, Modifier.fillMaxWidth(), actions.backTidy)
 }
 
@@ -193,6 +268,7 @@ private fun TidyPage(
             actions.picture,
             onToggle = { _, id -> actions.keepTidy(id) },
             onClose = { opened = null },
+            films = actions.films,
         )
         return
     }
@@ -211,15 +287,28 @@ private fun TidyPage(
             grid,
             modifier,
             header = {
-                Header(tidy.clutter.title(), R.string.back, actions.leaveTidy)
-                if (page.isEmpty()) {
+                Header(tidy.title(), R.string.back, actions.leaveTidy)
+                if (page.isEmpty() && tidy.clutter.isKept) {
+                    // A moment only: nothing is looked at more closely.
+                    Text(stringResource(R.string.tidy_searching))
+                } else if (page.isEmpty()) {
                     // Nothing to touch yet.
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CleaningShow(tidy.clutter) }
                     val wait =
-                        if (tidy.clutter == Clutter.REMINDERS) R.string.tidy_wait_reminders else R.string.tidy_wait
+                        when {
+                            tidy.clutter == Clutter.REMINDERS -> R.string.tidy_wait_reminders
+                            tidy.clutter.isVideo -> R.string.videos_wait
+                            else -> R.string.tidy_wait
+                        }
                     Text(stringResource(wait), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 } else {
-                    Text(stringResource(R.string.tidy_touch))
+                    val touch =
+                        when {
+                            tidy.clutter.isKept -> R.string.tidy_touch_going
+                            tidy.clutter.isVideo -> R.string.videos_touch
+                            else -> R.string.tidy_touch
+                        }
+                    Text(stringResource(touch))
                 }
                 if (state.notSaved) Trouble(R.string.not_saved)
                 state.trashTrouble?.let { Trouble(it.message()) }
@@ -228,31 +317,26 @@ private fun TidyPage(
             },
         ) {
             itemsIndexed(page, key = { _, it -> it.id }) { index, photo ->
-                val isKept = photo.id in tidy.kept
-                Box {
-                    val touch =
-                        Modifier.toggleable(isKept, role = Role.Checkbox) {
-                            haptics.performHapticFeedback(toggleFeedback(!isKept))
-                            actions.keepTidy(photo.id)
-                        }
-                    GridPhoto(photo.id, index + 1, isKept, actions.picture, modifier = touch)
-                    val name =
-                        stringResource(R.string.photo_zoom) + " " + stringResource(R.string.photo_name, index + 1)
-                    FilledTonalIconButton(
-                        { opened = photo.id },
-                        Modifier.align(Alignment.TopEnd).size(48.dp),
-                    ) { Icon(painterResource(R.drawable.ic_enlarge), name) }
+                TidyTile(photo, index + 1, tidy, actions.picture, onOpen = { opened = photo.id }) {
+                    haptics.performHapticFeedback(toggleFeedback(!tidy.isKept(photo.id)))
+                    actions.keepTidy(photo.id)
                 }
             }
         }
     }) {
         if (tidy.isReady) {
-            val going = page.count { it.id !in tidy.kept }
+            val going = page.count { !tidy.isKept(it.id) }
             val name =
                 if (going > 0) {
-                    pluralStringResource(R.plurals.tidy_ok, going, going)
+                    pluralStringResource(
+                        if (tidy.clutter.isVideo) R.plurals.videos_ok else R.plurals.tidy_ok,
+                        going,
+                        going,
+                    )
+                } else if (tidy.clutter.isKept) {
+                    stringResource(R.string.tidy_keep_page)
                 } else {
-                    stringResource(R.string.tidy_keep_all)
+                    stringResource(if (tidy.clutter.isVideo) R.string.videos_keep_all else R.string.tidy_keep_all)
                 }
             BigButton(name) {
                 if (seen) {
@@ -263,7 +347,8 @@ private fun TidyPage(
         } else {
             val total = tidy.total?.coerceAtLeast(tidy.seen) ?: 0
             if (total > 0) {
-                Text(pluralStringResource(R.plurals.tidy_seen, tidy.seen, tidy.seen, total))
+                val seen = if (tidy.clutter.isVideo) R.plurals.videos_seen else R.plurals.tidy_seen
+                Text(pluralStringResource(seen, tidy.seen, tidy.seen, total))
                 LinearProgressIndicator({ tidy.seen / total.toFloat() }, Modifier.fillMaxWidth())
             } else {
                 Text(stringResource(R.string.tidy_searching))
@@ -271,6 +356,64 @@ private fun TidyPage(
             }
         }
     }
+}
+
+@Composable
+private fun TidyTile(
+    photo: Photo,
+    number: Int,
+    tidy: TidyState,
+    picture: suspend (String, Boolean) -> Bitmap?,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+) = Column {
+    val isKept = tidy.isKept(photo.id)
+    Box {
+        GridPhoto(
+            photo.id,
+            number,
+            isKept,
+            picture,
+            modifier = Modifier.toggleable(isKept, role = Role.Checkbox) { onToggle() },
+            // Where all is kept, only what goes is marked.
+            isMarked = !tidy.clutter.isKept || !isKept,
+        )
+        val photoName = stringResource(R.string.photo_name, number)
+        val name =
+            if (photo.isVideo) {
+                stringResource(R.string.film_watch, number)
+            } else {
+                stringResource(R.string.photo_zoom) + " " + photoName
+            }
+        FilledTonalIconButton(onOpen, Modifier.align(Alignment.TopEnd).size(48.dp)) {
+            Icon(painterResource(if (photo.isVideo) R.drawable.ic_play else R.drawable.ic_enlarge), name)
+        }
+    }
+    if (photo.isVideo) FilmFacts(photo, tidy.better[photo.id])
+}
+
+/** Its length and its weight; for a copy, the weight of the one that stays too. */
+@Composable
+private fun FilmFacts(
+    film: Photo,
+    better: Photo?,
+) {
+    val context = LocalContext.current
+    val size = Formatter.formatShortFileSize(context, film.fileSize)
+    val text = MaterialTheme.typography.labelLarge
+    Column(Modifier.fillMaxWidth().padding(4.dp)) {
+        Text(filmLength(film.duration) + " · " + size, style = text)
+        if (better != null) {
+            val left = stringResource(R.string.videos_better, Formatter.formatShortFileSize(context, better.fileSize))
+            Text(left, color = MaterialTheme.colorScheme.onSurfaceVariant, style = text)
+        }
+    }
+}
+
+/** "1:05". */
+internal fun filmLength(milliseconds: Long): String {
+    val seconds = (milliseconds + 500) / 1_000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }
 
 /** For the full screen, which goes through the photos of a scene. */
@@ -307,6 +450,7 @@ private fun GridPhoto(
     state: String? = stringResource(if (isKept) R.string.photo_kept else R.string.photo_not_kept),
     isPale: Boolean = !isKept,
     modifier: Modifier,
+    isMarked: Boolean = true,
 ) {
     val name = stringResource(R.string.photo_name, number)
     Box(
@@ -322,7 +466,9 @@ private fun GridPhoto(
     ) {
         Photo(id, false, picture, ContentScale.Crop, Modifier.alpha(if (isPale) PALE else 1f))
         val mark = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-        if (isKept) {
+        if (!isMarked) {
+            return@Box
+        } else if (isKept) {
             Tick(32.dp, mark)
         } else if (isPale) {
             Leaving(32.dp, toTrash = true, mark)

@@ -14,13 +14,14 @@ val shared by tasks.registering(TakeShared::class) {
     into = layout.buildDirectory.dir("shared")
     // The screens, as they are on the phone.
     for (name in listOf(
+        "Challenge",
         "Confetti",
         "DuelScreen",
         "FamilyScreen",
-        "HomeScreen",
         "HowScreen",
         "Layouts",
         "MemoryScreens",
+        "MonthScreens",
         "PermissionScreen",
         "PhotoDetail",
         "Play",
@@ -31,7 +32,6 @@ val shared by tasks.registering(TakeShared::class) {
         "SeriesScreen",
         "Shapes",
         "SortingShow",
-        "UiState",
         "VisitScreens",
         "VisitorDrawings",
         "Visits",
@@ -67,6 +67,16 @@ val shared by tasks.registering(TakeShared::class) {
         )
         // The phone has a safe for it, a page has none.
         replace("stringResource(way.privacy)", "if (way == Way.KEY) keyPrivacy() else stringResource(way.privacy)")
+    }
+    file("$app/HomeScreen.kt") {
+        // The videos and the months need the cleaning, which is not here yet.
+        regex(
+            "^                if \\(state.hasFilms\\) \\{\n[\\s\\S]*?R.string.months_title\\).*\n",
+            "",
+        )
+    }
+    file("$app/UiState.kt") {
+        replace("session, trash)", "session, hasTrash = false)")
     }
     file("$app/TrophyScreen.kt") {
         // Its key can only read: it can tell the family nothing.
