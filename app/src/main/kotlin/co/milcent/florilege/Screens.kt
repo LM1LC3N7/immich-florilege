@@ -98,6 +98,7 @@ import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
 import co.milcent.florilege.immich.ServerAddress
 import co.milcent.florilege.immich.SharedAlbum
+import java.time.YearMonth
 
 class Actions(
     val findServer: (address: String) -> Unit,
@@ -133,6 +134,9 @@ class Actions(
     val keepTidy: (id: String) -> Unit,
     val acceptTidy: (page: List<Photo>) -> Unit,
     val backTidy: () -> Unit,
+    val showMonths: () -> Unit,
+    val tidyMonth: (YearMonth) -> Unit,
+    val films: Films,
     val showRemoved: () -> Unit,
     val recover: (id: String) -> Unit,
     val select: (Selection?) -> Unit,
@@ -197,7 +201,7 @@ private fun Screens(
     var started by rememberSaveable { mutableStateOf(false) }
     var showResults by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
-    var showTidy by rememberSaveable { mutableStateOf(false) }
+    var shownTidy by rememberSaveable { mutableStateOf<TidyPart?>(null) }
     var showRemoved by rememberSaveable { mutableStateOf(false) }
     var showSelection by rememberSaveable { mutableStateOf(false) }
     var showTrophies by rememberSaveable { mutableStateOf(false) }
@@ -258,8 +262,8 @@ private fun Screens(
                 OptionsScreen(state, actions, onHow = { showHow = true }, onResults = { showResults = true }, leave)
             }
 
-            showTidy -> {
-                TidyScreen(state, actions) { showTidy = false }
+            shownTidy != null -> {
+                TidyScreen(shownTidy ?: TidyPart.CLEANING, state, actions) { shownTidy = null }
             }
 
             showRemoved -> {
@@ -315,7 +319,7 @@ private fun Screens(
                         started = true
                     },
                     onOptions = { showOptions = true },
-                    onTidy = { showTidy = true },
+                    onTidy = { shownTidy = it },
                     onRemoved = { showRemoved = true },
                     onSelect = { showSelection = true },
                     onHow = { showHow = true },
@@ -430,6 +434,13 @@ internal fun Title(text: Int) = Title(stringResource(text))
 @Composable
 internal fun Header(
     text: Int,
+    back: Int,
+    onBack: () -> Unit,
+) = Header(stringResource(text), back, onBack)
+
+@Composable
+internal fun Header(
+    text: String,
     back: Int,
     onBack: () -> Unit,
 ) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

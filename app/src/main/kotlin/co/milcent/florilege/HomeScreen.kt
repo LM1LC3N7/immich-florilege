@@ -75,7 +75,7 @@ internal fun HomeScreen(
     hasStopped: Boolean,
     onStart: () -> Unit,
     onOptions: () -> Unit,
-    onTidy: () -> Unit,
+    onTidy: (TidyPart) -> Unit,
     onRemoved: () -> Unit,
     onSelect: () -> Unit,
     onHow: () -> Unit,
@@ -113,10 +113,26 @@ internal fun HomeScreen(
                 Leftovers(state, actions)
                 Progress(state)
                 Ready(state, actions.picture, onStart)
+                state.challenge?.let { TodayChallenge(it, state, onStart, onTidy) }
                 val memories = state.memories.photos
                 if (memories.size > 1) MonthBlock(memories, actions.picture, onMemory)
                 HomeRow(stringResource(R.string.selection_title), selectionName(state.selection), onSelect)
-                HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home), onTidy)
+                HomeRow(stringResource(R.string.tidy_title), stringResource(R.string.tidy_home)) {
+                    onTidy(TidyPart.CLEANING)
+                }
+                if (state.hasFilms) {
+                    HomeRow(stringResource(R.string.videos_title), stringResource(R.string.videos_home)) {
+                        onTidy(TidyPart.VIDEOS)
+                    }
+                }
+                val done = state.monthsDone.size
+                val months =
+                    if (done > 0) {
+                        pluralStringResource(R.plurals.months_home_done, done, done)
+                    } else {
+                        stringResource(R.string.months_home)
+                    }
+                HomeRow(stringResource(R.string.months_title), months) { onTidy(TidyPart.MONTHS) }
                 if (state.week.any { it > 0 }) Week(state.week, state.today, state.run)
                 NextTrophies(state, onTrophies)
                 // Not before the first one: it is a surprise.
@@ -269,6 +285,56 @@ private fun Ready(
             if (count > 0) Icon(painterResource(R.drawable.ic_next), null, tint = colors.onSurfaceVariant)
         }
         if (count == 0 && !state.finished && !state.connectionLost) LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+}
+
+/** One small goal for today; a touch leads where it can be won. */
+@Composable
+private fun TodayChallenge(
+    challenge: Challenge,
+    state: UiState,
+    onStart: () -> Unit,
+    onTidy: (TidyPart) -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val goal = challenge.quest.goal
+    val text =
+        when (challenge.quest) {
+            Quest.SORT -> pluralStringResource(R.plurals.challenge_sort, goal.toInt(), goal)
+            Quest.SPACE -> stringResource(R.string.challenge_space, Formatter.formatShortFileSize(context, goal))
+            Quest.MONTH -> stringResource(R.string.challenge_month)
+            Quest.TIDY -> pluralStringResource(R.plurals.challenge_tidy, goal.toInt(), goal)
+        }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (challenge.isWon) colors.primaryContainer else colors.surfaceContainerHigh)
+            .clickable(role = Role.Button) {
+                when (challenge.quest) {
+                    Quest.SORT -> onStart()
+                    Quest.SPACE -> if (state.hasFilms) onTidy(TidyPart.VIDEOS) else onTidy(TidyPart.CLEANING)
+                    Quest.MONTH -> onTidy(TidyPart.MONTHS)
+                    Quest.TIDY -> onTidy(TidyPart.CLEANING)
+                }
+            }.padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val ink = if (challenge.isWon) colors.onPrimaryContainer else colors.onSurface
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.challenge_title), color = ink, fontWeight = FontWeight.SemiBold)
+            Text(if (challenge.isWon) stringResource(R.string.challenge_won) else text, color = ink)
+            if (!challenge.isWon && challenge.done > 0) {
+                LinearProgressIndicator({ challenge.progress }, Modifier.fillMaxWidth())
+            }
+        }
+        if (challenge.isWon) {
+            Tick(32.dp)
+        } else {
+            Icon(painterResource(R.drawable.ic_next), null, tint = colors.onSurfaceVariant)
+        }
     }
 }
 

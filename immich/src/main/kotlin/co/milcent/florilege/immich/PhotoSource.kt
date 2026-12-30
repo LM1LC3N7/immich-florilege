@@ -2,11 +2,13 @@ package co.milcent.florilege.immich
 
 import co.milcent.florilege.engine.Candidates
 import co.milcent.florilege.engine.FaceBox
+import co.milcent.florilege.engine.FilmCopies
 import co.milcent.florilege.engine.Photo
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
@@ -130,6 +132,22 @@ interface PhotoSource {
     /** How many photos were taken each year; the videos may count too. */
     @Throws(IOException::class)
     fun years(): Map<Int, Int> = emptyMap()
+
+    /** The same for each month. */
+    @Throws(IOException::class)
+    fun months(): Map<YearMonth, Int> = emptyMap()
+
+    /** The photos of one month that were not sorted yet, the first ones first. */
+    @Throws(IOException::class)
+    fun month(
+        month: YearMonth,
+        place: Place,
+        size: Int,
+    ): ClutterPage = ClutterPage(emptyList(), null, 0)
+
+    /** How many photos [month] will go through, more or less. */
+    @Throws(IOException::class)
+    fun count(month: YearMonth): Int = 0
 }
 
 /** [seen]: photos gone through, whatever became of them. */
@@ -141,6 +159,8 @@ class ClutterPage(
     val otherwise: Place? = next,
     /** See [Reminders.Subject]. */
     val isPlain: Boolean = false,
+    /** Of what stays in the place of each photo here, by identifier. */
+    val better: Map<String, Photo> = emptyMap(),
 )
 
 /** The photos of one user of an Immich server. */
@@ -248,6 +268,33 @@ class ImmichSource(
 
     override fun years() = api.years()
 
+    override fun months() = api.months()
+
+    override fun month(
+        month: YearMonth,
+        place: Place,
+        size: Int,
+    ): ClutterPage {
+        val page = api.search(of(month), place.cursor, size, SearchOrder("asc", "localDateTime"))
+        val photos = own(page.items).filter { YearMonth.from(it.day) == month }
+        return ClutterPage(photos, page.nextCursor?.let { Place(cursor = it) }, page.items.size)
+    }
+
+    override fun count(month: YearMonth) = api.count(of(month))
+
+    /** Immich compares the real time, the month is the one of the place: a day more on each side. */
+    private fun of(month: YearMonth) =
+        SearchFilter(
+            takenAt =
+                Taken(
+                    gte = "${month.atDay(1).minusDays(1)}T00:00:00Z",
+                    lte = "${month.atEndOfMonth().plusDays(2)}T00:00:00Z",
+                ),
+            tagIds = unsorted(),
+            trashedAt = IsNull(true),
+            isFavorite = Is(false),
+        )
+
     /** The reminders need the search by meaning and the reading of the text, which can each be off in Immich. */
     override fun knows(clutter: Clutter): Boolean =
         clutter != Clutter.REMINDERS || api.features().let { it.smartSearch && it.ocr }
@@ -263,8 +310,12 @@ class ImmichSource(
         size: Int,
     ): ClutterPage {
         if (clutter == Clutter.REMINDERS) return reminders(place)
+        if (clutter == Clutter.VIDEO_COPIES) return copiedFilms()
         val passes = filters(clutter)
-        val page = api.search(passes[place.pass], place.cursor, size)
+        if (passes.isEmpty()) return ClutterPage(emptyList(), null, 0)
+        // Nothing is looked at more closely there: a long page costs no more than a short one.
+        val length = if (clutter == Clutter.VIDEO_SHORT) FILMS else size
+        val page = api.search(passes[place.pass], place.cursor, length, order(clutter))
         val next =
             when {
                 page.nextCursor != null -> place.copy(cursor = page.nextCursor)
@@ -273,6 +324,29 @@ class ImmichSource(
             }
         return ClutterPage(own(page.items), next, page.items.size)
     }
+
+    /** The library holds far fewer videos than photos: they are compared all together. */
+    private fun copiedFilms(): ClutterPage {
+        val filter = filters(Clutter.VIDEO_COPIES).single()
+        val films = ArrayList<Photo>()
+        var cursor: String? = null
+        var seen = 0
+        do {
+            val page = api.search(filter, cursor, FILMS)
+            films += own(page.items)
+            seen += page.items.size
+            cursor = page.nextCursor
+        } while (cursor != null)
+        val copies = FilmCopies.find(films.filter { !it.isStacked })
+        return ClutterPage(copies.keys.toList(), null, seen, better = copies.mapKeys { it.key.id })
+    }
+
+    private fun order(clutter: Clutter): SearchOrder? =
+        when (clutter) {
+            Clutter.VIDEO_LARGE -> SearchOrder("desc", "fileSizeInBytes")
+            Clutter.VIDEO_SHORT -> SearchOrder("asc", "fileSizeInBytes")
+            else -> null
+        }
 
     /** An Immich that does not answer this search, or no longer, has no reminders: it is no failure. */
     private fun reminders(place: Place): ClutterPage {
@@ -302,8 +376,30 @@ class ImmichSource(
             }
 
             // They have a search of their own.
-            Clutter.REMINDERS -> {
+            Clutter.REMINDERS, Clutter.MONTH -> {
                 emptyList()
+            }
+
+            // What is left has all that the copy had: its albums too.
+            Clutter.VIDEO_COPIES -> {
+                listOf(SearchFilter(type = FILM, tagIds = unsorted(), trashedAt = IsNull(true)))
+            }
+
+            Clutter.VIDEO_SHORT -> {
+                listOf(filter(0, fileSize = Within(lt = SHORT_FILE)).copy(type = FILM))
+            }
+
+            Clutter.VIDEO_SCREENS -> {
+                listOf(filter(Cleaning.SCREENSHOT_AGE, or = RECORDING_NAMES).copy(type = FILM))
+            }
+
+            Clutter.VIDEO_RECEIVED -> {
+                listOf(filter(REMINDER_AGE, or = MESSAGE_NAMES).copy(type = FILM))
+            }
+
+            // Kept once for another reason, a video is still as heavy.
+            Clutter.VIDEO_LARGE -> {
+                listOf(SearchFilter(type = FILM, trashedAt = IsNull(true), isFavorite = Is(false)))
             }
 
             // A blurred photo makes a small file: the smallest ones first, so that the first page is soon full.
@@ -321,7 +417,7 @@ class ImmichSource(
         or: List<SearchBranch>? = null,
     ) = SearchFilter(
         takenAt = Taken(now().minus(age, ChronoUnit.DAYS).toString()),
-        tagIds = sortedTags().ifEmpty { null }?.let { Among(none = it) },
+        tagIds = unsorted(),
         trashedAt = IsNull(true),
         isFavorite = Is(false),
         hasAlbums = Is(false),
@@ -331,7 +427,15 @@ class ImmichSource(
         or = or,
     )
 
+    private fun unsorted() = sortedTags().ifEmpty { null }?.let { Among(none = it) }
+
     private companion object {
+        val FILM = Equals("VIDEO")
+        const val FILMS = 1_000
+
+        /** Three seconds, by the best of the phones. */
+        const val SHORT_FILE = 60_000_000L
+
         /** Two years: the time a receipt serves as a guarantee in Europe. */
         const val RECEIPT_AGE = 730L
 
@@ -352,6 +456,12 @@ class ImmichSource(
                 .map { SearchBranch(Pattern(like = it)) } +
                 // The iPhone.
                 SearchBranch(Pattern(startsWith = "IMG_", endsWith = ".PNG"))
+
+        /** Android, Samsung, the iPhone, and the word itself. */
+        val RECORDING_NAMES =
+            listOf("screen_record", "screen record", "screenrecord", "enregistrement de l").map {
+                SearchBranch(Pattern(like = it))
+            } + listOf("screen-20", "RPReplay").map { SearchBranch(Pattern(startsWith = it)) }
 
         /** WhatsApp, Signal, Messenger. The others name the pictures as cameras do. */
         val MESSAGE_NAMES =

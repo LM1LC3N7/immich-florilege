@@ -64,8 +64,7 @@ dans les options.
 ## Utiliser
 
 L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 séries » valide tout ; « Annuler le dernier OK » reprend les
-derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune. Quand plusieurs photos se valent,
-« Choisir en duel » les montre deux par deux : on touche celle que l'on préfère, ou l'on garde les deux.
+derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune.
 
 - **Que trier ?** Tout, une année, un été, deux dates, ou un album.
 - **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans
@@ -74,6 +73,10 @@ derniers, un par un. Pour changer une série, la toucher. On peut garder plusieu
 - **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires, images reçues par message avec un peu de texte
   (blagues, vœux). On touche celles à garder. Si la recherche intelligente et la lecture du texte d'Immich sont allumées, aussi les photos
   pense-bête : étiquettes, écrans, parkings, tableaux.
+- **Vidéos** : les copies faites par une messagerie (la meilleure reste), les très courtes, les vieux enregistrements d'écran, celles
+  reçues par message, et les plus lourdes, là où se trouve le plus de place. Le triangle lance la vidéo avant de décider.
+- **Mois par mois** : toutes les photos d'un mois, page par page. Tout reste, sauf ce que l'on touche.
+- **Le défi du jour** : une petite chose à faire, différente chaque jour. Rien n'est perdu si on la saute.
 - **Vos chiffres** (photos triées, place gagnée, trophées) reviennent tout seuls si l'application est réinstallée, ou si vous triez sur
   un deuxième téléphone avec le même compte.
 - **En famille** (Trophées > « En famille ») : chacun peut montrer ses chiffres aux autres, dans un album Immich que vous partagez déjà.

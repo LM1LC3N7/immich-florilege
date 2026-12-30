@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -183,6 +184,7 @@ private fun DrawScope.cleaned(
                     index != bad -> photo(visitor, card, null, time, looked, accent)
                     clutter == Clutter.BLURRED -> photo(visitor, card, 0, time, looked, accent)
                     clutter == Clutter.REMINDERS -> parking(card, looked, accent)
+                    clutter.isVideo -> film(card, looked, accent)
                     else -> page(clutter, card, looked, accent)
                 }
                 if (index != bad) tick(Offset(card.width, 0f), width * 0.16f * falls, accent, onAccent)
@@ -282,6 +284,35 @@ private fun DrawScope.parking(
             card.height * 0.035f,
         )
     }
+    drawRoundRect(accent.copy(alpha = looked), Offset.Zero, card, corner, style = Stroke(edge * 0.7f))
+}
+
+/** A piece of film, with the sign to play it. */
+private fun DrawScope.film(
+    card: Size,
+    looked: Float,
+    accent: Color,
+) {
+    val edge = card.width * 0.07f
+    val corner = CornerRadius(card.width * 0.08f)
+    drawRoundRect(Color.Black.copy(alpha = 0.14f), Offset(0f, edge * 0.6f), card, corner)
+    drawRoundRect(INK, Offset.Zero, card, corner)
+    val hole = Size(card.width * 0.09f, card.width * 0.09f)
+    for (row in 0 until 7) {
+        val y = card.height * (0.06f + row * 0.135f)
+        for (x in listOf(card.width * 0.05f, card.width * 0.86f)) {
+            drawRoundRect(Color.White, Offset(x, y), hole, CornerRadius(hole.width * 0.25f))
+        }
+    }
+    drawRect(SKY, Offset(card.width * 0.2f, card.height * 0.06f), Size(card.width * 0.6f, card.height * 0.88f))
+    val sign =
+        Path().apply {
+            moveTo(card.width * 0.4f, card.height * 0.38f)
+            lineTo(card.width * 0.66f, card.height * 0.5f)
+            lineTo(card.width * 0.4f, card.height * 0.62f)
+            close()
+        }
+    drawPath(sign, Color.White)
     drawRoundRect(accent.copy(alpha = looked), Offset.Zero, card, corner, style = Stroke(edge * 0.7f))
 }
 

@@ -15,6 +15,7 @@ import co.milcent.florilege.immich.Cleaning
 import co.milcent.florilege.immich.Clutter
 import co.milcent.florilege.immich.Connection
 import co.milcent.florilege.immich.ConnectionProblem
+import co.milcent.florilege.immich.Film
 import co.milcent.florilege.immich.ImmichApi
 import co.milcent.florilege.immich.ImmichException
 import co.milcent.florilege.immich.Order
@@ -37,6 +38,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
+import java.time.YearMonth
 
 class TriViewModel(
     application: Application,
@@ -138,7 +140,10 @@ class TriViewModel(
         Tidying(
             viewModelScope,
             awake = { visible.first { it } },
-            isTaken = { it in answers || isWaiting(it) },
+            isTaken = { clutter, id ->
+                // Kept for another reason, a heavy video is still heavy.
+                if (clutter == Clutter.VIDEO_LARGE) isSpare(id) else id in answers || isWaiting(id)
+            },
             cleared = { cleared.getValue(it) },
         ) {
             journal.log("Cleaning stopped", it)
@@ -205,7 +210,12 @@ class TriViewModel(
 
     init {
         updates.follow()
-        viewModelScope.launch { tidying.state.collect { tidy -> mutableState.update { it.copy(tidy = tidy) } } }
+        viewModelScope.launch {
+            tidying.state.collect { tidy ->
+                mutableState.update { it.copy(tidy = tidy) }
+                tidy?.month?.takeIf { tidy.isOver }?.let(::monthOver)
+            }
+        }
         memories.follow()
         viewModelScope.launch { away.isOn.collect { on -> mutableState.update { it.copy(goesOn = on) } } }
         viewModelScope.launch { searchAway() }
@@ -758,24 +768,55 @@ class TriViewModel(
         if (state.value.trash) tidying.open(clutter, Cleaning(source, pictures))
     }
 
+    fun showMonths() = albums.showMonths()
+
+    /** All that is left of [month]; once it was gone through, all of it again. */
+    fun tidyMonth(month: YearMonth) {
+        val source = library.source() ?: return
+        val pictures = pictures ?: return
+        if (!state.value.trash) return
+        val again = month.key in state.value.monthsDone
+        tidying.open(Clutter.MONTH, Cleaning(source, pictures, month), month, again)
+    }
+
+    private fun monthOver(month: YearMonth) {
+        if (month.key in answers.session.months) return
+        answers.save(answers.session.withMonth(month.key, LocalDate.now().toEpochDay()))
+        refresh { it }
+        // Nothing may have gone to the trash: the sending would not tell it.
+        backup.save()
+    }
+
+    /** Null for the photos of the phone alone. */
+    fun film(id: String): Film? = library.link?.takeIf { !library.isLocal }?.let { Film(it.api(), id) }
+
     fun leaveTidy() = tidying.close()
 
     fun keepTidy(id: String) = tidying.toggle(id)
 
     /** OK for the page of the cleaning: each photo is an answer of its own, one that fails does not hold the others. */
     fun acceptTidy(page: List<Photo>) {
-        val clutter = state.value.tidy?.clutter ?: return
+        val tidy = state.value.tidy ?: return
+        val clutter = tidy.clutter
         val (photos, kept) = tidying.accept(page) ?: return
         journal.note("Cleaning $clutter: ${photos.size} seen, ${kept.size} kept")
         val today = LocalDate.now().toEpochDay()
-        answers.add(photos.map { SavedAnswer(it, it.id in kept, clutter, today) })
+        // Where all is kept, what stays is no answer: the photos can still be compared, see [Tidying.accept].
+        val given = if (clutter.isKept) photos.filter { it.id !in kept } else photos
+        if (given.isNotEmpty()) {
+            answers.add(given.map { SavedAnswer(it, it.id in kept, clutter, today, tidy.better[it.id]) })
+        }
         refresh { it }
         sending.send()
     }
 
     fun backTidy() {
+        val better =
+            state.value.tidy
+                ?.better
+                .orEmpty()
         val page = tidying.goBack() ?: return
-        answers.save(answers.session.without(page.map { setOf(it.id) }))
+        answers.save(answers.session.without(page.map { setOfNotNull(better[it.id]?.id, it.id) }))
         refresh { it }
         sending.send()
     }
@@ -854,6 +895,10 @@ class TriViewModel(
     /** The figures of the answers changed. */
     private fun refresh(change: (UiState) -> UiState) {
         val today = LocalDate.now()
+        val day = today.toEpochDay()
+        val now = answers.session
+        // Once won, it stays won.
+        if (day !in now.wins && Challenge.of(day, now, state.value.trash).isWon) answers.save(now.withWin(day))
         mutableState.update {
             val session = answers.session
             // On the phone, those that Android was not asked for yet are still there.

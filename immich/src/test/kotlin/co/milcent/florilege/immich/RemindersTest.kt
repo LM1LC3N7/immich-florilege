@@ -48,7 +48,7 @@ class RemindersTest {
         ImmichSource(ImmichApi("http://127.0.0.1:${server.address.port}"), "me", {
             Instant.parse("2026-06-15T00:00:00Z")
         })
-    private val cleaning = Cleaning(source) { null }
+    private val cleaning = Cleaning(source, { null })
 
     init {
         server.createContext("/api/") { exchange ->

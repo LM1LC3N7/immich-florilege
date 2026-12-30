@@ -74,15 +74,15 @@ data class SavedAnswer(
         years = advice.photos.mapTo(HashSet(), ::year),
     )
 
-    /** One photo of the cleaning, always done for real. */
-    constructor(photo: Photo, isKept: Boolean, clutter: Clutter, day: Long) : this(
+    /** One photo of the cleaning, always done for real. [better]: what stays in its place, if anything does. */
+    constructor(photo: Photo, isKept: Boolean, clutter: Clutter, day: Long, better: Photo? = null) : this(
         confidence = Confidence.UNSURE.name,
-        photos = listOf(photo.id),
+        photos = listOfNotNull(better?.id, photo.id),
         advisedRemoval = listOf(photo.id),
-        best = photo.id,
+        best = (better ?: photo).id,
         reasons = emptyList(),
-        proposed = emptyList(),
-        kept = if (isKept) listOf(photo.id) else emptyList(),
+        proposed = listOfNotNull(better?.id),
+        kept = listOfNotNull(better?.id, photo.id.takeIf { isKept }),
         opened = true,
         day = day,
         spareBytes = if (isKept) 0 else photo.fileSize,
@@ -139,10 +139,14 @@ data class Past(
     /** Photos sorted on each day. */
     val days: Map<Long, Int> = emptyMap(),
     val years: Set<Int> = emptySet(),
+    /** Months gone through to the end ("2019-06"), and the day it was done. */
+    val months: Map<String, Long> = emptyMap(),
+    /** Days when the challenge was won. */
+    val wins: Set<Long> = emptySet(),
 ) {
     operator fun plus(answers: List<SavedAnswer>): Past {
         val scenes = answers.filter { it.clutter == null }
-        return Past(
+        return copy(
             photos = photos + answers.sumOf { it.photos.size },
             spare = spare + answers.sumOf { it.spareCount },
             spareBytes = spareBytes + answers.sumOf { it.spareBytes ?: 0 },
@@ -150,7 +154,7 @@ data class Past(
             tagged = tagged + answers.filter { it.applied }.sumOf { it.photos.size - it.trashed },
             scenes = this.scenes + scenes.size,
             agreed = agreed + scenes.count { it.isAgreed },
-            cleaned = cleaned + answers.count { it.clutter != null && it.kept.isEmpty() },
+            cleaned = cleaned + answers.count { it.clutter != null && it.spareCount > 0 },
             days =
                 (days.keys + answers.mapNotNull { it.day }).associateWith { day ->
                     (days[day] ?: 0) + answers.filter { it.day == day }.sumOf { it.photos.size }
@@ -171,6 +175,8 @@ data class Past(
             cleaned = cleaned + other.cleaned,
             days = (days.keys + other.days.keys).associateWith { (days[it] ?: 0) + (other.days[it] ?: 0) },
             years = years + other.years,
+            months = other.months + months,
+            wins = wins + other.wins,
         )
 }
 
@@ -210,6 +216,22 @@ data class Session(
 
     /** Photos put aside by the cleaning. */
     val cleaned: Int get() = sum.cleaned
+
+    val months: Map<String, Long> get() = sum.months
+    val wins: Set<Long> get() = sum.wins
+
+    /** What was done with one touch today. */
+    fun today(day: Long): List<SavedAnswer> = answers.filter { it.day == day }
+
+    /** Photos sorted on [day], on any phone. */
+    fun sortedOn(day: Long): Int = byDay[day] ?: 0
+
+    fun withMonth(
+        month: String,
+        day: Long,
+    ) = if (month in past.months) this else copy(past = past.copy(months = past.months + (month to day)))
+
+    fun withWin(day: Long) = if (day in past.wins) this else copy(past = past.copy(wins = past.wins + day))
 
     /** Years when the sorted photos were taken. */
     val years: Set<Int> get() = sum.years

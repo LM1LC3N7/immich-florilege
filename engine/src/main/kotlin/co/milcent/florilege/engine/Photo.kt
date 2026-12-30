@@ -32,10 +32,13 @@ data class Photo(
     val albums: Set<String> = emptySet(),
     /** Somebody with a name is on it, and on few others. */
     val isRare: Boolean = false,
+    /** Of a video, in milliseconds; 0 when it is not known. */
+    val duration: Long = 0,
 ) {
     val pixels: Long get() = width.toLong() * height
     val stem: String get() = fileName.substringBeforeLast('.').lowercase()
     val isRaw: Boolean get() = mimeType.contains("dng") || RAW_EXTENSIONS.contains(extension)
+    val isVideo: Boolean get() = mimeType.startsWith("video/")
     private val extension: String get() = fileName.substringAfterLast('.', "").lowercase()
 
     /** What a screen showed: made to be read, so the smallest change of content counts. */

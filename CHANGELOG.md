@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Vidéos : les copies faites par une messagerie, les vidéos très courtes, les vieux enregistrements d'écran, celles reçues par message et les
+  plus lourdes. On lance une vidéo avant de décider, et la meilleure version d'une copie reste toujours.
+- Mois par mois : revoir les photos d'un mois. Tout reste, sauf ce que l'on touche. Un mois fini est coché, et fêté.
+- Le défi du jour, sur l'accueil : une petite chose à faire, différente chaque jour. Le sauter n'enlève rien. Quatre nouveaux trophées.
+- `docs/recherche.md` : ce que propose Immich, ce que demandent les gens, et ce que l'application en fait.
+
+### Modifié
+- Recherche d'un album : un champ rond, plus discret, avec un bouton pour l'effacer.
+- « En famille » : un champ de recherche quand il y a beaucoup d'albums partagés, et celui qui s'appelle « Florilège » ou « Stats » en premier.
+
+### Retiré
+- Duels : sur un téléphone, deux photos côte à côte sont trop petites. Le plein écran, où l'on glisse d'une photo à l'autre, compare mieux.
+
 ## [0.6.4] - 2026-12-30
 
 ### Ajouté

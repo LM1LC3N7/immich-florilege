@@ -36,8 +36,8 @@ class ImmichException(
 
 /** The few calls of the Immich API that the app needs. Blocking: call it away from the main thread. */
 class ImmichApi(
-    private val origin: String,
-    private val credential: Credential? = null,
+    internal val origin: String,
+    internal val credential: Credential? = null,
 ) {
     fun ping(): Boolean = request("GET", "server/ping").decodeToString().contains("pong")
 
@@ -94,13 +94,14 @@ class ImmichApi(
         return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
     }
 
-    /** One page of what [filter] lets through, the latest first. */
+    /** One page of what [filter] lets through, the latest first unless [order] says otherwise. */
     internal fun search(
         filter: SearchFilter,
         cursor: String?,
         size: Int,
+        order: SearchOrder? = null,
     ): AssetPage {
-        val request = SearchRequest(cursor, size, filter = filter)
+        val request = SearchRequest(cursor, size, filter = filter, orderBy = order)
         return send("POST", "search/metadata", SearchRequest.serializer(), request, SearchResult.serializer()).assets
     }
 
@@ -273,7 +274,7 @@ class ImmichApi(
     fun years(): Map<Int, Int> =
         months().entries.groupBy({ it.key.year }, { it.value }).mapValues { (_, counts) -> counts.sum() }
 
-    private fun months(): Map<YearMonth, Int> =
+    fun months(): Map<YearMonth, Int> =
         get("timeline/buckets?visibility=timeline&isTrashed=false", ListSerializer(Month.serializer()))
             .mapNotNull { month ->
                 runCatching { YearMonth.parse(month.first.take(7)) }.getOrNull()?.let { it to month.count }

@@ -552,13 +552,6 @@
     <string name="trash_trouble_off">The Immich trash is turned off. Your photos are safe: none is removed. Ask the person who set up Immich to turn it on again.</string>
     <string name="login_goal">Keep the best photo of each set. The others go to the trash, where they can be taken back.</string>
     <string name="series_check">To check: two photos are as good</string>
-    <string name="duel_start">Choose two by two</string>
-    <string name="duel_title">Which one do you prefer?</string>
-    <string name="duel_round">Duel %1$d of %2$d</string>
-    <string name="duel_this">This one</string>
-    <string name="duel_both">Keep both</string>
-    <string name="duel_back">Undo the last choice</string>
-    <string name="duel_done">✓ Chosen two by two</string>
     <string name="series_trial">Trial: no photo is removed</string>
     <plurals name="series_unseen">
         <item quantity="one">%1$d set not seen yet</item>
@@ -576,6 +569,8 @@
     </plurals>
     <string name="selection_more_years">Other years</string>
     <string name="selection_search">Find an album</string>
+    <string name="search_clear">Clear</string>
+    <string name="family_suggested">Probably this one</string>
     <plurals name="selection_more">
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show the %1$d others</item>
@@ -675,4 +670,78 @@
     <string name="family_rights">For this, the app needs new permissions.</string>
     <string name="family_lost">Immich does not answer. Check the connection.</string>
     <string name="family_gone">The chosen album is no longer shared with you, or its comments are turned off. Choose another one.</string>
+    <string name="videos_title">Videos</string>
+    <string name="videos_home">Copies, very short ones, the heaviest ones</string>
+    <string name="videos_copies">Videos you have twice</string>
+    <string name="videos_copies_text">Often a copy made by a messaging app. The better version always stays.</string>
+    <string name="videos_short">Very short videos</string>
+    <string name="videos_short_text">Under three seconds: often filmed by mistake</string>
+    <string name="videos_screens">Screen recordings</string>
+    <string name="videos_screens_text">Those older than a month</string>
+    <string name="videos_received">Videos received by message</string>
+    <string name="videos_received_text">Those older than six months</string>
+    <string name="videos_large">The heaviest videos</string>
+    <string name="videos_large_text">Everything stays, except what you choose. Most of the space is won here.</string>
+    <string name="videos_spared">Favorites are never proposed. Except for the copies and the heaviest ones, nor are the videos in an album, or with somebody that Immich knows.</string>
+    <string name="videos_other">See the other videos</string>
+    <string name="videos_wait">Looking at the length, the weight and the name of your videos.</string>
+    <string name="videos_touch">Touch the videos to keep. The others go to the trash. The triangle plays them.</string>
+    <string name="videos_keep_all">Keep all these videos</string>
+    <string name="videos_better">Stays: %1$s</string>
+    <string name="tidy_touch_going">Everything stays. Touch only what can go to the trash.</string>
+    <string name="tidy_keep_page">Keep everything and go on</string>
+    <string name="tidy_undo_page">Take back the last page</string>
+    <string name="film_name">Video %1$d</string>
+    <string name="film_position">Video %1$d of %2$d</string>
+    <string name="film_watch">Watch video %1$d</string>
+    <string name="film_play">Play</string>
+    <string name="film_pause">Pause</string>
+    <string name="film_place">Place in the video</string>
+    <string name="film_trouble">This video cannot be played here. It can still be watched in Immich.</string>
+    <string name="months_title">Month by month</string>
+    <string name="months_home">See your photos again, one month at a time</string>
+    <string name="months_text">See the photos of one month again. Everything stays, except what you touch.</string>
+    <string name="months_none">No month to look at yet.</string>
+    <string name="months_any">A month at random</string>
+    <string name="months_next">Another month</string>
+    <string name="months_all">See the months</string>
+    <string name="months_over">%1$s is done!</string>
+    <string name="months_is_done">Done</string>
+    <string name="months_is_left">Not done yet</string>
+    <string name="challenge_title">Today’s challenge</string>
+    <plurals name="challenge_sort">
+        <item quantity="one">Sort %1$,d photo</item>
+        <item quantity="other">Sort %1$,d photos</item>
+    </plurals>
+    <string name="challenge_space">Save %1$s of space</string>
+    <string name="challenge_month">Go through one month to the end</string>
+    <plurals name="challenge_tidy">
+        <item quantity="one">Take out %1$,d photo or video with the cleaning</item>
+        <item quantity="other">Take out %1$,d photos or videos with the cleaning</item>
+    </plurals>
+    <string name="challenge_won">Won! The next one comes tomorrow.</string>
+    <string name="trophy_one_month">A first month gone through</string>
+    <string name="trophy_twelve_months">12 months gone through</string>
+    <string name="trophy_challenges">7 challenges won</string>
+    <string name="trophy_challenges_large">30 challenges won</string>
+    <plurals name="videos_ok">
+        <item quantity="one">Put %1$d video in the trash</item>
+        <item quantity="other">Put %1$d videos in the trash</item>
+    </plurals>
+    <plurals name="videos_seen">
+        <item quantity="one">%1$,d video looked at of %2$,d</item>
+        <item quantity="other">%1$,d videos looked at of %2$,d</item>
+    </plurals>
+    <plurals name="tidy_gone">
+        <item quantity="one">%1$,d less, and %2$s of space saved</item>
+        <item quantity="other">%1$,d fewer, and %2$s of space saved</item>
+    </plurals>
+    <plurals name="months_done">
+        <item quantity="one">%1$,d month done of %2$,d</item>
+        <item quantity="other">%1$,d months done of %2$,d</item>
+    </plurals>
+    <plurals name="months_home_done">
+        <item quantity="one">%1$,d month done</item>
+        <item quantity="other">%1$,d months done</item>
+    </plurals>
 </resources>

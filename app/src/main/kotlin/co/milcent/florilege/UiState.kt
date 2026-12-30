@@ -12,6 +12,7 @@ import co.milcent.florilege.immich.Order
 import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** How a person signs in. */
 enum class Way { PASSWORD, SSO, KEY }
@@ -99,6 +100,12 @@ data class UiState(
     val trashed: Int = 0,
     val aside: Int = 0,
     val tidy: TidyState? = null,
+    val challenge: Challenge? = null,
+    /** The months with photos, the latest first, without the one that is not over; null until they are known. */
+    val months: List<YearMonth>? = null,
+    val monthsLost: Boolean = false,
+    /** Those gone through to the end, and when: see [Past.months]. */
+    val monthsDone: Map<String, Long> = emptyMap(),
     /** This Immich can look for the photos taken as a reminder. */
     val hasReminders: Boolean = false,
     val phone: PhoneState = PhoneState(),
@@ -145,6 +152,9 @@ data class UiState(
     /** The nearest first: something to win soon. */
     val nextTrophies: List<Trophy> get() =
         (Trophy.entries - trophies).sortedByDescending { towards[it] ?: 0f }.take(3)
+
+    /** Nothing plays those of the phone here. */
+    val hasFilms: Boolean get() = !isLocal && (library?.videos ?: 0) > 0
 
     val series: List<Advice> get() = waiting.take(seriesSize)
 
@@ -221,4 +231,6 @@ internal fun UiState.with(
     scores = Evaluation.score(session.scenes.map { it.toAnswer() }),
     pending = session.pending,
     aside = session.aside,
+    challenge = Challenge.of(today.toEpochDay(), session, trash),
+    monthsDone = session.months,
 )

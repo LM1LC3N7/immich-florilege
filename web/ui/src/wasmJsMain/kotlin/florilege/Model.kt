@@ -156,6 +156,9 @@ internal class Model(
             keepTidy = {},
             acceptTidy = {},
             backTidy = {},
+            showMonths = {},
+            tidyMonth = {},
+            films = Films(),
             showRemoved = { sending.showRemoved() },
             recover = { id -> here { sending.recover(id) } },
             select = ::select,
@@ -617,6 +620,10 @@ internal class Model(
 
     private fun refresh(change: (UiState) -> UiState) {
         val today = LocalDate.now()
+        val day = today.toEpochDay()
+        val now = answers.session
+        // Once won, it stays won.
+        if (day !in now.wins && Challenge.of(day, now, hasTrash = false).isWon) answers.save(now.withWin(day))
         mutableState.update {
             val session = answers.session
             change(it).with(session, kept.getInt(Stored.EARLIER, 0), today).copy(trashed = session.trashed)

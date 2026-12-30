@@ -32,6 +32,10 @@ enum class Trophy(
     MONTH("👑", R.string.trophy_month, 30, { it.longestRun.toLong() }),
     TWENTY_THOUSAND("🌍", R.string.trophy_twenty_thousand, 20_000, { it.sorted.toLong() }),
     TWENTY_GIGABYTES("🪐", R.string.trophy_twenty_gigabytes, 20_000 * MB, { it.spareBytes }),
+    ONE_MONTH("🗓️", R.string.trophy_one_month, 1, { it.months.size.toLong() }),
+    CHALLENGES("🎯", R.string.trophy_challenges, 7, { it.wins.size.toLong() }),
+    TWELVE_MONTHS("📖", R.string.trophy_twelve_months, 12, { it.months.size.toLong() }),
+    CHALLENGES_LARGE("🏹", R.string.trophy_challenges_large, 30, { it.wins.size.toLong() }),
     ;
 
     /** 0..1, how far it is. */

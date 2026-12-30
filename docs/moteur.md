@@ -171,6 +171,14 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 | Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
 | Images reçues par message | Nom donné par WhatsApp, Signal ou Messenger, aucun appareil photo ; de 3 à 29 mots lus, aucun pour la famille ; plus de 6 mois |
 | Photos pense-bête | Recherche d'Immich par le sens, puis texte lu ; prises par un appareil photo, plus de 6 mois (`Reminders`) |
+| Vidéos en double | Même forme. Filmées au même moment (2 s) : durée à 1 s près et vignettes proches. À une autre date : durée à 0,2 s près, vignettes très proches, et taille différente ou même nom. La plus grande reste |
+| Vidéos très courtes | Moins de 3 secondes |
+| Enregistrements d'écran | Nom du fichier ; plus de 30 jours |
+| Vidéos reçues par message | Nom donné par la messagerie ; plus de 6 mois |
+| Vidéos les plus lourdes, mois par mois | Aucun choix : tout reste, sauf ce que la personne touche |
+
+Les vidéos ne sont jamais téléchargées pour être comparées. Une caméra de porte filme chaque jour la même vue pendant le même temps : la
+règle « taille différente ou même nom » évite de les prendre pour des copies. Ces seuils n'ont été essayés que sur des vidéos fabriquées.
 
 Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
 La vignette (3 Ko) suffit à reconnaître une photo nette : au-dessus de 14, l'aperçu n'est pas téléchargé. Sur ces 15 images,

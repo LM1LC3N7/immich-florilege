@@ -90,6 +90,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** With SCREENSHOT_DIR set, each screen is also saved as a picture. */
 @RunWith(RobolectricTestRunner::class)
@@ -155,6 +156,9 @@ class ScreensTest {
             leaveTidy = { done += "leave" },
             keepTidy = { done += it },
             acceptTidy = { done += it.size },
+            showMonths = { done += "months" },
+            tidyMonth = { done += it },
+            films = Films { null },
             backTidy = { done += "back" },
             showRemoved = { done += "removed" },
             recover = { done += it },
@@ -914,58 +918,6 @@ class ScreensTest {
         save("18-detail")
     }
 
-    /** Two that are as good as the best one: two duels. */
-    private fun duel(name: String) {
-        showSeries(withTrash.copy(waiting = listOf(close, series.last()), finished = true))
-        compose.onNodeWithText("Choisir en duel").performScrollTo()
-        save("34-duel-serie-$name")
-        // By its action: in very large text the card is taller than what is left for it.
-        compose.onNodeWithText("Choisir en duel").performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithText("Duel 1 sur 2").assertExists()
-        save("34-duel-$name")
-        val right = compose.onNodeWithContentDescription("Celle-ci, Photo 2")
-        right.performClick()
-        compose.onNodeWithText("Duel 1 sur 2").assertExists()
-        compose.mainClock.advanceTimeBy(LOOK + 100)
-        right.performClick()
-        compose.onNodeWithText("Duel 2 sur 2").assertExists()
-        compose.mainClock.advanceTimeBy(LOOK + 100)
-        save("34-duel-suite-$name")
-    }
-
-    @Test
-    fun `a duel shows two photos at a time, and changes the scene at its end only`() {
-        duel("jour")
-        compose.onNodeWithText("Annuler le dernier choix").performClick()
-        compose.onNodeWithText("Duel 1 sur 2").assertExists()
-        compose.onNodeWithText("Annuler le dernier choix").assertDoesNotExist()
-        compose.mainClock.advanceTimeBy(LOOK + 100)
-        compose.onNodeWithContentDescription("Agrandir, Photo 1").performClick()
-        compose.onNodeWithText("Celle-ci").performClick()
-        compose.mainClock.advanceTimeBy(LOOK + 100)
-        assertEquals(null, changed)
-        compose.onNodeWithText("Garder les deux").performClick()
-        assertEquals("a" to setOf("b", "c"), changed)
-        compose.onNodeWithText("✓ Choisie en duel").assertExists()
-        compose.onNodeWithText("À vérifier", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun `a duel that is left changes nothing`() {
-        duel("retour")
-        compose.onNodeWithContentDescription("Retour").performClick()
-        assertEquals(null, changed)
-        compose.onNodeWithText("À vérifier", substring = true).assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = "fr-w860dp-h400dp-land-420dpi")
-    fun `a duel on its side`() = duel("couche")
-
-    @Test
-    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
-    fun `a duel in very large text`() = duel("texte-geant")
-
     @Test
     fun `the option opens the explanation from the start`() {
         showSeries(one(UiState(alwaysExplain = true)))
@@ -1680,7 +1632,7 @@ class ScreensTest {
         save("20-menage-pense-bete")
         compose.onNodeWithText("Photos pense-bête").performClick()
         assertEquals(listOf<Any>(Clutter.REMINDERS), done)
-        shown = shown.copy(tidy = tidy.copy(clutter = Clutter.REMINDERS, kept = setOf("b1")))
+        shown = shown.copy(tidy = tidy.copy(clutter = Clutter.REMINDERS, touched = setOf("b1")))
         compose.onNodeWithText("Mettre 11 photos à la corbeille").assertIsDisplayed()
         save("21-menage-pense-bete-page")
     }
@@ -1720,12 +1672,11 @@ class ScreensTest {
             Snapshot.sendApplyNotifications()
             repeat(6) { compose.mainClock.advanceTimeBy(500) }
             val wait =
-                if (clutter ==
-                    Clutter.REMINDERS
-                ) {
-                    "Immich cherche vos photos"
-                } else {
-                    "Je regarde vos photos une à une"
+                when {
+                    clutter == Clutter.REMINDERS -> "Immich cherche vos photos"
+                    clutter.isKept -> "Je cherche…"
+                    clutter.isVideo -> "La durée, le poids et le nom"
+                    else -> "Je regarde vos photos une à une"
                 }
             compose.onNodeWithText(wait, substring = true).assertExists()
             compose.onNodeWithText("Touchez les photos à garder", substring = true).assertDoesNotExist()
@@ -1737,7 +1688,7 @@ class ScreensTest {
     fun `a page of the cleaning says what goes, and each photo can be seen large`() {
         show(withTrash)
         compose.onNodeWithText("Ménage").performScrollTo().performClick()
-        shown = shown.copy(tidy = tidy.copy(kept = setOf("b1"), last = 12))
+        shown = shown.copy(tidy = tidy.copy(touched = setOf("b1"), last = 12))
         compose.onNodeWithText("Reprendre ces 12 photos").assertIsDisplayed()
         compose.onNodeWithText("Mettre 11 photos à la corbeille").assertIsDisplayed()
         compose.onNodeWithContentDescription("Photo 2").assertIsOn()
@@ -1749,13 +1700,116 @@ class ScreensTest {
         compose.mainClock.advanceTimeBy(LOOK + 100)
         compose.onNodeWithText("Mettre 11 photos à la corbeille").performClick()
         assertEquals(listOf<Any>("b0", 12), done)
-        shown = shown.copy(tidy = tidy.copy(kept = tidy.page.mapTo(HashSet()) { it.id }))
+        shown = shown.copy(tidy = tidy.copy(touched = tidy.page.mapTo(HashSet()) { it.id }))
         compose.onNodeWithText("Garder toutes ces photos").assertIsDisplayed()
         shown = shown.copy(tidy = TidyState(Clutter.BLURRED, connectionLost = true))
         compose.onNodeWithText("Je réessaie tout seul", substring = true).assertIsDisplayed()
         shown = shown.copy(tidy = TidyState(Clutter.BLURRED, finished = true))
         compose.onNodeWithText("Rien d’autre à nettoyer ici !").assertIsDisplayed()
         save("22-menage-fini")
+    }
+
+    private fun film(
+        id: String,
+        seconds: Long,
+        size: Long,
+    ) = Photo(id, "$id.mp4", 0, 1920, 1080, "video/mp4", size, duration = seconds * 1_000)
+
+    @Test
+    fun `the videos have their own part, where each one can be played`() {
+        show(withTrash.copy(library = LibraryCount(800, 40)))
+        compose.onNodeWithText("Vidéos").performScrollTo().performClick()
+        compose.onNodeWithText("Captures d’écran").assertDoesNotExist()
+        save("40-videos")
+        compose.onNodeWithText("Vidéos en double").performClick()
+        assertEquals(listOf<Any>(Clutter.VIDEO_COPIES), done)
+        val copies = listOf(film("b0", 65, 4_000_000), film("b1", 8, 900_000))
+        val better = mapOf("b0" to film("c0", 65, 85_000_000), "b1" to film("c1", 8, 12_000_000))
+        shown =
+            shown.copy(tidy = TidyState(Clutter.VIDEO_COPIES, copies, setOf("b1"), finished = true, better = better))
+        compose.onNodeWithText("Mettre 1 vidéo à la corbeille").assertIsDisplayed()
+        compose.onNodeWithText("1:05 · 4", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Reste : 85", substring = true).assertIsDisplayed()
+        save("41-videos-doubles")
+        compose.onNodeWithContentDescription("Voir la vidéo 1").performClick()
+        // Nothing to play it with here.
+        compose.onNodeWithText("Cette vidéo ne peut pas être lue ici", substring = true).assertIsDisplayed()
+        keepOrNot().performClick()
+        compose.onNodeWithContentDescription("Retour").performClick()
+        assertEquals("b0", done.last())
+        val heavy = listOf(film("b0", 600, 3_400_000_000), film("b1", 300, 1_200_000_000), film("b2", 60, 400_000_000))
+        shown = shown.copy(tidy = TidyState(Clutter.VIDEO_LARGE, heavy, finished = true))
+        compose.onNodeWithText("Tout garder et continuer").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Vidéo 2").assertIsOn()
+        shown = shown.copy(tidy = shown.tidy?.copy(touched = setOf("b1")))
+        compose.onNodeWithContentDescription("Vidéo 2").assertIsOff()
+        compose.onNodeWithText("Mettre 1 vidéo à la corbeille").assertIsDisplayed()
+        save("42-videos-lourdes")
+    }
+
+    @Test
+    fun `without a video, or without Immich, that part is not there`() {
+        show(withTrash.copy(library = LibraryCount(800, 0)))
+        compose.onNodeWithText("Vidéos").assertDoesNotExist()
+        shown = shown.copy(isLocal = true, library = LibraryCount(800, 40), phone = PhoneState(canRead = true))
+        compose.onNodeWithText("Vidéos").assertDoesNotExist()
+        compose.onNodeWithText("Mois par mois").assertExists()
+    }
+
+    private val months =
+        (2021 downTo 2019)
+            .flatMap { year ->
+                (12 downTo 1).map { YearMonth.of(year, it) }
+            }.filter { it.monthValue != 2 }
+
+    @Test
+    fun `the months are gone through one by one`() = monthByMonth("")
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h640dp-420dpi", fontScale = 2f)
+    fun `the months in very large text`() = monthByMonth("-texte-geant")
+
+    @Test
+    @Config(qualifiers = "fr-w400dp-h860dp-night-420dpi")
+    fun `the months in the dark`() = monthByMonth("-sombre")
+
+    private fun monthByMonth(name: String) {
+        show(withTrash)
+        compose.onNodeWithText("Mois par mois").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf<Any>("months"), done) }
+        shown = shown.copy(monthsLost = true)
+        compose.onNodeWithText("Réessayer").performScrollTo().assertIsDisplayed()
+        shown = shown.copy(months = months, monthsDone = mapOf("2021-12" to 1L, "2020-06" to 1L, "2019-07" to 1L))
+        compose.onNodeWithText("3 mois revus sur 33").assertExists()
+        save("43-mois$name")
+        compose.onNodeWithContentDescription("Juin 2020").performScrollTo().performClick()
+        assertEquals(YearMonth.of(2020, 6), done.last())
+        val june = TidyState(Clutter.MONTH, tidy.found, setOf("b1"), finished = true, month = YearMonth.of(2020, 6))
+        shown = shown.copy(tidy = june)
+        compose.onNodeWithText("Juin 2020").assertIsDisplayed()
+        compose.onNodeWithText("Mettre 1 photo à la corbeille").assertIsDisplayed()
+        save("44-mois-page$name")
+        shown = shown.copy(tidy = june.copy(found = emptyList(), last = 9, gone = 4, goneBytes = 21_000_000))
+        compose.onNodeWithText("Juin 2020, c’est fait !").assertExists()
+        compose.onNodeWithText("4 de moins", substring = true).assertExists()
+        save("45-mois-fini$name")
+        compose.onNodeWithText("Revenir sur la page d’avant").performClick()
+        assertEquals("back", done.last())
+        compose.onNodeWithText("Un autre mois").performClick()
+        assertTrue(done.last() in shown.monthsLeft)
+    }
+
+    @Test
+    fun `the challenge of the day leads where it can be won`() {
+        show(withTrash.copy(challenge = Challenge(Quest.TIDY, 5)))
+        compose.onNodeWithText("Enlever 12 photos ou vidéos grâce au ménage").performScrollTo().assertIsDisplayed()
+        save("46-defi")
+        shown = shown.copy(challenge = Challenge(Quest.TIDY, 12))
+        compose.onNodeWithText("Défi relevé !", substring = true).assertIsDisplayed()
+        save("47-defi-releve")
+        shown = shown.copy(challenge = Challenge(Quest.MONTH, 0))
+        compose.onNodeWithText("Revoir un mois jusqu’au bout").performClick()
+        compose.runOnIdle { assertEquals(listOf<Any>("months"), done) }
     }
 
     @Test
@@ -1836,7 +1890,7 @@ class ScreensTest {
         show(withTrash.copy(trophies = setOf(Trophy.FIRST, Trophy.LIGHT), towards = towards))
         compose.onNodeWithContentDescription("1 Go gagnés, 75", substring = true).performScrollTo().assertIsDisplayed()
         save("25-accueil-trophees")
-        compose.onNodeWithText("Trophées : 2 sur 21").performClick()
+        compose.onNodeWithText("Trophées : 2 sur 25").performClick()
         compose.onNodeWithContentDescription("100 Mo gagnés, gagné").assertIsDisplayed()
         save("26-trophees")
         compose.onNodeWithContentDescription("20 Go gagnés, 10", substring = true).assertExists()
@@ -1880,6 +1934,28 @@ class ScreensTest {
         shown = shown.copy(family = FamilyState(lacksRights = true))
         compose.onNodeWithText("Se reconnecter").performClick()
         assertTrue("renewKey" in done)
+    }
+
+    @Test
+    fun `among many shared albums, the one for the figures first, the others by their name`() {
+        val names = List(20) { "Vacances ${it + 1}" } + listOf("Station de ski", "Stats de la famille", "Florilège")
+        val albums = names.map { SharedAlbum(it, it, 3) }
+        show(withTrash.copy(family = FamilyState(albums = albums)))
+        compose.onNodeWithText("Trophées :", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("En famille").performClick()
+        compose.onAllNodesWithText("Sans doute celui-ci", substring = true).assertCountEquals(1)
+        compose.onNodeWithText("Stats de la famille").assertIsDisplayed()
+        save("28-famille-albums")
+        compose.onNodeWithText("Station de ski").assertDoesNotExist()
+        compose.onNodeWithText("Chercher un album").performScrollTo().performTextInput("ski")
+        compose.onNodeWithText("Station de ski").assertIsDisplayed()
+        compose.onNodeWithText("Stats de la famille").assertDoesNotExist()
+        save("28-famille-recherche")
+        compose.onNodeWithContentDescription("Effacer").performClick()
+        compose.onNodeWithText("Voir les 8 autres").performScrollTo().performClick()
+        compose.onNodeWithText("Station de ski").performScrollTo().performClick()
+        compose.onNodeWithText("Montrer mes chiffres").performClick()
+        assertTrue("joinFamily" in done)
     }
 
     /** Until this many seconds after it came in. */

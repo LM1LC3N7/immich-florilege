@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.YearMonth
 
 /** Photos that seldom matter, whatever they look like. The names are stored with the answers. */
 enum class Clutter {
@@ -21,6 +22,26 @@ enum class Clutter {
 
     /** Pictures with a few words on them, passed on by a messaging app: jokes, greetings, announcements. */
     RECEIVED,
+
+    /** The same video in a better version stays: see [co.milcent.florilege.engine.FilmCopies]. */
+    VIDEO_COPIES,
+    VIDEO_SHORT,
+
+    /** What a screen showed, filmed by the phone itself. */
+    VIDEO_SCREENS,
+    VIDEO_RECEIVED,
+
+    /** The heaviest first. Nothing says that they are useless. */
+    VIDEO_LARGE,
+
+    /** All that is left of one month, in the order it was taken. */
+    MONTH,
+    ;
+
+    val isVideo: Boolean get() = name.startsWith("VIDEO")
+
+    /** Nothing goes unless it is touched; the others go unless they are touched. */
+    val isKept: Boolean get() = this == VIDEO_LARGE || this == MONTH
 }
 
 /** Where the search is: a page of one of its passes, see [Cleaning]. */
@@ -40,6 +61,8 @@ class Finds(
     val cleared: Set<String> = emptySet(),
     /** All of the page was known already: the next one may be longer. */
     val wasKnown: Boolean = false,
+    /** See [ClutterPage.better]. */
+    val better: Map<String, Photo> = emptyMap(),
 )
 
 /**
@@ -53,6 +76,8 @@ class Finds(
 class Cleaning(
     private val source: PhotoSource,
     private val pictures: PictureReader,
+    /** For [Clutter.MONTH]. */
+    private val month: YearMonth? = null,
 ) {
     private val looks = Semaphore(TOGETHER)
 
@@ -72,7 +97,7 @@ class Cleaning(
         known: (String) -> Boolean = { false },
     ): Finds =
         withContext(Dispatchers.IO) {
-            val page = source.clutter(clutter, place, size)
+            val page = if (month == null) source.clutter(clutter, place, size) else source.month(month, place, size)
             val photos = page.photos.filter { !it.isProtected && !it.isStacked }
             val new = photos.filterNot { known(it.id) || isCleared(it.id) }
             val answers =
@@ -86,12 +111,13 @@ class Cleaning(
                 seen = page.seen,
                 cleared = new.filterIndexed { i, _ -> answers[i] == false }.mapTo(HashSet()) { it.id },
                 wasKnown = new.isEmpty(),
+                better = page.better,
             )
         }
 
     /** How many photos [look] will go through. */
     @Throws(IOException::class)
-    fun count(clutter: Clutter): Int = source.count(clutter)
+    fun count(clutter: Clutter): Int = if (month == null) source.count(clutter) else source.count(month)
 
     /** Null for a photo that cannot be read. */
     private suspend fun isClutter(
@@ -105,6 +131,9 @@ class Cleaning(
             Clutter.BLURRED -> if (isDull(photo)) isBlurred(photo) else false
             Clutter.REMINDERS -> read { source.text(photo.id) }?.let { isReminder(it, isPlain) }
             Clutter.RECEIVED -> read { source.text(photo.id) }?.let(::isPassedOn)
+            Clutter.VIDEO_SHORT -> photo.duration in 1 until SHORT_VIDEO
+            Clutter.VIDEO_COPIES, Clutter.VIDEO_SCREENS, Clutter.VIDEO_RECEIVED -> true
+            Clutter.VIDEO_LARGE, Clutter.MONTH -> true
         }
 
     /** The thumbnail weighs a hundred times less than the preview, and is enough for nearly all of the sharp photos. */
@@ -132,6 +161,9 @@ class Cleaning(
     companion object {
         /** Days: a screenshot of this month may still be of use. */
         const val SCREENSHOT_AGE = 30L
+
+        /** Milliseconds: the button was touched twice, or by mistake. */
+        const val SHORT_VIDEO = 3_000L
 
         /** Bytes for each pixel, under which a photo of a camera may be blurred. */
         private const val DULL = 0.15

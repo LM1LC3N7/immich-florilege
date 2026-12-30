@@ -105,12 +105,15 @@ class TapsTest {
             leaveTidy = { shown = shown.copy(tidy = null) },
             keepTidy = {
                 done += "keep $it"
-                shown = shown.copy(tidy = shown.tidy?.copy(kept = setOf(it)))
+                shown = shown.copy(tidy = shown.tidy?.copy(touched = setOf(it)))
             },
             acceptTidy = { page ->
                 done += "tidy OK"
                 shown = shown.copy(tidy = shown.tidy?.let { it.copy(found = it.found.drop(page.size), last = 12) })
             },
+            showMonths = {},
+            tidyMonth = {},
+            films = Films { null },
             backTidy = {
                 done += "tidy undo"
                 shown = shown.copy(tidy = shown.tidy?.let { it.copy(found = photos("w${done.size}", 12) + it.found) })
@@ -163,14 +166,6 @@ class TapsTest {
         return Advice(photos, photos[0], rest, Confidence.SURE, emptyList(), photos.associate { it.id to detail })
     }
 
-    /** Two duels to choose from its three photos. */
-    private val doubt =
-        photos("d", 3).let { photos ->
-            val close = Detail(Verdict.KEPT_CLOSE, emptyMap(), emptyMap())
-            val details = photos.associate { it.id to close } + (photos[0].id to close.copy(verdict = Verdict.BEST))
-            Advice(photos, photos[0], emptySet(), Confidence.UNSURE, emptyList(), details)
-        }
-
     private fun tidy(clutter: Clutter) = TidyState(clutter, photos("t", 30), finished = true, last = 12)
 
     private val home =
@@ -205,7 +200,7 @@ class TapsTest {
         family: FamilyState,
         more: () -> Unit = {},
     ) = home.copy(family = family) to {
-        tap("Trophées : 0 sur 21")
+        tap("Trophées : 0 sur 25")
         tap("En famille")
         more()
     }
@@ -228,13 +223,6 @@ class TapsTest {
                 ),
             "leftovers" to (home.copy(leftovers = 3, phone = PhoneState(on = false)) to {}),
             "series" to (home to { tap("Continuer le tri") }),
-            "duel" to
-                (
-                    home.copy(waiting = listOf(doubt, scene("s"))) to {
-                        tap("Continuer le tri")
-                        tap("Choisir en duel")
-                    }
-                ),
             "scene" to
                 (
                     home to {
@@ -284,7 +272,7 @@ class TapsTest {
                 (
                     home.copy(tidy = TidyState(Clutter.BLURRED, finished = true, last = 12)) to { tap("Ménage") }
                 ),
-            "trophies" to (home to { tap("Trophées : 0 sur 21") }),
+            "trophies" to (home to { tap("Trophées : 0 sur 25") }),
             "family" to (family(FamilyState(albums = listOf(SharedAlbum("1", "Famille", 3))))),
             "family scores" to (family(FamilyState(isOn = true, me = "1", scores = listOf(score)))),
             "family question" to
@@ -426,7 +414,7 @@ class TapsTest {
     fun `home, twice`() = twice(listOf("home", "phone", "leftovers", "memories", "one memory"))
 
     @Test
-    fun `sorting, twice`() = twice(listOf("series", "scene", "last scene", "viewer", "duel"))
+    fun `sorting, twice`() = twice(listOf("series", "scene", "last scene", "viewer"))
 
     @Test
     fun `the end, twice`() = twice(listOf("reward", "end", "album end", "selection"))
