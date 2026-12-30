@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-30
+
 ### Ajouté
 - Préparation pendant la charge : l'application fermée et le téléphone en charge, en Wi-Fi, les vidéos sont comparées et jusqu'à 20 écrans
   de séries se préparent. Rien ne va à la corbeille. Une moitié du temps est une pause, et tout s'arrête tant que le téléphone est chaud
