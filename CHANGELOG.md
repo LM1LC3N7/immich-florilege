@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Ajouté
+- « Vidéos très proches » : plusieurs prises de la même scène, côte à côte. Tout reste, sauf ce que l'on touche.
+- Vidéos, ménage, mois par mois : un « Bravo » à la fin, avec ce qui a été trié, la place gagnée et les trophées. Un trophée ou un objectif
+  atteint en chemin est fêté tout de suite. Avant, ils comptaient, mais rien ne le disait.
+
+### Modifié
+- Vidéos en double : l'application part de ce qu'Immich a trouvé et de ses propres indices, puis compare trois images prises aux mêmes
+  instants dans les deux vidéos. Une partie des vidéos est lue pour cela, sans rien écrire sur le téléphone : la recherche est plus longue.
+
+### Corrigé
+- Des vidéos différentes, de même durée et à la vignette semblable, étaient prises pour des copies.
+
 ## [0.7.2] - 2026-12-30
 
 ### Ajouté

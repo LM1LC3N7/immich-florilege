@@ -64,6 +64,8 @@ des premières séries, une seule fois). « Ça suffit pour l'instant » est tou
   départ : seul ce que l'on touche part, et porte la petite corbeille. Sans rien toucher, le bouton dit « Tout garder et continuer ».
 - Une vidéo se lance avant de décider ; sa durée, ses dimensions et son poids sont écrits dessous. Une vidéo en double est toujours montrée
   avec celle qui reste, dans les écrans des séries : la copie seule ne se comprenait pas (remarque de la personne, 30 décembre 2026).
+- La fin d'une partie du ménage est un « Bravo », comme après une série : sans lui, la personne a cru que rien ne comptait pour les trophées
+  (30 décembre 2026). Entre deux pages, seuls un trophée ou un objectif interrompent : le reste irait contre le rythme.
 - Les détails d'un fichier sont derrière le « i » du plein écran, fermés au départ : utiles à qui compare, inutiles aux autres.
 - Duel (deux photos à la fois, 0.6.3) : retiré en 0.7.0. Sur un téléphone, deux photos côte à côte sont trop petites, et le plein écran,
   où l'on glisse d'une photo à l'autre, compare mieux (remarque de la personne, 30 décembre 2026).

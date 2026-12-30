@@ -57,9 +57,9 @@ val shared by tasks.registering(TakeShared::class) {
         top = "import kotlinx.coroutines.flow.takeWhile\n"
     }
     file("$immich/Cleaning.kt") {
-        regex("^    ((?:private )?)fun (count|<T> read)\\(", "    $1suspend fun $2(")
-        replace("call: () ->", "call: suspend () ->")
+        regex("^    ((?:private )?)fun count\\(", "    $1suspend fun count(")
     }
+    file("$immich/FilmSearch.kt")
     file("$immich/Connector.kt") {
         suspending()
         regex("^    /\\*\\*\n     \\* First half of a sign in[\\s\\S]*?(?=^    /\\*\\* Leaves the session)", "")

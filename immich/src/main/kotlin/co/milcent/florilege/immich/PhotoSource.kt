@@ -2,7 +2,6 @@ package co.milcent.florilege.immich
 
 import co.milcent.florilege.engine.Candidates
 import co.milcent.florilege.engine.FaceBox
-import co.milcent.florilege.engine.FilmCopies
 import co.milcent.florilege.engine.Photo
 import java.io.IOException
 import java.time.Duration
@@ -160,8 +159,6 @@ class ClutterPage(
     val otherwise: Place? = next,
     /** See [Reminders.Subject]. */
     val isPlain: Boolean = false,
-    /** Of what stays in the place of each photo here, by identifier. */
-    val better: Map<String, Photo> = emptyMap(),
 )
 
 /** The photos of one user of an Immich server. */
@@ -311,7 +308,7 @@ class ImmichSource(
         size: Int,
     ): ClutterPage {
         if (clutter == Clutter.REMINDERS) return reminders(place)
-        if (clutter == Clutter.VIDEO_COPIES) return copiedFilms()
+        if (clutter.isSets) return allFilms(clutter)
         val passes = filters(clutter)
         if (passes.isEmpty()) return ClutterPage(emptyList(), null, 0)
         // Nothing is looked at more closely there: a long page costs no more than a short one.
@@ -347,20 +344,17 @@ class ImmichSource(
         }
     }
 
-    /** The library holds far fewer videos than photos: they are compared all together. */
-    private fun copiedFilms(): ClutterPage {
-        val filter = filters(Clutter.VIDEO_COPIES).single()
+    /** The library holds far fewer videos than photos: [FilmSearch] needs them all together. */
+    private fun allFilms(clutter: Clutter): ClutterPage {
+        val filter = filters(clutter).single()
         val films = ArrayList<Photo>()
         var cursor: String? = null
-        var seen = 0
         do {
             val page = api.search(filter, cursor, FILMS)
             films += own(page.items)
-            seen += page.items.size
             cursor = page.nextCursor
         } while (cursor != null)
-        val copies = FilmCopies.find(films.filter { !it.isStacked })
-        return ClutterPage(copies.keys.toList(), null, seen, better = copies.mapKeys { it.key.id })
+        return ClutterPage(films, null, films.size)
     }
 
     private fun order(clutter: Clutter): SearchOrder? =
@@ -419,8 +413,8 @@ class ImmichSource(
                 listOf(filter(REMINDER_AGE, or = MESSAGE_NAMES).copy(type = FILM))
             }
 
-            // Kept once for another reason, a video is still as heavy.
-            Clutter.VIDEO_LARGE -> {
+            // Kept once for another reason, a video is still as heavy, and may have other takes.
+            Clutter.VIDEO_LARGE, Clutter.VIDEO_ALIKE -> {
                 listOf(SearchFilter(type = FILM, trashedAt = IsNull(true), isFavorite = Is(false)))
             }
 

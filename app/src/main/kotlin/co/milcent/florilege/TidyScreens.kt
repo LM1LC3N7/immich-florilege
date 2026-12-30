@@ -79,9 +79,33 @@ internal fun TidyScreen(
     when {
         tidy == null && part == TidyPart.MONTHS -> MonthsScreen(state, actions, onLeave)
         tidy == null -> TidyMenu(part, state, actions, onLeave)
+        state.reward != null -> TidyReward(state, state.reward, tidy, actions, onLeave)
         tidy.found.isEmpty() && tidy.finished -> TidyEnd(state, tidy, actions)
         else -> TidyPage(state, tidy, actions)
     }
+}
+
+/** In the middle of it, only for something large: a trophy, or a goal. */
+@Composable
+private fun TidyReward(
+    state: UiState,
+    reward: Reward,
+    tidy: TidyState,
+    actions: Actions,
+    onLeave: () -> Unit,
+) = RewardScreen(
+    reward,
+    state.season,
+    visit = null,
+    actions.picture,
+    canGoBack = tidy.last > 0,
+    toTrash = true,
+    onGoOn = actions.rewardSeen,
+    onUndo = actions.backTidy,
+) {
+    actions.rewardSeen()
+    actions.leaveTidy()
+    onLeave()
 }
 
 @Composable
@@ -159,6 +183,7 @@ private fun Clutter.title() =
         Clutter.REMINDERS -> R.string.tidy_reminders
         Clutter.RECEIVED -> R.string.tidy_received
         Clutter.VIDEO_COPIES -> R.string.videos_copies
+        Clutter.VIDEO_ALIKE -> R.string.videos_alike
         Clutter.VIDEO_SHORT -> R.string.videos_short
         Clutter.VIDEO_SCREENS -> R.string.videos_screens
         Clutter.VIDEO_RECEIVED -> R.string.videos_received
@@ -174,6 +199,7 @@ private fun Clutter.text() =
         Clutter.REMINDERS -> R.string.tidy_reminders_text
         Clutter.RECEIVED -> R.string.tidy_received_text
         Clutter.VIDEO_COPIES -> R.string.videos_copies_text
+        Clutter.VIDEO_ALIKE -> R.string.videos_alike_text
         Clutter.VIDEO_SHORT -> R.string.videos_short_text
         Clutter.VIDEO_SCREENS -> R.string.videos_screens_text
         Clutter.VIDEO_RECEIVED -> R.string.videos_received_text
@@ -184,8 +210,19 @@ private fun Clutter.text() =
 @Composable
 private fun TidyState.title() = month?.let { monthName(it) } ?: stringResource(clutter.title())
 
+/** The end is a celebration when something was done, as after a series. */
 @Composable
 private fun TidyEnd(
+    state: UiState,
+    tidy: TidyState,
+    actions: Actions,
+) = Box(Modifier.fillMaxSize()) {
+    TidySum(state, tidy, actions)
+    if (tidy.won != null && !tidy.connectionLost) Confetti(tidy.won.sorted, isLarge = true, state.season)
+}
+
+@Composable
+private fun TidySum(
     state: UiState,
     tidy: TidyState,
     actions: Actions,
@@ -194,22 +231,15 @@ private fun TidyEnd(
     if (tidy.connectionLost) {
         News(R.string.lost_title)
     } else {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-            // A month is a whole: its end is worth a little more.
-            if (tidy.month != null) {
-                Box(Modifier.fillMaxWidth().height(88.dp)) {
-                    Confetti(tidy.month.hashCode(), isLarge = true, state.season)
-                }
-            }
-            Tick(88.dp)
-        }
-        News(
+        val end =
             tidy.month?.let { stringResource(R.string.months_over, monthName(it)) }
-                ?: stringResource(R.string.tidy_done),
-        )
-        if (tidy.gone > 0) {
-            val size = Formatter.formatShortFileSize(LocalContext.current, tidy.goneBytes)
-            Text(pluralStringResource(R.plurals.tidy_gone, tidy.gone, tidy.gone, size))
+                ?: stringResource(R.string.tidy_done)
+        if (tidy.won == null) {
+            Tick(88.dp)
+            News(end)
+        } else {
+            Gains(tidy.won, toTrash = true, actions.picture) {}
+            Text(end)
         }
     }
 }) {
@@ -257,11 +287,11 @@ private fun TidyPage(
     actions: Actions,
 ) {
     val page = tidy.page
-    val isCopies = tidy.clutter == Clutter.VIDEO_COPIES
+    val isSets = tidy.clutter.isSets
     val scenes =
         remember(page) {
             when {
-                isCopies -> tidy.scenes
+                isSets -> tidy.scenes
                 page.isEmpty() -> emptyList()
                 else -> listOf(asScene(page))
             }
@@ -286,7 +316,7 @@ private fun TidyPage(
         return
     }
     val compared = scenes.indexOfFirst { it.key == compare }
-    if (isCopies && compared >= 0) {
+    if (isSets && compared >= 0) {
         SceneScreen(
             scenes,
             compared,
@@ -319,7 +349,7 @@ private fun TidyPage(
             modifier,
             header = {
                 Header(tidy.title(), R.string.back, actions.leaveTidy)
-                if (page.isEmpty() && tidy.clutter.isKept) {
+                if (page.isEmpty() && tidy.clutter.isKept && !isSets) {
                     // A moment only: nothing is looked at more closely.
                     Text(stringResource(R.string.tidy_searching))
                 } else if (page.isEmpty()) {
@@ -328,6 +358,7 @@ private fun TidyPage(
                     val wait =
                         when {
                             tidy.clutter == Clutter.REMINDERS -> R.string.tidy_wait_reminders
+                            isSets -> R.string.videos_wait_pictures
                             tidy.clutter.isVideo -> R.string.videos_wait
                             else -> R.string.tidy_wait
                         }
@@ -335,7 +366,8 @@ private fun TidyPage(
                 } else {
                     val touch =
                         when {
-                            isCopies -> R.string.videos_touch_copies
+                            tidy.clutter == Clutter.VIDEO_COPIES -> R.string.videos_touch_copies
+                            isSets -> R.string.videos_touch_alike
                             tidy.clutter.isKept -> R.string.tidy_touch_going
                             tidy.clutter.isVideo -> R.string.videos_touch
                             else -> R.string.tidy_touch
@@ -349,7 +381,7 @@ private fun TidyPage(
             },
             // A video is told by its picture and by what is written below: both need more room.
             least =
-                if (isCopies) {
+                if (isSets) {
                     CARD
                 } else if (tidy.clutter.isVideo) {
                     FILM
@@ -357,7 +389,7 @@ private fun TidyPage(
                     SMALL
                 },
         ) {
-            if (isCopies) {
+            if (isSets) {
                 itemsIndexed(scenes, key = { _, it -> it.key }) { index, scene ->
                     val position = stringResource(R.string.film_position, index + 1, scenes.size)
                     SceneCard(scene, position, tidy.keptOf(scene), state.trash, actions.picture, {

@@ -33,7 +33,7 @@ faire. Et glisser sert déjà à passer d'une photo à l'autre : le même geste 
 
 ## Ce que la 0.7.0 en fait
 
-- **Vidéos**, une partie à part : doubles, très courtes, enregistrements d'écran, reçues par message, les plus lourdes.
+- **Vidéos**, une partie à part : doubles, très proches, très courtes, enregistrements d'écran, reçues par message, les plus lourdes.
 - **Mois par mois**, une autre partie : tout reste, sauf ce que l'on touche. Un mois fini est marqué, et fêté.
 - **Le défi du jour** : une seule petite chose, qui change chaque jour, sans pénalité ni notification.
 
@@ -51,7 +51,8 @@ Le tri des séries ne change pas. Ce que l'on garde dans « Mois par mois » ou 
 
 ## À mesurer sur une vraie photothèque
 
-- Part des vidéos en double qui n'en sont pas. Les seuils (`FilmCopies`) viennent de quatre vidéos fabriquées et du bon sens.
+- Part des vidéos en double qui n'en sont pas. La 0.7.2 en montrait ; depuis, des images des deux vidéos sont comparées ([moteur.md](moteur.md)).
+- Temps et données que prend cette comparaison, en Wi-Fi et en 4G.
 - Part des vidéos très courtes que la personne garde.
 - Lecture d'une vidéo 4K lourde en Wi-Fi et en 4G.
 - Suites possibles : photo du mois, album de l'année, vidéos du téléphone sans Immich.

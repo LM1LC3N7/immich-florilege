@@ -171,14 +171,31 @@ Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas propos
 | Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
 | Images reçues par message | Nom donné par WhatsApp, Signal ou Messenger, aucun appareil photo ; de 3 à 29 mots lus, aucun pour la famille ; plus de 6 mois |
 | Photos pense-bête | Recherche d'Immich par le sens, puis texte lu ; prises par un appareil photo, plus de 6 mois (`Reminders`) |
-| Vidéos en double | Même forme. Filmées au même moment (2 s) : durée à 1 s près et vignettes proches. À une autre date : durée à 0,2 s près, vignettes très proches, et taille différente ou même nom. La plus grande reste |
+| Vidéos en double | Les candidates : même groupe de doublons pour Immich, ou durée et petite vignette proches (voir plus bas). Puis trois images prises aux mêmes instants dans les deux vidéos : toutes doivent être les mêmes. La plus grande reste |
+| Vidéos très proches | Même groupe pour Immich ; sinon filmées à 10 minutes d'écart au plus, avec des vignettes qui se ressemblent comme deux photos d'une série (0,75). Tout reste, sauf ce que la personne touche |
 | Vidéos très courtes | Moins de 3 secondes, sauf la partie animée d'une photo : même nom qu'une photo prise à moins d'un jour (l'heure d'une vidéo est souvent en temps universel). Immich cache lui-même celles qu'il a reliées |
 | Enregistrements d'écran | Nom du fichier ; plus de 30 jours |
 | Vidéos reçues par message | Nom donné par la messagerie ; plus de 6 mois |
 | Vidéos les plus lourdes, mois par mois | Aucun choix : tout reste, sauf ce que la personne touche |
 
-Les vidéos ne sont jamais téléchargées pour être comparées. Une caméra de porte filme chaque jour la même vue pendant le même temps : la
-règle « taille différente ou même nom » évite de les prendre pour des copies. Ces seuils n'ont été essayés que sur des vidéos fabriquées.
+### Vidéos en double (`FilmCopies`, `FilmSearch`)
+
+1. **Les candidates**, sans rien télécharger : même forme, et l'un de ces signes. Filmées au même moment (2 s) : durée à 1 s près. À une autre
+   date : taille différente ou même nom, et soit le même groupe pour Immich (durée à 1 s près), soit durée à 0,2 s près et petites vignettes
+   très proches. Une caméra de porte filme chaque jour la même vue pendant le même temps : la règle « taille différente ou même nom » l'écarte.
+2. **Les images décident** : à 15, 50 et 85 % de la durée. Si l'une a perdu son début ou sa fin, les mêmes instants sont cherchés des deux
+   façons. Une seule image différente, et ce n'est pas une copie ; cette réponse est gardée pour les jours suivants.
+3. **Vidéo illisible sur le téléphone** : proposée seulement si Immich la met dans le même groupe et que la durée est la même à 0,2 s près.
+
+Immich ne suffit pas : il compare par le sens une seule image de chaque vidéo. Sur le serveur d'essai, il a mis dans le même groupe un film
+de 10 secondes et ses 5 premières secondes, et n'a pas vu une copie coupée d'une seconde.
+
+Mesuré sur 6 films de 10 secondes (séquences publiques « derf » de Xiph) : 0,985 au moins entre un film et sa copie en 176 points de large,
+très compressée ; 0,55 au plus entre deux films sans rapport. Seuil à 0,96. Entre les deux moitiés d'un même film, de 0,39 à 0,99 selon que
+la caméra bouge ou non : deux prises d'un présentateur immobile restent des sosies, d'où les autres conditions. Une vidéo toute noire n'est
+jamais une copie. À confirmer sur une vraie photothèque.
+
+Seuls les morceaux qui contiennent ces images sont lus (`Film`, par morceaux de 1 Mo), dans la version qu'Immich a préparée quand elle existe.
 
 Netteté mesurée sur 15 images : 12,7 ou plus quand elles sont nettes, 3,8 ou moins avec un flou de 0,6 % du côté ; seuil à 4.
 La vignette (3 Ko) suffit à reconnaître une photo nette : au-dessus de 14, l'aperçu n'est pas téléchargé. Sur ces 15 images,

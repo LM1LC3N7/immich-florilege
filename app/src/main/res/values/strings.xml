@@ -677,9 +677,9 @@
     <string name="family_lost">Immich does not answer. Check the connection.</string>
     <string name="family_gone">The chosen album is no longer shared with you, or its comments are turned off. Choose another one.</string>
     <string name="videos_title">Videos</string>
-    <string name="videos_home">Copies, very short ones, the heaviest ones</string>
+    <string name="videos_home">Copies, look-alikes, the heaviest ones</string>
     <string name="videos_copies">Videos you have twice</string>
-    <string name="videos_copies_text">Often a copy made by a messaging app. The better version always stays.</string>
+    <string name="videos_copies_text">The same video, often sent by a messaging app. The better version always stays.</string>
     <string name="videos_short">Very short videos</string>
     <string name="videos_short_text">Under three seconds: often filmed by mistake</string>
     <string name="videos_screens">Screen recordings</string>
@@ -688,7 +688,7 @@
     <string name="videos_received_text">Those older than six months</string>
     <string name="videos_large">The heaviest videos</string>
     <string name="videos_large_text">Everything stays, except what you choose. Most of the space is won here.</string>
-    <string name="videos_spared">Favorites are never proposed. Except for the copies and the heaviest ones, nor are the videos in an album, or with somebody that Immich knows.</string>
+    <string name="videos_spared">Favorites are never proposed. Except for the copies, those that look alike and the heaviest ones, nor are the videos in an album, or with somebody that Immich knows.</string>
     <string name="videos_other">See the other videos</string>
     <string name="videos_wait">Looking at the length, the weight and the name of your videos.</string>
     <string name="videos_touch">Touch the videos to keep. The others go to the trash. The triangle plays them.</string>
@@ -746,10 +746,6 @@
         <item quantity="one">%1$,d video looked at of %2$,d</item>
         <item quantity="other">%1$,d videos looked at of %2$,d</item>
     </plurals>
-    <plurals name="tidy_gone">
-        <item quantity="one">%1$,d less, and %2$s of space saved</item>
-        <item quantity="other">%1$,d fewer, and %2$s of space saved</item>
-    </plurals>
     <plurals name="months_done">
         <item quantity="one">%1$,d month done of %2$,d</item>
         <item quantity="other">%1$,d months done of %2$,d</item>
@@ -758,4 +754,24 @@
         <item quantity="one">%1$,d month done</item>
         <item quantity="other">%1$,d months done</item>
     </plurals>
+    <plurals name="reward_films">
+        <item quantity="one">+%1$d video sorted</item>
+        <item quantity="other">+%1$d videos sorted</item>
+    </plurals>
+    <plurals name="reward_films_seen">
+        <item quantity="one">%1$d video looked over</item>
+        <item quantity="other">%1$d videos looked over</item>
+    </plurals>
+    <plurals name="reward_photos_seen">
+        <item quantity="one">%1$d photo looked over</item>
+        <item quantity="other">%1$d photos looked over</item>
+    </plurals>
+    <plurals name="videos_compare_takes">
+        <item quantity="one">See %1$d video</item>
+        <item quantity="other">Compare the %1$d videos</item>
+    </plurals>
+    <string name="videos_alike">Videos that look alike</string>
+    <string name="videos_alike_text">Several takes of the same scene. Everything stays, except what you choose.</string>
+    <string name="videos_touch_alike">These videos look alike. Compare them, and touch those to put in the trash.</string>
+    <string name="videos_wait_pictures">Comparing a few pictures of your videos. This may take a while.</string>
 </resources>

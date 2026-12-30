@@ -7,6 +7,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaDataSource
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.view.Surface
 import android.view.TextureView
@@ -51,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import co.milcent.florilege.engine.Photo
+import co.milcent.florilege.engine.Raster
 import co.milcent.florilege.immich.Film
+import co.milcent.florilege.immich.FilmPictures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -77,6 +80,71 @@ private class FilmSource(
     override fun getSize() = film.size
 
     override fun close() = Unit
+}
+
+/** A few pictures of a video, for [co.milcent.florilege.immich.FilmReader]: only the pieces that hold them are read. */
+class FilmStills(
+    private val film: Film,
+) : FilmPictures {
+    private val media = MediaMetadataRetriever()
+
+    /** Android only says that it failed: a lost network must not pass for a video that cannot be read. */
+    private var lost: IOException? = null
+    private val source =
+        object : MediaDataSource() {
+            override fun readAt(
+                position: Long,
+                buffer: ByteArray,
+                offset: Int,
+                size: Int,
+            ) = watched { film.read(position, buffer, offset, size) }
+
+            override fun getSize() = watched { film.size }
+
+            override fun close() = Unit
+        }
+    private val isOpen by lazy { asked { media.setDataSource(source) } != null }
+
+    private fun <T> watched(read: () -> T): T =
+        try {
+            read()
+        } catch (e: IOException) {
+            lost = e
+            throw e
+        }
+
+    /** Null when Android cannot read it. */
+    private fun <T> asked(call: () -> T): T? {
+        val answer =
+            try {
+                call()
+            } catch (_: RuntimeException) {
+                null
+            }
+        lost?.let {
+            lost = null
+            if (answer == null) throw it
+        }
+        return answer
+    }
+
+    /** Not the nearest easy one: two versions of a video have theirs at other times. */
+    override fun at(time: Long): Raster? {
+        if (!isOpen) return null
+        return asked {
+            media.getScaledFrameAtTime(time * 1_000, MediaMetadataRetriever.OPTION_CLOSEST, STILL, STILL)
+        }?.let(::pixels)
+    }
+
+    override fun close() {
+        film.close()
+        media.release()
+    }
+
+    private companion object {
+        /** As wide as the thumbnails of Immich, and more than the engine looks at. */
+        const val STILL = 320
+    }
 }
 
 /** Plays one video, then is thrown away. */

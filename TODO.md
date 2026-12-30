@@ -57,6 +57,7 @@ Sur un vrai téléphone :
 - [ ] Garder deux photos d'office quand elles racontent deux choses : à mesurer. Sur 96 séries, 12 ont deux photos gardées ;
       les « attitudes différentes » couvrent les 4 séries de personnes concernées, parmi 16 signalées. Trop peu pour décider
 - [x] Vidéos en double, très courtes, reçues, les plus lourdes ; mois par mois ([docs/recherche.md](docs/recherche.md))
+- [x] Vidéos : comparer des images des vidéos, après de fausses copies vues sur une vraie photothèque ; vidéos très proches
 - [ ] Vidéos : mesurer sur une vraie photothèque la part de fausses copies et de celles que la personne garde ; lecture d'une vidéo 4K
 - [ ] Vidéos dans la poche (noires, sans rien) : il faudrait lire la vidéo
 - [ ] Vidéos du téléphone sans Immich

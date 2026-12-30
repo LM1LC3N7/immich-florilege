@@ -348,6 +348,43 @@ class RealServerTest {
         assertEquals(day, LocalDate.ofEpochDay(api.memory(connection.userId, day.plusYears(1))!!.takenAt / 86_400_000L))
     }
 
+    /** What Android does on the phone, by the ffmpeg of this computer. */
+    private fun stills(
+        connection: Connection,
+        id: String,
+    ) = object : FilmPictures {
+        override fun at(time: Long): Raster? {
+            val address = "${connection.origin}/api/assets/$id/video/playback"
+            val command =
+                listOf(
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-headers",
+                    "x-api-key: ${connection.apiKey}\r\n",
+                    "-ss",
+                    "${time / 1000.0}",
+                ) +
+                    listOf(
+                        "-i",
+                        address,
+                        "-frames:v",
+                        "1",
+                        "-vf",
+                        "scale=320:-2",
+                        "-c:v",
+                        "png",
+                        "-f",
+                        "image2pipe",
+                        "-",
+                    )
+            val bytes = ProcessBuilder(command).start().inputStream.use { it.readBytes() }
+            return if (bytes.isEmpty()) null else decode(bytes)
+        }
+
+        override fun close() = Unit
+    }
+
     /** With at least one video there. */
     @Test
     fun `the videos and the months of a real server`() {
@@ -360,7 +397,18 @@ class RealServerTest {
             clutter: Clutter,
             month: YearMonth? = null,
         ) = runBlocking { Cleaning(source, { null }, month).look(clutter, Place()) }
-        for (clutter in Clutter.entries.filter { it.isVideo }) {
+        for (clutter in listOf(Clutter.VIDEO_COPIES, Clutter.VIDEO_ALIKE)) {
+            val cleaning =
+                Cleaning(source, { api.preview(it).let(::decode) }, films = { id -> stills(connection, id) })
+            var place: Place? = Place()
+            while (place != null) {
+                val finds = runBlocking { cleaning.look(clutter, place) }
+                finds.photos.forEach { println("$clutter: ${it.fileName} with ${finds.better[it.id]?.fileName}") }
+                finds.cleared.forEach { println("$clutter: not the same, $it") }
+                place = finds.next
+            }
+        }
+        for (clutter in Clutter.entries.filter { it.isVideo && !it.isSets }) {
             val finds = look(clutter)
             println(
                 "$clutter: ${finds.seen} seen, ${finds.photos.map { it.fileName to finds.better[it.id]?.fileName }}",

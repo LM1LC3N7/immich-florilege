@@ -67,8 +67,8 @@ after another. To change a set, tap it. You can keep several photos, or none.
 - **Clean up**: old screenshots, receipts, photos entirely blurred or black, pictures received by message with a few words on them (jokes,
   wishes). Tap the ones to keep. With the smart search and the text recognition of Immich turned on, also the photos taken as a reminder:
   price tags, screens, car parks, whiteboards.
-- **Videos**: copies made by a messaging app (the better one stays), very short ones, old screen recordings, those received by message, and
-  the largest ones, where most of the space is. The triangle plays a video before you decide.
+- **Videos**: copies made by a messaging app (the better one stays), those that look alike, very short ones, old screen recordings, those
+  received by message, and the largest ones, where most of the space is. The triangle plays a video before you decide.
   Copies are shown with the one that stays: length, dimensions, size and albums of each.
 - **Month by month**: all the photos of a month, a page at a time. Everything stays, unless you touch it.
 - **Today’s challenge**: one small thing to do, different each day. Nothing is lost if you skip it.

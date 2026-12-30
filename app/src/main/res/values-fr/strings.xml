@@ -720,9 +720,9 @@
     <string name="family_lost">Immich ne répond pas. Vérifiez la connexion.</string>
     <string name="family_gone">L’album choisi n’est plus partagé avec vous, ou ses commentaires sont désactivés. Choisissez-en un autre.</string>
     <string name="videos_title">Vidéos</string>
-    <string name="videos_home">En double, trop courtes, les plus lourdes</string>
+    <string name="videos_home">En double, très proches, les plus lourdes</string>
     <string name="videos_copies">Vidéos en double</string>
-    <string name="videos_copies_text">Souvent une copie faite par une messagerie. La meilleure version reste toujours.</string>
+    <string name="videos_copies_text">La même vidéo, souvent envoyée par une messagerie. La meilleure version reste toujours.</string>
     <string name="videos_short">Vidéos très courtes</string>
     <string name="videos_short_text">Moins de trois secondes : souvent filmées par erreur</string>
     <string name="videos_screens">Enregistrements d’écran</string>
@@ -731,7 +731,7 @@
     <string name="videos_received_text">Celles de plus de six mois</string>
     <string name="videos_large">Les vidéos les plus lourdes</string>
     <string name="videos_large_text">Tout reste, sauf ce que vous choisissez. C’est ici que l’on gagne le plus de place.</string>
-    <string name="videos_spared">Les favorites ne sont jamais proposées. Sauf pour les doubles et les plus lourdes, les vidéos rangées dans un album ou avec une personne reconnue par Immich non plus.</string>
+    <string name="videos_spared">Les favorites ne sont jamais proposées. Sauf pour les doubles, les très proches et les plus lourdes, les vidéos rangées dans un album ou avec une personne reconnue par Immich non plus.</string>
     <string name="videos_other">Voir les autres vidéos</string>
     <string name="videos_wait">La durée, le poids et le nom de vos vidéos sont comparés.</string>
     <string name="videos_touch">Touchez les vidéos à garder. Les autres iront à la corbeille. Le triangle les lance.</string>
@@ -794,11 +794,6 @@
         <item quantity="many">%1$,d vidéos regardées sur %2$,d</item>
         <item quantity="other">%1$,d vidéos regardées sur %2$,d</item>
     </plurals>
-    <plurals name="tidy_gone">
-        <item quantity="one">%1$,d de moins, et %2$s de place gagnée</item>
-        <item quantity="many">%1$,d de moins, et %2$s de place gagnée</item>
-        <item quantity="other">%1$,d de moins, et %2$s de place gagnée</item>
-    </plurals>
     <plurals name="months_done">
         <item quantity="one">%1$,d mois revu sur %2$,d</item>
         <item quantity="many">%1$,d mois revus sur %2$,d</item>
@@ -809,4 +804,28 @@
         <item quantity="many">%1$,d mois revus</item>
         <item quantity="other">%1$,d mois revus</item>
     </plurals>
+    <plurals name="reward_films">
+        <item quantity="one">+%1$d vidéo triée</item>
+        <item quantity="many">+%1$d vidéos triées</item>
+        <item quantity="other">+%1$d vidéos triées</item>
+    </plurals>
+    <plurals name="reward_films_seen">
+        <item quantity="one">%1$d vidéo revue</item>
+        <item quantity="many">%1$d vidéos revues</item>
+        <item quantity="other">%1$d vidéos revues</item>
+    </plurals>
+    <plurals name="reward_photos_seen">
+        <item quantity="one">%1$d photo revue</item>
+        <item quantity="many">%1$d photos revues</item>
+        <item quantity="other">%1$d photos revues</item>
+    </plurals>
+    <plurals name="videos_compare_takes">
+        <item quantity="one">Voir %1$d vidéo</item>
+        <item quantity="many">Comparer les %1$d vidéos</item>
+        <item quantity="other">Comparer les %1$d vidéos</item>
+    </plurals>
+    <string name="videos_alike">Vidéos très proches</string>
+    <string name="videos_alike_text">Plusieurs prises de la même scène. Tout reste, sauf ce que vous choisissez.</string>
+    <string name="videos_touch_alike">Ces vidéos se ressemblent. Comparez-les, et touchez celles à mettre à la corbeille.</string>
+    <string name="videos_wait_pictures">Quelques images de vos vidéos sont comparées. Cela peut prendre un moment.</string>
 </resources>

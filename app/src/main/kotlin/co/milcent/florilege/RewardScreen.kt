@@ -84,7 +84,7 @@ internal fun RewardScreen(
 }
 
 @Composable
-private fun Gains(
+internal fun Gains(
     reward: Reward,
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
@@ -120,7 +120,7 @@ private fun Gains(
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                pluralStringResource(R.plurals.reward_photos, reward.photos, reward.photos),
+                pluralStringResource(reward.count, reward.photos, reward.photos),
                 color = colors.onPrimaryContainer,
                 style = MaterialTheme.typography.headlineMedium,
             )
@@ -143,6 +143,14 @@ private fun Gains(
     reward.trophies.forEach { Prize(it.picture, stringResource(R.string.reward_trophy), stringResource(it.title)) }
     if (reward.run > 1) Text(pluralStringResource(R.plurals.reward_run, reward.run, reward.run))
 }
+
+private val Reward.count get() =
+    when {
+        isLookedOver && isFilm -> R.plurals.reward_films_seen
+        isLookedOver -> R.plurals.reward_photos_seen
+        isFilm -> R.plurals.reward_films
+        else -> R.plurals.reward_photos
+    }
 
 @Composable
 private fun Prize(

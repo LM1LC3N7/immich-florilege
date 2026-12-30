@@ -1676,6 +1676,7 @@ class ScreensTest {
             val wait =
                 when {
                     clutter == Clutter.REMINDERS -> "Immich cherche vos photos"
+                    clutter.isSets -> "Quelques images de vos vidéos"
                     clutter.isKept -> "Je cherche…"
                     clutter.isVideo -> "La durée, le poids et le nom"
                     else -> "Je regarde vos photos une à une"
@@ -1761,6 +1762,20 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Retour").performClick()
         compose.onNodeWithContentDescription("Retour").performClick()
         assertEquals("b0", done.last())
+        val won = Reward(2, 4, 97_000_000, stays[0], 104, 100, setOf(Trophy.LIGHT), isFilm = true)
+        shown = shown.copy(reward = won)
+        compose.onNodeWithText("Nouveau trophée :").performScrollTo().assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("Continuer").performClick()
+        assertEquals(null, shown.reward)
+        shown = shown.copy(reward = null, tidy = TidyState(Clutter.VIDEO_COPIES, finished = true, last = 2, won = won))
+        compose.onNodeWithText("+4 vidéos triées").assertExists()
+        compose.onNodeWithText("Rien d’autre à nettoyer ici !").assertExists()
+        save("41-videos-fini")
+        shown = shown.copy(tidy = TidyState(Clutter.VIDEO_ALIKE, copies, finished = true, better = better))
+        compose.onNodeWithText("Tout garder et continuer").assertIsDisplayed()
+        compose.onAllNodesWithText("Comparer les 2 vidéos")[0].assertIsDisplayed()
+        save("41-videos-proches")
         val heavy = listOf(film("b0", 600, 3_400_000_000), film("b1", 300, 1_200_000_000), film("b2", 60, 400_000_000))
         shown = shown.copy(tidy = TidyState(Clutter.VIDEO_LARGE, heavy, finished = true))
         compose.onNodeWithText("Tout garder et continuer").assertIsDisplayed()
@@ -1810,12 +1825,14 @@ class ScreensTest {
         assertEquals(YearMonth.of(2020, 6), done.last())
         val june = TidyState(Clutter.MONTH, tidy.found, setOf("b1"), finished = true, month = YearMonth.of(2020, 6))
         shown = shown.copy(tidy = june)
+        val won = Reward(1, 9, 21_000_000, june.found[0], 104, isLookedOver = true)
         compose.onNodeWithText("Juin 2020").assertIsDisplayed()
         compose.onNodeWithText("Mettre 1 photo à la corbeille").assertIsDisplayed()
         save("44-mois-page$name")
-        shown = shown.copy(tidy = june.copy(found = emptyList(), last = 9, gone = 4, goneBytes = 21_000_000))
+        shown = shown.copy(tidy = june.copy(found = emptyList(), last = 9, won = won))
         compose.onNodeWithText("Juin 2020, c’est fait !").assertExists()
-        compose.onNodeWithText("4 de moins", substring = true).assertExists()
+        compose.onNodeWithText("9 photos revues").assertExists()
+        compose.onNodeWithText("Mo gagnés", substring = true).assertExists()
         save("45-mois-fini$name")
         compose.onNodeWithText("Revenir sur la page d’avant").performClick()
         assertEquals("back", done.last())

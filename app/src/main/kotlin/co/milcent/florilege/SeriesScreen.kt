@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Photo
+import co.milcent.florilege.engine.Reason
 import kotlinx.coroutines.delay
 
 /**
@@ -280,7 +281,11 @@ internal fun SceneCard(
             // The whole card opens it too, but nothing says so.
             val compare =
                 pluralStringResource(
-                    if (isFilm) R.plurals.videos_compare else R.plurals.series_compare,
+                    when {
+                        !isFilm -> R.plurals.series_compare
+                        Reason.LARGER in advice.reasons -> R.plurals.videos_compare
+                        else -> R.plurals.videos_compare_takes
+                    },
                     photos.size,
                     photos.size,
                 )
