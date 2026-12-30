@@ -25,6 +25,7 @@ import co.milcent.florilege.immich.Server
 import co.milcent.florilege.immich.SharedAlbum
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -281,9 +282,12 @@ class TriViewModel(
                     val now = state.value
                     val isDone = now.signedIn && now.selection == null && (now.finished || now.waiting.isNotEmpty())
                     if (isDone) options.edit { putBoolean(Stored.SEARCHED, true) }
-                    // On disk before Android puts the app to sleep.
-                    written()
-                    away.stop(tell = isDone && now.waiting.isNotEmpty() && !isVisible)
+                    // Even when the app is closed right now: nothing else would stop it, and the next work would wait for that.
+                    withContext(NonCancellable) {
+                        // On disk before Android puts the app to sleep.
+                        written()
+                        away.stop(tell = isDone && now.waiting.isNotEmpty() && !isVisible)
+                    }
                 }
             }
     }

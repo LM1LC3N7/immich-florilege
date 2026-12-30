@@ -288,7 +288,15 @@ class Ranking(
             overall = overall,
             exposure = shot.quality.exposure,
             framed = main.none { shot.faces[it].isCut },
-            placement = if (main.isEmpty()) 1.0 else placement(main.map { shot.faces[it] }),
+            placement =
+                if (main.isEmpty()) {
+                    1.0
+                } else {
+                    placement(
+                        main.map { shot.faces[it] },
+                        read.map { it.turn }.averageOrNull() ?: 0.0,
+                    )
+                },
         )
     }
 

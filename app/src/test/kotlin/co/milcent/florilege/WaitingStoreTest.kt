@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Confidence
@@ -10,6 +11,10 @@ import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.engine.Reason
 import co.milcent.florilege.engine.Verdict
 import co.milcent.florilege.immich.Order
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -17,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.time.LocalDate
+import kotlin.coroutines.CoroutineContext
 
 @RunWith(RobolectricTestRunner::class)
 class WaitingStoreTest {
@@ -46,6 +52,26 @@ class WaitingStoreTest {
     fun `the changes come back too, not those of scenes already answered`() {
         WaitingStore(context, "1").save(Found(listOf(advice), changes = mapOf("a" to emptySet(), "gone" to setOf("x"))))
         assertEquals(mapOf("a" to emptySet<String>()), WaitingStore(context, "1").load().changes)
+    }
+
+    @Test
+    fun `a disk that is late does not bring back what was answered`() {
+        WaitingStore(context, installedAt(context)).save(Found(listOf(advice)))
+        val state = MutableStateFlow(UiState(waiting = listOf(advice)))
+        // Nothing is ever written.
+        val late =
+            object : CoroutineDispatcher() {
+                override fun dispatch(
+                    context: CoroutineContext,
+                    block: Runnable,
+                ) = Unit
+            }
+        val options = context.getSharedPreferences("options", Context.MODE_PRIVATE)
+        val waiting = WaitingScenes(context, state, options, CoroutineScope(late), Journal())
+        assertEquals("of the last start", listOf(advice), waiting.load().next)
+        state.value = UiState()
+        waiting.save()
+        assertEquals(Found(), waiting.load())
     }
 
     @Test

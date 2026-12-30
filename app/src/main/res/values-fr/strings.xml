@@ -257,7 +257,7 @@
     <string name="composition_fine">aucun défaut net</string>
     <string name="composition_flawed">pourrait être mieux</string>
     <string name="flaw_framing">coupé par le bord</string>
-    <string name="flaw_placement">visage trop bas ou trop sur le côté</string>
+    <string name="flaw_placement">visage trop bas, trop sur le côté, ou qui regarde hors de l’image</string>
     <string name="flaw_level">horizon penché</string>
     <string name="flaw_balance">image déséquilibrée</string>
     <string name="trash_title">Mise à la corbeille</string>
@@ -273,6 +273,12 @@
     <string name="update_lost">Impossible de le savoir pour l’instant. Vérifiez la connexion.</string>
     <string name="series_varied">. Attitudes différentes : gardez-en deux si vous les aimez</string>
     <string name="verdict_album">Gardée : elle est dans un de vos albums</string>
+    <string name="verdict_album_name">« %1$s »</string>
+    <plurals name="verdict_albums">
+        <item quantity="one">Gardée : elle est dans l’album %1$s</item>
+        <item quantity="many">Gardée : elle est dans les albums %1$s</item>
+        <item quantity="other">Gardée : elle est dans les albums %1$s</item>
+    </plurals>
     <plurals name="trash_note_days">
         <item quantity="one">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jour.</item>
         <item quantity="many">Les photos non gardées vont à la corbeille d’Immich : on peut les reprendre pendant %1$d jours.</item>
@@ -556,7 +562,7 @@
     <string name="how_best">Je cherche la plus belle</string>
     <string name="how_best_text">Je note chaque photo par rapport aux autres de la même série. Un bébé qui dort sur toutes les photos n’enlève donc de points à aucune. Voici ce qui compte, du plus au moins important :</string>
     <string name="how_best_text_phone">Je note chaque photo par rapport aux autres de la même série. Sans Immich, je ne vois pas les visages : la netteté compte donc davantage. Voici ce qui compte, du plus au moins important :</string>
-    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Je cherche seulement ces défauts : je ne sais pas dire si une photo est belle. Pour une série précise, touchez « Voir le choix de l’application ».</string>
+    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier, de la place devant le regard et une image équilibrée. Je cherche seulement ces défauts : je ne sais pas dire si une photo est belle. Pour une série précise, touchez « Voir le choix de l’application ».</string>
     <string name="how_weight">%1$d %%</string>
     <string name="how_doubt">Dans le doute, je garde</string>
     <string name="how_doubt_text">Une photo favorite, notée, retouchée ou avec une légende ne va jamais à la corbeille. Un album garde aussi son souvenir : la photo gardée y remplace l’autre. Je garde plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez. Et tout peut se reprendre dans la corbeille.</string>

@@ -12,7 +12,7 @@ une grande photothèque, et renvoie ses journaux.
 ## Où en est-on (30 décembre 2026, version 0.7.7 publiée)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
-- À venir, en pré-version : préparation pendant la charge, photos en double mêlées aux séries, et badge des OK d'affilée. À essayer une nuit sur un vrai téléphone.
+- À venir, en pré-version : préparation pendant la charge, photos en double mêlées aux séries, badge des OK d'affilée, place devant le regard, même note pour une même image. À essayer une nuit sur un vrai téléphone.
 - 0.7.7 : publiée pour tous. Une photo mise à la corbeille juste avant une coupure est comptée et montrée.
 - 0.7.6 : installée et approuvée par la personne. Vidéos à comparer validées une par une, bouton après 30 secondes, recherche qui ne s'arrête plus ; défi du jour relevé
   qui dit ce qui a été réussi (demandés après l'essai de la 0.7.5).

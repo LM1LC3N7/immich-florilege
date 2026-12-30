@@ -67,6 +67,13 @@ data class FaceBox(
 ) {
     val width: Double get() = right - left
     val height: Double get() = bottom - top
+
+    /** The same face, seen twice: the middle of each is in the other. */
+    internal fun isOver(other: FaceBox) = holds(other) && other.holds(this)
+
+    private fun holds(other: FaceBox) =
+        (other.left + other.right) / 2 in left..right && (other.top + other.bottom) / 2 in top..bottom
+
     val isCut: Boolean get() = left <= EDGE || top <= EDGE || right >= 1 - EDGE || bottom >= 1 - EDGE
 
     private companion object {
@@ -74,12 +81,14 @@ data class FaceBox(
     }
 }
 
-/** What the face model reads on one face, every value in 0..1. */
+/** What the face model reads on one face, every value in 0..1 but [turn]. */
 data class FaceReading(
     val eyesOpen: Double,
     val smile: Double,
     val frontal: Double,
     val sharpness: Double,
+    /** -1 when it looks to the left of the picture, 1 to the right, 0 straight ahead. */
+    val turn: Double = 0.0,
 )
 
 /** Reads a face; null when the model is not sure that it sees one. */

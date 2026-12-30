@@ -214,8 +214,14 @@ data class Composition(
     }
 }
 
-/** 1 for faces with a natural place in the picture, lower when they are pushed to a side, low or against the top. */
-internal fun placement(faces: List<FaceBox>): Double {
+/**
+ * 1 for faces with a natural place in the picture, lower when they are pushed to a side, low or against the top, or
+ * when they look out of the picture. [turn] is the one of all of them: people who face each other look nowhere.
+ */
+internal fun placement(
+    faces: List<FaceBox>,
+    turn: Double = 0.0,
+): Double {
     val left = faces.minOf { it.left }
     val right = faces.maxOf { it.right }
     val top = faces.minOf { it.top }
@@ -226,5 +232,15 @@ internal fun placement(faces: List<FaceBox>): Double {
     val high = (0.06 - top) / 0.06
     // Centered or on a third are both fine.
     val aside = (abs((left + right) / 2 - 0.5) - 0.18) / 0.25
-    return 1 - maxOf(low, high, aside).coerceIn(0.0, 1.0)
+    return 1 - maxOf(low, high, aside, cramped(left, 1 - right, turn)).coerceIn(0.0, 1.0)
+}
+
+/** More room behind the head than in front of the eyes; only once the head is clearly turned. */
+private fun cramped(
+    left: Double,
+    right: Double,
+    turn: Double,
+): Double {
+    val lack = if (turn > 0) left - right else right - left
+    return ((lack - 0.1) / 0.5).coerceIn(0.0, 1.0) * ((abs(turn) - 0.2) / 0.3).coerceIn(0.0, 1.0)
 }

@@ -140,6 +140,8 @@ commands above before pushing.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
 - **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe. It
   only knows faults, against the other shots: never show it as a mark of beauty.
+- **One picture, one mark**: the server finds the faces of each file on its own, so two versions first get the same ones (`Grouping.withSameFaces`).
+- **Immich's search by meaning finds subjects, it does not judge**: measured, it is chance between two shots, and it prefers the blurred one.
 - **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.
 - **A touch always shows something**: never ignore one silently, except the second of a double tap (`LOOK`).
 - **Double taps** (`Taps`): ignored at the root when what is on screen changed since the first one, at the same place. `Page` and

@@ -15,9 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +44,8 @@ import kotlin.math.roundToInt
 internal fun PhotoDetail(
     photo: Photo,
     advice: Advice,
+    /** Their names; null when they are not known. */
+    albums: suspend (id: String) -> List<String>?,
 ) {
     val detail = advice.details[photo.id] ?: return
     val isBest = photo.id == advice.best.id
@@ -53,7 +59,14 @@ internal fun PhotoDetail(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (detail.values.isNotEmpty()) Note((detail.score * 100).roundToInt(), isBest)
-        Text(stringResource(detail.verdict.text()), fontWeight = FontWeight.SemiBold)
+        Text(
+            if (detail.verdict == Verdict.KEPT_ALBUM) {
+                inAlbum(photo, albums)
+            } else {
+                stringResource(detail.verdict.text())
+            },
+            fontWeight = FontWeight.SemiBold,
+        )
         if (isBest) {
             val reasons = advice.reasons.map { it.text() }.ifEmpty { listOfNotNull(decisive(advice)) }
             FlowRow(
@@ -71,6 +84,19 @@ internal fun PhotoDetail(
         }
         FileLine(photo)
     }
+}
+
+/** Which one, as soon as the library has told it. */
+@Composable
+private fun inAlbum(
+    photo: Photo,
+    albums: suspend (id: String) -> List<String>?,
+): String {
+    val names by key(photo.id) { produceState<List<String>?>(null) { value = albums(photo.id) } }
+    val known = names.orEmpty()
+    if (known.isEmpty()) return stringResource(R.string.verdict_album)
+    val quoted = known.map { stringResource(R.string.verdict_album_name, it) }
+    return pluralStringResource(R.plurals.verdict_albums, known.size, quoted.joinToString())
 }
 
 @Composable
