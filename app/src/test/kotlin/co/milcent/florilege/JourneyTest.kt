@@ -543,6 +543,8 @@ class JourneyTest {
     /** Android closed the app in the background; the person opens it again. */
     private fun restart() {
         model.viewModelScope.cancel()
+        // Time enough for the last answers to be on disk: they are only in memory at first.
+        runBlocking { model.written() }
         model = TriViewModel(context, Memory, { FaceReader { _, _ -> null } }, phone, access, away)
         compose.runOnIdle { start++ }
     }
@@ -936,6 +938,9 @@ class JourneyTest {
         until { notes.isNotEmpty() }
         assertTrue("figures, and no photo", notes.values.none { note -> PHOTOS.any { "\"$it\"" in note } })
 
+        // Android stops the app before it removes its files: nothing is written after that.
+        model.viewModelScope.cancel()
+        runBlocking { model.written() }
         listOf(context.filesDir, context.noBackupFilesDir).forEach { dir ->
             dir.listFiles()?.forEach {
                 it.deleteRecursively()
@@ -1228,7 +1233,10 @@ class JourneyTest {
         until { phone.trash.size < 2 }
     }
 
-    private fun session() = File(context.filesDir, "answers.json").readText()
+    private fun session(): String {
+        runBlocking { model.written() }
+        return File(context.filesDir, "answers.json").readText()
+    }
 
     @Test
     fun `each question of Android is explained first, and a no is respected`() {
