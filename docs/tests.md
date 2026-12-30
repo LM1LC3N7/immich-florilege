@@ -22,8 +22,8 @@ l'ordinateur, sans téléphone, en deux minutes environ.
 | Vrai Immich | Clés, analyse réelle, corbeille et retour, étiquette (à la main) | `RealServerTest` |
 | Signature | APK d'une autre application, d'une autre version ou débogable, changer de clé deux fois, mauvaise clé, secrets incomplets, GitHub muet | `test-signing.sh`, `ApkInstallerTest`, émulateur (à la main) |
 | Scripts, workflows, secrets | Pièges du shell, sécurité des workflows, clé oubliée dans l'historique | `check-scripts.sh` (ShellCheck, actionlint, zizmor, Gitleaks) |
-| Vidéos | Copies montrées avec celle qui reste, après comparaison des images ; vidéos illisibles, prises d'une même scène, « Bravo » après chaque OK et à la fin, un écran par trophée ; partie animée d'une photo, caméra de porte, favorites ; lecture par morceaux, coupure, redirection refusée | `FilmCopiesTest`, `FilmTest`, `CleaningTest`, `TidyingTest`, `ScreensTest`, `RealServerTest` |
-| Mois par mois, défi | Tout reste sans toucher, page d'avant, mois fini, défi sans corbeille | `TidyingTest`, `ChallengeTest`, `ScreensTest` |
+| Vidéos | Copies montrées avec celle qui reste, après comparaison des images ; vidéos illisibles, prises d'une même scène, « Bravo » après chaque OK et à la fin, un écran par trophée ; choix qui compte tout de suite et pour cette vidéo seule, bouton après 30 secondes ; partie animée d'une photo, caméra de porte, favorites ; lecture par morceaux, coupure, redirection refusée | `FilmCopiesTest`, `FilmTest`, `CleaningTest`, `TidyingTest`, `ScreensTest`, `RealServerTest` |
+| Mois par mois, défi | Tout reste sans toucher, page d'avant, mois fini, défi sans corbeille, défi relevé | `TidyingTest`, `ChallengeTest`, `ScreensTest` |
 | Petits visiteurs | Fréquence, saison, heure des rares, trajets, toucher, bouton jamais couvert, carnet | `VisitsTest`, `ScreensTest` |
 | Saisons | Nord, sud, tropiques, fuseau inconnu, limites des mois | `SeasonTest` |
 | Souvenirs | Choix du mois et des années, nombre de demandes, photo cachée puis reprise, lien avec et sans l'appli Immich | `MemoryTest`, `MemoriesTest`, `ImmichLinkTest`, `JourneyTest` |

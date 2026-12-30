@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Le défi du jour réussi a son écran : « Défi du jour relevé ! », avec ce qui a été fait (par exemple « 82 Mo de place gagnés aujourd'hui »).
+
+### Modifié
+- Vidéos en double et très proches : « Garder ce choix » compte tout de suite, pour cette vidéo seule, puis montre la suivante. Le « Bravo »
+  vient quand la page est finie, et « Revenir sur le dernier choix » annule.
+- Vidéos en double et très proches : la recherche ne s'arrête plus pendant que l'on choisit, tant que l'on reste sur cette page. L'écran reste
+  allumé pendant ce temps, 10 minutes au plus sans réponse : éteint, il arrêtait la recherche.
+
+### Corrigé
+- Vidéos en double et très proches : avec une ou deux vidéos trouvées et une recherche longue, rien ne permettait de valider. Le bouton
+  apparaît maintenant au bout de 30 secondes, avec ce qui est déjà trouvé.
+- Accueil : le défi du jour relevé dit ce qui a été réussi. Il ne mène plus aux vidéos ou au ménage, où il n'y avait plus rien à faire.
+
 ## [0.7.5] - 2026-12-30
 
 ### Ajouté

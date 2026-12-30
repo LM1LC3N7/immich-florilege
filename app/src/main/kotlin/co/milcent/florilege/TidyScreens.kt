@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -86,8 +87,26 @@ internal fun TidyScreen(
         tidy == null -> TidyMenu(part, state, actions, onLeave)
         state.reward != null -> TidyReward(state, state.reward, tidy, actions, goHome)
         tidy.found.isEmpty() && tidy.finished -> TidyEnd(state, tidy, actions, goHome)
-        else -> TidyPage(state, tidy, actions)
+        else -> Awake(tidy) { TidyPage(state, tidy, actions) }
     }
+}
+
+/**
+ * The search stops with the screen, which goes dark long before the videos are compared. For a while only: a phone left on a
+ * table must not be found empty.
+ */
+@Composable
+private fun Awake(
+    tidy: TidyState,
+    content: @Composable () -> Unit,
+) {
+    var isRecent by remember(tidy.turn) { mutableStateOf(true) }
+    LaunchedEffect(tidy.turn) {
+        delay(LONG_WAIT)
+        isRecent = false
+    }
+    val isOn = isRecent && tidy.clutter.isSets && !tidy.finished
+    Box(if (isOn) Modifier.keepScreenOn() else Modifier, propagateMinConstraints = true) { content() }
 }
 
 /** After each page, as after a series. */
@@ -285,7 +304,9 @@ private fun TidyUndo(
 ) {
     if (tidy.last == 0) return
     val name =
-        if (tidy.clutter.isKept || tidy.clutter.isVideo) {
+        if (tidy.clutter.isSets) {
+            stringResource(R.string.videos_undo)
+        } else if (tidy.clutter.isKept || tidy.clutter.isVideo) {
             stringResource(R.string.tidy_undo_page)
         } else {
             pluralStringResource(R.plurals.tidy_undo, tidy.last, tidy.last)
@@ -342,6 +363,12 @@ private fun TidyPage(
             },
             actions.albumsOf,
             actions.films,
+            onDone = { scene ->
+                // On to one that is left, without going through the list.
+                val at = scenes.indexOf(scene)
+                compare = (scenes.getOrNull(at + 1) ?: scenes.getOrNull(at - 1))?.key
+                actions.acceptTidy(scene.photos)
+            },
             onLeave = { compare = null },
         )
         return
@@ -420,6 +447,8 @@ private fun TidyPage(
         }
     }) {
         if (tidy.isReady) {
+            // It goes on: what is on screen can be answered without waiting for it.
+            if (isSets && !tidy.finished) TidyProgress(tidy)
             val going = page.count { !tidy.isKept(it.id) }
             val name =
                 if (going > 0) {
@@ -661,6 +690,9 @@ internal fun RemovedScreen(
 }
 
 private val SMALL = 110.dp
+
+/** Ten minutes. */
+internal const val LONG_WAIT = 600_000L
 
 /** Two across on a phone. */
 private val FILM = 150.dp

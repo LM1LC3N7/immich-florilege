@@ -53,6 +53,8 @@ data class UiState(
     val reward: Reward? = null,
     /** Trophies just won, each to be shown on the whole screen. */
     val prizes: List<Trophy> = emptyList(),
+    /** The challenge that was just won, told the same way, before them. */
+    val challengeWon: Challenge? = null,
     /** Scenes where the proposal was kept as it is. */
     val agreed: Int = 0,
     /** Scenes ready to be shown, the current one first. */
@@ -239,3 +241,19 @@ internal fun UiState.with(
     challenge = Challenge.of(today.toEpochDay(), session, trash),
     monthsDone = session.months,
 )
+
+/** What was won since [before] has a screen of its own. */
+internal fun UiState.celebrating(before: UiState) =
+    copy(
+        prizes = (prizes + (trophies - before.trophies)).distinct(),
+        challengeWon = challenge?.takeIf { it.isWon && before.challenge?.isWon == false } ?: challengeWon,
+    )
+
+internal fun UiState.prizeSeen() =
+    if (challengeWon !=
+        null
+    ) {
+        copy(challengeWon = null)
+    } else {
+        copy(prizes = prizes.drop(1))
+    }

@@ -17,7 +17,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,6 +48,8 @@ data class TidyState(
     val won: Reward? = null,
     /** For [Clutter.isSets], how many are on the page: few at first, for the first page not to be waited for. */
     val sets: Int = FEW,
+    /** Goes up with each page, answered or taken back. */
+    val turn: Int = 0,
 ) {
     /** What is all kept is quickly looked over. */
     val size: Int
@@ -123,6 +128,8 @@ class Tidying(
     private val isTaken: (Clutter, String) -> Boolean,
     /** Those that a closer look ruled out, today or another day. */
     private val cleared: (Clutter) -> PhotoLog,
+    /** Milliseconds: a page of videos is then offered with the sets found so far. */
+    private val patience: Long = 30_000,
     private val onFailure: (IOException) -> Unit,
 ) {
     private val mutableState = MutableStateFlow<TidyState?>(null)
@@ -132,10 +139,15 @@ class Tidying(
         val page: List<Photo>,
         val won: Reward?,
         val sets: Int,
+        val brought: Reward?,
+        val turn: Int,
     )
 
     private val done = ArrayDeque<Answered>()
     private var search: Job? = null
+
+    /** What the sets answered one by one brought, until their page is over. */
+    private var brought: Reward? = null
 
     fun open(
         clutter: Clutter,
@@ -146,25 +158,32 @@ class Tidying(
     ) {
         close()
         mutableState.value = TidyState(clutter, month = month)
-        search = scope.launch { search(clutter, cleaning, again) }
+        search =
+            scope.launch {
+                val offers = if (clutter.isSets) launch { offer() } else null
+                search(clutter, cleaning, again)
+                offers?.cancel()
+            }
     }
 
     fun close() {
         search?.cancel()
         done.clear()
+        brought = null
         mutableState.value = null
     }
 
     fun toggle(id: String) = change { it.copy(touched = if (id in it.touched) it.touched - id else it.touched + id) }
 
-    /** The page is answered; gives it, with what was kept of it. */
+    /** The page is answered, or one set of it; gives the photos, with those that were kept. */
     fun accept(page: List<Photo>): Pair<List<Photo>, Set<String>>? {
         val now = mutableState.value ?: return null
+        val isOneSet = now.clutter.isSets && now.scenes.any { it.photos == page }
         // A second touch counts for nothing.
-        if (page.isEmpty() || now.page != page) return null
+        if (page.isEmpty() || (now.page != page && !isOneSet)) return null
         val ids = page.mapTo(HashSet()) { it.id }
-        val kept = now.kept
-        done += Answered(page, now.won, now.sets)
+        val kept = ids.filterTo(HashSet(), now::isKept)
+        done += Answered(page, now.won, now.sets, brought, now.turn)
         if (done.size > UNDO) done.removeFirst()
         change {
             val left =
@@ -173,14 +192,25 @@ class Tidying(
                     touched = it.touched - ids,
                     last = page.size,
                 )
-            left.copy(sets = left.ahead.coerceIn(TidyState.FEW, TidyState.FILMS))
+            // One by one, the page gets shorter instead of filling up again: it has an end.
+            if (isOneSet && it.sets > 1 && left.ahead > 0) {
+                left.copy(sets = it.sets - 1)
+            } else {
+                left.copy(sets = left.ahead.coerceIn(TidyState.FEW, TidyState.FILMS), turn = it.turn + 1)
+            }
         }
         if (now.clutter.isKept) remember(now.clutter, kept)
         return page to kept
     }
 
-    /** What the page that was just answered brought. */
-    fun won(reward: Reward) = change { it.copy(won = it.won?.plus(reward) ?: reward) }
+    /** What was just answered brought this; gives what the whole page did, once it is over. */
+    fun won(reward: Reward): Reward? {
+        change { it.copy(won = it.won?.plus(reward) ?: reward) }
+        val whole = brought?.plus(reward) ?: reward
+        val isOver = state.value?.turn != done.lastOrNull()?.turn
+        brought = whole.takeIf { !isOver }
+        return whole.takeIf { isOver }
+    }
 
     /** Seen, and to be kept: not shown there again, without saying anything of it to the rest of the app. */
     private fun remember(
@@ -207,10 +237,20 @@ class Tidying(
                 last = done.lastOrNull()?.page?.size ?: 0,
                 won = answered.won,
                 sets = answered.sets,
+                turn = it.turn + 1,
             )
         }
+        brought = answered.brought
         return answered.page
     }
+
+    /** Some libraries hold few sets, and each takes a while to be found: what is there can be answered meanwhile. */
+    private suspend fun offer() =
+        state.map { it?.turn }.distinctUntilChanged().collectLatest {
+            delay(patience)
+            state.first { it == null || it.ahead > 0 }
+            change { if (it.isReady) it else it.copy(sets = it.ahead) }
+        }
 
     private suspend fun search(
         clutter: Clutter,
@@ -223,7 +263,8 @@ class Tidying(
         var size = Cleaning.PAGE
         while (true) {
             awake()
-            state.first { it == null || it.ahead < maxOf(it.size, TidyState.FILMS) * 2 }
+            // The videos are never waited for: they take much longer to be compared than to be answered.
+            state.first { it == null || clutter.isSets || it.ahead < it.size * 2 }
             try {
                 if (state.value?.total == null) {
                     val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }

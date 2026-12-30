@@ -19,12 +19,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -80,6 +82,7 @@ import co.milcent.florilege.immich.Selection
 import co.milcent.florilege.immich.Server
 import co.milcent.florilege.immich.SharedAlbum
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -134,7 +137,7 @@ class ScreensTest {
             },
             renew = { renewed = true },
             rewardSeen = { shown = shown.copy(reward = null) },
-            prizeSeen = { shown = shown.copy(prizes = shown.prizes.drop(1)) },
+            prizeSeen = { shown = shown.prizeSeen() },
             retry = {},
             signOut = { done += "sign out" },
             share = {},
@@ -1769,9 +1772,22 @@ class ScreensTest {
         compose.onNodeWithText("Albums : Vacances, Mamie").assertIsDisplayed()
         compose.onNodeWithText("Voir le choix de l’application").assertDoesNotExist()
         save("41-videos-versions")
+        compose.onNodeWithText("compte tout de suite.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Les garder toutes").performClick()
-        assertEquals("only what changes", "b0", done.last())
+        assertEquals("only what changes, and it counts at once", listOf<Any>("b0", 2), done.takeLast(2))
+        // On to the other one, once this one has left.
+        shown = shown.copy(tidy = shown.tidy?.copy(found = copies.drop(2), sets = 2, last = 2, finished = false))
+        compose.onNodeWithContentDescription("Vidéo 1").assertIsOn()
+        compose.onNodeWithText("Albums : Vacances, Mamie").assertDoesNotExist()
         compose.onNodeWithContentDescription("Retour").performClick()
+        // The search is not waited for.
+        shown = shown.copy(tidy = shown.tidy?.copy(sets = 1, seen = 60, total = 300, touched = emptySet()))
+        compose.onNodeWithText("60 vidéos regardées sur 300").assertIsDisplayed()
+        compose.onNodeWithText("Mettre 1 vidéo à la corbeille").assertIsDisplayed()
+        compose.onNodeWithText("Revenir sur le dernier choix").performScrollTo().assertIsDisplayed()
+        save("41-videos-attente")
+        shown =
+            shown.copy(tidy = TidyState(Clutter.VIDEO_COPIES, copies, setOf("b1"), finished = true, better = better))
         compose.onNodeWithContentDescription("Comparer les 2 versions, Vidéo 1 sur 2").performClick()
         compose.onNodeWithContentDescription("Lire, Vidéo 2").performClick()
         // Nothing to play it with here.
@@ -1813,6 +1829,27 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Vidéo 2").assertIsOff()
         compose.onNodeWithText("Mettre 1 vidéo à la corbeille").assertIsDisplayed()
         save("42-videos-lourdes")
+    }
+
+    /** Android turns it off after half a minute, and the search with it. */
+    @Test
+    fun `the screen stays on while the videos are compared, but not for ever`() {
+        show(withTrash.copy(library = LibraryCount(800, 40)))
+        compose.onNodeWithText("Vidéos").performScrollTo().performClick()
+
+        fun isOn() =
+            compose.runOnIdle {
+                (compose.onRoot().fetchSemanticsNode().root as ViewRootForTest).view.keepScreenOn
+            }
+        assertFalse(isOn())
+        shown = shown.copy(tidy = TidyState(Clutter.VIDEO_COPIES))
+        assertTrue(isOn())
+        compose.mainClock.advanceTimeBy(LONG_WAIT + 1_000)
+        assertFalse(isOn())
+        shown = shown.copy(tidy = shown.tidy?.copy(turn = 1))
+        assertTrue("somebody is there", isOn())
+        shown = shown.copy(tidy = shown.tidy?.copy(finished = true))
+        assertFalse(isOn())
     }
 
     @Test
@@ -1875,10 +1912,20 @@ class ScreensTest {
         compose.onNodeWithText("Enlever 12 photos ou vidéos grâce au ménage").performScrollTo().assertIsDisplayed()
         save("46-defi")
         shown = shown.copy(challenge = Challenge(Quest.TIDY, 12))
-        compose.onNodeWithText("Défi relevé !", substring = true).assertIsDisplayed()
+        // What was done is said, and there is nothing left to go to.
+        compose.onNodeWithText("Défi du jour relevé !").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithText("12 photos ou vidéos enlevées grâce au ménage").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(emptyList<Any>(), done) }
         save("47-defi-releve")
+        shown = shown.copy(challengeWon = Challenge(Quest.SPACE, 82_000_000), prizes = listOf(Trophy.FIRST))
+        compose.onNodeWithText("82", substring = true).assertIsDisplayed()
+        save("47-defi-bravo")
+        compose.mainClock.advanceTimeBy(LOOK + 100)
+        compose.onNodeWithText("Continuer").performClick()
+        compose.onNodeWithText("Bravo, nouveau trophée gagné !").assertIsDisplayed()
+        shown = shown.copy(prizes = emptyList())
         shown = shown.copy(challenge = Challenge(Quest.MONTH, 0))
-        compose.onNodeWithText("Revoir un mois jusqu’au bout").performClick()
+        compose.onNodeWithText("Revoir un mois jusqu’au bout").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(listOf<Any>("months"), done) }
     }
 
