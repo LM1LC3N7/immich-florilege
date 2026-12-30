@@ -37,6 +37,8 @@ internal class Ahead(
     private val analyse: () -> Unit,
     /** Immich did not answer: once more, much later. */
     private val postpone: () -> Unit,
+    /** Over, or cut: the person is told in the options. */
+    private val onEnd: () -> Unit,
     private val journal: Journal,
 ) {
     /** The search of the series may go on. */
@@ -57,6 +59,7 @@ internal class Ahead(
                     if (it) work()
                 } finally {
                     isSearching.value = false
+                    if (it && state.value.signedIn) onEnd()
                 }
             }
         }

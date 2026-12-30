@@ -47,6 +47,8 @@ internal class PhoneAccess(
 
             Ask.NOTIFY -> request(arrayOf(POST_NOTIFICATIONS))
 
+            Ask.CHARGE -> if (model().state.value.canTell) model().asked() else request(arrayOf(POST_NOTIFICATIONS))
+
             Ask.INSTALL -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
         }
 

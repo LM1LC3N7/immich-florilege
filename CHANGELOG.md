@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Ajouté
+- Préparation pendant la charge : un écran la propose, une seule fois, à l'accueil, après les premières séries triées. Avant, il fallait la
+  trouver dans les options, et elle s'activait sans rien dire si les notifications étaient déjà autorisées. Sans un « Continuer », rien ne se fait.
+- Options : quand la préparation commence, et la dernière (« Dernière préparation : il y a 5 minutes. 57 séries prêtes »).
+
+### Modifié
+- Préparation pendant la charge : le téléphone déjà branché, elle commence environ une minute après avoir quitté l'application. Android attendait
+  d'avoir gagné 1 % de batterie, puis 15 minutes. Elle s'arrête toujours dès que le téléphone est débranché.
+
 ## [0.7.8] - 2026-12-30
 
 ### Ajouté

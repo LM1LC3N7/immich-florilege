@@ -90,6 +90,7 @@ class TapsTest {
             setAlwaysExplain = {},
             setVisits = {},
             setPrepares = {},
+            offerCharge = {},
             meet = {},
             visitorGone = {},
             setSeriesSize = { shown = shown.copy(seriesSize = it) },

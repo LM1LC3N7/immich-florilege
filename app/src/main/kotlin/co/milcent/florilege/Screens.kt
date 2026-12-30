@@ -1,6 +1,7 @@
 package co.milcent.florilege
 
 import android.graphics.Bitmap
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,6 +70,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
@@ -121,6 +123,7 @@ class Actions(
     val setAlwaysExplain: (Boolean) -> Unit,
     val setVisits: (Boolean) -> Unit,
     val setPrepares: (Boolean) -> Unit,
+    val offerCharge: () -> Unit,
     val meet: (Visitor) -> Unit,
     val visitorGone: () -> Unit,
     val forgetMishap: () -> Unit,
@@ -342,6 +345,7 @@ private fun Screens(
             }
 
             !started -> {
+                LaunchedEffect(state.offersCharge) { if (state.offersCharge) actions.offerCharge() }
                 HomeScreen(
                     state,
                     actions,
@@ -1077,6 +1081,16 @@ private fun ResultsScreen(
     }
 }
 
+/** Nothing else tells, in the morning, whether the phone worked at all. */
+@Composable
+private fun preparedText(prepared: Prepared?): String {
+    if (prepared == null) return stringResource(R.string.options_prepared_never)
+    val minute = DateUtils.MINUTE_IN_MILLIS
+    val since = 2 * DateUtils.DAY_IN_MILLIS
+    val date = DateUtils.getRelativeDateTimeString(LocalContext.current, prepared.at, minute, since, 0).toString()
+    return pluralStringResource(R.plurals.options_prepared, prepared.series, date, prepared.series)
+}
+
 @Composable
 private fun OptionsScreen(
     state: UiState,
@@ -1108,6 +1122,10 @@ private fun OptionsScreen(
                 Toggle(R.string.options_prepares, it, actions.setPrepares)
                 val text = if (state.isLocal) R.string.options_prepares_phone else R.string.options_prepares_text
                 Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+                if (it) {
+                    Text(stringResource(R.string.options_prepares_when), style = MaterialTheme.typography.bodyMedium)
+                    Text(preparedText(state.prepared))
+                }
             }
         }
         // Something to read, not something to set: no button.

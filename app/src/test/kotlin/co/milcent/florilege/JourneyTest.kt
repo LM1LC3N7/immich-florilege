@@ -278,7 +278,10 @@ class JourneyTest {
 
     /** The app is closed, nothing waits any more, and later Android starts it by itself. */
     private fun charge() {
-        compose.runOnIdle { model.onStop() }
+        compose.runOnIdle {
+            model.setPrepares(true)
+            model.onStop()
+        }
         runBlocking { model.written() }
         File(context.noBackupFilesDir, "waiting.json").delete()
         charging.isOn.value = true
@@ -288,12 +291,16 @@ class JourneyTest {
     /** What Android was asked, once the person knew why. */
     private val asked = ArrayList<Ask>()
 
+    private val options = context.getSharedPreferences("options", 0)
+
     private lateinit var model: TriViewModel
     private var start by mutableStateOf(0)
 
     @Before
     fun prepare() {
         Memory.kept = null
+        // Offered once in a life: only the test about it wants that screen.
+        options.edit().putBoolean("chargeTold", true).commit()
         // Several calls at once, as Immich takes them.
         server.executor = threads
         server.createContext("/") { exchange ->
@@ -866,6 +873,12 @@ class JourneyTest {
         assertEquals(Charging.What.entries - Charging.What.WARM, whats)
         assertEquals(Charging.News(Charging.What.FILMS, 8, 8), charging.told.last { it.what == Charging.What.FILMS })
         assertEquals("nothing was answered", emptySet<String>(), trashed + tagged)
+        assertEquals(
+            "told in the options",
+            3,
+            model.state.value.prepared
+                ?.series,
+        )
         assertEquals("what the home screen tells waits for the person", null, model.state.value.library)
         compose.runOnIdle { model.onStart() }
         until { model.state.value.library != null }
@@ -922,6 +935,62 @@ class JourneyTest {
         until { model.state.value.waiting.size == 3 && model.state.value.finished }
     }
 
+    /** The person had allowed the notifications in the settings of Android, and nothing told that this existed. */
+    @Test
+    fun `the work under charge is offered once, on its own screen, even when Android already agreed`() {
+        tells = true
+        options.edit().remove("chargeTold").commit()
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        assertEquals("nobody knows yet what it is about", null, model.state.value.asking)
+        assertEquals(false, model.state.value.prepares)
+        compose.runOnIdle {
+            accept(
+                model.state.value.series
+                    .take(1),
+            )
+        }
+        waitFor("Préparer pendant la charge")
+        compose.onNodeWithText("Rien d’autre à faire", substring = true).assertExists()
+        // Seen, not answered: to come back to the app is not a yes.
+        compose.runOnIdle {
+            model.onStop()
+            model.onStart()
+        }
+        until { model.state.value.asking == Ask.CHARGE }
+        assertEquals(emptyList<Boolean>(), charging.planned)
+        compose.runOnIdle { model.asked() }
+        until { model.state.value.prepares == true && model.state.value.asking == null }
+        compose.runOnIdle { model.onStop() }
+        assertEquals(1, charging.planned.size)
+        restart()
+        until { model.state.value.finished }
+        assertEquals("only once", null, model.state.value.asking)
+        assertEquals(true, model.state.value.prepares)
+    }
+
+    @Test
+    fun `without a yes, nothing goes on while the phone charges, and it is not offered again`() {
+        tells = true
+        options.edit().remove("chargeTold").commit()
+        signIn(withTrash = true)
+        until { model.state.value.waiting.size == 3 && model.state.value.finished }
+        compose.runOnIdle {
+            accept(
+                model.state.value.series
+                    .take(1),
+            )
+        }
+        waitFor("Préparer pendant la charge")
+        compose.onNodeWithText("Pas maintenant").tap()
+        until { model.state.value.asking == null }
+        compose.runOnIdle { model.onStop() }
+        restart()
+        until { model.state.value.finished }
+        assertEquals(null, model.state.value.asking)
+        assertEquals(emptyList<Boolean>(), charging.planned)
+    }
+
     /** Else nothing would tell that the phone works, nor stop it. */
     @Test
     fun `nothing is planned without the notification, nor once it is turned off`() {
@@ -933,7 +1002,7 @@ class JourneyTest {
             model.onStart()
             model.setPrepares(true)
         }
-        assertEquals(Ask.NOTIFY, model.state.value.asking)
+        assertEquals(Ask.CHARGE, model.state.value.asking)
         tells = true
         compose.runOnIdle { model.asked() }
         until { model.state.value.prepares == true }

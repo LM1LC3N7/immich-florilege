@@ -12,6 +12,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
+import android.os.PersistableBundle
 import android.os.PowerManager
 import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +27,10 @@ interface Charging {
     /** The phone is too warm to work: the battery suffers from the heat, and it charges at the same time. */
     val isWarm: Boolean
 
-    /** Once the phone charges. [needsNetwork]: on a Wi-Fi network only. [isLater]: Immich did not answer, not right away. */
+    /** Why Android has not started what was planned, for the log: its own number. Null when nothing waits, or nobody knows. */
+    val held: Int? get() = null
+
+    /** Once the phone charges, right away when it is plugged in already. [needsNetwork]: on a Wi-Fi network only. [isLater]: Immich did not answer, not right away. */
     fun plan(
         needsNetwork: Boolean,
         isLater: Boolean = false,
@@ -55,24 +60,34 @@ class PhoneCharging(
     override val isOn: StateFlow<Boolean> get() = running
 
     override val isWarm: Boolean get() {
-        // Android keeps the last one: nothing is listened to.
-        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val heat = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+        val heat = battery(context)?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
         val status = context.getSystemService(PowerManager::class.java).currentThermalStatus
         // Once warm, until it is well under: it would start and stop all the time.
         wasWarm = status >= PowerManager.THERMAL_STATUS_LIGHT || heat >= if (wasWarm) COOL else WARM
         return wasWarm
     }
 
+    override val held: Int? get() =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || jobs.getPendingJob(JOB) == null) {
+            null
+        } else {
+            jobs.getPendingJobReason(JOB).takeIf { it != JobScheduler.PENDING_JOB_REASON_EXECUTING }
+        }
+
     override fun plan(
         needsNetwork: Boolean,
         isLater: Boolean,
     ) {
+        // Under 90 %, Android only says that a phone charges 15 minutes after it gained 1 %: someone who plugs it in and
+        // leaves the app would see nothing. Then it is [Preparation] that looks at the plug.
+        val isPlugged = isPlugged(context)
         val network = if (needsNetwork) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_NONE
         jobs.schedule(
             JobInfo
                 .Builder(JOB, ComponentName(context, Preparation::class.java))
-                .setRequiresCharging(true)
+                .setRequiresCharging(!isPlugged)
+                .setRequiresBatteryNotLow(true)
+                .setExtras(PersistableBundle().apply { putBoolean(NETWORK, needsNetwork) })
                 .setRequiredNetworkType(network)
                 // The person may only be answering a message.
                 .setMinimumLatency(if (isLater) LATER else QUIET)
@@ -95,9 +110,20 @@ class PhoneCharging(
     companion object {
         const val JOB = 1
         const val NOTICE = 3
-        private const val QUIET = 5 * 60_000L
+        private const val QUIET = 60_000L
         private const val LATER = 30 * 60_000L
         private const val REST = 30_000L
+
+        private const val NETWORK = "network"
+
+        /** Android keeps the last one: nothing is listened to. */
+        private fun battery(context: Context) =
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+
+        internal fun isPlugged(context: Context) =
+            (battery(context)?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+
+        internal fun needsNetwork(params: JobParameters) = params.extras.getBoolean(NETWORK, true)
 
         /** Tenths of a degree, for the battery. */
         const val WARM = 380
@@ -141,8 +167,17 @@ class PhoneCharging(
 
 /** Keeps the app alive while it works, no more: the model does the work, the one of the screens when there is one. */
 class Preparation : JobService() {
+    private var unplugged: BroadcastReceiver? = null
+
     override fun onStartJob(params: JobParameters): Boolean {
         Crash.watch(applicationContext)
+        val needsNetwork = PhoneCharging.needsNetwork(params)
+        // Unplugged since it was planned: for the next charge.
+        if (!PhoneCharging.isPlugged(this)) {
+            PhoneCharging(this).plan(needsNetwork)
+            return false
+        }
+        listen(needsNetwork)
         PhoneCharging.finish = { jobFinished(params, false) }
         PhoneCharging.running.value = true
         // It sees that it is alone, and starts to work.
@@ -151,7 +186,32 @@ class Preparation : JobService() {
         return PhoneCharging.running.value
     }
 
-    /** Unplugged, off the Wi-Fi, or long enough for now: true to go on another time, unless the person stopped it. */
+    /** Android only stops it by itself when it waited for the charge. */
+    private fun listen(needsNetwork: Boolean) {
+        if (unplugged != null) return
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent?,
+                ) {
+                    if (!PhoneCharging.running.value) return
+                    val charging = PhoneCharging(context)
+                    charging.stop()
+                    charging.plan(needsNetwork)
+                }
+            }
+        // Only Android may send that one: open to the others or not makes no difference.
+        registerReceiver(receiver, IntentFilter(Intent.ACTION_POWER_DISCONNECTED))
+        unplugged = receiver
+    }
+
+    override fun onDestroy() {
+        unplugged?.let(::unregisterReceiver)
+        super.onDestroy()
+    }
+
+    /** Off the Wi-Fi, unplugged, or long enough for now: true to go on another time, unless the person stopped it. */
     override fun onStopJob(params: JobParameters): Boolean {
         PhoneCharging.ended(this)
         return params.stopReason != JobParameters.STOP_REASON_USER

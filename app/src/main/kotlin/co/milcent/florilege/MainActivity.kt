@@ -160,6 +160,7 @@ internal fun TriRoot(
                     setAlwaysExplain = model::setAlwaysExplain,
                     setVisits = model::setVisits,
                     setPrepares = model::setPrepares,
+                    offerCharge = model::offerCharge,
                     meet = model::meet,
                     visitorGone = model::visitorGone,
                     forgetMishap = model::forgetMishap,

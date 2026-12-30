@@ -23,6 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.util.ReflectionHelpers
 
 /** The part of the work under charge that belongs to Android: see [JourneyTest] for the work itself. */
 @RunWith(RobolectricTestRunner::class)
@@ -42,10 +43,16 @@ class ChargingTest {
     }
 
     @Suppress("DEPRECATION")
-    private fun battery(heat: Int) =
-        context.sendStickyBroadcast(
-            Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_TEMPERATURE, heat),
-        )
+    private fun battery(
+        heat: Int = 250,
+        isPlugged: Boolean = false,
+    ) = context.sendStickyBroadcast(
+        Intent(Intent.ACTION_BATTERY_CHANGED)
+            .putExtra(BatteryManager.EXTRA_TEMPERATURE, heat)
+            .putExtra(BatteryManager.EXTRA_PLUGGED, if (isPlugged) BatteryManager.BATTERY_PLUGGED_USB else 0),
+    )
+
+    private fun planned() = jobs.getPendingJob(PhoneCharging.JOB)
 
     private fun shown() = shadowOf(manager).getNotification(PhoneCharging.NOTICE)
 
@@ -63,6 +70,59 @@ class ChargingTest {
         assertEquals(JobInfo.NETWORK_TYPE_NONE, jobs.getPendingJob(PhoneCharging.JOB)!!.networkType)
         charging.stop()
         assertNull(jobs.getPendingJob(PhoneCharging.JOB))
+    }
+
+    /** Android takes up to half an hour to say that a phone charges: whoever plugs it in and leaves the app sees it start. */
+    @Test
+    fun `plugged in already, it starts right after the app is left`() {
+        battery(isPlugged = true)
+        charging.plan(needsNetwork = true)
+        val job = planned()!!
+        assertFalse(job.isRequireCharging)
+        assertTrue(job.isRequireBatteryNotLow)
+        assertTrue("${job.minLatencyMillis}", job.minLatencyMillis in 30_000..90_000)
+    }
+
+    private fun params(needsNetwork: Boolean): JobParameters {
+        charging.plan(needsNetwork)
+        val params = Shadow.newInstanceOf(JobParameters::class.java)
+        ReflectionHelpers.setField(params, "extras", planned()!!.extras)
+        return params
+    }
+
+    @Test
+    fun `unplugged meanwhile, it waits for the next charge`() {
+        battery(isPlugged = true)
+        val params = params(needsNetwork = false)
+        battery(isPlugged = false)
+        val service = Robolectric.buildService(Preparation::class.java).create().get()
+        assertFalse(service.onStartJob(params))
+        assertFalse(charging.isOn.value)
+        assertTrue(planned()!!.isRequireCharging)
+        @Suppress("DEPRECATION")
+        assertEquals("no more than what was asked", JobInfo.NETWORK_TYPE_NONE, planned()!!.networkType)
+    }
+
+    @Test
+    fun `unplugged while it works, it stops and waits for the next charge`() {
+        battery(isPlugged = true)
+        val params = params(needsNetwork = true)
+        val controller = Robolectric.buildService(Preparation::class.java).create()
+        controller.get().onBind(Intent())
+        controller.get().onStartJob(params)
+        // Nobody is signed in here: the work ended by itself.
+        PhoneCharging.running.value = true
+        battery(isPlugged = false)
+        context.sendBroadcast(Intent(Intent.ACTION_POWER_DISCONNECTED))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertFalse(charging.isOn.value)
+        assertTrue(planned()!!.isRequireCharging)
+        controller.destroy()
+        jobs.cancelAll()
+        PhoneCharging.running.value = true
+        context.sendBroadcast(Intent(Intent.ACTION_POWER_DISCONNECTED))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertNull("nothing listens any more", planned())
     }
 
     @Test
@@ -115,9 +175,10 @@ class ChargingTest {
 
     @Test
     fun `without anybody signed in there is nothing to do, and Android is told`() {
+        battery(isPlugged = true)
         val service = Robolectric.buildService(Preparation::class.java).create().get()
         service.onBind(Intent())
-        val params = Shadow.newInstanceOf(JobParameters::class.java)
+        val params = params(needsNetwork = true)
         service.onStartJob(params)
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertFalse(charging.isOn.value)

@@ -137,6 +137,7 @@ internal class Model(
             },
             // The browser stops a page out of sight.
             setPrepares = {},
+            offerCharge = {},
             meet = { visitor ->
                 visits.meet(visitor)
                 mutableState.update { it.copy(met = visits.met()) }

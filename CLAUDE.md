@@ -109,9 +109,9 @@ commands above before pushing.
   checks the APK. Photos are never written on the phone.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
   Two exceptions, both asked for, both with a silent notification and its button to stop (`Notices.working`): nothing goes on out of sight without
-  them. While the phone charges, on Wi-Fi (`Preparation`, planned when the app is left; the work is in `Ahead`): the videos are compared, then
+  them. While the phone charges, on Wi-Fi (`Preparation`, planned when the app is left, once the person agreed: `Ask.CHARGE`, offered once on the home screen; the work is in `Ahead`): the videos are compared, then
   `Ahead.PAGES` screens of series wait. It only reads: what goes to the trash, the figures and the family wait for the screen (`awake`). It rests as
-  long as it works, and stops while the phone is warm (`Charging.isWarm`). Never planned when notifications are refused. The model may thus be
+  long as it works, and stops while the phone is warm (`Charging.isWarm`). Never planned when notifications are refused. Android only says that a phone charges 15 minutes after it gained 1 %: plugged in already, the job does not wait for that, and `Preparation` looks at the plug by itself. The model may thus be
   created without a screen: what it starts must wait for `visible`. The other one: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
   that series is there, one hour at most, and never again (`SEARCHED`). The costly work last: faces
   are read once the scenes are known. What is noted after each group is added at the end of a file (`PhotoLog`).

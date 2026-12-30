@@ -11,6 +11,13 @@ internal object Stored {
 
     /** The next series and the videos get ready while the phone charges. */
     const val PREPARES = "prepares"
+
+    /** That was offered on a whole screen, once. */
+    const val CHARGE_TOLD = "chargeTold"
+
+    /** When it last worked, and the series that were ready. */
+    const val PREPARED_AT = "preparedAt"
+    const val PREPARED = "prepared"
     const val LISTED_AT = "listedAt"
 
     /** When all the copies of photos were found. */
