@@ -12,7 +12,7 @@ une grande photothèque, et renvoie ses journaux.
 ## Où en est-on (30 décembre 2026, version 0.7.7 publiée)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
-- À venir, en pré-version : préparation pendant la charge, « Photos en double » du ménage et badge des OK d'affilée. À essayer une nuit sur un vrai téléphone.
+- À venir, en pré-version : préparation pendant la charge, photos en double mêlées aux séries, et badge des OK d'affilée. À essayer une nuit sur un vrai téléphone.
 - 0.7.7 : publiée pour tous. Une photo mise à la corbeille juste avant une coupure est comptée et montrée.
 - 0.7.6 : installée et approuvée par la personne. Vidéos à comparer validées une par une, bouton après 30 secondes, recherche qui ne s'arrête plus ; défi du jour relevé
   qui dit ce qui a été réussi (demandés après l'essai de la 0.7.5).
@@ -73,7 +73,7 @@ une grande photothèque, et renvoie ses journaux.
 | Deux pages de document ne vont jamais ensemble | Demandé ; deux pages différentes se ressemblent autant que deux photos de la même |
 | La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois |
 | Le reste se prépare pendant la charge | Demandé, sans faire chauffer le téléphone : une moitié du temps en pause, arrêt à 38 °C. `JobScheduler` d'Android, sans dépendance ni réveil ; après un redémarrage, il faut rouvrir l'application une fois (l'autorisation de démarrer avec le téléphone n'est pas demandée) |
-| Les photos en double se cherchent aussi parmi les photos triées | Signalé : une copie de 96 ko gardée, puis l'original de 1,5 Mo, daté d'un autre jour, proposé bien plus tard. Une partie du ménage plutôt qu'un nouveau tri : la personne voit les deux versions avant son OK |
+| Les photos en double se cherchent aussi parmi les photos triées | Signalé : une copie de 96 ko gardée, puis l'original de 1,5 Mo, daté d'un autre jour, proposé bien plus tard. Mêlées aux séries à sa demande, plutôt qu'une partie du ménage : une chose de moins à ouvrir |
 | Une notification silencieuse et « Arrêter » pour tout travail hors de l'application | Demandé. Sans l'autorisation de notifier, rien n'est préparé pendant la charge |
 | `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |
 | « Annuler le dernier OK » quitte l'accueil | Demandé ; il est en haut de la « Corbeille » et sur le bravo |

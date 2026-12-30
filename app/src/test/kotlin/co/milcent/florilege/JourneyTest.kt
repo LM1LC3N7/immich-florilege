@@ -125,6 +125,10 @@ class JourneyTest {
     @Volatile
     private var wasRefused = false
 
+    /** One photo in two versions, both sorted long ago. */
+    @Volatile
+    private var hasCopies = false
+
     private object Memory : Connections {
         var kept: Connection? = null
         override val installation = "test"
@@ -200,7 +204,12 @@ class JourneyTest {
             }
         }
 
-    private fun size(name: String) = name[0].code * 10L + name.drop(1).toInt()
+    private fun size(name: String) =
+        when (name) {
+            "k1" -> 96_000L
+            "k9" -> 1_500_000L
+            else -> name[0].code * 10L + name.drop(1).toInt()
+        }
 
     /** What Android does once the person agrees. */
     private fun answerPhone(isDone: Boolean = true) {
@@ -443,6 +452,10 @@ class JourneyTest {
                             "{\"assets\":{\"items\":[${tagged.sorted().joinToString(",", transform = ::item)}]}}",
                         )
                     }
+                    if (hasCopies && "tagIds" !in request.body) {
+                        val all = (PHOTOS + COPIES).filter { it !in trashed }
+                        return Answer("""{"assets":{"items":[${all.joinToString(",", transform = ::item)}]}}""")
+                    }
                     val inAlbum = "holidays" in request.body
                     if (inAlbum && albumGone) return Answer(code = 400)
                     val photos = if (inAlbum) PHOTOS.filter { it[0] == 'a' } else PHOTOS
@@ -521,7 +534,7 @@ class JourneyTest {
         if (trashDown) return Answer(code = 503).also { wasRefused = true }
         val body = request.body
         assertTrue("never for good", "\"force\":true" !in body)
-        val ids = (PHOTOS + SCREENSHOTS + FILMS).filter { "\"$it\"" in body }
+        val ids = (PHOTOS + SCREENSHOTS + FILMS + COPIES).filter { "\"$it\"" in body }
         when {
             path == "assets" -> trashed += ids
             path.startsWith("trash/") -> trashed -= ids.toSet()
@@ -540,7 +553,8 @@ class JourneyTest {
     private fun item(name: String): String {
         val day = Instant.parse("2020-01-01T10:00:00Z").plusSeconds(86_400L * name[0].code + name.drop(1).toInt())
         val date = if (name == "x1") "yesterday" else day.toString()
-        return """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$date",""" +
+        val group = if (name in COPIES) """"duplicateId":"k",""" else ""
+        return """{"id":"$name","ownerId":"me","originalFileName":"$name.jpg","localDateTime":"$date",$group""" +
             """"fileCreatedAt":"$day","width":4000,"height":3000,""" +
             """"isTrashed":${name in trashed},"checksum":"${Base64.getEncoder().encodeToString(phone.sha1(name))}",""" +
             """"exifInfo":{"make":"Pixel","fileSizeInByte":${size(name)}}}"""
@@ -840,8 +854,6 @@ class JourneyTest {
         assertEquals("asked for when the app was left", listOf(false), charging.planned)
         val whats = charging.told.map { it.what }.distinct()
         assertEquals(Charging.What.entries - Charging.What.WARM, whats)
-        val photos = charging.told.last { it.what == Charging.What.PHOTOS }
-        assertEquals("all of them were gone through", photos.total, photos.done)
         assertEquals(Charging.News(Charging.What.FILMS, 8, 8), charging.told.last { it.what == Charging.What.FILMS })
         assertEquals("nothing was answered", emptySet<String>(), trashed + tagged)
         assertEquals("what the home screen tells waits for the person", null, model.state.value.library)
@@ -923,6 +935,59 @@ class JourneyTest {
             model.onStop()
         }
         assertEquals(1, charging.planned.size)
+    }
+
+    @Test
+    fun `two versions of a photo sorted long ago come among the scenes, and the poor one leaves`() {
+        hasCopies = true
+        tagged += COPIES
+        signIn(withTrash = true)
+        until { model.state.value.finished }
+        val waiting = model.state.value.waiting
+        assertEquals(listOf(false, false, false, true), waiting.map { it.isCopies }.sorted())
+        val copies = waiting.single { it.isCopies }
+        assertEquals(listOf("k9", "k1"), copies.photos.map { it.id })
+        restart()
+        until { model.state.value.finished }
+        assertEquals(
+            "still there, though one is sorted",
+            1,
+            model.state.value.waiting
+                .count { it.isCopies },
+        )
+        compose.runOnIdle {
+            model.accept(
+                listOf(
+                    model.state.value.waiting
+                        .single { it.isCopies },
+                ),
+            )
+        }
+        until { trashed.isNotEmpty() && model.state.value.pending == 0 }
+        assertEquals(setOf("k1"), trashed)
+        assertEquals("the two of long ago, and what left", 3, model.state.value.sorted)
+        compose.runOnIdle { model.goBack() }
+        until { trashed.isEmpty() && model.state.value.pending == 0 }
+        assertTrue("as it was before", tagged.containsAll(COPIES))
+        val again =
+            model.state.value.waiting
+                .single { it.isCopies }
+        compose.runOnIdle {
+            model.change(again, COPIES.toSet())
+            model.accept(listOf(again))
+        }
+        assertTrue(
+            model.state.value.reward
+                ?.isLookedOver == true,
+        )
+        compose.runOnIdle { model.setOrder(Order.RECENT) }
+        until { model.state.value.finished && model.state.value.waiting.size == 3 }
+        assertEquals(
+            "both were kept",
+            0,
+            model.state.value.waiting
+                .count { it.isCopies },
+        )
     }
 
     @Test
@@ -1668,6 +1733,8 @@ class JourneyTest {
         val MONTHS = (1L..3L).map { "${LocalDate.now().withDayOfMonth(1).minusYears(it)}" }
         val PHOTOS = listOf("c2", "c1", "b2", "b1", "a2", "a1", "x1")
         val SCREENSHOTS = List(15) { "s$it" }
+
+        val COPIES = listOf("k1", "k9")
 
         /** Each one, then its copy. */
         val FILMS = List(4) { listOf("v$it", "w$it") }.flatten()

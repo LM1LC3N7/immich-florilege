@@ -62,8 +62,9 @@ commands above before pushing.
   `TidyState.won`, told at the end; a trophy or a goal is told at once (`UiState.reward`). `Reminders` asks the search
   of Immich, which always answers something: a photo is shown only when it is nearer to a reminder than to all of `DEAR`.
   Measure any change of words on two search models (docs/moteur.md).
-- **Duplicate photos** (`CopySearch`): the only part that lists the photos already sorted. Only what goes counts as sorted, and what
-  stays gets no tag (`Decision.sorts`): it may still be compared to its scene.
+- **Duplicate photos** (`CopySearch`, started by `Analysis`): the only part that lists the photos already sorted. They come as scenes
+  (`Advice.isCopies`), one in five at most. Only what goes counts as sorted, and what stays gets no tag (`Decision.sorts`). A photo is never
+  in two waiting scenes: it could leave without its better version.
 - **Videos** (`FilmCopies` in the engine, `Clutter.isVideo`): what Immich tells (its groups of duplicates, length, size, thumbnail) only
   chooses the candidates; `FilmSearch` then compares three pictures taken in both (`FilmReader`, `FilmStills` on Android), read by pieces. No
   doubt goes to the person as a copy: a wrong one costs a video. A copy goes only when a better one stays (`Finds.better`), and is always shown
@@ -108,7 +109,7 @@ commands above before pushing.
   checks the APK. Photos are never written on the phone.
 - **Battery**: no work out of sight nor long before it is needed (`Pace`): two series ahead, while the app is open. No alarm.
   Two exceptions, both asked for, both with a silent notification and its button to stop (`Notices.working`): nothing goes on out of sight without
-  them. While the phone charges, on Wi-Fi (`Preparation`, planned when the app is left; the work is in `Ahead`): the duplicate photos and videos are looked for, then
+  them. While the phone charges, on Wi-Fi (`Preparation`, planned when the app is left; the work is in `Ahead`): the videos are compared, then
   `Ahead.PAGES` screens of series wait. It only reads: what goes to the trash, the figures and the family wait for the screen (`awake`). It rests as
   long as it works, and stops while the phone is warm (`Charging.isWarm`). Never planned when notifications are refused. The model may thus be
   created without a screen: what it starts must wait for `visible`. The other one: the search of the very first series goes on when the app is left (`FirstSearch`, `searchAway`), until
@@ -137,7 +138,8 @@ commands above before pushing.
 - **The last OK** of the day is kept on disk (`lastDone`) to be undone after a restart; a new selection forgets it.
 - **`Ask.MANAGE`** comes at the second confirmation of Android, once the person has seen what it saves.
 - **Look**: large rounded blocks (`Block`, `Tick`, `ProgressRing` in `Shapes.kt`), one main button that never moves.
-- **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe.
+- **Composition decides between two sharp photos**, never against closed eyes or a blur, and is never a reason to call a removal safe. It
+  only knows faults, against the other shots: never show it as a mark of beauty.
 - **Engine rules**: raise `AnswerStore.RULES` when photos left apart before may now be put together, else they are never looked at again.
 - **A touch always shows something**: never ignore one silently, except the second of a double tap (`LOOK`).
 - **Double taps** (`Taps`): ignored at the root when what is on screen changed since the first one, at the same place. `Page` and

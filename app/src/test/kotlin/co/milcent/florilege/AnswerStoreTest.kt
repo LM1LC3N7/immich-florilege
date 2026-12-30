@@ -186,12 +186,12 @@ class AnswerStoreTest {
             answer.copy(
                 photos = listOf("best", "copy"),
                 kept = listOf("best"),
-                clutter = Clutter.PHOTO_COPIES.name,
+                clutter = "PHOTO_COPIES",
             )
         val session = Session(listOf(copy.copy(real = true)))
         assertEquals(setOf("copy"), session.answered)
         assertEquals(1, session.sorted)
-        assertEquals(1, session.cleaned)
+        assertEquals("among the scenes", 0, session.cleaned)
         assertEquals("kept by its sorting only", 0, session.applied(session.answers.single(), trashed = 1).tagged)
         val undone = session.without(listOf(setOf("best", "copy"))).undone.single()
         assertEquals(Undone(setOf("best"), setOf("copy"), sorts = false), undone)

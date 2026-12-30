@@ -184,7 +184,6 @@ private fun DrawScope.cleaned(
                     index != bad -> photo(visitor, card, null, time, looked, accent)
                     clutter == Clutter.BLURRED -> photo(visitor, card, 0, time, looked, accent)
                     clutter == Clutter.REMINDERS -> parking(card, looked, accent)
-                    clutter == Clutter.PHOTO_COPIES -> photo(visitor, card, 0, time, looked, accent)
                     clutter.isVideo -> film(card, looked, accent)
                     else -> page(clutter, card, looked, accent)
                 }

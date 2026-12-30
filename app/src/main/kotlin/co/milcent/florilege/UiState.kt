@@ -260,6 +260,18 @@ internal fun UiState.found(scenes: List<Advice>): UiState {
     return copy(waiting = all + last)
 }
 
+/** The copies go among the other scenes, one in [EVERY], and never in the middle of the series on screen. */
+internal fun UiState.withCopies(scenes: List<Advice>): UiState {
+    val all = waiting.toMutableList()
+    for (scene in scenes) {
+        val at = maxOf(seriesSize, all.indexOfLast { it.isCopies } + EVERY)
+        all.add(minOf(at, all.size), scene)
+    }
+    return copy(waiting = all)
+}
+
+internal const val EVERY = 5
+
 /** Days: the older ones are not in the order of their dates, see [Order]. */
 private const val RECENT = 90L
 private const val DAY = 24 * 3_600_000L

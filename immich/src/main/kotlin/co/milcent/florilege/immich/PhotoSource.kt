@@ -66,6 +66,10 @@ interface PhotoSource {
         isKnown: (String) -> Boolean = { false },
     ): Sequence<Run> = emptySequence()
 
+    /** As [photos], with what was sorted too: see [CopySearch]. */
+    @Throws(IOException::class)
+    fun everything(cursor: String?): PhotoPage = PhotoPage(emptyList())
+
     /** The same name for the photos that are copies of each other, whatever their dates. */
     @Throws(IOException::class)
     fun copies(): Map<String, String> = emptyMap()
@@ -309,7 +313,6 @@ class ImmichSource(
         size: Int,
     ): ClutterPage {
         if (clutter == Clutter.REMINDERS) return reminders(place)
-        if (clutter == Clutter.PHOTO_COPIES) return everything(place)
         if (clutter.isSets) return allFilms(clutter)
         val passes = filters(clutter)
         if (passes.isEmpty()) return ClutterPage(emptyList(), null, 0)
@@ -346,11 +349,9 @@ class ImmichSource(
         }
     }
 
-    /** What was sorted too: the poorer version may have been kept before the other one was seen. */
-    private fun everything(place: Place): ClutterPage {
-        val page = api.search(filters(Clutter.PHOTO_COPIES).single(), place.cursor, FILMS)
-        val photos = page.items.filter(::isMine).map { it.toPhoto() }
-        return ClutterPage(photos, page.nextCursor?.let { Place(cursor = it) }, page.items.size)
+    override fun everything(cursor: String?): PhotoPage {
+        val page = api.search(SearchFilter(trashedAt = IsNull(true)), cursor, FILMS)
+        return PhotoPage(page.items.filter(::isMine).map { it.toPhoto() }, page.nextCursor)
     }
 
     /** The library holds far fewer videos than photos: [FilmSearch] needs them all together. */
@@ -388,10 +389,6 @@ class ImmichSource(
 
     private fun filters(clutter: Clutter): List<SearchFilter> =
         when (clutter) {
-            Clutter.PHOTO_COPIES -> {
-                listOf(SearchFilter(trashedAt = IsNull(true)))
-            }
-
             Clutter.SCREENSHOTS -> {
                 listOf(filter(Cleaning.SCREENSHOT_AGE, hasCamera = false, or = SCREENSHOT_NAMES))
             }

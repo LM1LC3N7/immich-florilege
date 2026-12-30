@@ -125,6 +125,14 @@ mesurée sur des versions de même taille : une image réduite paraît plus nett
 - **Équilibre** : où sont les détails. Tous d'un côté, ou nombreux le long des bords (donc coupés), la note baisse. Toujours
   mesurable, il est comparé à la photo la mieux équilibrée de la scène.
 
+Ce sont des défauts, mesurés **par rapport aux autres photos de la scène** : une série où toutes sont ratées n'en a aucun. L'écran écrit donc
+« aucun défaut net » et non une note : 100 sur 100 a été lu comme « belle photo » (30 décembre 2026).
+
+Pas mesuré : nombre impair d'éléments, spirale, tiers stricts, lignes de fuite, symétrie, cadre dans le cadre, profondeur, accord des couleurs,
+portrait en pied, à mi-jambe ou à la taille. Ce sont des styles, presque identiques entre deux photos d'une même scène ; les portraits
+demanderaient de reconnaître un corps, donc un modèle de plus sur le téléphone. Piste : la place devant le regard, et la recherche
+d'Immich par le sens, limitée au moment de la scène, qui ne coûte rien au téléphone. À mesurer avant de s'y fier.
+
 Son poids est de 0,20 avec des visages. Elle départage des photos nettes, ne rattrape pas des
 yeux fermés, et ne suffit jamais à elle seule à dire un retrait sûr.
 
@@ -161,28 +169,11 @@ Quand les visages changent d'attitude (tournés de 0,2 ou sourire différent de 
 changer le choix. Mesuré sur 96 séries réelles : 12 ont deux photos gardées, dont 4 avec des personnes ; le signal couvre
 ces 4, sur 16 séries signalées. Seuils choisis sur ces mêmes réponses, à confirmer sur de nouvelles.
 
-### Photos à retirer seules (ménage)
-Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas proposée.
-
-| Quoi | Comment |
-|---|---|
-| Photos en double | La même image en moins bonne qualité, à n'importe quelle date, même déjà triée (voir plus bas). La meilleure reste |
-| Captures d'écran | Nom du fichier et aucun appareil photo ; plus de 30 jours |
-| Tickets, factures | Texte lu par Immich : au moins 3 mots de caisse et 3 prix ; plus de 2 ans |
-| Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
-| Images reçues par message | Nom donné par WhatsApp, Signal ou Messenger, aucun appareil photo ; de 3 à 29 mots lus, aucun pour la famille ; plus de 6 mois |
-| Photos pense-bête | Recherche d'Immich par le sens, puis texte lu ; prises par un appareil photo, plus de 6 mois (`Reminders`) |
-| Vidéos en double | Les candidates : même groupe de doublons pour Immich, ou durée et petite vignette proches (voir plus bas). Puis trois images prises aux mêmes instants dans les deux vidéos : toutes doivent être les mêmes. La plus grande reste |
-| Vidéos très proches | Même groupe pour Immich ; sinon filmées à 10 minutes d'écart au plus, avec des vignettes qui se ressemblent comme deux photos d'une série (0,75). Tout reste, sauf ce que la personne touche |
-| Vidéos très courtes | Moins de 3 secondes, sauf la partie animée d'une photo : même nom qu'une photo prise à moins d'un jour (l'heure d'une vidéo est souvent en temps universel). Immich cache lui-même celles qu'il a reliées |
-| Enregistrements d'écran | Nom du fichier ; plus de 30 jours |
-| Vidéos reçues par message | Nom donné par la messagerie ; plus de 6 mois |
-| Vidéos les plus lourdes, mois par mois | Aucun choix : tout reste, sauf ce que la personne touche |
-
 ### Photos en double (`CopySearch`, `Candidates.copies`)
 
 Le tri ne compare que ce qui n'est pas encore trié : une copie de 96 ko gardée un jour ne rencontrait plus jamais l'original de 1,5 Mo daté
-d'un autre jour. Ici, toute la photothèque est relue, photos triées comprises.
+d'un autre jour. Une fois par jour, toute la photothèque est donc relue, photos triées comprises, après la liste des photos à trier. Ce qui est trouvé se mêle
+aux séries, une sur cinq au plus, et jamais au milieu de la série affichée. Pas pour un album ou une période choisis.
 
 1. **Les candidates**, sans rien télécharger : même forme, petite empreinte (thumbhash) à 0,12 au plus ou même groupe pour Immich, et un signe
    qu'un fichier a été enregistré de nouveau (`isSavedAgain`) : taille réduite, appareil photo perdu, ou fichier au moins 3 fois plus léger.
@@ -194,6 +185,23 @@ La meilleure version (`Ranking.bestCopy`) est la plus grande, sauf si elle est t
 fichier 3 fois plus lourd. Une favorite n'est jamais retirée. Ce qui reste n'est ni étiqueté ni compté comme trié (`Decision.sorts`) : il peut
 encore être comparé aux autres photos de sa scène. Une paire comparée ne l'est plus ensuite, une paire gardée ne revient pas.
 Limite : une page de document sans texte lu par Immich n'est jamais proposée. Pas encore sur le téléphone seul.
+
+### Photos à retirer seules (ménage)
+Ici rien ne reste à la place de la photo : dans le doute, elle n'est pas proposée.
+
+| Quoi | Comment |
+|---|---|
+| Captures d'écran | Nom du fichier et aucun appareil photo ; plus de 30 jours |
+| Tickets, factures | Texte lu par Immich : au moins 3 mots de caisse et 3 prix ; plus de 2 ans |
+| Photos ratées | Aucun endroit net dans toute l'image (`Quality.isBlurred`) |
+| Images reçues par message | Nom donné par WhatsApp, Signal ou Messenger, aucun appareil photo ; de 3 à 29 mots lus, aucun pour la famille ; plus de 6 mois |
+| Photos pense-bête | Recherche d'Immich par le sens, puis texte lu ; prises par un appareil photo, plus de 6 mois (`Reminders`) |
+| Vidéos en double | Les candidates : même groupe de doublons pour Immich, ou durée et petite vignette proches (voir plus bas). Puis trois images prises aux mêmes instants dans les deux vidéos : toutes doivent être les mêmes. La plus grande reste |
+| Vidéos très proches | Même groupe pour Immich ; sinon filmées à 10 minutes d'écart au plus, avec des vignettes qui se ressemblent comme deux photos d'une série (0,75). Tout reste, sauf ce que la personne touche |
+| Vidéos très courtes | Moins de 3 secondes, sauf la partie animée d'une photo : même nom qu'une photo prise à moins d'un jour (l'heure d'une vidéo est souvent en temps universel). Immich cache lui-même celles qu'il a reliées |
+| Enregistrements d'écran | Nom du fichier ; plus de 30 jours |
+| Vidéos reçues par message | Nom donné par la messagerie ; plus de 6 mois |
+| Vidéos les plus lourdes, mois par mois | Aucun choix : tout reste, sauf ce que la personne touche |
 
 ### Vidéos en double (`FilmCopies`, `FilmSearch`)
 

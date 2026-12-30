@@ -66,11 +66,14 @@ dans les options.
 L'application montre 10 séries avec un choix déjà fait. « OK pour ces 10 séries » valide tout ; « Annuler le dernier OK » reprend les
 derniers, un par un. Pour changer une série, la toucher. On peut garder plusieurs photos, ou aucune.
 
+Une photo trouvée en double arrive parmi ces séries : « La même photo, en plusieurs versions », même si l'une d'elles est triée depuis
+longtemps. La meilleure qualité reste, et prend la place de l'autre dans ses albums.
+
 - **Que trier ?** Tout, une année, un été, deux dates, ou un album.
 - **« Juin, au fil des ans »** : sur l'accueil, trois photos du mois, d'années différentes. En toucher une l'agrandit. « Voir dans
   Immich » l'ouvre dans l'application Immich ou, sans elle, sur votre serveur dans le navigateur. « Ne plus montrer cette photo » écarte un
   souvenir pénible : rien ne change dans Immich.
-- **Ménage** : photos en double, même déjà triées (la meilleure qualité reste), vieilles captures d'écran, tickets, photos entièrement floues ou noires, images reçues par message avec un peu de texte
+- **Ménage** : vieilles captures d'écran, tickets, photos entièrement floues ou noires, images reçues par message avec un peu de texte
   (blagues, vœux). On touche celles à garder. Si la recherche intelligente et la lecture du texte d'Immich sont allumées, aussi les photos
   pense-bête : étiquettes, écrans, parkings, tableaux.
 - **Vidéos** : les copies faites par une messagerie (la meilleure reste), les très proches, les très courtes, les vieux enregistrements

@@ -232,13 +232,12 @@ internal fun SceneCard(
     toTrash: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
     onEnlarge: (Int) -> Unit,
-    areCopies: Boolean = false,
     onOpen: () -> Unit,
 ) {
     val photos = advice.photos
     val isFilm = photos.first().isVideo
     // The same picture each time: only its size tells the versions apart.
-    val areVersions = isFilm || areCopies
+    val areVersions = isFilm || advice.isCopies
     val change = stringResource(R.string.series_change)
     val colors = MaterialTheme.colorScheme
     Card(
@@ -266,7 +265,13 @@ internal fun SceneCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Text(moment(advice.photos.first().takenAt), fontWeight = FontWeight.SemiBold)
+                val title =
+                    if (areVersions && !isFilm) {
+                        stringResource(R.string.series_copies)
+                    } else {
+                        moment(photos.first().takenAt)
+                    }
+                Text(title, fontWeight = FontWeight.SemiBold)
                 Text(
                     if (kept.isEmpty()) {
                         stringResource(R.string.series_none, photos.size)
@@ -285,7 +290,7 @@ internal fun SceneCard(
                 pluralStringResource(
                     when {
                         !areVersions -> R.plurals.series_compare
-                        areCopies -> R.plurals.videos_compare
+                        advice.isCopies -> R.plurals.videos_compare
                         else -> R.plurals.videos_compare_takes
                     },
                     photos.size,

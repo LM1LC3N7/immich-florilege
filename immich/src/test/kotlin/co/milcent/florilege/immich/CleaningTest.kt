@@ -2,6 +2,7 @@ package co.milcent.florilege.immich
 
 import co.milcent.florilege.engine.Raster
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -441,8 +442,19 @@ class CleaningTest {
     private fun copies(
         cleared: MutableSet<String> = HashSet(),
         known: Set<String> = emptySet(),
-    ) = sets(Clutter.PHOTO_COPIES, cleared, known).also { pages ->
-        assertTrue("$pages", bodies.none { "tagIds" in it })
+    ): Map<String, List<String>> {
+        val found =
+            runBlocking {
+                CopySearch(source, { id -> scene(if (id.startsWith("a")) 8 else 5) })
+                    .run({
+                        it in
+                            cleared
+                    }, { it in known })
+                    .toList()
+            }
+        found.forEach { cleared += it.cleared }
+        assertTrue("$bodies", bodies.none { "tagIds" in it })
+        return found.flatMap { it.scenes }.associate { scene -> scene.best.id to scene.remove.toList() }
     }
 
     @Test

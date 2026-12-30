@@ -12,6 +12,9 @@ internal object Stored {
     /** The next series and the videos get ready while the phone charges. */
     const val PREPARES = "prepares"
     const val LISTED_AT = "listedAt"
+
+    /** When all the copies of photos were found. */
+    const val COPIES_AT = "copiesAt"
     const val SERIES_SIZE = "seriesSize"
     const val ORDER = "order"
     const val TRASH = "trash"

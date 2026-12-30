@@ -30,7 +30,7 @@ val shared by tasks.registering(TakeShared::class) {
     file("$immich/PhotoSource.kt") {
         suspending()
         // Called without waiting: these only look at what is there already.
-        regex("suspend fun (promising|isOurs|own)\\(", "fun $1(")
+        regex("suspend fun (promising|isOurs|isMine|own)\\(", "fun $1(")
         replace("Sequence<Run> = emptySequence()", "Flow<Run> = emptyFlow()")
         replace("Sequence<Run> =\n        sequence {", "Flow<Run> =\n        flow {")
         replace("yield(run)", "emit(run)")

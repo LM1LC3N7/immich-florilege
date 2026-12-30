@@ -60,6 +60,7 @@ data class SavedAnswer(
         advisedRemoval = advice.remove.toList(),
         best = advice.best.id,
         reasons = advice.reasons.map { it.name },
+        clutter = if (advice.isCopies) COPIES else null,
         details =
             advice.details.mapValues { (_, detail) ->
                 SavedDetail(detail.verdict.name, detail.values.mapKeys { it.key.name })
@@ -98,8 +99,8 @@ data class SavedAnswer(
 
     val spareCount: Int get() = photos.count { it !in kept }
 
-    /** Copies of photos: only what goes is dealt with, see [Decision.sorts]. */
-    private val sorts: Boolean get() = clutter != Clutter.PHOTO_COPIES.name
+    /** Copies at any date: only what goes is dealt with, see [Decision.sorts]. */
+    private val sorts: Boolean get() = clutter != COPIES
 
     /** Photos dealt with by this answer. */
     val sorted: List<String> get() = if (sorts) photos else photos.filter { it !in kept }
@@ -120,6 +121,9 @@ data class SavedAnswer(
             kept = kept.toSet(),
         )
 }
+
+/** Instead of the name of a [Clutter]: found among the scenes, but it says nothing of the engine's choices either. */
+private const val COPIES = "PHOTO_COPIES"
 
 /** The time of a photo is a local one, counted as if it were UTC. */
 private fun year(photo: Photo) = Instant.ofEpochMilli(photo.takenAt).atOffset(ZoneOffset.UTC).year
@@ -168,7 +172,7 @@ data class Past(
             tagged = tagged + answers.filter { it.applied }.sumOf { it.sorted.size - it.trashed },
             scenes = this.scenes + scenes.size,
             agreed = agreed + scenes.count { it.isAgreed },
-            cleaned = cleaned + answers.count { it.clutter != null && it.spareCount > 0 },
+            cleaned = cleaned + answers.count { it.clutter != null && it.clutter != COPIES && it.spareCount > 0 },
             films = films + films(answers).sumOf { it.photos.size },
             filmCopies =
                 filmCopies +

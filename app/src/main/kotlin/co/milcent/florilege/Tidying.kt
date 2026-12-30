@@ -8,7 +8,6 @@ import co.milcent.florilege.engine.Reason
 import co.milcent.florilege.engine.Verdict
 import co.milcent.florilege.immich.Cleaning
 import co.milcent.florilege.immich.Clutter
-import co.milcent.florilege.immich.CopySearch
 import co.milcent.florilege.immich.ImmichException
 import co.milcent.florilege.immich.Place
 import kotlinx.coroutines.CoroutineScope
@@ -67,7 +66,7 @@ data class TidyState(
         get() = if (clutter.isSets) versions(found).take(size).flatten() else found.take(size)
 
     /** For [Clutter.isSets]: the sets of the page; for copies, the one that stays comes first. */
-    val scenes: List<Advice> get() = versions(page).map { asVersions(it, areCopies = clutter.isCopies) }
+    val scenes: List<Advice> get() = versions(page).map { asVersions(it, areCopies = clutter == Clutter.VIDEO_COPIES) }
 
     /** What is ready, counted as the page is. */
     val ahead: Int get() = if (clutter.isSets) versions(found).size else found.size
@@ -117,6 +116,7 @@ internal fun asVersions(
         Confidence.UNSURE,
         if (areCopies) listOf(Reason.LARGER) else emptyList(),
         mapOf(best.id to detail),
+        isCopies = areCopies,
     )
 }
 
@@ -201,11 +201,6 @@ class Tidying(
             }
         }
         if (now.clutter.isKept) remember(now.clutter, kept)
-        // Two versions were kept: the photos are listed again next time, unlike the videos.
-        if (now.clutter == Clutter.PHOTO_COPIES) {
-            val pairs = kept.mapNotNull { id -> now.better[id]?.let { CopySearch.pair(it.id, id) } }
-            remember(now.clutter, pairs.toSet())
-        }
         return page to kept
     }
 

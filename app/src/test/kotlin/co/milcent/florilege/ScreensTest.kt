@@ -69,6 +69,7 @@ import co.milcent.florilege.engine.Confidence
 import co.milcent.florilege.engine.Criterion
 import co.milcent.florilege.engine.Detail
 import co.milcent.florilege.engine.Photo
+import co.milcent.florilege.engine.Ranking
 import co.milcent.florilege.engine.Reason
 import co.milcent.florilege.engine.Score
 import co.milcent.florilege.engine.Verdict
@@ -722,7 +723,8 @@ class ScreensTest {
         compose.mainClock.advanceTimeBy(60_000)
         compose.onNodeWithText("+24 photos triées").assertIsDisplayed()
         shown = shown.copy(reward = reward.copy(run = 12))
-        compose.mainClock.advanceTimeBy(LOOK + 1_000)
+        Snapshot.sendApplyNotifications()
+        repeat(4) { compose.mainClock.advanceTimeBy(500) }
         compose.onNodeWithText("12 d’affilée !").assertIsDisplayed()
         save("16-recompense-feu")
         val stop = compose.onNodeWithText("Revenir à l’accueil").getBoundsInRoot()
@@ -949,7 +951,7 @@ class ScreensTest {
         open()
         compose.onNodeWithText("✓ Composition").assertExists()
         compose.onNodeWithText("• horizon penché").assertExists()
-        compose.onNodeWithContentDescription("Composition, 100 sur 100").assertExists()
+        compose.onNodeWithContentDescription("Composition, aucun défaut net").assertExists()
         compose.onNodeWithContentDescription("Regard", substring = true).assertDoesNotExist()
         save("18-detail")
     }
@@ -1837,23 +1839,16 @@ class ScreensTest {
     }
 
     @Test
-    fun `the versions of a photo are told by their size and their date`() {
-        show(withTrash)
-        compose.onNodeWithText("Ménage").performScrollTo().performClick()
-        compose.onNodeWithText("Photos en double").performClick()
-        assertEquals(listOf<Any>(Clutter.PHOTO_COPIES), done)
-        shown = shown.copy(tidy = TidyState(Clutter.PHOTO_COPIES, seen = 12_000, total = 55_000))
-        compose.onNodeWithText("y compris celles déjà triées", substring = true).assertIsDisplayed()
-        save("43-photos-doubles-attente")
+    fun `the versions of a photo come among the scenes, told by their size and their date`() {
         val good = Photo("c0", "IMG_1.jpg", 1_700_000_000_000, 4000, 3000, fileSize = 1_500_000)
         val poor = good.copy(id = "b0", takenAt = good.takenAt + 5 * 86_400_000L, fileSize = 96_000)
-        val tidy = TidyState(Clutter.PHOTO_COPIES, listOf(good, poor), finished = true, better = mapOf("b0" to good))
-        shown = shown.copy(tidy = tidy)
-        compose.onNodeWithText("Mettre 1 photo à la corbeille").assertIsDisplayed()
+        val copies = Ranking.adviseCopies(listOf(good, poor)).copy(isCopies = true)
+        showSeries(withTrash.copy(waiting = listOf(copies) + series))
+        compose.onNodeWithText("La même photo, en plusieurs versions").assertIsDisplayed()
         compose.onNodeWithText("4000 × 3000 · 1,5", substring = true).assertIsDisplayed()
         compose.onNodeWithText("4000 × 3000 · 96", substring = true).assertIsDisplayed()
         save("43-photos-doubles")
-        compose.onNodeWithContentDescription("Comparer les 2 versions, Photo 1 sur 1").performClick()
+        compose.onNodeWithContentDescription("Comparer les 2 versions, ", substring = true).performClick()
         compose.onNodeWithContentDescription("Photo 1").assertIsOn()
         compose.onNodeWithContentDescription("Photo 2").assertIsOff()
         compose.onNodeWithText("Voir le choix de l’application").assertDoesNotExist()

@@ -47,7 +47,8 @@ Sur un vrai téléphone :
 
 ## Plus tard
 
-- [x] Proposer aussi la copie ancienne d'une photo vue au démarrage (« Photos en double » du ménage)
+- [x] Proposer aussi la copie ancienne d'une photo vue au démarrage (photos en double, mêlées aux séries)
+- [ ] Composition : place devant le regard ; mesurer ce que la recherche d'Immich par le sens apporte entre les photos d'une scène
 - [ ] Photos en double : sur le téléphone seul aussi ; mesurer sur une grande photothèque la durée de la recherche
 - [ ] Lien ou QR code de préparation : la personne ne saisit que son mot de passe
 - [x] Analyse la nuit, en charge et en Wi-Fi

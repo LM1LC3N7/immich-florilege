@@ -1,5 +1,6 @@
 package co.milcent.florilege.immich
 
+import co.milcent.florilege.engine.Advice
 import co.milcent.florilege.engine.Candidates
 import co.milcent.florilege.engine.Fingerprint
 import co.milcent.florilege.engine.Grouping
@@ -7,15 +8,26 @@ import co.milcent.florilege.engine.Measures
 import co.milcent.florilege.engine.Photo
 import co.milcent.florilege.engine.Ranking
 import co.milcent.florilege.engine.Shot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
 
+/** Some groups were compared. */
+class Copies(
+    val scenes: List<Advice>,
+    /** Pairs that need no other look, see [CopySearch.pair]. */
+    val cleared: Set<String>,
+)
+
 /**
- * The same photo twice, at any date: sent by a message, exported, compressed. The sorting only compares what was not
+ * The same photo twice, at any date: sent by a message, exported, compressed. [Simulation] only compares what was not
  * sorted yet, so that a poor version kept one day never meets the good one: here, all the photos are gone through.
  *
  * What the library tells chooses the groups to look at, then the thumbnails rule most of them out.
@@ -23,84 +35,58 @@ import java.io.IOException
 class CopySearch(
     private val source: PhotoSource,
     private val pictures: PictureReader,
+    private val pace: Pace = object : Pace {},
 ) {
-    private val listed = ArrayList<Photo>()
-
-    /** Null until everything is listed. */
-    private var groups: List<List<Photo>>? = null
-
-    /** Photos to be counted while the groups are compared: the listing counts for one half. */
-    private var left = 0
     private val looks = Semaphore(TOGETHER)
 
     /** Whole pictures take a lot of memory. */
     private val pixels = Semaphore(2)
 
-    /** One page of the listing, then a few groups. */
-    @Throws(IOException::class)
-    suspend fun look(
-        place: Place,
-        isCleared: (String) -> Boolean,
-        known: (String) -> Boolean,
-    ): Finds {
-        val all = groups ?: return list(place)
-        val until = minOf(place.pass + TRIES, all.size)
-        val looked =
-            coroutineScope {
-                all
-                    .subList(place.pass, until)
-                    .map { group ->
-                        async { looks.withPermit { Look(isCleared).at(group.filterNot { known(it.id) }) } }
-                    }.awaitAll()
+    /** Without the photos that are [taken]: answered, or shown elsewhere. [onListed] gets all that the library holds. */
+    fun run(
+        isCleared: (String) -> Boolean = { false },
+        taken: (String) -> Boolean = { false },
+        onListed: suspend (Set<String>) -> Unit = {},
+    ): Flow<Copies> =
+        flow {
+            val photos = ArrayList<Photo>()
+            var cursor: String? = null
+            do {
+                pace.awake()
+                val page = source.everything(cursor)
+                photos += page.photos
+                cursor = page.next
+            } while (cursor != null)
+            onListed(photos.mapTo(HashSet()) { it.id })
+            val groups = Candidates.copies(photos)
+            // 100 000 photos would take the memory that the comparisons need.
+            photos.clear()
+            for (some in groups.chunked(TRIES)) {
+                pace.hungry()
+                pace.awake()
+                val looked =
+                    coroutineScope {
+                        some
+                            .map { group ->
+                                async {
+                                    looks.withPermit { Look(isCleared).at(group.filterNot { taken(it.id) }) }
+                                }
+                            }.awaitAll()
+                    }
+                emit(Copies(looked.flatMap { it.scenes }, looked.flatMapTo(HashSet()) { it.cleared }))
             }
-        val sets = looked.flatMap { it.sets }
-        return Finds(
-            photos = sets.flatMap { it.drop(1) },
-            next = Place(until).takeIf { until < all.size },
-            seen = share(until, all.size) - share(place.pass, all.size),
-            cleared = looked.flatMapTo(HashSet()) { it.cleared },
-            better = sets.flatMap { set -> set.drop(1).map { it.id to set.first() } }.toMap(),
-        )
-    }
-
-    private fun share(
-        at: Int,
-        size: Int,
-    ) = (left.toLong() * at / size).toInt()
-
-    private fun list(place: Place): Finds {
-        val page = source.clutter(Clutter.PHOTO_COPIES, place, Cleaning.PAGE)
-        val half = page.seen / 2
-        val next = page.next
-        if (next != null) {
-            listed += page.photos
-            left += page.seen - half
-            return Finds(emptyList(), next, half)
-        }
-        val copies = source.copies()
-        val photos =
-            (listed + page.photos).map { photo ->
-                copies[photo.id]?.let { photo.copy(serverGroup = it) }
-                    ?: photo
-            }
-        val found = Candidates.copies(photos)
-        listed.clear()
-        left += page.seen - half
-        groups = found
-        // Nothing to compare: that half is done too.
-        return if (found.isEmpty()) Finds(emptyList(), null, half + left) else Finds(emptyList(), Place(), half)
-    }
+        }.flowOn(Dispatchers.IO)
 
     /** At one group. */
     private inner class Look(
         private val isCleared: (String) -> Boolean,
     ) {
-        val sets = ArrayList<List<Photo>>()
+        val scenes = ArrayList<Advice>()
         val cleared = HashSet<String>()
         private val glances = HashMap<String, Fingerprint?>()
         private val shots = HashMap<String, Shot?>()
 
-        /** Finds the [sets], the better version first in each. */
+        /** Finds the [scenes], the better version first in each. */
         suspend fun at(group: List<Photo>): Look {
             var left = group
             while (left.size > 1) {
@@ -108,7 +94,7 @@ class CopySearch(
                 val best = Ranking.bestCopy(left)
                 val others = left.filter { it.id != best.id && isSame(best, it) }
                 val going = others.filter { !it.isProtected }
-                if (going.isNotEmpty()) sets += listOf(best) + going
+                if (going.isNotEmpty()) scenes += Ranking.adviseCopies(listOf(best) + going).copy(isCopies = true)
                 left = left - best - others.toSet()
             }
             return this
@@ -141,9 +127,7 @@ class CopySearch(
         }
     }
 
-    @Suppress("RedundantSuspendModifier") // Not on the web.
-    private suspend fun glance(photo: Photo): Fingerprint? =
-        read { pictures.glance(photo.id) }?.let(Fingerprint::of)
+    private fun glance(photo: Photo): Fingerprint? = read { pictures.glance(photo.id) }?.let(Fingerprint::of)
 
     private suspend fun shot(photo: Photo): Shot? {
         // Two pages of one form look the same, down to most of their words.
@@ -157,7 +141,7 @@ class CopySearch(
     }
 
     companion object {
-        /** Groups gone through before the progress moves. */
+        /** Groups compared before anything is told. */
         private const val TRIES = 8
         private const val TOGETHER = 4
 

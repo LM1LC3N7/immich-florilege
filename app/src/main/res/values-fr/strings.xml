@@ -254,6 +254,8 @@
     <string name="trophy_gigabyte">1 Go gagnés</string>
     <string name="detail_note">%1$d sur 100</string>
     <string name="detail_out_of">/ 100</string>
+    <string name="composition_fine">aucun défaut net</string>
+    <string name="composition_flawed">pourrait être mieux</string>
     <string name="flaw_framing">coupé par le bord</string>
     <string name="flaw_placement">visage trop bas ou trop sur le côté</string>
     <string name="flaw_level">horizon penché</string>
@@ -306,8 +308,6 @@
     <string name="tidy_title">Ménage</string>
     <string name="tidy_home">Captures d’écran, vieux tickets, photos floues</string>
     <string name="tidy_text">Que voulez-vous nettoyer ? Rien ne part sans votre OK.</string>
-    <string name="tidy_copies">Photos en double</string>
-    <string name="tidy_copies_text">La même photo en deux qualités, même déjà triée. La meilleure reste toujours.</string>
     <string name="tidy_screenshots">Captures d’écran</string>
     <string name="tidy_screenshots_text">Celles de plus d’un mois</string>
     <string name="tidy_receipts">Tickets et factures</string>
@@ -318,11 +318,10 @@
     <string name="tidy_reminders_text">Étiquettes, écrans, parkings, tableaux. Celles de plus de six mois.</string>
     <string name="tidy_received">Images reçues par message</string>
     <string name="tidy_received_text">Blagues, vœux et annonces avec un peu de texte. Celles de plus de six mois.</string>
-    <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich. Sauf pour les photos en double : la meilleure version prend la place de l’autre dans ses albums, et une favorite reste toujours.</string>
+    <string name="tidy_spared">Je ne propose jamais une photo favorite, rangée dans un album, ou avec une personne reconnue par Immich.</string>
     <string name="tidy_needs_trash">Pour faire le ménage, activez d’abord la corbeille d’Immich : ce qui part peut être repris.</string>
     <string name="tidy_turn_on">Activer la corbeille</string>
     <string name="tidy_touch">Touchez les photos à garder. Les autres iront à la corbeille.</string>
-    <string name="tidy_touch_copies">La meilleure version ✓ est gardée. Touchez une photo pour l’agrandir, ou comparez les versions côte à côte.</string>
     <plurals name="tidy_ok">
         <item quantity="one">Mettre %1$d photo à la corbeille</item>
         <item quantity="many">Mettre %1$d photos à la corbeille</item>
@@ -544,7 +543,6 @@
     </plurals>
     <string name="wait_long">Rien à choisir dans celles-là : elles sont toutes différentes, ou déjà triées. Je continue plus loin. Vous pouvez fermer, je reprendrai où j’en suis.</string>
     <string name="tidy_wait">Je regarde vos photos une à une, et je n’en montre que ce qui ne sert plus.</string>
-    <string name="tidy_wait_copies">Je cherche les mêmes photos dans toute votre photothèque, y compris celles déjà triées. Cela peut prendre un moment.</string>
     <string name="tidy_wait_reminders">Immich cherche vos photos d’étiquettes, d’écrans ou de parking. Dans le doute, je ne montre pas la photo.</string>
     <string name="how_title">Comment l’application choisit</string>
     <string name="how_row">L’explication, étape par étape</string>
@@ -558,7 +556,7 @@
     <string name="how_best">Je cherche la plus belle</string>
     <string name="how_best_text">Je note chaque photo par rapport aux autres de la même série. Un bébé qui dort sur toutes les photos n’enlève donc de points à aucune. Voici ce qui compte, du plus au moins important :</string>
     <string name="how_best_text_phone">Je note chaque photo par rapport aux autres de la même série. Sans Immich, je ne vois pas les visages : la netteté compte donc davantage. Voici ce qui compte, du plus au moins important :</string>
-    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Pour une série précise, touchez « Voir le choix de l’application ».</string>
+    <string name="how_best_more">La composition, c’est un horizon droit, un sujet entier et une image équilibrée. Je cherche seulement ces défauts : je ne sais pas dire si une photo est belle. Pour une série précise, touchez « Voir le choix de l’application ».</string>
     <string name="how_weight">%1$d %%</string>
     <string name="how_doubt">Dans le doute, je garde</string>
     <string name="how_doubt_text">Une photo favorite, notée, retouchée ou avec une légende ne va jamais à la corbeille. Un album garde aussi son souvenir : la photo gardée y remplace l’autre. Je garde plus de photos des personnes que l’on voit rarement. Quand deux photos se valent, j’écris « À vérifier » : c’est vous qui décidez. Et tout peut se reprendre dans la corbeille.</string>
@@ -595,6 +593,7 @@
     <string name="trash_trouble">La corbeille ne marche pas</string>
     <string name="trash_trouble_off">La corbeille d’Immich est éteinte. Vos photos ne risquent rien : aucune n’est retirée. Demandez à la personne qui a installé Immich de la rallumer.</string>
     <string name="login_goal">Gardez la plus belle photo de chaque série. Les autres vont à la corbeille, d’où on peut les reprendre.</string>
+    <string name="series_copies">La même photo, en plusieurs versions</string>
     <string name="series_check">À vérifier : deux photos se valent</string>
     <string name="series_trial">Essai : aucune photo n’est retirée</string>
     <plurals name="series_unseen">
@@ -680,7 +679,6 @@
     <string name="notice_stop">Arrêter</string>
     <string name="notice_charge">Florilège prépare la suite</string>
     <string name="notice_charge_start">Pendant la charge du téléphone.</string>
-    <string name="notice_charge_photos">Photos en double cherchées : %1$d sur %2$d</string>
     <string name="notice_charge_films">Vidéos comparées : %1$d sur %2$d</string>
     <string name="notice_charge_series">Séries prêtes : %1$d sur %2$d</string>
     <string name="notice_charge_warm">En pause : le téléphone est trop chaud.</string>

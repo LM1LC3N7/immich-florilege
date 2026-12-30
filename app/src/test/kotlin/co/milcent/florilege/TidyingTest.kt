@@ -186,41 +186,6 @@ class TidyingTest {
             tidying.close()
         }
 
-    /** The photos are listed again each time, even those that were sorted. */
-    @Test
-    fun `two versions of a photo that are both kept do not come back`() =
-        runBlocking {
-            val log = PhotoLog(File(folder.root, "log"))
-            val photos =
-                listOf("good" to 1_500_000L, "poor" to 96_000L).map { (id, size) ->
-                    Photo(id, "$id.jpg", 0, 4000, 3000, fileSize = size, serverGroup = "g")
-                }
-            val all =
-                object : PhotoSource by source {
-                    override fun clutter(
-                        clutter: Clutter,
-                        place: Place,
-                        size: Int,
-                    ) = ClutterPage(photos, null, photos.size)
-
-                    override fun count(clutter: Clutter) = photos.size
-                }
-            val image = Raster(64, 64, IntArray(64 * 64) { if ((it / 8 + it / 512) % 2 == 0) 0xC08040 else 0x204060 })
-            val tidying = Tidying(this, awake = {}, isTaken = { _, _ -> false }, cleared = { log }, onFailure = {})
-
-            suspend fun open(): TidyState {
-                tidying.open(Clutter.PHOTO_COPIES, Cleaning(all, { image }))
-                return withTimeout(10_000) { tidying.state.first { it?.finished == true } }!!
-            }
-            val state = open()
-            assertEquals(listOf(listOf("good", "poor")), state.scenes.map { scene -> scene.photos.map { it.id } })
-            assertEquals(setOf("good"), state.kept)
-            tidying.toggle("poor")
-            assertEquals(setOf("good", "poor"), tidying.accept(state.page)?.second)
-            assertEquals(emptyList<Photo>(), open().found)
-            tidying.close()
-        }
-
     /** A set takes a while to be found: the first page is not to be waited for, and the others are fuller. */
     @Test
     fun `the first page of videos is short, the next ones hold what was found meanwhile`() =

@@ -61,7 +61,7 @@ internal fun PhotoDetail(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) { reasons.forEach { Strength(stringResource(it)) } }
         }
-        bars(detail, advice).forEach { Bar(it) }
+        bars(detail, advice).forEach { if (it.label == R.string.criterion_composition) Flawless(it) else Bar(it) }
         flaws(detail).forEach {
             Text(
                 "• " + stringResource(it),
@@ -171,6 +171,23 @@ private fun Bar(bar: BarValue) {
     }
 }
 
+/** Only faults are looked for: 100 would be read as a beautiful picture. They are told below. */
+@Composable
+private fun Flawless(bar: BarValue) {
+    val label = stringResource(bar.label)
+    val state = stringResource(if (bar.value >= FINE) R.string.composition_fine else R.string.composition_flawed)
+    // Under each other: two photos side by side leave little room.
+    Column(Modifier.clearAndSetSemantics { contentDescription = "$label, $state" }) {
+        val weight = if (bar.leads) FontWeight.SemiBold else null
+        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+        Text(
+            state,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
 /** The heaviest first, the composition counting as a whole. The small ones only when the photos differ there. */
 private fun bars(
     detail: Detail,
@@ -201,6 +218,9 @@ private fun flaws(detail: Detail): List<Int> = FLAWS.filterKeys { (detail.values
 
 private val SMALL = setOf(Criterion.FRONTAL, Criterion.SIZE)
 private const val VISIBLE = 0.1
+
+/** Of all that the composition can bring. */
+private const val FINE = 0.9
 
 private val FLAWS =
     mapOf(

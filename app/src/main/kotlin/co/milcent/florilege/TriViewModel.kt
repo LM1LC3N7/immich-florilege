@@ -196,7 +196,7 @@ class TriViewModel(
 
     private val memories =
         Memories(viewModelScope, mutableState, options, isOut = {
-            isWaiting(it) || isSpare(it)
+            isWaiting(it) || answers.isSpare(it)
         }) { journal.log("No memory", it) }
     private val home =
         HomeFacts(
@@ -442,7 +442,7 @@ class TriViewModel(
         // Found last time: there is something to do at once.
         val ready = if (found.next.isEmpty() && found.later.isEmpty()) waiting.load() else found
 
-        fun List<Advice>.left() = filter { scene -> scene.photos.none { it.id in answers } }
+        fun List<Advice>.left() = filterNot(answers::isDone)
         refresh { it.copy(waiting = ready.next.left(), later = ready.later.left(), changes = ready.changes) }
         home.read(api, canTrash = library.link?.canTrash == true)
         analysis.start()
@@ -602,10 +602,6 @@ class TriViewModel(
     /** Of the saved connection, never of what is being typed. */
     val origin: String? get() = library.link?.origin
 
-    /** Not kept, in the trash or still on its way there. */
-    private fun isSpare(id: String) =
-        answers.session.run { id in answered && answers.any { answer -> id in answer.spare } }
-
     private fun isWaiting(id: String) = state.value.run { waiting.any { it.holds(id) } || later.any { it.holds(id) } }
 
     private fun Advice.holds(id: String) = photos.any { it.id == id }
@@ -692,6 +688,7 @@ class TriViewModel(
         options.edit { putString(Stored.ORDER, order.name) }
         // The next ones must follow the new order; what the person corrected is their work, and stays.
         val kept = waiting.found.corrected()
+        options.edit { remove(Stored.COPIES_AT) }
         mutableState.update { it.copy(waiting = kept.next, later = kept.later, changes = kept.changes) }
         waiting.save()
         if (state.value.selection != null) {
@@ -745,6 +742,7 @@ class TriViewModel(
         val today = LocalDate.now().toEpochDay()
         val given = shown.map { SavedAnswer(it, now.kept(it), opened = it.key in now.changes, today, now.trash) }
         answers.add(given)
+        shown.filter { it.isCopies }.forEach { analysis.keptCopies(now.kept(it)) }
         doneSeries += shown
         if (doneSeries.size > UNDO) doneSeries.removeFirst()
         saveLast()
@@ -776,7 +774,15 @@ class TriViewModel(
                 .filter { it.best.id in before.kept(it) }
                 .maxByOrNull { it.details[it.best.id]?.score ?: 0.0 }
                 ?.best
-        return gained(before, after, ++seriesInARow, best)
+        val gained = gained(before, after, ++seriesInARow, best)
+        // Every version of the photos was kept: they were only looked at.
+        return if (gained.photos >
+            0
+        ) {
+            gained
+        } else {
+            gained.copy(photos = series.sumOf { it.photos.size }, isLookedOver = true)
+        }
     }
 
     private fun gained(
@@ -840,10 +846,7 @@ class TriViewModel(
         id: String,
     ) = when (clutter) {
         // Kept for another reason, a heavy video is still heavy, and may have other takes.
-        Clutter.VIDEO_LARGE, Clutter.VIDEO_ALIKE -> isSpare(id)
-
-        // Kept, a photo may still have a better version, or a poorer one.
-        Clutter.PHOTO_COPIES -> isSpare(id) || isWaiting(id)
+        Clutter.VIDEO_LARGE, Clutter.VIDEO_ALIKE -> answers.isSpare(id)
 
         else -> id in answers || isWaiting(id)
     }
@@ -888,7 +891,7 @@ class TriViewModel(
     fun keepTidy(id: String) = tidying.toggle(id)
 
     /**
-     * OK for the page of the cleaning, or for one set of it: each photo, or each one in all its versions, is an answer of its own. One that fails does not
+     * OK for the page of the cleaning, or for one set of videos: each photo, or each video in all its versions, is an answer of its own. One that fails does not
      * hold the others.
      */
     fun acceptTidy(page: List<Photo>) {
@@ -899,7 +902,7 @@ class TriViewModel(
         journal.note("Cleaning $clutter: ${photos.size} seen, ${kept.size} kept")
         val today = LocalDate.now().toEpochDay()
         val given =
-            if (clutter.isCopies) {
+            if (clutter == Clutter.VIDEO_COPIES) {
                 tidy.scenes.filter { photos.containsAll(it.photos) }.map { scene ->
                     val stays = scene.photos.mapNotNullTo(HashSet()) { film -> film.id.takeIf { it in kept } }
                     SavedAnswer(scene, stays, opened = true, today, real = true).copy(clutter = clutter.name)
@@ -911,12 +914,9 @@ class TriViewModel(
             }
         if (given.isNotEmpty()) answers.add(given)
         refresh { it }
-        val hasBest = clutter.isVideo || clutter.isCopies || clutter == Clutter.MONTH
-        val best = if (hasBest) photos.firstOrNull { it.id in kept } else null
+        val best = if (clutter.isVideo || clutter == Clutter.MONTH) photos.firstOrNull { it.id in kept } else null
         val gained = gained(before, state.value, run = 1, best).copy(isFilm = clutter.isVideo)
-        // Every version of a photo was kept: they were only looked at.
-        val isLookedOver = clutter.isKept || (clutter == Clutter.PHOTO_COPIES && gained.photos == 0)
-        val reward = if (isLookedOver) gained.copy(photos = photos.size, isLookedOver = true) else gained
+        val reward = if (clutter.isKept) gained.copy(photos = photos.size, isLookedOver = true) else gained
         val ofPage = tidying.won(reward)
         val after = tidying.state.value
         // As after a series of photos. At the end, all of it is told together.
@@ -931,7 +931,7 @@ class TriViewModel(
         val tidy = state.value.tidy ?: return
         val page = tidying.goBack() ?: return
         val sets =
-            if (tidy.clutter.isCopies) {
+            if (tidy.clutter == Clutter.VIDEO_COPIES) {
                 tidy.copy(found = page, sets = page.size).scenes.map { scene ->
                     scene.photos.mapTo(HashSet()) { it.id }
                 }
@@ -999,6 +999,7 @@ class TriViewModel(
             remove(Stored.EARLIER)
             remove(Stored.DONE_ALBUMS)
             remove(Stored.SEARCHED)
+            remove(Stored.COPIES_AT)
         }
         seriesInARow = 0
         doneSeries.clear()

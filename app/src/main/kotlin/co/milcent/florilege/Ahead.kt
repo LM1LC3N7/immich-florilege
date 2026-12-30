@@ -81,7 +81,6 @@ internal class Ahead(
     private suspend fun compare(clutter: Clutter): Boolean {
         val cleaning = cleaning() ?: return true
         val log = cleared(clutter)
-        val what = if (clutter.isVideo) Charging.What.FILMS else Charging.What.PHOTOS
         try {
             val total = withContext(Dispatchers.IO) { cleaning.count(clutter) }
             var place: Place? = Place()
@@ -94,7 +93,7 @@ internal class Ahead(
                     log.flush()
                 }
                 seen += finds.seen
-                if (total > 0) tell(Charging.News(what, minOf(seen, total), total))
+                if (total > 0) tell(Charging.News(Charging.What.FILMS, minOf(seen, total), total))
                 place = finds.next
             }
         } catch (e: IOException) {
@@ -148,7 +147,7 @@ internal class Ahead(
     companion object {
         /** Screens of series that wait for the person: two weeks of a short visit each day, and more. */
         const val PAGES = 20
-        private val SETS = listOf(Clutter.PHOTO_COPIES, Clutter.VIDEO_COPIES, Clutter.VIDEO_ALIKE)
+        private val SETS = listOf(Clutter.VIDEO_COPIES, Clutter.VIDEO_ALIKE)
 
         private const val SHORTEST = 300L
         private const val LONGEST = 10_000L

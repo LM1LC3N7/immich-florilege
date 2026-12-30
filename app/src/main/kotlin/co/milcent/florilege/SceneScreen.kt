@@ -213,7 +213,7 @@ private fun SceneGrid(
 ) {
     val isFilm = advice.photos.first().isVideo
     // Versions of a photo or of a video: its file is all there is to compare.
-    val areFiles = isFilm || isAtOnce
+    val areFiles = isFilm || advice.isCopies
     LazyVerticalGrid(
         Across(150.dp, maxOf(2, minOf(advice.photos.size, 4))),
         Modifier.fillMaxSize(),

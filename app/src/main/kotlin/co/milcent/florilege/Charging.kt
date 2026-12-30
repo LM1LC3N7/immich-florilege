@@ -43,7 +43,7 @@ interface Charging {
         val total: Int = 0,
     )
 
-    enum class What { START, PHOTOS, FILMS, SERIES, WARM }
+    enum class What { START, FILMS, SERIES, WARM }
 }
 
 class PhoneCharging(
@@ -125,7 +125,6 @@ class PhoneCharging(
             val text =
                 when (news.what) {
                     Charging.What.START -> context.getString(R.string.notice_charge_start)
-                    Charging.What.PHOTOS -> context.getString(R.string.notice_charge_photos, news.done, news.total)
                     Charging.What.FILMS -> context.getString(R.string.notice_charge_films, news.done, news.total)
                     Charging.What.SERIES -> context.getString(R.string.notice_charge_series, news.done, news.total)
                     Charging.What.WARM -> context.getString(R.string.notice_charge_warm)

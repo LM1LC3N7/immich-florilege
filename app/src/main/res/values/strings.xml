@@ -238,6 +238,8 @@
     <string name="trophy_gigabyte">1 GB saved</string>
     <string name="detail_note">%1$d / 100</string>
     <string name="detail_out_of">/ 100</string>
+    <string name="composition_fine">no clear fault</string>
+    <string name="composition_flawed">could be better</string>
     <string name="flaw_framing">something is cut by the edge</string>
     <string name="flaw_placement">face too low or too far aside</string>
     <string name="flaw_level">leaning horizon</string>
@@ -284,8 +286,6 @@
     <string name="tidy_title">Clean up</string>
     <string name="tidy_home">Screenshots, old receipts, blurred photos</string>
     <string name="tidy_text">What would you like to clean up? Nothing goes without your OK.</string>
-    <string name="tidy_copies">Duplicate photos</string>
-    <string name="tidy_copies_text">The same photo in two qualities, even if already sorted. The best one always stays.</string>
     <string name="tidy_screenshots">Screenshots</string>
     <string name="tidy_screenshots_text">More than a month old</string>
     <string name="tidy_receipts">Receipts and invoices</string>
@@ -296,11 +296,10 @@
     <string name="tidy_reminders_text">Price tags, screens, car parks, whiteboards. More than six months old.</string>
     <string name="tidy_received">Pictures received by message</string>
     <string name="tidy_received_text">Jokes, wishes and announcements with a few words. Those older than six months.</string>
-    <string name="tidy_spared">I never offer a favorite, a photo in an album, or one with a person that Immich knows. Except for the duplicate photos: the best version takes the place of the other one in its albums, and a favorite always stays.</string>
+    <string name="tidy_spared">I never offer a favorite, a photo in an album, or one with a person that Immich knows.</string>
     <string name="tidy_needs_trash">To clean up, first turn on the Immich trash: what goes can be taken back.</string>
     <string name="tidy_turn_on">Turn on the trash</string>
     <string name="tidy_touch">Tap the photos to keep. The others go to the trash.</string>
-    <string name="tidy_touch_copies">The best version ✓ is kept. Touch a photo to enlarge it, or compare the versions side by side.</string>
     <plurals name="tidy_ok">
         <item quantity="one">Put %1$d photo in the trash</item>
         <item quantity="other">Put %1$d photos in the trash</item>
@@ -510,7 +509,6 @@
     </plurals>
     <string name="wait_long">Nothing to choose among those: they are all different, or already sorted. I go on further. You can close the app, I will pick up where I left off.</string>
     <string name="tidy_wait">I look at your photos one by one, and only show what is no longer useful.</string>
-    <string name="tidy_wait_copies">I am looking for the same photos in your whole library, even those already sorted. This may take a moment.</string>
     <string name="tidy_wait_reminders">Immich looks for your photos of price tags, screens or parking spaces. When in doubt, I do not show the photo.</string>
     <string name="how_title">How the app chooses</string>
     <string name="how_row">Explained step by step</string>
@@ -524,7 +522,7 @@
     <string name="how_best">I look for the best one</string>
     <string name="how_best_text">I rate each photo against the others of the same set. A baby who sleeps in all the photos takes no points from any. Here is what counts, from the most to the least:</string>
     <string name="how_best_text_phone">I rate each photo against the others of the same set. Without Immich I don’t see faces, so sharpness counts for more. Here is what counts, from the most to the least:</string>
-    <string name="how_best_more">Composition means a level horizon, a whole subject and a balanced picture. For one set, tap “Show the app’s choice”.</string>
+    <string name="how_best_more">Composition means a level horizon, a whole subject and a balanced picture. I only look for these faults: I cannot tell whether a photo is beautiful. For one set, tap “Show the app’s choice”.</string>
     <string name="how_weight">%1$d%%</string>
     <string name="how_doubt">When in doubt, I keep</string>
     <string name="how_doubt_text">A photo that is a favorite, rated, edited or has a caption never goes to the trash. An album keeps its memory too: the photo that stays takes the place of the other. I keep more photos of people who are rarely seen. When two photos are equally good, I write “To check”: you decide. And everything can be taken back from the trash.</string>
@@ -560,6 +558,7 @@
     <string name="trash_trouble">The trash does not work</string>
     <string name="trash_trouble_off">The Immich trash is turned off. Your photos are safe: none is removed. Ask the person who set up Immich to turn it on again.</string>
     <string name="login_goal">Keep the best photo of each set. The others go to the trash, where they can be taken back.</string>
+    <string name="series_copies">The same photo, in several versions</string>
     <string name="series_check">To check: two photos are as good</string>
     <string name="series_trial">Trial: no photo is removed</string>
     <plurals name="series_unseen">
@@ -639,7 +638,6 @@
     <string name="notice_stop">Stop</string>
     <string name="notice_charge">Florilège is getting the next photos ready</string>
     <string name="notice_charge_start">While the phone charges.</string>
-    <string name="notice_charge_photos">Looking for duplicate photos: %1$d of %2$d</string>
     <string name="notice_charge_films">Videos compared: %1$d of %2$d</string>
     <string name="notice_charge_series">Series ready: %1$d of %2$d</string>
     <string name="notice_charge_warm">Paused: the phone is too warm.</string>
