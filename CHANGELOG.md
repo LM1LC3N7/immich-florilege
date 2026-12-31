@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-31
+
 ### Corrigé
 - Fin du tri : avec une ou deux séries trouvées, il fallait attendre la troisième, ou la fin de la recherche, pour pouvoir valider. Après 5 secondes,
   le bouton « OK » apparaît pour celles qui sont là, et la recherche continue. On peut trier jusqu'à la toute dernière série.
