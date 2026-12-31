@@ -183,7 +183,7 @@ data class UiState(
     /** Nothing more will join the series. */
     val seriesReady: Boolean get() = waiting.size >= seriesSize || finished || connectionLost
 
-    /** A few scenes are enough to go on: a fast hand does not wait for the others. */
+    /** A few scenes are enough to go on: a fast hand does not wait for the others. Fewer are too, after [PATIENCE]. */
     val canAccept: Boolean get() = seriesReady || waiting.size >= TriViewModel.ENOUGH
 
     fun kept(scene: Advice): Set<String> = changes[scene.key] ?: scene.chosen

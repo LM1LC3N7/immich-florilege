@@ -684,6 +684,12 @@ class ScreensTest {
         compose.onNodeWithText("Je prépare : 2 sur 10").assertIsDisplayed()
         compose.onNodeWithText("OK pour", substring = true).assertDoesNotExist()
         save("8-preparation")
+        // The last ones of the library, maybe: nobody waits for the end of the search.
+        compose.mainClock.advanceTimeBy(PATIENCE)
+        compose.onNodeWithText("Je cherche encore", substring = true).assertIsDisplayed()
+        save("8-preparation-longue")
+        compose.onNodeWithText("OK pour ces 2 séries").performClick()
+        assertEquals(series.take(2), accepted)
         shown = shown.copy(waiting = series.take(4))
         look()
         compose.onNodeWithText("OK pour ces 4 séries").performClick()

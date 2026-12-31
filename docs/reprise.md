@@ -9,10 +9,11 @@ Une grand-mère, puis la famille. Elle doit pouvoir trier sans rien régler ni c
 d'avance, un OK suffit. La personne qui mène le projet teste chaque version sur un Pixel sous GrapheneOS (Android 17), avec
 une grande photothèque, et renvoie ses journaux.
 
-## Où en est-on (30 décembre 2026, version 0.7.7 publiée, 0.7.8 en pré-version)
+## Où en est-on (30 décembre 2026, version 0.7.8 publiée, 0.7.9 en pré-version)
 
 - `main` contient tout, version web comprise. Rien n'attend dans une autre branche.
-- 0.7.8, en pré-version : préparation pendant la charge, photos en double mêlées aux séries, badge des OK d'affilée, place devant le regard, même note pour une même image. À essayer une nuit sur un vrai téléphone.
+- 0.7.9, en pré-version : un écran propose la préparation pendant la charge, qui commence une minute après avoir quitté l'application, téléphone branché. Notification vue par la personne sur son téléphone ; une nuit entière reste à confirmer.
+- 0.7.8, publiée pour tous : préparation pendant la charge, photos en double mêlées aux séries, badge des OK d'affilée, place devant le regard, même note pour une même image.
 - 0.7.7 : publiée pour tous. Une photo mise à la corbeille juste avant une coupure est comptée et montrée.
 - 0.7.6 : installée et approuvée par la personne. Vidéos à comparer validées une par une, bouton après 30 secondes, recherche qui ne s'arrête plus ; défi du jour relevé
   qui dit ce qui a été réussi (demandés après l'essai de la 0.7.5).
@@ -74,6 +75,7 @@ une grande photothèque, et renvoie ses journaux.
 | La première recherche continue hors de l'application | Demandé ; service au premier plan (`FirstSearch`), une seule fois |
 | Le reste se prépare pendant la charge | Demandé, sans faire chauffer le téléphone : une moitié du temps en pause, arrêt à 38 °C. `JobScheduler` d'Android, sans dépendance ni réveil ; déjà branché, elle part une minute après avoir quitté l'application, sans attendre qu'Android déclare la charge (1 % gagné, puis 15 minutes) ; après un redémarrage, il faut rouvrir l'application une fois (l'autorisation de démarrer avec le téléphone n'est pas demandée) |
 | Un écran propose la préparation pendant la charge, une seule fois | Signalé à l'essai de la 0.7.8 : rien ne la proposait, et rien ne disait si elle avait eu lieu |
+| Une ou deux séries se valident aussi pendant la recherche, après 5 secondes | Demandé : le jour où il n'en reste que quelques-unes, personne ne doit attendre la fin de la recherche. Avant 5 secondes, les suivantes arrivent le plus souvent, et un seul OK suffit |
 | Les photos en double se cherchent aussi parmi les photos triées | Signalé : une copie de 96 ko gardée, puis l'original de 1,5 Mo, daté d'un autre jour, proposé bien plus tard. Mêlées aux séries à sa demande, plutôt qu'une partie du ménage : une chose de moins à ouvrir |
 | Une notification silencieuse et « Arrêter » pour tout travail hors de l'application | Demandé. Sans l'autorisation de notifier, rien n'est préparé pendant la charge |
 | `https` sauf si `http://` est écrit | Demandé. `http://` vers un nom public reste refusé : le mot de passe passerait en clair |

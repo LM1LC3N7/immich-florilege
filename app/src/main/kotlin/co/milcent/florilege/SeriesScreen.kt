@@ -90,6 +90,13 @@ internal fun SeriesScreen(
         delay(LOOK)
         seen = true
     }
+    // The last scenes of a library: the search may go on for long without finding another one.
+    var hasWaited by remember(series.first().key) { mutableStateOf(false) }
+    LaunchedEffect(series.first().key) {
+        delay(PATIENCE)
+        hasWaited = true
+    }
+    val canAccept = state.canAccept || hasWaited
     NewPlace(series.first().key)
     // The photo shown full screen from here, by its scene and its place in it.
     var enlarged by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -183,8 +190,9 @@ internal fun SeriesScreen(
     }) {
         if (!state.seriesReady) {
             LinearProgressIndicator({ series.size.toFloat() / state.seriesSize }, Modifier.fillMaxWidth())
+            if (canAccept) Text(stringResource(R.string.series_more), style = MaterialTheme.typography.bodyMedium)
         }
-        if (state.canAccept) {
+        if (canAccept) {
             // Said before the OK, not after.
             if (unseen > 0) Text(pluralStringResource(R.plurals.series_unseen, unseen, unseen))
             if (!state.trash) Text(stringResource(R.string.series_trial))
@@ -210,6 +218,9 @@ internal fun SeriesScreen(
         }
     }
 }
+
+/** Most often others come by then, and one OK is enough for all of them. */
+internal const val PATIENCE = 5_000L
 
 /** What goes wrong, without stopping anything. */
 @Composable
