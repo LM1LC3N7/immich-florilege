@@ -110,6 +110,7 @@
     </plurals>
     <string name="series_text">Les photos ✓ sont gardées. Glissez pour voir les autres, touchez-en une pour choisir.</string>
     <string name="series_wait">Je prépare : %1$d sur %2$d</string>
+    <string name="series_more">Je cherche encore : vous pouvez déjà valider.</string>
     <string name="series_change">Comparer</string>
     <plurals name="series_ok">
         <item quantity="one">OK pour %1$d série</item>

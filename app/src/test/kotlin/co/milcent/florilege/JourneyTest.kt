@@ -65,6 +65,7 @@ import java.time.LocalDate
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import kotlin.random.Random
 
@@ -92,6 +93,10 @@ class JourneyTest {
 
     @Volatile
     private var broken = false
+
+    /** The pictures of the scene "a" do not come before. */
+    @Volatile
+    private var slow: CountDownLatch? = null
 
     @Volatile
     private var albumGone = false
@@ -472,7 +477,10 @@ class JourneyTest {
                 }
 
                 else -> {
-                    if (path.endsWith("/thumbnail")) return picture(path.split("/")[1])
+                    if (path.endsWith("/thumbnail")) {
+                        if ("/a" in path) slow?.await()
+                        return picture(path.split("/")[1])
+                    }
                     if (path.matches(Regex("assets/s?..?")) && request.method == "GET") {
                         item(path.substringAfter('/'))
                     } else {
@@ -720,6 +728,46 @@ class JourneyTest {
         compose.onNodeWithText("Mot de passe").performTextInput("secret")
         compose.onNodeWithText("Se connecter").performScrollTo().tap()
     }
+
+    /** One day there is nothing left: nobody is stuck before that, however long the search is. */
+    @Test
+    fun `the last scenes are sorted to the very last one, even while the search goes on`() {
+        options.edit().putString("order", "RECENT").commit()
+        val rest = CountDownLatch(1)
+        slow = rest
+        signIn(withTrash = true)
+        waitFor("Commencer")
+        compose.onNodeWithText("Commencer").tap()
+        waitFor("OK pour ces 2 séries")
+        assertEquals(false, model.state.value.finished)
+        compose.onNodeWithText("OK pour ces 2 séries").tap()
+        until {
+            model.state.value.waiting
+                .isEmpty()
+        }
+        won()
+        waitFor("Je prépare la suite")
+        rest.countDown()
+        // Alone, and the search is over: no need for ten of them.
+        waitFor("OK pour cette série")
+        until { model.state.value.finished }
+        assertEquals(1, model.state.value.waiting.size)
+        compose.onNodeWithText("OK pour cette série").tap()
+        until {
+            model.state.value.waiting
+                .isEmpty()
+        }
+        won()
+        waitFor("Bravo, c’est terminé !")
+        assertEquals((PHOTOS - "x1").toSet(), AnswerStore(context).load().answered)
+        until { trashed.size == 3 }
+    }
+
+    private fun won() =
+        compose.runOnIdle {
+            while (model.state.value.run { challengeWon != null || prizes.isNotEmpty() }) model.prizeSeen()
+            model.rewardSeen()
+        }
 
     @Test
     fun `with the trash on, each OK is done in Immich, survives a cut and can be taken back`() {

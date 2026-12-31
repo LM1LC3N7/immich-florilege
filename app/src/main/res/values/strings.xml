@@ -108,6 +108,7 @@
     </plurals>
     <string name="series_text">Photos with ✓ are kept. Slide to see the others, tap one to choose.</string>
     <string name="series_wait">Getting ready: %1$d of %2$d</string>
+    <string name="series_more">I am still looking: you can say OK already.</string>
     <string name="series_change">Compare</string>
     <plurals name="series_ok">
         <item quantity="one">OK for %1$d set</item>
