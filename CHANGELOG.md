@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.11] - 2027-01-01
+
 ### Corrigé
 - « Voir le choix de l'application » manquait sur les séries « La même photo, en plusieurs versions », mêlées au tri depuis la 0.7.8. L'option
   « Toujours afficher pourquoi une photo est gardée » y compte aussi.
