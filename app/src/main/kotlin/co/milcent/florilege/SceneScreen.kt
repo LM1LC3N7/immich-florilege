@@ -161,13 +161,18 @@ internal fun SceneScreen(
                 series[page],
                 kept(series[page]),
                 explain,
+                isLarge,
                 series.size > 1,
                 isAtOnce = onDone != null,
                 picture,
                 albums,
                 onToggle = { toggle(series[page], it) },
                 onEnlarge = { enlarged = page to it },
-                onExplain = { explain = !explain },
+                onExplain = {
+                    // The button stays where it is: tapped twice, it would close at once what it opens.
+                    taps.changed()
+                    explain = !explain
+                },
                 // On its side the height is for the photos: it goes up with them.
                 header = { if (wide || isLarge) header() },
                 footer = {
@@ -201,6 +206,7 @@ private fun SceneGrid(
     advice: Advice,
     kept: Set<String>,
     explain: Boolean,
+    isLarge: Boolean,
     canSlide: Boolean,
     isAtOnce: Boolean,
     picture: suspend (String, Boolean) -> Bitmap?,
@@ -214,6 +220,16 @@ private fun SceneGrid(
     val isFilm = advice.photos.first().isVideo
     // Versions of a photo or of a video: its file is all there is to compare.
     val areFiles = isFilm || advice.isCopies
+    val toggle = @Composable {
+        if (!isFilm) {
+            SmallButton(
+                R.drawable.ic_info,
+                if (explain) R.string.explain_hide else R.string.explain_show,
+                Modifier.fillMaxWidth(),
+                onExplain,
+            )
+        }
+    }
     LazyVerticalGrid(
         Across(150.dp, maxOf(2, minOf(advice.photos.size, 4))),
         Modifier.fillMaxSize(),
@@ -229,6 +245,8 @@ private fun SceneGrid(
                 val more =
                     listOfNotNull(R.string.vote_at_once.takeIf { isAtOnce }, R.string.vote_slide.takeIf { canSlide })
                 Text((listOf(text) + more.map { stringResource(it) }).joinToString(" "))
+                // Above the photos: below them, what it opens would push it out of sight.
+                if (!isLarge) toggle()
             }
         }
         itemsIndexed(advice.photos, key = { _, photo -> photo.id }) { index, photo ->
@@ -249,23 +267,15 @@ private fun SceneGrid(
                     onToggle = { onToggle(photo.id) },
                     onEnlarge = { onEnlarge(index) },
                 )
-                if (areFiles) {
-                    FileFacts(photo, albums, Modifier.padding(8.dp))
-                } else if (explain) {
-                    PhotoDetail(photo, advice, albums)
-                }
+                // Without them, nothing would tell two versions apart.
+                if (areFiles) FileFacts(photo, albums, Modifier.padding(8.dp))
+                if (explain && !isFilm) PhotoDetail(photo, advice, albums, hasFile = !areFiles)
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!areFiles) {
-                    SmallButton(
-                        R.drawable.ic_info,
-                        if (explain) R.string.explain_hide else R.string.explain_show,
-                        Modifier.fillMaxWidth(),
-                        onExplain,
-                    )
-                }
+                // The photos first.
+                if (isLarge) toggle()
                 footer()
             }
         }

@@ -46,6 +46,8 @@ internal fun PhotoDetail(
     advice: Advice,
     /** Their names; null when they are not known. */
     albums: suspend (id: String) -> List<String>?,
+    /** False where the file is told already. */
+    hasFile: Boolean = true,
 ) {
     val detail = advice.details[photo.id] ?: return
     val isBest = photo.id == advice.best.id
@@ -82,7 +84,7 @@ internal fun PhotoDetail(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        FileLine(photo)
+        if (hasFile) FileLine(photo)
     }
 }
 
