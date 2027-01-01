@@ -920,6 +920,10 @@ class ScreensTest {
         compose.onNodeWithText("Choisie", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir le choix de l’application").performClick()
         compose.onNodeWithText("Choisie : meilleure note").assertIsDisplayed()
+        // Still there to close it again.
+        look()
+        compose.onNodeWithText("Cacher le choix de l’application").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Choisie : meilleure note").assertDoesNotExist()
     }
 
     /** Three photos that are as good. */
@@ -1882,9 +1886,17 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Comparer les 2 versions, ", substring = true).performClick()
         compose.onNodeWithContentDescription("Photo 1").assertIsOn()
         compose.onNodeWithContentDescription("Photo 2").assertIsOff()
-        compose.onNodeWithText("Voir le choix de l’application").assertDoesNotExist()
         compose.onNodeWithText("Albums : Vacances, Mamie").assertIsDisplayed()
         save("43-photos-versions")
+        // As for any other scene: the button was missing there.
+        compose.onNodeWithText("Voir le choix de l’application").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Choisie : l’originale").assertExists()
+        compose.onNodeWithText("Non choisie : copie").assertExists()
+        assertEquals("the file is told once", 2, compose.onAllNodesWithText("IMG_1.jpg").fetchSemanticsNodes().size)
+        picture("43-photos-versions-choix", compose.onRoot())
+        look()
+        compose.onNodeWithText("Cacher le choix de l’application").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Choisie : l’originale").assertDoesNotExist()
     }
 
     /** Android turns it off after half a minute, and the search with it. */

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Corrigé
+- « Voir le choix de l'application » manquait sur les séries « La même photo, en plusieurs versions », mêlées au tri depuis la 0.7.8. L'option
+  « Toujours afficher pourquoi une photo est gardée » y compte aussi.
+- Ce bouton est au-dessus des photos : en dessous, le détail ouvert le poussait hors de l'écran, et on ne trouvait plus comment le cacher.
+
 ## [0.7.10] - 2026-12-31
 
 ### Corrigé
